@@ -1,0 +1,2 @@
+PASS 1028 serial words per lane, LSB first, recovered all bytes and 4 control tokens
+../sim/serial.sv:42: $finish called at 42151000 (1ps)

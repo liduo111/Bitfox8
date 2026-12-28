@@ -1,95 +1,78 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>赤狐 8 · 双屏图形实验台</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>赤狐 8 · BITFOX 8 / V4.0</title>
 <style>/*CSS*/</style>
 </head>
 <body>
-<main id="machine">
+<main>
 <i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i>
 <header>
  <div class="brand"><!--ICON--><h1>BITFOX <b>8</b></h1></div>
- <div class="sub">双屏图形实验台</div>
- <div class="spacer"></div>
- <button id="bus"><svg viewBox="0 0 24 24"><path d="M2 13h5V5h6v13h5v-5h4"/></svg>V2 总线</button>
- <button id="files"><svg viewBox="0 0 24 24"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>设计档案</button>
- <div class="vents"></div>
+ <span class="version">V4.0</span><div class="slots"></div>
+ <button class="utility" id="reset"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 6M4 5v6h6"/></svg>复位</button>
+ <button class="utility" id="code"><svg viewBox="0 0 24 24"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>固件与电路</button>
+ <div class="power"><i></i>POWER</div>
 </header>
-<div class="selector">
- <nav class="carts" aria-label="卡带">
-  <button data-cart="0"><small>01</small>暮色飞驰</button>
-  <button data-cart="1"><small>02</small>月面双打</button>
-  <button data-cart="2"><small>03</small>光轨花园</button>
- </nav>
- <nav class="views" aria-label="画面比较模式">
-  <button data-view="0"><svg viewBox="0 0 24 24"><path d="M2 5h8v14H2zM14 5h8v14h-8z"/></svg>并排</button>
-  <button data-view="1"><svg viewBox="0 0 24 24"><path d="M12 2v20M8 6H2v12h6M16 6h6v12h-6"/></svg>滑动对比</button>
-  <button data-view="2"><svg viewBox="0 0 24 24"><path d="M4 16V8h8v8zM12 4h8v8M15 15h5v5h-5z"/></svg>差异图</button>
- </nav>
-</div>
-<section class="rack">
- <div class="panes">
-  <div class="pane left">
-   <div class="caption"><i></i><strong>JavaScript 原版</strong><span>CANVAS · RGB888</span></div>
-   <div class="display"><canvas width="320" height="192" id="js" aria-label="原版画面"></canvas></div>
-  </div>
-  <div class="pane right">
-   <div class="caption"><i></i><strong id="rname">Verilog PPU</strong><span id="rmeta">V3 · RGB565</span></div>
-   <div class="display"><canvas width="320" height="192" id="rtl" aria-label="仿真像素流"></canvas><canvas hidden width="320" height="192" id="delta" aria-label="色差热力图"></canvas></div>
-  </div>
-  <div class="pane wipe" hidden>
-   <div class="caption"><i></i><strong>JavaScript</strong><span class="spacer"></span><strong>Verilog PPU</strong><i></i></div>
-   <div class="display" id="split">
-    <canvas width="320" height="192" id="wall" aria-label="两种渲染方式的分界"></canvas>
-    <div id="line"><span>‹ ›</span></div>
-    <input type="range" min="0" max="320" value="160" id="slider" aria-label="拖动分界线">
+<div class="area">
+ <section class="deck">
+  <div class="bezel" id="bezel">
+   <div class="screen">
+    <canvas width="640" height="480" id="lcd" aria-label="赤狐 8 像素输出，可点击游戏卡带或设置"></canvas>
+    <button id="expand" aria-label="全屏切换" title="全屏切换"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+    <div class="overlay" hidden>Ⅱ　已暂停　·　按 A 继续</div>
    </div>
   </div>
- </div>
- <div class="meters">
-   <span id="sync"><i></i><b id="fno">帧 00001</b></span>
-   <div id="counter">320 × 192</div>
-   <div class="spacer"></div>
-   <div class="metric" title="两幅图每个像素的红、绿、蓝绝对差值的平均数，范围为 0 到 255">平均通道差 <b id="mae"></b></div>
-   <div class="metric" title="至少一个颜色通道相差 9 级或以上的像素比例">色差 &gt; 8 <b id="diff"></b></div>
- </div>
- <div id="sample" hidden>
-   <canvas width="96" height="64" id="mag0"></canvas><canvas width="96" height="64" id="mag1"></canvas>
-   <div><strong id="xy"></strong><span id="val0"></span><span id="val1"></span></div>
- </div>
-</section>
-<div class="console">
- <div class="group">
-  <button class="key primary" id="play"><svg viewBox="0 0 24 24"><path d="M7 5v14M17 5v14" stroke-width="4"/></svg><span>暂停</span></button>
-  <button class="key" id="next"><svg viewBox="0 0 24 24"><path d="M4 5l11 7-11 7zM19 5v14"/></svg>下一帧</button>
-  <button class="key" id="restart" title="重启"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></svg>重启</button>
- </div>
- <div class="speeds" aria-label="演示速度"><button data-rate="0.25">¼×</button><button data-rate="0.5">½×</button><button data-rate="1">1×</button></div>
- <div class="spacer"></div>
- <div class="controls group">
-  <button class="key dark" id="auto"><i></i><span>自动驾驶</span></button>
-  <button class="key dark arrow" aria-label="向左"><svg viewBox="0 0 24 24"><path d="M9 5l-7 7 7 7M3 12h19"/></svg></button>
-  <button class="key dark arrow" aria-label="向右"><svg viewBox="0 0 24 24"><path d="M15 5l7 7-7 7M2 12h19"/></svg></button>
- </div>
+  <div class="pad">
+   <div class="rocker">
+    <button data-key="1" aria-label="上一项"><svg viewBox="0 0 24 24"><path d="M18 3 4 12l14 9z"/></svg></button>
+    <button data-key="2" aria-label="下一项"><svg viewBox="0 0 24 24"><path d="M6 3l14 9-14 9z"/></svg></button>
+   </div>
+   <div class="hint"><strong id="tip">方向键选择</strong><span id="guide">Enter 确认 · Esc 返回</span></div>
+   <div class="actions">
+    <button data-key="8"><b>B</b>返回</button><button data-key="4"><b>A</b><span id="act">确定</span></button>
+   </div>
+  </div>
+ </section>
+ <aside>
+  <section class="monitor">
+   <div class="label"><strong>运行监视器</strong><span>LIVE &nbsp; / &nbsp; RTL</span></div>
+   <div class="now"><i></i><b id="name">游戏库</b><span id="status">启动固件</span></div>
+   <div class="signals"><span>程序页<b id="bank"></b></span><span>本帧指令<b id="ops"></b></span><span>画面计数<b id="count"></b></span></div>
+   <div class="line"></div>
+   <div class="label"><strong>双页显存</strong><span>2 × 120 KiB</span></div>
+   <div class="pages">
+    <div><canvas width="320" height="192" id="page0"></canvas><span>A <b></b></span></div>
+    <div><canvas width="320" height="192" id="page1"></canvas><span>B <b></b></span></div>
+   </div>
+   <div class="line"></div>
+   <div class="label"><strong>视频输出</strong><span>RGB565</span></div>
+   <div class="stats"><span>640 × 480</span><span>60 Hz</span><span>25.2 MHz</span></div>
+   <button id="probe"><svg viewBox="0 0 24 24"><path d="M1 13h5V5h6v14h6v-6h5"/></svg>查看视频信号<span>↗</span></button>
+  </section>
+  <div class="vents"></div>
+  <div class="legend">BITFOX &nbsp; / &nbsp; 8-BIT GAME SYSTEM</div>
+ </aside>
 </div>
-<footer><span id="description"></span><span id="tip">移入画面放大取色 · 空格暂停</span></footer>
 <div id="problem" role="alert" hidden></div>
 </main>
 <dialog id="scope">
- <div class="title"><h2>V2 · 总线监视器</h2><button data-close aria-label="关闭">×</button></div>
- <p>停在最近一条已执行指令。单步时按时钟沿前的信号取样，RAM 显示写入后的值。执行 SHOW 后两屏一起更新。</p>
- <div class="signals" id="signals"></div>
- <div class="memhead"><b>数据 RAM</b><span>256 B　·　橙色标记最近写入</span></div>
- <div id="memory"></div>
- <div class="dialogfooter"><button class="key primary" id="step">执行一条指令</button><button class="key" id="stepframe">运行到 SHOW</button><div class="spacer"></div><span id="lastwrite"></span></div>
+ <div class="title"><h2>视频信号探针</h2><button data-close aria-label="关闭">×</button></div>
+ <p>已冻结当前输出。点击图中任一点查看该时钟的信号，也可以用方向键移动十字线。蓝色和紫色标记行、场同步区。</p>
+ <div class="inspect">
+  <div class="graph" tabindex="0" aria-label="含消隐区的扫描时序"><canvas id="timing" width="800" height="525"></canvas><div id="hairX"></div><div id="hairY"></div></div>
+  <div class="readout"><span>扫描坐标<b id="xy"></b></span><span>当前区域<b id="region"></b></span><span>像素值 RGB565<b id="word"></b></span><span>DE / HS / VS<b id="flags"></b></span><span>TMDS · R / G / B<b id="symbols"></b></span></div>
+ </div>
+ <div class="shortcuts"><button data-pos="320,240">游戏画面</button><button data-pos="250,26">黑边</button><button data-pos="642,247">行消隐</button><button data-pos="680,242">行同步</button><button data-pos="151,490">场同步</button></div>
+ <p>每行 800 个时钟，每帧 525 行。有效区为 640 × 480，中间的 640 × 384 来自 320 × 192 画面等比放大。这里显示数字编码器的并行输出，尚未接入开发板的高速串行接口。</p>
 </dialog>
 <dialog id="archive">
- <div class="title"><h2>设计档案</h2><button data-close aria-label="关闭">×</button></div>
- <div class="picker"><select id="unit" aria-label="设计文件"></select><button id="download">导出文件 ↓</button></div>
+ <div class="title"><h2>固件与电路</h2><button data-close aria-label="关闭">×</button></div>
+ <div class="picker"><select id="unit" aria-label="选择文件"></select><button id="download">导出 ↓</button></div>
  <pre id="source"></pre>
 </dialog>
-<script>
-/*BUNDLE*/
-</script>
-</body></html>
+<script>/*APP*/</script>
+</body>
+</html>

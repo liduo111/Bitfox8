@@ -51,6 +51,7 @@ def emit(top,tag):
         if kind=='neg':return '(-'+a+')'
         if kind in ('reduce_or','reduce_bool'):return '(!!'+a+')'
         if kind=='logic_not':return '(!'+a+')'
+        if kind=='not':return '(~'+a+')'
         if kind=='shr':
             b=arg('B')
             return f'({b}<32?({a}>>{b}):0u)'
@@ -111,10 +112,12 @@ def emit(top,tag):
         a=val(co['WR_ADDR']);data=val(co['WR_DATA']);en=val(co['WR_EN'][:1])
         body.append(f'if({en} && {a}<{depth}u) {array}[{a}]={data};')
     if tag=='cpu':defs.append('#define CPU_RAM '+dict(mems)['mem'])
+    if tag=='panel':defs.append('#define PAGES '+dict(mems)['pages'])
     return '\n'.join(defs+[f'static inline void {tag}_tick(void){{']+body+nexts+['}'])
 header='''typedef unsigned int u32;
 typedef unsigned short u16;
 typedef unsigned char u8;
 static inline int sx(u32 n,int w){return (int)(n<<(32-w))>>(32-w);}
 '''
-Path('generated/engine.c').write_text(header+emit('bf_soc','cpu')+'\n'+emit('bf_ppu','ppu')+'\n'+Path('sim/bridge.c').read_text())
+modules=[('bf_soc','cpu'),('bf_ppu','ppu'),('bf_scan','panel'),('bf_tmds','link')]
+Path('generated/engine.c').write_text(header+'\n'.join(emit(name,tag) for name,tag in modules)+'\n'+Path('sim/bridge.c').read_text(encoding='utf8'),encoding='utf8')

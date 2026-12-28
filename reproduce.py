@@ -1,45 +1,51 @@
-"""Command line entry point. No downloads. See README.md for prerequisites."""
+"""Rebuild and test Bitfox V4. See README.md for the command-line prerequisites."""
+import argparse,os,subprocess,sys,shutil
 from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor
-import os,subprocess,sys,argparse
 root=Path(__file__).resolve().parent
 os.chdir(root)
 gen=root/'generated'
 gen.mkdir(exist_ok=True)
 rtl=root/'rtl'
-parser=argparse.ArgumentParser()
-parser.add_argument('--rebuild',action='store_true',help='compile ROM, RTL and browser model from source')
-parser.add_argument('--rtl',action='store_true',help='run Icarus on both designs and compare pixels and CPU traces')
-parser.add_argument('--browser',action='store_true',help='run Playwright with Chrome')
-parser.add_argument('--trace',action='store_true',help='compare all browser CPU commits against V1')
-args=parser.parse_args()
-def run(*argv,cwd=root,log=None):
-    print('+',*map(str,argv),flush=True)
-    if log is None:
-        subprocess.run(argv,cwd=cwd,check=True)
-    else:
-        out=subprocess.run(argv,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-        (gen/log).write_bytes(out.stdout)
-        print(out.stdout.decode('utf8',errors='replace')[-900:],flush=True)
-        out.check_returncode()
+p=argparse.ArgumentParser()
+p.add_argument('--rebuild',action='store_true',help='assemble cartridges and regenerate the WebAssembly model')
+p.add_argument('--rtl',action='store_true',help='Verilator full simulation and Icarus unit tests')
+p.add_argument('--browser',action='store_true',help='local Chrome UI test')
+args=p.parse_args()
+def run(*cmd,cwd=root,log=None):
+    print('>',cmd[0],cmd[1],flush=True)
+    if not log:
+        subprocess.run(cmd,cwd=cwd,check=True)
+        return
+    r=subprocess.run(cmd,cwd=cwd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    (gen/log).write_bytes(r.stdout)
+    print(r.stdout.decode('utf8',errors='replace')[-(1800 if r.returncode else 305):],flush=True)
+    r.check_returncode()
 if args.rebuild:
     run('node','sim/carts.cjs')
-    for top in ['bf_soc','bf_ppu','bitfox_system']:
+    for top in ['bf_soc','bf_ppu','bf_scan','bf_tmds','bf_serial','bitfox_system']:
         run('node','sim/synth.mjs',top,log=top+'.log')
+        if b'Found and reported 0 problems.' not in (gen/(top+'.log')).read_bytes():
+            raise RuntimeError('Yosys did not finish '+top)
     run(sys.executable,'sim/emit.py')
-    run('zig','cc','-target','wasm32-freestanding','-fno-builtin','-fwrapv','-O3','-g0','-nostdlib','-Wl,--strip-all',
-        '-Wl,--no-entry','-Wl,--export-dynamic','-Wl,--export-memory','generated/engine.c','-o','generated/bitfox.wasm')
+    run('zig','cc','-target','wasm32-freestanding','-fno-builtin','-fwrapv','-O3','-g0','-nostdlib',
+        '-Wl,--strip-all','-Wl,--no-entry','-Wl,--export-dynamic','-Wl,--export-memory','generated/engine.c','-o','generated/bitfox.wasm')
 run(sys.executable,'build.py')
-if args.rtl or args.trace:run('node','sim/golden.cjs')
 if args.rtl:
-    for top in ['check_soc','check_system']:
-        run('iverilog','-g2012','-s',top,'-o',gen/(top+'.vvp'),*[p.name for p in sorted(rtl.glob('*.v'))],
-            '../sim/'+top+'.sv',cwd=rtl)
-    run('vvp',gen/'check_soc.vvp',cwd=rtl,log='v2.log')
-    def scenario(i):
-        run('vvp',gen/'check_system.vvp','+ID='+str(i),'+N=6',cwd=rtl,log='v3-'+str(i)+'.log')
-    with ThreadPoolExecutor(max_workers=3) as pool:list(pool.map(scenario,range(3)))
-run('node','sim/compare.cjs',log='compare.log')
-if args.trace:run('node','sim/trace.cjs',log='trace.log')
-if args.browser:run(sys.executable,'sim/browser.py',log='app.log')
-print('OK',gen/'Bitfox8-V3.html')
+    sources=[p.name for p in sorted(rtl.glob('*.v'))]
+    for n in ['serial','edges']:
+        run('iverilog','-g2012','-s',n,'-o',gen/(n+'.vvp'),*sources,'../sim/'+n+'.sv',cwd=rtl)
+        run('vvp',gen/(n+'.vvp'),cwd=rtl,log=n+'.log')
+    obj=gen/'obj'
+    obj.mkdir(exist_ok=True)
+    ver=shutil.which('verilator_bin') or shutil.which('verilator')
+    if not ver or not os.getenv('VERILATOR_ROOT'):
+        raise RuntimeError('Add Verilator to PATH and set VERILATOR_ROOT to its share directory')
+    inc=Path(os.environ['VERILATOR_ROOT'])/'include'
+    run(ver,'--cc','-Wno-WIDTHEXPAND','-Wno-WIDTHTRUNC','--top-module','bitfox_system','--Mdir','../generated/obj',*sources,cwd=rtl,log='verilator.log')
+    exe=gen/('native.exe' if os.name=='nt' else 'native')
+    run('zig','c++','-std=c++20','-O2','-DNDEBUG','-Igenerated/obj','-I'+str(inc),'-I'+str(inc/'vltstd'),
+        *sorted(obj.glob('Vbitfox_system*.cpp')),inc/'verilated.cpp',inc/'verilated_threads.cpp','sim/native.cpp','-o',exe,log='native.log')
+    run(exe,'--test',cwd=rtl,log='native-test.log')
+run('node','sim/compare.cjs',log='comparison.log')
+if args.browser:run(sys.executable,'sim/ui.py',log='ui.log')
+print('PASS  generated/Bitfox8-V4.html')

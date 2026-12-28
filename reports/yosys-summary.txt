@@ -1,0 +1,239 @@
+bf_ppu
+Executing CHECK pass (checking for obvious problems).
+Checking module bf_ppu...
+Found and reported 0 problems.
+
+21. Printing statistics.
+
+=== bf_ppu ===
+
+        +----------Local Count, excluding submodules.
+        | 
+     1190 wires
+    15076 wire bits
+      381 public wires
+     5174 public wire bits
+       12 ports
+       57 port bits
+     1023 cells
+      124   $add
+       52   $dff
+       37   $eq
+       60   $ge
+        7   $gt
+       20   $le
+      102   $logic_and
+       14   $logic_not
+       18   $logic_or
+       85   $lt
+       54   $mem_v2
+       69   $mul
+      234   $mux
+        2   $ne
+       20   $neg
+        7   $pmux
+       12   $reduce_bool
+        1   $reduce_or
+       13   $scopeinfo
+        1   $shr
+       91   $sub
+
+22. Executing JSON backend.
+
+End of script. Logfile hash: 7bb8b6b806, time: 4.20s, user: 4.24s, system: 0.00s
+Yosys 0.70+188 (git sha1 fe9ad1a83, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/share/cmake/../..//bin/clang++ 22.1.0)
+Time spent: 23% 2x write_json (0 sec), 18% 14x read_verilog (0 sec), ...
+
+bf_scan
+Executing CHECK pass (checking for obvious problems).
+Checking module bf_scan...
+Found and reported 0 problems.
+
+21. Printing statistics.
+
+=== bf_scan ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      111 wires
+      620 wire bits
+       33 public wires
+      215 public wire bits
+       18 ports
+       81 port bits
+      103 cells
+        9   $add
+       17   $dff
+        4   $eq
+        3   $ge
+       14   $logic_and
+        5   $logic_not
+        7   $lt
+        1   $mem_v2
+       42   $mux
+        1   $sub
+
+22. Executing JSON backend.
+
+End of script. Logfile hash: 99031b5a16, time: 1.40s, user: 1.44s, system: 0.00s
+Yosys 0.70+188 (git sha1 fe9ad1a83, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/share/cmake/../..//bin/clang++ 22.1.0)
+Time spent: 57% 14x read_verilog (0 sec), 20% 2x write_json (0 sec), ...
+
+bf_serial
+Executing CHECK pass (checking for obvious problems).
+Checking module bf_serial...
+Found and reported 0 problems.
+
+21. Printing statistics.
+
+=== bf_serial ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       21 wires
+      153 wire bits
+       11 public wires
+       73 public wire bits
+        7 ports
+       37 port bits
+       15 cells
+        5   $dff
+       10   $mux
+
+22. Executing JSON backend.
+
+End of script. Logfile hash: bf3231886f, time: 1.18s, user: 1.22s, system: 0.00s
+Yosys 0.70+188 (git sha1 fe9ad1a83, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/share/cmake/../..//bin/clang++ 22.1.0)
+Time spent: 76% 14x read_verilog (0 sec), 9% 4x opt_expr (0 sec), ...
+
+bf_soc
+Executing CHECK pass (checking for obvious problems).
+Checking module bf_soc...
+Found and reported 0 problems.
+
+21. Printing statistics.
+
+=== bf_soc ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      203 wires
+      697 wire bits
+       62 public wires
+      249 public wire bits
+       23 ports
+       90 port bits
+      194 cells
+        6   $add
+        1   $and
+       16   $dff
+       39   $eq
+        3   $ge
+        1   $le
+       21   $logic_and
+       12   $logic_not
+        5   $logic_or
+        3   $mem_v2
+       64   $mux
+        2   $ne
+        2   $or
+        6   $pmux
+        6   $reduce_or
+        1   $scopeinfo
+        3   $sub
+        3   $xor
+
+22. Executing JSON backend.
+
+End of script. Logfile hash: 8aa93a91a6, time: 1.49s, user: 1.54s, system: 0.00s
+Yosys 0.70+188 (git sha1 fe9ad1a83, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/share/cmake/../..//bin/clang++ 22.1.0)
+Time spent: 69% 14x read_verilog (1 sec), 9% 4x opt_expr (0 sec), ...
+
+bf_tmds
+Executing CHECK pass (checking for obvious problems).
+Checking module bf_tmds...
+Found and reported 0 problems.
+
+21. Printing statistics.
+
+=== bf_tmds ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       62 wires
+      291 wire bits
+       19 public wires
+      146 public wire bits
+        6 ports
+       23 port bits
+       60 cells
+       16   $add
+        2   $dff
+        5   $eq
+        1   $gt
+        1   $logic_and
+        5   $logic_not
+        2   $logic_or
+        9   $mux
+        1   $neg
+        1   $not
+        1   $pmux
+        2   $sub
+       14   $xor
+
+22. Executing JSON backend.
+
+End of script. Logfile hash: fa38ee9dbf, time: 1.06s, user: 1.10s, system: 0.00s
+Yosys 0.70+188 (git sha1 fe9ad1a83, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/share/cmake/../..//bin/clang++ 22.1.0)
+Time spent: 75% 14x read_verilog (0 sec), 10% 4x opt_expr (0 sec), ...
+
+bitfox_system
+Executing CHECK pass (checking for obvious problems).
+Checking module bitfox_system...
+Found and reported 0 problems.
+
+21. Printing statistics.
+
+=== bitfox_system ===
+
+        +----------Local Count, excluding submodules.
+        | 
+     1837 wires
+    17890 wire bits
+      619 public wires
+     6396 public wire bits
+       30 ports
+      110 port bits
+     1594 cells
+      191   $add
+        1   $and
+      112   $dff
+       95   $eq
+       66   $ge
+       10   $gt
+       21   $le
+      146   $logic_and
+       42   $logic_not
+       29   $logic_or
+       92   $lt
+       58   $mem_v2
+       69   $mul
+      423   $mux
+        4   $ne
+       23   $neg
+        3   $not
+        2   $or
+       14   $pmux
+       13   $reduce_bool
+        7   $reduce_or
+       25   $scopeinfo
+        1   $shr
+      102   $sub
+       45   $xor
+
+22. Executing JSON backend.
+
+End of script. Logfile hash: 26b1d5a75f, time: 5.16s, user: 5.20s, system: 0.00s
+Yosys 0.70+188 (git sha1 fe9ad1a83, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/share/cmake/../..//bin/clang++ 22.1.0)
+Time spent: 39% 2x write_json (2 sec), 15% 14x read_verilog (0 sec), ...
+

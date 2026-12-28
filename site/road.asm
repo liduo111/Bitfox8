@@ -10,6 +10,13 @@ STA $04
 LDI 4
 STA $07
 frame:
+; B 返回启动器，切换程序页时由硬件复位寄存器并清零工作 RAM
+LDA EVENT
+ANDI 8
+JZ play
+LDI 3
+STA BANK
+play:
 LDA $00
 ADD $07
 STA $00
@@ -104,3 +111,4 @@ STA $04
 render:
 SHOW
 JMP frame
+

@@ -17,7 +17,7 @@ module bf_ppu(
             default:;
         endcase
     end
-    wire [15:0] road,orbit,garden,hud;
+    wire [15:0] road,orbit,garden,hud,menu;
     reg [8:0] px,qx; reg [7:0] py,qy;
     reg scan,waiting,qvalid;
     wire drawing;
@@ -28,6 +28,7 @@ module bf_ppu(
     bf_garden garden_pipe(clk,reset,accept&&(cart==2),scan&&(cart==2),px,py,
         we&&!busy,wa,wd,r1,r2,drawing,garden);
     bf_hud hud_pipe(clk,cart,px,py,r1,r2,r5,r6,r7,hud);
+    bf_menu launcher(clk,px,py,r0[1:0],r1[0],r2[2:0],r3,menu);
     always @(posedge clk)begin
         if(reset)begin
             scan<=0;waiting<=0;qvalid<=0;px<=0;py<=0;qx<=0;qy<=0;
@@ -48,5 +49,5 @@ module bf_ppu(
     assign valid=qvalid;
     assign out_x=qx;
     assign out_y=qy;
-    assign rgb=(hud!=0)?hud:((cart==0)?road:((cart==1)?orbit:garden));
+    assign rgb=cart==3?menu:((hud!=0)?hud:((cart==0)?road:((cart==1)?orbit:garden)));
 endmodule

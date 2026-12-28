@@ -1,0 +1,7 @@
+sample 0 bank 3 row 0 prefs 1
+sample 5 bank 0 row 0 prefs 1
+sample 10 bank 1 row 0 prefs 1
+sample 15 bank 2 row 0 prefs 1
+sample 20 bank 3 row 1 prefs 0
+sample 25 bank 3 row 0 prefs 6
+PASS 65 rasters, 27300000 clocks, 81900000 TMDS symbols, 5990 commits, 27 SHOW, 27 swaps, 9216000 active words captured

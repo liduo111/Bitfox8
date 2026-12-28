@@ -1,0 +1,12 @@
+* text=auto eol=lf
+*.bin binary
+*.565 binary
+*.wasm binary
+*.png binary
+*.mp4 binary
+*.mem linguist-generated=true
+generated/** linguist-generated=true
+reports/** linguist-generated=true
+docs/**/*.html linguist-generated=true
+docs/index.html linguist-generated=true
+*.v linguist-language=Verilog

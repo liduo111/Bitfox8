@@ -1,14 +1,13 @@
-// BITFOX 8 v2. CPU, 4 x 256 words of ROM, 256 bytes RAM, memory mapped bus.
-// cart/keys/auto_mode/step are synchronous inputs. Change cart at reset.
-// Host reads the data RAM when step=0. F0..F2 bypass RAM on CPU reads only.
+// The fourth ROM bank is a bare-metal launcher. The CPU changes banks with
+// an ordinary store to F3. Preferences survive a bank switch, not reset.
 module bf_soc(
-    input wire clk, reset, step, auto_mode,
-    input wire [1:0] cart, keys,
-    input wire [7:0] host_addr,
-    output wire [7:0] host_data,
-    output wire [7:0] pc, a, x, addr, dout, din,
-    output wire [15:0] insn,
-    output wire z, c, we, show, halt, ready, commit
+    input wire clk, reset, fire,
+    input wire [3:0] buttons, pressed,
+    output reg [1:0] cart,output reg [2:0] prefs,
+    output reg paused, output wire auto_mode,
+    output reg running, output wire ready,show,commit,we,
+    output wire [7:0] pc,a,x,addr,din,dout,
+    output wire [15:0] insn,output wire [1:0] cursor,output wire settings
 );
     reg [15:0] rom[0:1023];
     reg [7:0] sine[0:255];
@@ -18,25 +17,57 @@ module bf_soc(
         $readmemh("sin.mem",sine);
     end
     reg [8:0] init_pos;
-    assign ready = init_pos[8] && !reset;
-    wire cpu_we, cpu_show, cpu_halt;
-    assign commit = ready && step && !cpu_halt;
-    assign insn = rom[{cart,pc}];
-    wire [7:0] rd = mem[commit ? addr : host_addr];
-    assign host_data = rd;
-    assign din = (addr==8'hf0) ? {6'd0,keys} :
-                 (addr==8'hf1) ? {7'd0,auto_mode} :
-                 (addr==8'hf2) ? sine[x] : rd;
-    wire io_hit = (addr>=8'hf0) && (addr<=8'hf2);
-    assign we = commit && cpu_we && !io_hit;
-    assign show = commit && cpu_show;
-    assign halt = ready && cpu_halt;
-    wire [7:0] wa = ready ? addr : init_pos[7:0];
-    wire [7:0] wd = ready ? dout : 8'd0;
-    always @(posedge clk) begin
-        if(reset) init_pos<=0;
-        else if(!ready) init_pos<=init_pos+1'b1;
-        if(!reset && (!ready || we)) mem[wa]<=wd;
+    reg [1:0] last_cart,key;
+    reg [3:0] events;
+    reg manual;
+    reg [1:0] menu_row;
+    reg menu_tab;
+    assign cursor=menu_row;
+    assign settings=menu_tab;
+    assign ready=init_pos[8]&&!reset;
+    wire cpu_we, cpu_show, cpu_halt,z,c;
+    assign commit=ready && running && !cpu_halt;
+    assign insn=rom[{cart,pc}];
+    assign auto_mode=prefs[0]&&!manual;
+    assign din=(addr==8'hf0)?{6'd0,key}:
+               (addr==8'hf1)?{7'd0,auto_mode}:
+               (addr==8'hf2)?sine[x]:
+               (addr==8'hf3)?{6'd0,cart}:
+               (addr==8'hf4)?{5'd0,prefs}:
+               (addr==8'hf5)?{4'd0,events}:
+               (addr==8'hf6)?{6'd0,last_cart}:mem[addr];
+    wire store=commit && cpu_we;
+    wire switch_bank=store && (addr==8'hf3);
+    assign we=store && !(addr>=8'hf0 && addr<=8'hf6);
+    assign show=commit && cpu_show;
+    wire [7:0] wa=ready?addr:init_pos[7:0];
+    wire [7:0] wd=ready?dout:8'd0;
+    wire toggle_pause=pressed[2]&&!pressed[3]&&cart!=3;
+    always @(posedge clk)begin
+        if(!reset&&(!ready||we))mem[wa]<=wd;
+        if(reset)begin
+            init_pos<=0;cart<=3;prefs<=1;events<=0;key<=0;running<=0;
+            manual<=0;paused<=0;last_cart<=0;menu_row<=0;menu_tab<=0;
+        end else if(switch_bank)begin
+            cart<=dout[1:0];init_pos<=0;manual<=0;paused<=0;events<=0;key<=0;
+            if(dout[1:0]!=3)last_cart<=dout[1:0];
+            menu_row<=0;menu_tab<=0;
+        end else begin
+            if(!ready)init_pos<=init_pos+1'b1;
+            if(fire&&!running)begin
+                events<=pressed;
+                key<=buttons[1:0]|pressed[1:0];
+                if(toggle_pause)paused<=!paused;
+                if(pressed[3]||!(paused^toggle_pause))begin
+                    running<=1;
+                    if(cart!=3&&|pressed[1:0])manual<=1;
+                end
+            end
+            if(show||cpu_halt)running<=0;
+            if(store&&addr==8'hf4)prefs<=dout[2:0];
+            if(we&&cart==3&&addr==0)menu_row<=dout[1:0];
+            if(we&&cart==3&&addr==1)menu_tab<=dout[0];
+        end
     end
     bitfox8 core(.clk(clk),.ce(commit),.reset(!ready),.insn(insn),.din(din),
         .pc(pc),.a(a),.x(x),.z(z),.c(c),.addr(addr),.dout(dout),

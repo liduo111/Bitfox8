@@ -1,0 +1,52 @@
+name: Verify
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  replay:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check firmware, 30 snapshots, web builds and local links
+        run: python3 scripts/check.py
+  rtl:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install RTL tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends iverilog verilator
+      - name: Exercise button, scanout and serializer logic
+        working-directory: rtl
+        run: |
+          for bench in edges serial; do
+            iverilog -g2012 -s "$bench" -o "/tmp/$bench.vvp" *.v "../sim/$bench.sv"
+            vvp "/tmp/$bench.vvp"
+          done
+      - name: Run the full top-level hardware model
+        working-directory: rtl
+        run: |
+          verilator --cc --exe --build -j 2 -Wno-WIDTH --top-module bitfox_system --Mdir ../generated/obj *.v "$PWD/../sim/native.cpp"
+          ../generated/obj/Vbitfox_system
+      - name: Compare independently generated frames with the browser model
+        run: |
+          node sim/compare.cjs
+          git diff --exit-code -- generated/golden.csv generated/screen.bin

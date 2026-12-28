@@ -1,0 +1,6 @@
+1366 [1366, 768, 969, 969]
+920 [920, 768, 824, 824]
+768 [768, 1024, 670, 670]
+390 [390, 844, 350, 350]
+320 [320, 700, 280, 280]
+PASS: local browser launcher, settings, 3 games, pause, back, preferences, reset, probe, assembly trace

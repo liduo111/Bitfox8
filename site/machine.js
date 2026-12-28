@@ -5,7 +5,7 @@ const noArg=new Set('NOP TAX TXA INX DEX SHL SHR SHOW HLT'.split(' '));
 const hex=(n,k=2)=>n.toString(16).toUpperCase().padStart(k,'0');
 const sinROM=Uint8Array.from({length:256},(_,i)=>Math.round(127.5+127.5*Math.sin(i*Math.PI/128)));
 function assemble(source){
-  const symbols=new Map([['KEY',240],['AUTO',241],['SIN',242]]),list=[],rom=new Uint16Array(256);
+  const symbols=new Map([['KEY',240],['AUTO',241],['SIN',242],['BANK',243],['PREF',244],['EVENT',245],['LAST',246]]),list=[],rom=new Uint16Array(256);
   const fail=(i,why)=>{throw Error('第 '+i+' 行，'+why)};
   source.split(/\r?\n/).forEach((line,row)=>{
     let s=line.split(';')[0].trim().toUpperCase(); if(!s)return;
@@ -35,29 +35,4 @@ function assemble(source){
   });
   return {list,rom};
 }
-class Console8 {
-  constructor(source) {
-    Object.assign(this,assemble(source));
-    this.cpu=new BFCore();this.ram=new Uint8Array(256);
-    this.frame=0; this.auto=true; this.keys=0; this.last=0;this.wait=0;
-    this.pendingKeys=0;this.keysSeen=0;
-    this.read=p=>{
-      if(p===240){this.keysSeen|=this.pendingKeys;return this.keys|this.pendingKeys}
-      return p===241?Number(this.auto):p===242?sinROM[this.cpu.x]:this.ram[p]
-    };
-    this.latched=new Uint8Array(256);
-    this.prev=new Uint8Array(256);
-  }
-  tick(){
-    const c=this.cpu;
-    this.last=c.pc;
-    c.clock(this.rom[c.pc],this.read);
-    if(c.we && (c.addr<240||c.addr>242))this.ram[c.addr]=c.dout;
-    if(c.show){
-      this.frame++;this.wait=0;
-      this.pendingKeys&=~this.keysSeen;this.keysSeen=0;
-      this.prev.set(this.latched);this.latched.set(this.ram);
-    } else this.wait++;
-    return c.show;
-  }
-}
+
