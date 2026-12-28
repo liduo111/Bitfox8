@@ -47,6 +47,10 @@ def emit(top,tag):
             raw=val(co[n])
             if num(p.get(n+'_SIGNED','0')):return f'sx({raw},{len(co[n])})'
             return raw
+        if kind in ('reduce_or','reduce_bool') and len(co['A'])>32:
+            # Large decoder terms are one Boolean result, not a wide scalar.
+            words=[val(co['A'][j:j+32]) for j in range(0,len(co['A']),32)]
+            return '(!!('+'|'.join(words)+'))'
         a=arg('A')
         if kind in ops:return f'({a}{ops[kind]}{arg("B")})'
         if kind=='neg':return '(-'+a+')'
@@ -54,6 +58,9 @@ def emit(top,tag):
         if kind=='reduce_and':return f'({a}=={mask(len(co["A"]))})'
         if kind=='logic_not':return '(!'+a+')'
         if kind=='not':return '(~'+a+')'
+        if kind=='shl':
+            b=arg('B')
+            return f'({b}<32?((u32){a}<<{b}):0u)'
         if kind=='shr':
             b=arg('B')
             return f'({b}<32?({a}>>{b}):0u)'
@@ -130,6 +137,9 @@ def emit(top,tag):
         if c['direction']=='output':
             gate='if('+gates[n]+')' if n in gates else ''
             body.append(f'{gate}{tag}.{n}={val(c["bits"])};')
+    # The debugger samples architectural outputs between clocks. A peek
+    # recomputes only combinational logic, before any memory or DFF updates.
+    if tag=='cpu':body.append('if(!advance)return;')
     for name,bits in dff:
         body.append(f'const u32 d{name}={val(bits)};')
         nexts.append(f'{name}=d{name};')
@@ -180,7 +190,10 @@ def emit(top,tag):
             assert len(bits)==10 and all(wires[b]==(name,i,10) for i,b in enumerate(bits))
             return name
         defs.append('static inline void '+tag+'_skip(void){'+counter('h')+'=799;'+counter('v')+'=524;}')
-    if tag=='cpu':defs.append('#define CPU_RAM '+dict(mems)['mem'])
+    if tag=='cpu':
+        defs.append('#define CPU_RAM '+dict(mems)['mem'])
+        return '\n'.join(defs+['static inline void cpu_eval(int advance){']+body+nexts+
+                         ['}', 'static inline void cpu_tick(void){cpu_eval(1);}'])
     if tag=='second':defs.append('#define GPU_PAGES '+dict(mems)['pages'])
     if tag=='third':
         for i in range(8):
