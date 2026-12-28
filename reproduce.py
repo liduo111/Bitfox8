@@ -45,7 +45,7 @@ if args.rtl:
         if not ver or not os.getenv('VERILATOR_ROOT'):
             raise RuntimeError('Add Verilator to PATH and set VERILATOR_ROOT to its share directory')
         inc=Path(os.environ['VERILATOR_ROOT'])/'include'
-        run(ver,'--cc','-Wno-WIDTHEXPAND','-Wno-WIDTHTRUNC','--top-module','bitfox_system','--Mdir','../generated/'+obj.name,*sources,cwd=rtl,log='verilator.log')
+        run(ver,'--cc','-Wno-WIDTHEXPAND','-Wno-WIDTHTRUNC','--top-module','bitfox_system','--Mdir','../generated/'+obj.name,'../sim/verilator.vlt',*sources,cwd=rtl,log='verilator.log')
         exe=gen/('native.exe' if os.name=='nt' else 'native')
         run('zig','c++','-std=c++20','-O2','-DNDEBUG','-Igenerated/'+obj.name,'-I'+str(inc),'-I'+str(inc/'vltstd'),
             *sorted(obj.glob('Vbitfox_system*.cpp')),inc/'verilated.cpp',inc/'verilated_threads.cpp','sim/native.cpp','-o',exe,log='native.log')

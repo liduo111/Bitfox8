@@ -2,3 +2,14 @@
 // Each bit of the TMDS prefix chain depends on the preceding bit only.
 // Track these separately on older Verilator versions used by Ubuntu CI.
 split_var -module "bf_tmds" -var "q"
+// Stage 0 reads the registered stage 4 outputs for a second shader pass.
+// Split by stage so Verilator 5.020 sees the register boundary on each path.
+split_var -module "bf_shader8" -var "active"
+split_var -module "bf_shader8" -var "second"
+split_var -module "bf_shader8" -var "x"
+split_var -module "bf_shader8" -var "y"
+split_var -module "bf_shader8" -var "fg"
+split_var -module "bf_shader8" -var "src"
+split_var -module "bf_shader8" -var "params"
+split_var -module "bf_shader8" -var "a"
+split_var -module "bf_shader8" -var "b"
