@@ -5,7 +5,7 @@ import re
 root=Path(__file__).resolve().parents[1]
 src=root/'generated'
 dst=root/'reports'
-names='serial edges bus gameplay raster wide depth shader ridge course motor native-test shader-check mesh-check comparison race-regression ui ridge-ui dot-check inference duel'.split()
+names='isa program65 dashboard lab isa-check fox-check cli-check fox-video fox-ui serial edges bus gameplay raster wide depth shader ridge course motor native-test shader-check mesh-check comparison race-regression ui ridge-ui dot-check inference duel'.split()
 
 def get(name):
     return (src/name).read_bytes().decode('utf8').replace('\r\r\n','\n').replace('\r\n','\n')
@@ -24,6 +24,8 @@ if __name__=='__main__':
     if '475 manual decisions' not in reports['ridge.log']:raise ValueError('manual inputs')
     if '475 inferences' not in reports['inference.log']:raise ValueError('host policy')
     if 'PASS host INT8 closed loop' not in reports['ridge-ui.log']:raise ValueError('browser pilot')
+    if '921600 matching pixels' not in reports['native-test.log']:raise ValueError('top-level download')
+    if '380800 PCM samples' not in reports['fox-video.log']:raise ValueError('Fox race A/B')
     summaries=[]
     for n in 'bf_ppu bf_gpu bf_fragment bf_gpu6 bf_ride bf_motor6 bf_scan8 bf_scan bf_serial bf_soc bf_tmds bitfox_system'.split():
         log=get(n+'.log')
