@@ -19,7 +19,44 @@ EXPORT u32 state(void){return (u32)data;}
 EXPORT u32 pixels(void){return (u32)stream;}
 EXPORT u32 ram(void){return (u32)CPU_RAM;}
 EXPORT u32 pages(void){return (u32)PAGES;}
+// Passive tap on target completions. One row = cycle, aligned address,
+// payload, then {wait[4:0],strobe[3:0],response[1:0],write,owner[1:0]}.
+// m[23..29] are clocks, reads, writes, faults, rows, CPU waits, saturation.
+static u32 transactions[4096*4];
+EXPORT u32 bus_log(void){return (u32)transactions;}
+EXPORT void begin_trace(void){for(int j=23;j<32;j++)data[j]=0;}
+static void observe(void){
+    data[23]++;
+    if(cpu.running&&cpu.ready&&!cpu.commit)data[28]++;
+    if(!cpu.tx_valid)return;
+    data[24+cpu.tx_write]++;
+    if(cpu.tx_resp)data[26]++;
+    if(data[27]==4096){data[29]=1;return;}
+    u32 i=4*data[27]++;
+    transactions[i]=data[23];transactions[i+1]=cpu.tx_addr;transactions[i+2]=cpu.tx_data;
+    transactions[i+3]=cpu.tx_owner|(cpu.tx_write<<2)|(cpu.tx_resp<<3)|(cpu.tx_strb<<5)|(cpu.tx_wait<<9);
+}
+// Test driver for an independent idle SoC instance. Only drives public AXI
+// pins. No direct access to scratchpad, DMA control or response registers.
+EXPORT int access_word(u32 a,u32 v,u32 s,u32 write){
+    cpu.s_axi_awaddr=cpu.s_axi_araddr=a;cpu.s_axi_wdata=v;cpu.s_axi_wstrb=s&15;
+    cpu.s_axi_awvalid=cpu.s_axi_wvalid=!!write;cpu.s_axi_arvalid=!write;
+    cpu.s_axi_rready=cpu.s_axi_bready=1;
+    for(int j=0;j<128;j++){
+        cpu_tick();observe();
+        if(cpu.s_axi_awready)cpu.s_axi_awvalid=0;
+        if(cpu.s_axi_wready)cpu.s_axi_wvalid=0;
+        if(cpu.s_axi_arready)cpu.s_axi_arvalid=0;
+        if(write?cpu.s_axi_bvalid:cpu.s_axi_rvalid){
+            data[30]=cpu.s_axi_rdata;data[31]=cpu.dma_irq;
+            cpu.s_axi_rready=cpu.s_axi_bready=0;
+            return write?cpu.s_axi_bresp:cpu.s_axi_rresp;
+        }
+    }
+    return -1;
+}
 EXPORT void power(void){
+    cpu.s_axi_awvalid=cpu.s_axi_wvalid=cpu.s_axi_arvalid=cpu.s_axi_bready=cpu.s_axi_rready=0;
     gpu.reset=second.reset=cpu.reset=ppu.reset=panel.reset=1;
     gpu.start=gpu.we=second.valid=cpu.fire=ppu.we=ppu.start=panel.valid=cpu.buttons=cpu.pressed=0;
     cpu_tick();ppu_tick();panel_tick();gpu_tick();second_tick();
@@ -42,7 +79,10 @@ EXPORT int step(u32 edges,u32 level,u32 shared_art){
     u32 n=0,t=0,writes=0;
     for(;;){
         cpu_tick();
+        if(cpu.cpu_fault)return -9;
         if(!cpu.running){info();return 0;}
+        if(!t)begin_trace();
+        observe();
         if(cpu.commit){
             history[data[7]&63]=(cpu.cart<<24)|(cpu.pc<<16)|cpu.insn;
             data[7]++;n++;
@@ -53,7 +93,7 @@ EXPORT int step(u32 edges,u32 level,u32 shared_art){
         ppu_tick();
         gpu.reset=!cpu.ready;gpu.wa=cpu.scene_addr;gpu.wd=cpu.dout;gpu.we=cpu.we;
         gpu.cart=cpu.cart;gpu.start=cpu.show&&cpu.cart!=3;gpu_tick();
-        if(++t>4096)return -1;
+        if(++t>16384)return -1;
         if(cpu.show)break;
     }
     gpu.start=gpu.we=ppu.start=ppu.we=0;

@@ -28,10 +28,14 @@ int main(){
     const int seq[]={0,4,0,1,4,0,4,8,2,4,0,8,2,4,2,0,8,2,4,0,1,8,2,4,0,2,8,2,4,4,2,4,2,4,8,2,4,0,4,8};
     const int total=sizeof(seq)/sizeof(seq[0]);
     auto top=std::make_unique<Vbitfox_system>();auto& t=*top;
+    t.s_axi_awvalid=t.s_axi_wvalid=t.s_axi_arvalid=t.s_axi_bready=t.s_axi_rready=0;
+    t.s_axi_awaddr=t.s_axi_araddr=t.s_axi_awprot=t.s_axi_arprot=t.s_axi_wdata=t.s_axi_wstrb=0;
+    t.dev_present=t.dev_error=t.dev_ready=t.dev_rdata=0;
     t.raw=0;t.reset=1;t.gpu_select=0;t.shared_art=0;
     for(int i=0;i<4;i++){t.clk=0;t.eval();t.clk=1;t.eval();}
     t.reset=0;
     int launches=0,outputs=0,due=-1,show=0,swaps=0,valid=0,commits=0,prevfire=-1,spacing=0;
+    int reads=0,writes=0;
     int frame[2][640]={};
     int gvalid=0,gframes=0,peak=0;
     bool lastsel=false;
@@ -71,6 +75,10 @@ int main(){
             }
             if(t.show)show++;
             if(t.commit)commits++;
+            if(t.tx_valid){
+                require(t.tx_owner==0 && !t.tx_resp && !t.tx_wait,"unexpected bus response");
+                if(t.tx_write)writes++;else reads++;
+            }
             if(t.valid)valid++;
             require(!(t.busy&&t.commit),"CPU advanced while PPU busy");
             t.clk=1;t.eval();
@@ -112,5 +120,7 @@ int main(){
     require(t.cart==3&&t.prefs==6&&!t.paused,"return or preferences");
     printf("PASS %d rasters, %d clocks, %d TMDS symbols, %d commits, %d SHOW, %d swaps, %d active words captured\n",
         scan,scan*420000,scan*1260000,commits,show,swaps,outputs*307200);
+    require(reads==2646 && writes==1601,"unexpected game bus traffic");
+    printf("PASS AXI-Lite baseline: %d reads, %d writes, no errors\n",reads,writes);
     t.final();
 }

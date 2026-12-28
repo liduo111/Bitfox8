@@ -32,7 +32,7 @@ if args.rebuild:
 run(sys.executable,'build.py')
 if args.rtl:
     sources=[p.name for p in sorted(rtl.glob('*.v'))]
-    for n in ['serial','edges','gameplay','raster']:
+    for n in ['serial','edges','bus','gameplay','raster']:
         run('iverilog','-g2012','-s',n,'-o',gen/(n+'.vvp'),*sources,'../sim/'+n+'.sv',cwd=rtl)
         run('vvp',gen/(n+'.vvp'),cwd=rtl,log=n+'.log')
     obj=gen/'obj'
