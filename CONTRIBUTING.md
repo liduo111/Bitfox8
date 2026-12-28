@@ -4,9 +4,9 @@
 
 ## One change a reviewer can verify
 
-Describe the observable result and the behavior that must stay intact. A useful request for the cartridge experiment would be:
+Describe the observable result and the behavior that must stay intact. The [program loader](guides/isa65.md) started with a request like this one.
 
-> Load two programs from a test bench without rebuilding the CPU. When an upload stops midway, the previous program must still boot. Keep all three existing cartridges playable.
+> Load two programs from a test bench without rebuilding the CPU. When an upload stops midway, the previous program must still boot. Keep all six existing cartridges playable.
 
 For a nontrivial change, use an [issue](https://github.com/liduo111/Bitfox8/issues/new/choose) to agree on the outcome. A typo can go straight to a documentation branch. Start a short-lived branch from current main and keep unrelated experiments separate.
 
@@ -21,7 +21,7 @@ git diff
 
 Choose commands from the [test matrix](guides/verification.md). For new hardware behavior, add a directed scenario that fails on the old design. For a changed picture, explain why and compare the first differing sample before accepting a new reference capture.
 
-Open a pull request with the result, evidence, limits and rollback path. Check the changed files and both Verify jobs. Merge after the intended behavior and unchanged contracts are accounted for. Keep a link to the pull request in the relevant issue.
+Open a pull request with the result, evidence, limits and rollback path. Check the changed files and all three Verify jobs (replay, workbench and RTL). Merge after the intended behavior and unchanged contracts are accounted for. Keep a link to the pull request in the relevant issue.
 
 ## Document the right thing once
 
@@ -29,6 +29,7 @@ Open a pull request with the result, evidence, limits and rollback path. Check t
 |---|---|
 | A defect, implementation detail or experiment | Issue, commit and pull request |
 | CPU behavior, register map or interfaces | Architecture notes and matching tests |
+| Fox syntax, instructions or image format | [Language guide](guides/fox.md), [CPU specification](guides/isa65.md), compiler and CLI regressions |
 | Commands or prerequisites | Verification guide and affected examples |
 | User-visible behavior | Unreleased section of the changelog |
 | First-run experience, available capabilities or public numbers | Both READMEs and any affected screenshots |

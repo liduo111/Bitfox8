@@ -1,4 +1,4 @@
-# Bitfox 8 V6.1 · SoC bus / 总线接口规范
+# Bitfox 8 V6.5 · SoC bus / 总线接口规范
 
 [看游戏记录](https://liduo111.github.io/Bitfox8/?game=road&bus=game) · [Run DMA](https://liduo111.github.io/Bitfox8/?bus=dma) · [Fault injection](https://liduo111.github.io/Bitfox8/?bus=fault) · [RTL map](../rtl/bf_map.vh) · [Tests](../sim/bus.sv) · [Report](../reports/bus.log)
 
@@ -17,6 +17,9 @@ The [system](../rtl/bitfox_system.v) uses one rising-edge clock and synchronous 
 ~~~mermaid
 flowchart LR
     ROM --> CPU
+    RR <--> Loader[Host program store]
+    Loader --> CPU
+    CPU <--> Local
     CPU <-->|0| AXI[AXI4-Lite ports]
     DMA <-->|1| AXI
     Host[External manager] <-->|2| AXI
@@ -63,13 +66,14 @@ All values below are hexadecimal byte addresses. Retain the distinction between 
 | 40001000–40001010 | CPU window, host | DMA registers below / 搬运控制 |
 | 40002000–4000201C | CPU window, host | Read-only monitor / 状态与诊断 |
 | 40003000–40003038 | CPU window, host | V6 shader, mesh and performance registers / 着色、模型和性能 |
+| 40004000–4000402C | host only | BFX1 program loading, mode, launch and CPU counters / 双槽程序装载与计数 |
 | 50000000–5000FFFF | CPU window, host | External local target when present / 可插入的外设窗口 |
 
 **Bank 6 input.** On the [racing cartridge](ridge.md), KEY bits 0–3 are left, right, boost and brake. Physical raw bits 4–5 feed the two pedals. EVENT remains the previous, next, A and B edge nibble. Other programs still see only the two directions in KEY. DRAW = 6 in bank 6 selects the course. Mesh-control bits 29 and 30 select the depth and order diagnostics. The host OBJ upload capacity is unchanged.
 
 **试驾实验。** [主机 INT8 网络](compute.md) 仅在选中试驾时通过外部主机口借用共享 SRAM 开头的 296 字节。乘加在主机执行，未新增计算指令和设备寄存器。
 
-**Compatibility.** F8–FF previously addressed spare private RAM. They are now reserved. V6.1 adds bank 6 and changes the launcher. Existing cartridge binaries remain identical. Custom firmware using those eight bytes must move its variables. A reset, bank change or retry clears the pointer. A bank change leaves the shared SRAM, DMA and diagnostics alone. Host access and indirect CPU access to private slots are rejected. A CPU error freezes the offending instruction and raises `cpu_fault` until reset. The host can still read diagnostics.
+**Compatibility.** F8–FF previously addressed spare private RAM. They are now reserved. V6.1 added bank 6 and changed the launcher. V6.5 retains all seven classic images. Existing cartridge binaries remain identical. Custom firmware using those eight bytes must move its variables. A reset, bank change or retry clears the pointer. A bank change leaves the shared SRAM, DMA and diagnostics alone. Host access and indirect CPU access to private slots are rejected. A CPU error freezes the offending instruction and raises `cpu_fault` until reset. The host can still read diagnostics.
 
 **8 位 CPU 怎样用 32 位地址。** F8 到 FB 是指针的低字节到高字节。FC 到 FF 即 DATA0 到 DATA3，读写指针选中那个字的四个字节。示例假设刚刚复位，写完后共享内存地址 10000002 的字节为 AB。总线上的地址是 10000000，写掩码为 0100。
 
@@ -99,7 +103,13 @@ Program SRC, DST and COUNT while idle. Write START last. DMA raises `dma_irq` wh
 
 ### Monitor / 诊断
 
-Offsets from 40002000 are 00 ID = 42463835, 04 VERSION = 00060100, 08 FEATURES (bits 0–4 for shared RAM, DMA, host, device present and V6), 0C completions, 10 bus errors, 14 extra target wait cycles, 18 last failing address, 1C video status. The latter has PPU busy, V5 busy, display live and selected V5 in bits 0–3, V5 FIFO depth in bits 7–4, V6 busy in bit 8 and selected V6 in bit 9. Counters wrap at 32 bits. Each monitor read sees the count before its own completion. In the browser's isolated experiment the video input is tied to zero. Full video status is wired at the system top.
+Offsets from 40002000 are 00 ID = 42463835, 04 VERSION = 00060500, 08 FEATURES (bits 0–5 for shared RAM, DMA, host, device present, V6 and the program loader), 0C completions, 10 bus errors, 14 extra target wait cycles, 18 last failing address, 1C video status. The latter has PPU busy, V5 busy, display live and selected V5 in bits 0–3, V5 FIFO depth in bits 7–4, V6 busy in bit 8 and selected V6 in bit 9. Counters wrap at 32 bits. Each monitor read sees the count before its own completion. In the browser's isolated experiment the video input is tied to zero. Full video status is wired at the system top.
+
+### CPU programs / 程序装载
+
+The [BFX1 interface](isa65.md) is a host-only control window. Staging can overlap execution in the other slot. Commit, mode selection and launch need the launcher idle and ready. In the [upload trace](https://liduo111.github.io/Bitfox8/?bus=program&v=6.5.0), an independent host submits the default 214-word racer and verifies the published header. This takes 222 transactions. The launch command is separate.
+
+新版 CPU 可以用私有指令在一拍内操作 00–EF。内存与场景镜像同时更新。经典读写、外设寄存器和 SHOW 仍有总线记录。指令取出、私有访问、像素传输不经过仲裁。计数器可分别读出已执行指令、执行周期、私有操作数和等待周期。完整回放见[对照表](fox.md)。
 
 ### V6 graphics / 图形寄存器
 
@@ -135,5 +145,5 @@ The CPU's pointer window and host can each program these registers. Use one uplo
 ## Evidence / 验收
 
 - [Directed RTL](../reports/bus.log) checks independent channel arrival, backpressure, all 16 masks, fairness, timeout, reset, CPU faults, DMA bounds and a firmware launch. The 32-word contention case counts 42 CPU, 64 DMA and 64 host completions while busy.
-- [Full-system simulation](../reports/native-test.log) and [browser replay](../reports/comparison.log) independently count 2,646 reads and 1,601 writes. The browser records up to 4,096 completions per displayed update. Its graph counts the CPU stage through SHOW or the isolated experiment, excluding pixel rendering and idle raster clocks.
+- [Full-system simulation](../reports/native-test.log) and [browser replay](../reports/comparison.log) independently count 2,653 reads and 1,604 writes. The browser records up to 4,096 completions per displayed update. Its graph counts the CPU stage through SHOW or the isolated experiment, excluding pixel rendering and idle raster clocks.
 - [WASM regression](../sim/lab.cjs) exercises the host port and the last legal SRAM word. [Chrome](../reports/ui.log) checks trace selection, shader loading, DMA, error injection and CSV export. These are simulation results. Board timing, physical memory inference and protocol certification remain open.

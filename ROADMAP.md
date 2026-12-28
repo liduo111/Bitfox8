@@ -1,20 +1,24 @@
 # Roadmap · 路线图
 
-[V6.1 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v6.1.0) · [What shipped · 已发布](CHANGELOG.md)
+[V6.5 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v6.5.0) · [What shipped · 已发布](CHANGELOG.md)
 
 Completed work links to verification. Open items are proposals without a fixed schedule or board. 已完成的任务附验证记录，其余为候选实验。
 
 ## A · Load a cartridge without changing the hardware
 ## 让 CPU 运行后来才写好的程序
 
-Start with a writable instruction bank behind the existing UI. Keep the launcher in ROM. Use a testbench as the first loader, then choose a physical transport after validating the interface.
+V6.5 delivers [two writable slots](guides/isa65.md) behind the AXI host port. The [Fox workbench](guides/fox.md) and CLI share the same file format. Physical transport remains open.
 
-先做可写程序页，保留只读启动菜单。第一次实验用测试台输入机器码，验证后再决定是否接串口或存储卡。
+启动菜单留在 ROM，浏览器和测试台都能装载同一程序。选择实物板后再决定传输接口。
 
-- [ ] Define the word format, length limit, bank selection and reset rules. 定义程序格式、容量上限与复位行为。
-- [ ] Run two different short programs on the same hardware build. 同一份硬件运行两段不同程序。
-- [ ] Reject an oversized or incomplete load and preserve the previous program. 对非法长度或未完成传输保留旧程序。
-- [ ] Boot every existing cartridge and compare the reference frames. 回归现有卡带和参考像素。
+- [x] Define the word format, length limit, bank selection and reset rules. 定义程序格式、容量上限与复位行为。
+- [x] Run two different short programs on the same hardware build. 同一份硬件运行两段不同程序。
+- [x] Reject an oversized or incomplete load and preserve the previous program. 对非法长度或未完成传输保留旧程序。
+- [x] Boot every existing cartridge and compare the reference frames. 回归现有卡带和参考像素。
+
+- [ ] Choose a board transport, test power interruption and measure throughput. 验证实际传输与断电行为。
+
+[4,096-word boot](reports/program65.log) · [Host files](reports/cli-check.log) · [Three race paths](reports/fox-video.log) · [Classic images](reports/legacy.log)
 
 ## B · Bring a frame to a real display
 ## 把仿真画面送到真实显示器
@@ -62,7 +66,8 @@ The [V5.5 interface](guides/bus.md) is the starting point. V5.5 已具备控制�
 
 ## G · Compilers and host runtime / 编译器与主机运行时
 
-- [ ] Compile a small typed CPU program to existing assembly. Check RAM usage, bank capacity, execution cycles and state against a hand-written version. 从有变量、循环和显式寄存器访问的程序开始，输出源码位置、汇编和机器码。
+- [x] Compile [Ridgeline](site/ridge.fox) and [an unsigned dot product](site/dot.fox) to the extended CPU, check source maps, RAM, capacity and clocks. [Fox](guides/fox.md) 支持函数、数组、循环和显式寄存器访问，生成可装载的程序。[Tests](reports/fox-check.log)
+- [ ] Measure signed fixed-point arithmetic, RAM pressure and spill cost on a second non-graphics workload. 用带符号的数值程序量化现有指令与内存的限制。
 - [ ] Compile color expressions into the two temporary registers and eight slots of the fragment ISA. 像素表达式超出寄存器或指令容量时给出诊断。
 - [ ] Define buffer layouts and upload, dispatch, wait and readback on one queue. 用同一接口切换软件参考与硬件实现，核对每一步的输出。
 - [ ] Replay the 475 decisions with a signed dot-product engine. Count transfers and stalls, then test a second workload before committing to a general compute ISA. 先测两类负载，再决定是否引入通用内核和线程模型。
@@ -71,6 +76,6 @@ The [V5.5 interface](guides/bus.md) is the starting point. V5.5 已具备控制�
 
 ## Later questions · 长期方向
 
-How small can a compiler for this ISA be? Which operations would justify a dedicated accelerator? Start with a measured workload before changing the ISA.
+Which programs reach the 240-byte private RAM limit first? Which operations would justify a dedicated accelerator? Start with a measured workload before changing the ISA.
 
-最小的编译器可以做到什么程度？哪些计算值得加入专用加速器？先测量工作负载，再决定是否改变指令集。
+什么样的程序会先用完 240 字节私有 RAM？哪些计算值得加入专用加速器？先测量工作负载，再决定是否改变指令集。

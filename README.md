@@ -6,22 +6,44 @@
 
 一台从指令集、裸机固件到视频信号都能拆开观察的 8 位游戏机。
 
-[**Play V6.1**](https://liduo111.github.io/Bitfox8/?v=6.1.0) · [**简体中文**](README.zh-CN.md) · [18-second race](https://github.com/liduo111/Bitfox8/releases/download/v6.1.0/Bitfox8-V6.1-demo.mp4) · [Offline build](https://github.com/liduo111/Bitfox8/releases/download/v6.1.0/Bitfox8-V6.1.html) · [Releases](https://github.com/liduo111/Bitfox8/releases)
+[**Play V6.5**](https://liduo111.github.io/Bitfox8/?v=6.5.0) · [**简体中文**](README.zh-CN.md) · [28-second demo](https://github.com/liduo111/Bitfox8/releases/download/v6.5.0/Bitfox8-V6.5-demo.mp4) · [Offline build](https://github.com/liduo111/Bitfox8/releases/download/v6.5.0/Bitfox8-V6.5.html) · [Releases](https://github.com/liduo111/Bitfox8/releases)
 
 [![Verify](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml/badge.svg)](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml)
-[![V6.1](https://img.shields.io/badge/V6.1-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v6.1.0)
+[![V6.5](https://img.shields.io/badge/V6.5-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v6.5.0)
 
-[![Racing on the simulated CPU and GPU](docs/images/ridgeline.gif)](https://liduo111.github.io/Bitfox8/?game=ridge)
+[![Two Fox builds side by side on the same course](docs/images/fox-tunes.png)](https://github.com/liduo111/Bitfox8/releases/download/v6.5.0/Bitfox8-V6.5-demo.mp4)
 
-[**Drive the car**](https://liduo111.github.io/Bitfox8/?game=ridge&drive=manual) · [Watch the CPU drive](https://liduo111.github.io/Bitfox8/?game=ridge) · [Inspect triangles](https://liduo111.github.io/Bitfox8/?game=ridge&lab=race&slice=wire) · [Try the INT8 pilot](https://liduo111.github.io/Bitfox8/?game=ridge&drive=int8)
+[**Open the Fox compiler**](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.5.0) · [**Drive the car**](https://liduo111.github.io/Bitfox8/?game=ridge&drive=manual) · [Watch the CPU drive](https://liduo111.github.io/Bitfox8/?game=ridge) · [Inspect triangles](https://liduo111.github.io/Bitfox8/?game=ridge&lab=race&slice=wire) · [Try the INT8 pilot](https://liduo111.github.io/Bitfox8/?game=ridge&drive=int8)
 
 </div>
+
+## V6.5 · Write the game, compile it and race it
+
+Open [the Fox workbench](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.5.0). Change `BOOST_SPEED` on line 4 from 10 to 12, press **Ctrl + Enter**, then click **装载并运行**. Watch the speedometer climb to 360 km/h. The two programs finish first on updates 476 and 426 respectively. At 30 game updates per second, the new rule cuts race time from **15.87 to 14.20 seconds**.
+
+[![Ridgeline source beside a running CPU and GPU preview](docs/images/fox-editor.png)](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.5.0)
+
+[300 km/h](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=load&v=6.5.0) · [360 km/h](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=turbo&v=6.5.0) · [Original assembly](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=classic&v=6.5.0) · [Compare CPU clocks](https://liduo111.github.io/Bitfox8/?lab=fox&tab=compare&v=6.5.0) · [Debug a dot product](https://liduo111.github.io/Bitfox8/?lab=fox&example=dot&v=6.5.0)
+
+The [Fox source](site/ridge.fox) goes through a parser, type checker and optimizer to produce [assembly](generated/ridge65.asm), a [438-byte executable](generated/ridge65.bfx) and a [source map](generated/ridge65.map.json). The host writes the new words into an inactive slot over AXI4-Lite. The circuit checks length and CRC before activating the program. No resynthesis is needed to change a game rule. Open **指令调试** to follow a statement through machine instructions, registers and private RAM.
+
+| Same 476-update race | Program words | Retired instructions | CPU clocks | Of which bus waits |
+|---|---:|---:|---:|---:|
+| Original assembly | 239 | 46,802 | 86,830 | 40,028 |
+| Fox without optimization | 318 | 63,686 | 67,494 | 3,808 |
+| Fox default | **214** | **45,021** | **48,829** | **3,808** |
+
+The CPU retains an 8-bit data path and 16-bit instructions. Executable capacity grows from 256 words per classic page to 4,096 words per upload. The new ISA adds long jumps, 16 return levels, 8×8 multiplication, arithmetic with carry and single-cycle private memory operations. **43.8% fewer CPU clocks** than the original mostly reflects fewer bus waits. Optimization alone saves **27.7%** on the same ISA. These measurements keep the original speed setting and exclude upload and GPU work. The quicker finish above comes from changing the game rule.
+
+On V6.5 the classic, built-in Fox and uploaded Fox races match for every one of 146,227,200 pixels and 380,800 audio samples per run. Against the v6.1.0 archive, a [dashboard fix](reports/hud-diff.log) changes 014 to 270 on 16 frames. All other pixels and audio match.
+
+[Language and tutorial](guides/fox.md) · [ISA and loader](guides/isa65.md) · [Trace 222 host transfers](https://liduo111.github.io/Bitfox8/?bus=program&v=6.5.0) · [Replay evidence](reports/fox-video.log)
 
 ## V6.1 · Ridgeline
 
 Start ninth on a coastal road at sunset. The first opponent is in the middle. Steer right, wait for a gap, then hold boost. You have 40 game seconds, three hit points and eight cars to pass. **← →** steer, **↑** boosts, **↓** brakes, **R** restarts at the manual grid. Press **Space** to pause, **N** to advance one update and **Esc** to return. Touch controls and WASD work too. Enable **引擎声** for the 24 kHz hardware engine and impact sounds.
 
-[239 CPU instructions](site/ridge.asm) fit inside one 256-word program bank. They implement steering, collisions, boost, overtakes, finish logic and the default automatic pilot. The V6 GPU projects a 501-triangle local scene, clips coverage to the viewport and uses a depth buffer to order surfaces. The vehicles, road and gates are 3D geometry. A panning panorama supplies the bay and skyline. **Ridgeline drives only the V6 path.** The original five games keep their PPU, V5 and V6 comparisons.
+The default [Fox version](site/ridge.fox) and the [original 239-word program](site/ridge.asm) both implement steering, collisions, boost, overtakes, finish logic and the default automatic pilot. The V6 GPU projects a 501-triangle local scene, clips coverage to the viewport and uses a depth buffer to order surfaces. The vehicles, road and gates are 3D geometry. A panning panorama supplies the bay and skyline. **Ridgeline drives only the V6 path.** The original five games keep their PPU, V5 and V6 comparisons.
 
 [![The cockpit, live frame counters and controls](docs/images/ridgeline.png)](https://liduo111.github.io/Bitfox8/?game=ridge)
 
@@ -65,15 +87,15 @@ Try [DMA with concurrent polling](https://liduo111.github.io/Bitfox8/?bus=dma) o
 
 Press **Enter** and a red car appears under a striped sun. A small CPU has just left an 83-instruction launcher, selected a different program bank, reset its working state and started a game. It describes the scene in bytes. A graphics processor turns those bytes into 61,440 colors, and a second circuit scans the finished picture at a steady rate.
 
-Bitfox 8 lets you follow that journey in both directions. Start with a line of assembly and see its effect on the road. Start with a pixel and read the video signals that carry it. The project brings together a custom ISA, a two-pass assembler, Verilog RTL, six games, a simulation compiler and a test bench that compares two independent execution paths.
+Bitfox 8 lets you follow that journey in both directions. Start with a line of assembly and see its effect on the road. Start with a pixel and read the video signals that carry it. The project brings together a custom ISA, the Fox compiler, a two-pass assembler, a dual-slot program store, Verilog RTL, six games, a simulation compiler and a test bench that compares two independent execution paths.
 
-**V6.1 is a playable digital prototype.** The CPU, graphics, input and video pipeline have passed simulation. Physical FPGA timing, board wiring and monitor compatibility remain unverified.
+**V6.5 is a playable digital prototype.** The CPU, graphics, input and video pipeline have passed simulation. Physical FPGA timing, board wiring and monitor compatibility remain unverified.
 
 ## Explore the machine
 
 | What to try | What to look for |
 |---|---|
-| [V6.1 · Play the console](https://liduo111.github.io/Bitfox8/) | Select Ridgeline or compare renderers on the other five cartridges. |
+| [V6.5 · Play the console](https://liduo111.github.io/Bitfox8/) | Select Ridgeline or compare renderers on the other five cartridges. |
 | [V3 · Compare renderers](https://liduo111.github.io/Bitfox8/compare/) | Pause and drag the divider across the tail lights. Canvas and the RGB565 circuit draw the same game state in different ways. |
 | [V1 · Program the CPU](https://liduo111.github.io/Bitfox8/cpu/) | Step through a program, inspect the registers or edit assembly. The original browser peripherals make experiments quick. |
 
@@ -100,7 +122,7 @@ The console starts in autoplay. Press a direction to take over, or switch off **
 
 ## One instruction, three timescales
 
-The CPU's data path is eight bits wide. Each instruction occupies 16 bits. The upper byte selects an operation and the lower byte holds an immediate value, address or unused field.
+The CPU's data path is eight bits wide. Each instruction occupies 16 bits. Classic instructions pair an opcode byte with an operand. ISA 6.5 also packs an address and immediate into one store or a 12-bit target into a branch.
 
 ~~~asm
 ; Excerpt from the left turn in site/road.asm
@@ -125,19 +147,22 @@ flowchart LR
     Host <--> Bus
     Bus <--> SRAM[4 KiB shared]
     Bus <--> Device[Device window]
-    ROM[Seven ROM banks] --> CPU[Bitfox 8 CPU]
+    ROM[Seven classic banks and Fox firmware] --> CPU[Bitfox 8 CPU]
     CPU <--> Bus
-    Bus <--> RAM[256 B RAM]
-    Bus -->|Scene writes| PPU[Graphics processor]
+    Bus <--> Loader[Dual program store]
+    Loader --> CPU
+    CPU <--> RAM[240 B private RAM]
+    Bus <--> RAM
+    RAM -->|Scene writes| PPU[Graphics processor]
     Bus -->|SHOW| PPU
     Bus -->|SHOW| GPU[V5 GPU]
     Bus -->|F7| FIFO[Display list + FIFO]
     FIFO --> GPU
     Art --> GPU
     FIFO --> Wide[V6 SIMD8]
-    Bus --> Ride[Race projection]
+    RAM --> Ride[Race projection]
     Ride --> Wide
-    Bus --> Audio[24 kHz PCM]
+    RAM --> Audio[24 kHz PCM]
     Bus -->|Mesh and program| Wide
     Art --> Wide
     Wide -->|128 bit| Triple[V6 A/B]
@@ -166,9 +191,10 @@ The video design targets a 25.2 MHz pixel clock. Each raster contains 800 × 525
 | 3 | [Launcher](site/menu.asm) | 83 / 256 | Cartridge selection, settings and a bank switch through address F3 |
 | 4 | [Sky Courier](site/sky.asm) | 117 / 256 | Moving mail gates, wind streaks and sprite compositing |
 | 5 | [Aurora Guard](site/guard.asm) | 134 / 256 | A moving drone, a lock meter and a timed laser beam |
-| 6 | [Ridgeline](site/ridge.asm) | 239 / 256 | Overtakes, steering, S-bends, collision and finish rules |
+| 6 | [Ridgeline · default](site/ridge.fox) | 214 / 4,096 | Fox firmware, private stores, wide arithmetic and calls |
+| 6 · ASM | [Ridgeline](site/ridge.asm) | 239 / 256 | Overtakes, steering, S-bends, collision and finish rules |
 
-The launcher runs on the same CPU as the games. On reset the system selects bank 3. A store to F3 selects another program, clears working RAM and restarts execution at address zero. The active display and preferences remain available across that change. The hardware can keep generating video while the CPU switches programs.
+The launcher runs on the same CPU as the games. On reset the system selects bank 3. A store to F3 selects another program, clears working RAM and restarts execution at the image entry, normally word zero. The active display and preferences remain available across that change. The hardware can keep generating video while the CPU switches programs.
 
 <details>
 <summary><strong>See the V3 renderer comparison</strong></summary>
@@ -181,10 +207,12 @@ The left column uses the original JavaScript renderer. The right column uses an 
 
 ## How the browser earns its pixels
 
-[The compiler](sim/emit.py) translates a supported subset of flattened Yosys netlists into a two-state clock model. Zig compiles that model to WebAssembly. The [bridge](sim/bridge.c) clocks the CPU, three renderers and their scanout units, skips idle periods and evaluates TMDS codes on demand. Interactive mode also reuses a tested scanout map. Add `?scan=full` for the cycle-by-cycle display path. Browser input enters after debounce. A separate [Verilator harness](sim/native.cpp) drives the complete top level through raw button inputs, reset and clock.
+[The netlist compiler](sim/emit.py) translates a supported subset of flattened Yosys netlists into a two-state clock model. Zig compiles that model to WebAssembly. The [bridge](sim/bridge.c) clocks the CPU, three renderers and their scanout units, skips idle periods and evaluates TMDS codes on demand. Interactive mode also reuses a tested scanout map. Add `?scan=full` for the cycle-by-cycle display path. Browser input enters after debounce. A separate [Verilator harness](sim/native.cpp) drives the complete top level through raw button inputs, reset and clock.
 
-| V6.1 reference run | Result | Evidence |
+| V6.5 reference run | Result | Evidence |
 |---|---|---|
+| CPU and loader | 65,536 byte pairs, 16 call levels, 4,096-word upload and failed replacement | [ISA](reports/isa.log) · [Loader](reports/program65.log) |
+| Fox | 11,490 arithmetic and condition checks, cross-page execution, breakpoints and file round trips | [Compiler](reports/fox-check.log) · [CLI](reports/cli-check.log) · [Browser](reports/fox-ui.log) |
 | Ridgeline | 486 race frames checked. Three independent complete captures and 2,400 signed PCM samples | [Race](reports/race-regression.log) · [Controls](reports/ridge-ui.log) |
 | Host INT8 | 475 manual decisions replayed on the CPU, 16 numeric test vectors | [Network](reports/inference.log) · [CPU](reports/ridge.log) |
 | SIMD8 rasterizer | Differential scalar images under stalls, flips and scaling | [Wide test](reports/wide.log) |
@@ -202,11 +230,13 @@ These measurements describe the tested scenarios. They do not establish timing c
 
 ## Run and rebuild
 
-Download the [single HTML file](https://github.com/liduo111/Bitfox8/releases/download/v6.1.0/Bitfox8-V6.1.html) and open it locally, or clone the repository. Replaying the saved test vectors takes Python and Node.js. No FPGA tools or npm packages are needed for this check.
+Download the [single HTML file](https://github.com/liduo111/Bitfox8/releases/download/v6.5.0/Bitfox8-V6.5.html) and open it locally, or clone the repository. Replaying the saved test vectors takes Python and Node.js. No FPGA tools or npm packages are needed for this check.
 
 ~~~sh
 git clone https://github.com/liduo111/Bitfox8.git
 cd Bitfox8
+node tools/fox.cjs run site/dot.fox
+node tools/fox.cjs run site/ridge.fox --frames 500
 python scripts/check.py
 ~~~
 
@@ -219,7 +249,7 @@ python reproduce.py --rebuild --rtl --browser
 
 ## Where the project goes next
 
-Ridgeline leaves 17 words free in a program bank. We want to reuse the existing assembler behind a small typed compiler and test a writable bank for loading new programs. The [host INT8 experiment](guides/compute.md) gives a future signed compute unit its first regression. A board adapter, accelerator and compiler are proposals with separate acceptance tests on the [roadmap](ROADMAP.md).
+Ridgeline now uses 214 program words and 24 private bytes. The [unsigned dot product](site/dot.fox) and [host INT8 experiment](guides/compute.md) give a future signed accelerator test inputs and reference outputs. A physical loading interface, a fragment expression compiler and board integration remain proposals on the [roadmap](ROADMAP.md).
 
 [Architecture and register map](guides/architecture.md) · [Verification](guides/verification.md) · [Release history](CHANGELOG.md) · [Working on Bitfox](CONTRIBUTING.md)
 

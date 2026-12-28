@@ -1,12 +1,12 @@
-# Architecture notes · V6.1
+# Architecture notes · V6.5
 
 [Home](../README.md) · [中文硬件手册](hardware.zh-CN.md) · [Reproduce the tests](verification.md)
 
 ## Processor and memory
 
-[Bitfox 8](../rtl/bitfox8.v) is an 8-bit Harvard core with a program counter, accumulator A, index X, zero flag Z and carry flag C. An enabled rising edge commits one instruction. Program fetch uses a local ROM. Loads, stores, memory ALU operations and SHOW hold PC until a successful response from the [AXI4-Lite fabric](bus.md). Writes to the private scene commit on that edge. The core can wait while the graphics unit owns the frame.
+[Bitfox 8](../rtl/bitfox8.v) is an 8-bit Harvard core with a program counter, accumulator A, index X, zero flag Z and carry flag C. An enabled rising edge commits one instruction. Program fetch uses classic ROM, built-in Fox firmware or a synchronous writable slot. Extended operations on the 240 private bytes have a single-cycle path. Bus loads, stores, memory ALU operations and SHOW hold PC until a successful response from the [AXI4-Lite fabric](bus.md). Writes to the private scene commit on that edge. The core can wait while the graphics unit owns the frame.
 
-Each instruction is a 16-bit word. The opcode is the upper byte. The operand is the low byte. The assembler accepts labels, decimal operands and hexadecimal operands prefixed with a dollar sign. For example, `LDI 128` assembles to `0180`. The [assembler source](../site/machine.js) defines the complete encoding.
+Each instruction is a 16-bit word. The [extended encodings and BFX1 loader](isa65.md) add single-word absolute jumps and compact store formats. In the classic format the opcode is the upper byte. The operand is the low byte. The assembler accepts labels, decimal operands and hexadecimal operands prefixed with a dollar sign. For example, `LDI 128` assembles to `0180`. The [assembler source](../site/machine.js) defines the complete encoding.
 
 | Opcode in hex | Operation |
 |---|---|
@@ -20,7 +20,7 @@ Each instruction is a 16-bit word. The opcode is the upper byte. The operand is 
 | 20–24 | Jump, conditional branches on zero and carry |
 | 30, 31 | SHOW and HLT |
 
-The program address concatenates the 3-bit bank number with the 8-bit PC. Each of the seven banks holds 256 words. Banks 0–2 are the original games, 3 is the launcher, 4 is Sky Courier, 5 is Aurora Guard and 6 is Ridgeline. An out-of-range bank write selects the launcher. The 3-bit cursor selects one of six cartridges and the settings shortcut, or one of four settings rows. The 8-bit private address space covers 240 plain RAM locations and 16 special slots including the RAM-backed DRAW byte. The window also reaches a 4 KiB shared scratchpad. Video memory has its own storage.
+In classic mode the program address concatenates the 3-bit bank number with the 8-bit PC. Each of the seven banks holds 256 words. Banks 0–2 are the original games, 3 is the launcher, 4 is Sky Courier, 5 is Aurora Guard and 6 is Ridgeline. An out-of-range bank write selects the launcher. The 3-bit cursor selects one of six cartridges and the settings shortcut, or one of four settings rows. The 8-bit private address space covers 240 plain RAM locations and 16 special slots including the RAM-backed DRAW byte. The window also reaches a 4 KiB shared scratchpad. Video memory has its own storage.
 
 | Hex address | Symbol | Effect |
 |---|---|---|
@@ -36,6 +36,12 @@ The program address concatenates the 3-bit bank number with the 8-bit PC. Each o
 | FC–FF | DATA0–3 | Byte lanes of the selected 32-bit word |
 
 On reset, [the SoC](../rtl/bf_soc.v) selects bank 3 and clears private RAM over 256 rising edges. An F3 store restarts the core and clears the scene state. The preference register and scanout page survive. In hardware, six active-high button inputs (previous, next, A, B, boost, brake from bit 0 up) pass through two synchronization registers each, then independent 100,800-clock debounce counters. Events are sticky until the input is acknowledged. Rapid repeated presses of the same key within one sample interval can merge.
+
+## Extended programs / ISA 6.5
+
+The [loader](../rtl/bf_program.v) publishes a checked program to one game scene at a time. The launcher stays in classic ROM. The host can choose classic banks, the default Fox cartridge at scene 6, or a validated download. Mode selects the image when the CPU enters the scene. A bank switch restarts the PC at the selected entry and clears working RAM and the return stack. A reset drops the downloaded image.
+
+The 12-bit PC addresses 4,096 16-bit words. A and X remain 8-bit. A full unsigned multiply places the high byte in X and the low byte in A. Additional operations cover carry and borrow, short private memory updates, bounds checks and 16 nested return addresses. Fox uses static data slots and leaves the first 32 bytes free for explicit bindings. [Compile the race](fox.md) to inspect exactly which bytes it uses.
 
 ## Ridgeline / bank 6
 

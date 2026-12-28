@@ -59,7 +59,7 @@ The software reference additionally reads the input and writes the results throu
 
 ## What to build next · 后续设计提案
 
-The following interfaces are **proposals**. V6.1 ships the reference, the bus experiment and test vectors. It has no hardware tensor engine, new general compute ISA, C compiler or CUDA compatibility.
+V6.5 adds a [typed CPU compiler](fox.md) and [writable program slots](isa65.md). The following accelerator and runtime interfaces are **proposals**. The CPU does unsigned 8×8 multiplication. A hardware tensor engine, general-purpose GPU kernels and CUDA compatibility remain outside this release.
 
 | 顺序 | 设计目标 | 第一项验收 |
 |---|---|---|
@@ -69,14 +69,14 @@ The following interfaces are **proposals**. V6.1 ships the reference, the bus ex
 | 4. 可编程化 | 先支持向量加、点积、矩阵向量乘，再看卷积或归约是否需要可编程寻址、寄存器文件和分支 | 同一份计算程序在参考解释器与硬件上逐元素一致，再比较吞吐、资源与显示截止时间 |
 | 5. 选择硬件形态 | 对照独立计算单元、共享乘法器和固定矩阵阵列。若主要耗时在搬运，先改进分块与局部复用 | 用同一批工作负载和板级时序报告做决定，含赛车、较大矩阵和卷积 |
 
-**Compiler sequence.** Reuse the existing [CPU assembler](../site/machine.js) and [pixel assembler](../site/shader.js). First give CPU programs static byte variables, arrays, conditionals, loops and explicit memory-mapped I/O. Lower a small typed representation to assembly, keep addresses and machine words visible, and fail with a source location on a bank overflow. A processor with an 8-bit PC and no native call stack benefits from static allocation and inlining. Ridgeline already uses 239/256 words. A writable program bank and a loader would shorten iteration. A full C ABI can wait until calls, spills and stack storage have a clear cost.
+**First compiler target.** [Fox](../site/fox.js) emits CPU assembly and loads code over the existing bus. The extended PC covers 4,096 words. Static frames, explicit I/O and 16 return levels keep the cost visible. The 214-word racing program uses 24 RAM bytes. The [dot product](../site/dot.fox) gives 1,756 in 166 retired instructions. Eight unsigned products in this example fit a 16-bit sum. Eight maximal products need 19 bits. The signed INT8 host network still needs different sign, accumulator width and rounding rules. See the [test results](../reports/fox-check.log).
 
-**两个编译目标。** CPU 侧先让一段带变量和循环的逻辑生成现有汇编，复用已经验证的汇编器。GPU 侧先把像素表达式分配到 A/B，受 8 个指令槽约束，给出超限诊断。张量侧则从一组带形状、类型和量化参数的算子开始，生成缓冲区布局与调度命令。先保留可读的中间结果，用同一输入比较软件和 RTL，等指令语义稳定再定通用计算机器码。现有 sim/emit.py 编译的是电路仿真模型，职责与程序编译器不同。
+**另外两个编译目标。** CPU 侧已由 Fox 实现。GPU 侧可先把像素表达式分配到 A/B，受 8 个指令槽约束，给出超限诊断。张量侧可从带形状、类型和量化参数的算子开始，生成缓冲区布局与调度命令。先保留可读的中间结果，用同一输入比较软件和 RTL，等指令语义稳定再定通用计算机器码。现有 sim/emit.py 编译的是电路仿真模型。
 
 **How much of a CUDA-like platform?** The useful starting point is the sequence of host buffer management, kernel dispatch and completion described in the [CUDA programming model](https://docs.nvidia.com/cuda/archive/13.3.0/cuda-programming-guide/01-introduction/programming-model.html). Bitfox can start with a short list of operations, static scratchpad allocation and one queue. A toolchain for arbitrary device functions and thread blocks would require a much larger hardware contract. No NVIDIA binaries or drivers are involved.
 
 ~~~python
-# Proposed interface only. There is no Bitfox Python device API in V6.1.
+# Proposed interface only. There is no Bitfox Python device API in V6.5.
 weights = device.upload(model)
 features = device.upload(frame)
 scores = device.alloc(shape=(4,), dtype="int32")
