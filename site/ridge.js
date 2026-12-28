@@ -84,8 +84,9 @@ function telemetry(changed){
     '40 秒内超过 8 辆车。超车补充增压，撞击会损伤车体。');
   text('#aiPilot',pilot?'查看 AI':'AI 试驾');
   if(pilot&&!done)text('#raceInfo',pilotSample?'主机 INT8 · '+demand(pilotSample)+'。已完成 '+pilotDecisions+' 次决策，点击「查看 AI」检查分数。':'主机 INT8 试驾。正在等待第一条按键指令。');
-  text('#commits',m[8]);text('#faces',speed[15]);text('#drawClks',fmt(speed[0]));text('#rejected',fmt(speed[14]));
-  text('#fwTag','ROM 06 · '+currentLook[1]);
+  const cpu=cabinet.cpu();
+  text('#commits',cpu.instructions);text('#faces',speed[15]);text('#drawClks',fmt(speed[0]));text('#rejected',fmt(speed[14]));
+  text('#fwTag',(cpu.mode===2&&cpu.extended?'AXI · '+hex(activeImage?.crc||0,4):cpu.extended?'FOX · ROM':'ASM · 06')+' / '+currentLook[1]);
   text('#guide',onGrid?'方向键发车':done?'A 重玩 · B 返回':m[4]?'N 单帧 · A 继续':pilot||auto?'方向键接管 · R 手动发车':'空格暂停 · R 重新发车');
   text('#act',onGrid?'发车':done?'重玩':m[4]?'继续':'暂停');
   $('#one').hidden=onGrid||!m[4];

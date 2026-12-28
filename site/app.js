@@ -58,18 +58,20 @@ function render(changed){
 function step(key=0,level=0){
   if(pilot&&m[0]===6)[key,level]=pilotInput(key,level);
   const rc=chip.step(key,level,+$('#art').checked);
+  if(inspectProgram(rc))return 0;
   if(rc<0)throw Error('视频流状态 '+rc);
   render(rc);
+  if(cartridgeHalted)text('#guide','程序已停机 · B 返回');
   if(m[0]===3&&restoreAuto){restoreAuto=false;togglePreset()}
   return rc;
 }
 function reset(){
-  resetPilot();onGrid=false;clearKeys();mode="pair";currentLook=ShaderISA.presets[0];paths.value="56";$("#art").checked=false;chip.power();step();last=performance.now();lights();
+  resetPilot();onGrid=false;clearKeys();mode="pair";currentLook=ShaderISA.presets[0];paths.value="56";$("#art").checked=false;powerProgram();step();last=performance.now();lights();
 }
 function loop(t){
   if(!$('dialog[open]')&&!document.hidden){
     const interval=m[0]===3?160:(m[3]&4)?1000/15:1000/30;
-    if(queue.length||(!m[4]&&!m[16]&&t-last>=interval-1)){
+    if(queue.length||(!cartridgeHalted&&!m[4]&&!m[16]&&t-last>=interval-1)){
       last=t;step(queue.shift()||0,held);
     }
   }
@@ -176,10 +178,12 @@ graph.onkeydown=e=>{
 };
 all('[data-pos]').forEach(b=>b.onclick=()=>position(...b.dataset.pos.split(',').map(Number)));
 function instructions(){
-  const rows=['最近执行的指令    最后一行为最新指令','','累计序号    ROM   PC    机器码    汇编'];
+  const rows=['最近执行的指令    最后一行为最新指令','FX 内置 Fox    LD 装载程序    00..06 原汇编卡带','','累计序号    源    PC     机器码    汇编'];
   for(let i=Math.max(0,m[7]-64);i<m[7];i++){
-    const v=hist[i&63],id=v>>>24,pc=(v>>16)&255;
-    rows.push(String(i+1).padStart(8)+'    '+hex(id)+'    '+hex(pc)+'    '+hex(v&65535,4)+'      '+ASM[id][pc]);
+    const v=hist[i&63],id=v>>>28,pc=(v>>>16)&4095;
+    const s=id<7?hex(id):id===7?'FX':'LD';
+    const op=id<7?ASM[id][pc]:BFMachine.disassemble(v&65535);
+    rows.push(String(i+1).padStart(8)+'    '+s+'    '+hex(pc,3)+'    '+hex(v&65535,4)+'      '+op);
   }
   return rows.join('\n');
 }

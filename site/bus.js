@@ -11,6 +11,7 @@ function busTarget(a){
   if(a>=0x40002000&&a<0x40003000)return '状态寄存器';
   if(a>=0x40003000&&a<0x40003020)return '着色指令 '+((a&31)/4);
   if(a>=0x40003020&&a<=0x40003038)return ['提交长度','渲染时钟','前景写入','GPU 标识','顶点字','模型指针','相机'][(a-0x40003020)/4];
+  if(a>=0x40004000&&a<=0x4000402c)return ['程序状态','开始装载','指令字','校验提交','程序选择','装载控制','PC / 错误','容量','指令数','CPU 周期','私有访问','等待周期'][(a-0x40004000)/4];
   return '未映射';
 }
 function experiment(mode){
@@ -22,6 +23,12 @@ function experiment(mode){
     if(lab.access_word(a,v,15,+(v!==undefined))!==expect)throw Error('AXI response '+hex(a,8));
     return s[30];
   };
+  if(mode==='program'){
+    const img=activeImage||BFProgram.image(Fox.compile(files['ridge.fox']).words);
+    const result=BFProgram.attach(lab).load(img);
+    return '独立实验 · HOST 写入 '+img.words.length+' 个指令字，核对长度和 CRC $'+hex(img.crc,4)+
+      ' 后切换程序槽。装载共 '+result.clocks+' 拍，包含 '+result.reads+' 次回读。';
+  }
   if(mode==='shader'){
     const look=currentLook[0]==='identity'?ShaderISA.presets[1]:currentLook;
     const gpu=0x40003000,words=ShaderISA.compile(look[2]).words;
@@ -95,7 +102,7 @@ function busView(mode){
   $('.bTicks').innerHTML=[0,1,2,3,4].map(i=>'<span>'+Math.round(i*busTotal/4)+'</span>').join('');
   $('#busRows').innerHTML=busRows.map(r=>'<button class="bRow '+(r.err?'bad':r.write?'bw':'br')+'">'+
     [r.t,busNames[r.id],r.write?'写':'读',hex(r.a,8),hex(r.v,8),busTarget(r.a),busCodes[r.err]].map(n=>'<span>'+n+'</span>').join('')+'</button>').join('');
-  busSelect(play?busRows.length-1:mode==='shader'?busRows.findIndex(r=>r.a===0x40003020&&r.write):mode==='dma'?busRows.findIndex(r=>r.id===1&&r.write):1);
+  busSelect(play?busRows.length-1:mode==='program'?busRows.findIndex(r=>r.a===0x4000400c&&r.write):mode==='shader'?busRows.findIndex(r=>r.a===0x40003020&&r.write):mode==='dma'?busRows.findIndex(r=>r.id===1&&r.write):1);
 }
 $('#busRows').onclick=e=>{
   const node=e.target.closest('button');
@@ -120,4 +127,4 @@ for(const b of all('[data-bus]'))b.onclick=()=>busView(b.dataset.bus);
 $('#bus').onclick=()=>{clearKeys();$('#bus').blur();fabric.showModal();busView('game')};
 window.addEventListener('resize',()=>{if(fabric.open)busPlot()});
 const startBus=query.get('bus');
-if(['game','shader','dma','fault'].includes(startBus)){$('#bus').click();if(startBus!=='game')busView(startBus)}
+if(['game','shader','dma','fault','program'].includes(startBus)){$('#bus').click();if(startBus!=='game')busView(startBus)}

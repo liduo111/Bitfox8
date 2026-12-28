@@ -1,13 +1,13 @@
-// RIDGELINE  ·  Fox 1  /  Bitfox 8
-// Change BOOST_SPEED to 12, compile and load to race a different tune.
+// 云脊竞速  /  RIDGELINE  ·  Fox 1.0
+// 把 BOOST_SPEED 改成 12，再编译试跑。
 const u8 CRUISE = 6;
 const u8 BOOST_SPEED = 10;
 const u8 BRAKE = 3;
 const u8 TIME_LIMIT = 40;
 const u8 FINISH = 8;
 
-// Shared scene layout. @ pins a variable to a byte address in private RAM.
-// DRAW selects the course. SHOW hands a complete state to the graphics unit.
+// @ 将变量放到指定的 RAM 地址。
+// DRAW 选择赛道，show() 通知 GPU 开始画这一帧。
 u16 distance @ 0;
 u8 car       @ 2  = 128;
 u8 gap       @ 3  = 128;
@@ -49,7 +49,7 @@ void overtake() {
 }
 
 void drive() {
-    // A 40-second time limit at 30 simulation updates per second.
+    // 每秒更新 30 次，40 秒内完成超车。
     if (ticks == 29) {
         seconds++;
         if (seconds >= TIME_LIMIT && !finish) {
@@ -82,7 +82,7 @@ void drive() {
     bend = sin8(u8(distance >> 3) + 18);
     if (finish) return;
 
-    // The driver and the automatic pilot obey the same steering inertia.
+    // 自动驾驶和手动操控使用同样的转向惯性。
     u8 goal = 128;
     if (pilot) {
         lane = opponent >= 129 ? 92 : 164;
@@ -113,7 +113,7 @@ void drive() {
         }
     }
 
-    // Wrap of the unsigned gap counter means we have caught the next car.
+    // 追近进度超过 255 回绕到小值，完成超车。
     u8 advance = speed - BRAKE;
     gap += advance;
     if (gap < advance) overtake();
