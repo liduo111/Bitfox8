@@ -1,0 +1,5 @@
+PASS 27 source diagnostics, legal depth 16, runtime bounds and division traps
+PASS 11490 typed arithmetic and condition checks on the netlist with optimizations on and off
+PASS indexed arrays, side effects, short circuit, loops, nested calls, early return and sine MMIO
+PASS Fox source fills 4096 words and halts at $FFF, including all 16 pages
+PASS 510 iterative carry and ternary checks, plus Fox dot product 1756, 166 retirements vs 273 without optimization

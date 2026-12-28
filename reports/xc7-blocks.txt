@@ -2,6 +2,39 @@ Xilinx 7-series, individual modules synthesized out of context.
 No part selection, package I/O, clock tree, placement, routing or timing.
 These counts do not include the entire GPU or console.
 
+bitfox8
+read_verilog -sv bitfox8.v; synth_xilinx -family xc7 -top bitfox8 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 552
+  CARRY4        57
+  DSP48E1       1
+  FDRE          34
+  FDSE          1
+  INV           23
+  LUT2          211
+  LUT3          91
+  LUT4          144
+  LUT5          193
+  LUT6          124
+  MUXF7         12
+  MUXF8         5
+  RAM32M        2
+
+bf_program
+read_verilog -sv bf_program.v; synth_xilinx -family xc7 -top bf_program -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 253
+  CARRY4        19
+  FDRE          115
+  FDSE          16
+  INV           4
+  LUT2          76
+  LUT3          21
+  LUT4          41
+  LUT5          77
+  LUT6          107
+  RAMB36E1      4
+
 bf_shader8
 read_verilog -sv bf_fragment.v bf_shader8.v; synth_xilinx -family xc7 -top bf_shader8 -noiopad -noclkbuf; check -assert; stat -tech xilinx
 Yosys 0.72+141 / af1f8ac0d
@@ -41,17 +74,18 @@ Estimated logic cells 2247
 bf_dash6
 read_verilog -sv bf_dash6.v; synth_xilinx -family xc7 -top bf_dash6 -noiopad -noclkbuf; check -assert; stat -tech xilinx
 Yosys 0.72+141 / af1f8ac0d
-Estimated logic cells 350
+Estimated logic cells 317
   CARRY4        18
   FDRE          35
   FDSE          48
   INV           14
-  LUT2          83
-  LUT3          63
-  LUT4          76
-  LUT5          112
-  LUT6          99
-  MUXF7         1
+  LUT2          111
+  LUT3          66
+  LUT4          106
+  LUT5          89
+  LUT6          56
+  MUXF7         2
+  MUXF8         1
 
 bf_raster8
 read_verilog -sv bf_raster8.v; synth_xilinx -family xc7 -top bf_raster8 -noiopad -noclkbuf; check -assert; stat -tech xilinx

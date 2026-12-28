@@ -1,0 +1,2 @@
+PASS dashboard, all 256 speed bytes, 43008 glyph pixels, 270/300/360 km/h and saturation
+../sim/dashboard.sv:33: $finish called at 10752 (1s)

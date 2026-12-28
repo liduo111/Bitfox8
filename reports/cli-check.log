@@ -1,0 +1,2 @@
+PASS CLI Fox to BFX1, source map, disassembly, reassembly, race, --no-opt and dot product
+PASS CLI label resolution, custom scene and entry, output path collision, run budget and bad CRC
