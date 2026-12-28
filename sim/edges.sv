@@ -7,11 +7,11 @@ module edges;
     reg [8:0] wx=0;
     reg [7:0] wy=0;
     reg [15:0] pixel=0;
-    reg valid=0;
+    reg valid=0,hold=0;
     wire boundary,front,pending,live,fault,hs,vs,de;
     wire [9:0] sx,sy;
     wire [15:0] rgb;
-    bf_scan screen(clk,reset,valid,wx,wy,pixel,1'b0,boundary,front,pending,live,fault,sx,sy,hs,vs,de,rgb);
+    bf_scan screen(clk,reset,valid,wx,wy,pixel,1'b0,hold,boundary,front,pending,live,fault,sx,sy,hs,vs,de,rgb);
     task tick;begin #1;clk=1;#1;clk=0;#1;end endtask
     integer i;
     task put(input integer pos);begin
@@ -38,6 +38,11 @@ module edges;
         // Last write and page boundary on the same rising edge. Keep the old page.
         put(61439);
         if(front!==0||pending!==1||live!==0||fault!==0)$fatal(1,"late frame was not deferred");
+        hold=1;
+        while(!boundary)tick;
+        tick;
+        if(front!==0||pending!==1||live!==0||fault!==0)$fatal(1,"ignored page barrier");
+        hold=0;
         while(!boundary)tick;
         tick;
         if(front!==1||pending!==0||live!==1||fault!==0)$fatal(1,"did not swap");
@@ -50,7 +55,7 @@ module edges;
         if(fault!==1||front!==1)$fatal(1,"out-of-order pixel accepted");
         reset=1;tick;
         if(fault!==0||live!==0||pending!==0)$fatal(1,"reset");
-        $display("PASS page protocol: incomplete frame, late last word, repeated raster, rejected address and reset");
+        $display("PASS page protocol: incomplete frame, late last word, page barrier, repeated raster, rejected address and reset");
         $finish;
     end
 endmodule

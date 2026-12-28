@@ -104,19 +104,23 @@ module bitfox_system #(parameter integer STABLE=100800)(
         .issue(),.command(),.xy0(),.xy1(),.xy2(),.depth(),.paint(),.phase(),.recycle(),
         .fetch(),.fx(),.fy(),.overlay(),.raw0(),.raw1(),.raw2(),.raw3()
     );
+    // Hold completed pages if heavy overdraw takes more than one raster.
+    // All three pending flags are registered. The next boundary after the
+    // slowest writer finishes releases every page at the same time.
+    wire hold_pages=!(pending && g_pending && f_pending);
     // Independent double buffers. Only the launcher is mirrored.
     bf_scan8 third(
         .clk(clk),.reset(reset),.valid(cart==3?valid:v6_valid),
         .wx(cart==3?wx:fx),.wy(cart==3?wy:fy),.wide(cart!=3),
         .rgb0(cart==3?{16'd0,pixel}:fr0),.rgb1(fr1),.rgb2(fr2),.rgb3(fr3),
-        .lines(prefs[1]),.boundary(f_boundary),.front(f_front),.pending(f_pending),
+        .lines(prefs[1]),.hold(hold_pages),.boundary(f_boundary),.front(f_front),.pending(f_pending),
         .live(f_live),.fault(f_fault),.rgb(v6_rgb),.sx(),.sy(),.hs(),.vs(),.de()
     );
     bf_scan second(.clk(clk),.reset(reset),.valid(cart==3?valid:gpu_valid),
         .wx(cart==3?wx:gx),.wy(cart==3?wy:gy),.pixel(cart==3?pixel:gpixel),
-        .lines(prefs[1]),.boundary(g_boundary),.front(g_front),.pending(g_pending),
+        .lines(prefs[1]),.hold(hold_pages),.boundary(g_boundary),.front(g_front),.pending(g_pending),
         .live(g_live),.fault(g_fault),.rgb(gpu_rgb),.sx(),.sy(),.hs(),.vs(),.de());
-    bf_scan panel(clk,reset,valid,wx,wy,pixel,prefs[1],boundary,front,pending,
+    bf_scan panel(clk,reset,valid,wx,wy,pixel,prefs[1],hold_pages,boundary,front,pending,
         live,p_fault,sx,sy,hs,vs,de,ppu_rgb);
     bf_tmds red(clk,reset,de,{rgb[15:11],rgb[15:13]},2'b00,tmds_r);
     bf_tmds green(clk,reset,de,{rgb[10:5],rgb[10:9]},2'b00,tmds_g);

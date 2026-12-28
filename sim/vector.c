@@ -66,9 +66,11 @@ static int render6(int mode,u32 len){
     v6.code7=mode?cpu.code7:program6[7];
     v6.reset=v6.we=0;v6.start=1;v6_tick();v6.start=0;
     u32 pixels=0;
+    // A fully overdrawn mesh may legitimately span several video rasters.
+    const u32 limit=(v6.mesh_control>>31)?2000000:390000;
     while(pixels<61440){
         v6_tick();s[0]++;
-        if(v6.fault || s[0]>390000)return -21;
+        if(v6.fault || s[0]>limit)return -21;
         if(v6.issue){
             if(s[8]>=(v6.mesh_control>>31?257:128))return -22;
             if(live && s[8]<128)clocks6[s[8]]=s[0];

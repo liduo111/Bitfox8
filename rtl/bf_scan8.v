@@ -3,7 +3,7 @@
 // synchronous RAM read by the same one cycle. There is no async clock crossing.
 module bf_scan8(
     input wire clk,reset,valid,input wire [8:0] wx,input wire [7:0] wy,
-    input wire wide,input wire [31:0] rgb0,rgb1,rgb2,rgb3,input wire lines,
+    input wire wide,input wire [31:0] rgb0,rgb1,rgb2,rgb3,input wire lines,hold,
     output wire boundary, output reg front,pending,live,output reg fault,
     output reg [9:0] sx,sy,output reg hs,vs,de,output wire [15:0] rgb
 );
@@ -55,7 +55,7 @@ module bf_scan8(
                 else if(addr==(wide?61432:61439))begin pending<=1;addr<=0;shade_back<=lines;end
                 else addr<=addr+(wide?16'd8:16'd1);
             end
-            if(boundary&&pending)begin
+            if(boundary&&pending&&!hold)begin
                 front<=!front;pending<=0;live<=1;shade_front<=shade_back;
             end
         end

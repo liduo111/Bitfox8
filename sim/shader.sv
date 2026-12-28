@@ -1,7 +1,7 @@
 // Compare each vector to a scalar oracle including two-pass feedback,
 // variable input bubbles and changes on the config pins during execution.
 module shader;
-    reg clk=0,reset=1,start=0,feed=0;
+    reg clk=0,reset=1,start=0,feed=0,blocked=0;
     always #1 clk=~clk;
     reg [31:0] code[0:7];
     reg [7:0] stamp;
@@ -20,6 +20,7 @@ module shader;
         busy,valid,ox,oy,result,again);
     integer file,sets,i,j,steps,k,current,passes=0;
     always @(posedge clk)if(!reset)begin
+        blocked<=feed&&!take;
         if(feed&&take)cursor<=cursor+1;
         if(again)feedback=feedback+1;
         if(valid)begin
@@ -42,7 +43,7 @@ module shader;
             for(j=0;j<8;j=j+1)code[j]=~code[j];
             stamp=~stamp;len=0;
             while(seen<12 || busy)begin
-                if(!feed || take || (cursor>0 && !again))feed=cursor<12 && (current%2==0 || steps%3!=0);
+                if(!blocked)feed=cursor<12 && (current%2==0 || steps%3!=0);
                 // While stalled the producer holds its current beat.
                 if(cursor==12)feed=0;
                 @(negedge clk);

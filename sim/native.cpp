@@ -160,7 +160,7 @@ int main(){
     int extra=0;
     auto advance=[&](){
         edge();extra++;
-        require(extra<3100000,"mesh watchdog");require(!t.fault,"mesh video fault");
+        require(extra<4400000,"mesh watchdog");require(!t.fault,"mesh video fault");
     };
     auto write=[&](unsigned offset,unsigned value,int response=0){
         t.s_axi_awaddr=0x40003000u+offset;t.s_axi_wdata=value;t.s_axi_wstrb=15;
@@ -197,7 +197,16 @@ int main(){
         bool old=t.front;
         while(t.front==old)advance();
         require(t.v6_cycles==(pass?10756u:18436u)&&t.v6_writes==5911,"mesh counters");
-        for(int i=0;i<420000;i++){
+        const int next=extra+420000;
+        if(pass){
+            // Queue 100 coincident large triangles. One render takes longer
+            // than a raster. Earlier renderers must keep their old page.
+            const unsigned large[]={0x0000b081,0x0000b07f,0x7f005500,0x0000f81f};
+            write(56,0);write(52,2);
+            for(int i=0;i<100;i++)for(unsigned word:large){write(48,word);write(52,1);}
+            write(56,0x880000ff);
+        }
+        while(extra<next){
             advance();
             require(t.v6_active && t.rgb==t.v6_rgb,"V6 selection");
             if(!pass && t.sx<640 && t.sy>=48 && t.sy<432)
@@ -207,5 +216,17 @@ int main(){
         }
     }
     printf("PASS AXI mesh upload, protected buffer, in-flight shader commit, 8-slot green frame and next-frame Z samples\n");
+    bool displayed=t.front;
+    while(!(t.show && t.cart==0))advance();
+    while(extra%420000)advance();
+    require(t.front==displayed && t.pending && t.busy,"partial present during heavy overdraw");
+    for(int n=0;n<420000;n++){
+        advance();
+        if(n<419999)require(t.front==displayed,"page flip outside shared boundary");
+    }
+    require(t.front!=displayed && !t.pending && t.v6_cycles>420000,"deferred joint swap");
+    while(t.sx!=320 || t.sy!=240)advance();
+    require(t.rgb==0xf81f,"deferred mesh center");
+    printf("PASS 100 overlapping triangles in %u clocks, held all pages through one missed boundary, joint swap and center sample\n",t.v6_cycles);
     t.final();
 }
