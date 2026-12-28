@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>赤狐 8 · BITFOX 8 / V6.0</title>
+<title>赤狐 8 · BITFOX 8 / V6.1</title>
 <style>/*CSS*/</style>
 </head>
 <body>
@@ -11,7 +11,8 @@
 <i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i>
 <header>
  <div class="brand"><!--ICON--><h1>BITFOX <b>8</b></h1></div>
- <span class="version">V6.0</span><div class="slots"></div>
+ <span class="version">V6.1</span><div class="slots"></div>
+ <button class="utility" id="launchRace" title="进入云脊竞速"><svg viewBox="0 0 24 24"><path d="M4 21V3l5-1 8 3 4-1v11l-6 1-8-3-3 1"/></svg>3D 赛车</button>
  <button class="utility" id="openMesh"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zm9 5-9 5-9-5m9 5v10"/></svg>3D<span> 实验台</span></button>
  <button class="utility" id="reset"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 6M4 5v6h6"/></svg>复位</button>
  <button class="utility" id="bus"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18M7 3v6m9 0v6M9 15v6"/></svg>总线分析</button>
@@ -23,6 +24,12 @@
   <div class="bezel" id="bezel">
    <div id="viewbar" class="gameonly">
     <div class="match"><b id="matchTitle"></b><span id="same"></span><button id="one" hidden>下一帧</button></div>
+    <div class="rideOnly raceTools">
+     <span class="trackLabel">RIDGELINE　/　06</span>
+     <button id="driveNow" title="重新发车，等待你操作方向键">手动发车</button>
+     <button id="aiPilot" title="用电脑上的 INT8 网络操纵赛车">AI 试驾</button>
+     <button id="layers">查看 3D 分层</button>
+    </div>
     <select id="compareMode" aria-label="选择两条渲染路径"><option value="56">V5 对比 V6</option><option value="p6">PPU 对比 V6</option><option value="p5">PPU 对比 V5</option></select>
     <label id="artOption" hidden><input type="checkbox" id="art"><span>共用背景</span></label>
     <div class="views" role="group" aria-label="选择渲染对照">
@@ -42,6 +49,7 @@
     <input id="wipe" type="range" min="0" max="100" value="50" aria-label="左右画面对比分界" hidden>
     <button id="expand" aria-label="全屏切换" title="全屏切换"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
     <div class="overlay" hidden>Ⅱ　已暂停　·　按 A 继续</div>
+    <button id="startGrid" hidden><span>RIDGELINE　/　06</span><b>准备发车</b><strong>40 秒内超过 8 辆车，夺得第一</strong><small>按方向键或点击发车</small></button>
    </div>
   </div>
   <div class="pad">
@@ -49,6 +57,7 @@
     <button data-key="1" aria-label="上一项"><svg viewBox="0 0 24 24"><path d="M18 3 4 12l14 9z"/></svg></button>
     <button data-key="2" aria-label="下一项"><svg viewBox="0 0 24 24"><path d="M6 3l14 9-14 9z"/></svg></button>
    </div>
+   <div class="rideOnly pedals"><button data-key="32" aria-label="刹车">↓ 刹车</button><button data-key="16" aria-label="增压">↑ 增压</button></div>
    <div class="hint"><strong id="tip">方向键选择</strong><span id="guide">Enter 确认 · Esc 返回</span></div>
    <div class="actions">
     <button data-key="8"><b>B</b>返回</button><button data-key="4"><b>A</b><span id="act">确定</span></button>
@@ -57,12 +66,26 @@
  </section>
  <aside>
   <section class="monitor">
+   <div class="rideOnly racePanel gameonly">
+    <div class="raceHead"><span>比赛遥测</span><i id="liveChip">AUTO</i></div>
+    <div class="speedLine"><b id="km">180</b><span>KM/H</span><strong id="place">P9</strong></div>
+    <div id="rev"></div>
+    <div class="overtakes"><span>已超车</span><div id="passed"></div><b id="raceScore"></b></div>
+    <div id="raceInfo">40 秒内超过 8 辆车。超车补充增压，碰撞损伤车体。</div>
+    <div class="siliconHeading">BITFOX 8　/　CPU + V6</div>
+    <div class="raceMeter">
+      <div>CPU 指令<b id="commits"></b></div><div>三角形<b id="faces"></b></div>
+      <div>绘制时钟<b id="drawClks"></b></div><div>深度剔除<b id="rejected"></b></div>
+    </div>
+    <div class="raceFoot"><span id="fwTag"></span><span id="hostRate"></span></div>
+   </div>
    <div id="counters" class="gameonly">
     <div>V6 相对 V5<b id="gain6"></b></div>
     <div>着色程序<b id="lookName"></b></div>
     <div>V6 前景写入<b id="writes"></b></div>
     <div>画面差异<b id="changed"></b></div>
    </div>
+   <button id="motor" class="rideOnly gameonly" aria-pressed="false" title="播放硬件生成的引擎声和碰撞声"><span id="soundText">引擎声 · 关</span><canvas id="motorTrace" width="160" height="32" aria-hidden="true"></canvas></button>
    <button id="openShader" class="gameonly">着色器　↗</button>
    <button id="inspectGPU" class="gameonly">图形检查器　↗</button>
    <div class="label"><strong>运行监视器</strong><span>PPU　V5　V6</span></div>
@@ -85,6 +108,31 @@
 </div>
 <div id="problem" role="alert" hidden></div>
 </main>
+<dialog id="pilotLab" class="studio" aria-labelledby="pilotHeading">
+ <div class="title"><h2 id="pilotHeading">AI 试驾</h2><span class="micro">HOST　/　INT8 × INT8 → INT32</span><button data-close aria-label="关闭">×</button></div>
+ <p>这张小网络用游戏里的车道规则训练。它读取车况，预测转向和增压，相当于一个会按键的玩家。<b>电脑端运行神经网络</b>，赤狐 CPU 运行游戏，V6 GPU 负责成像。</p>
+ <div class="netFlow">
+   <section><h3>车况输入 <span>8 × INT8</span></h3><div id="featureCells"></div></section>
+   <section><h3>隐藏层 <span>16 × ReLU</span></h3><div id="hiddenCells" aria-label="隐藏层数值"></div></section>
+   <section><h3>按键分数 <span>4 × INT32</span></h3><div id="pilotChoices"></div></section>
+ </div>
+ <div class="pilotSummary"><strong id="pilotNext"></strong><span id="pilotTrace"></span></div>
+ <p id="pilotDetail"></p>
+ <div class="pilotActions"><button data-close id="resumeRace">返回当前画面</button><button id="runPilot">从起点启动 AI 试驾</button></div>
+</dialog>
+<dialog id="raceLab" class="studio" aria-labelledby="raceHeading">
+ <div class="title"><h2 id="raceHeading">赛道分层</h2><span class="micro">V6　/　FRAME <b id="captureId"></b></span><button data-close aria-label="关闭">×</button></div>
+ <div class="rideCompare">
+  <div><canvas width="320" height="192" id="colorLap"></canvas><b>本帧输出　·　RGB565</b></div>
+  <div><canvas width="320" height="192" id="sliceLap"></canvas><b id="sliceLabel">深度　·　近处更亮</b></div>
+ </div>
+ <div class="choices" id="examiner">
+  <button data-slice="depth">深度</button><button data-slice="wire">三角形线框</button><button data-slice="order">关闭深度测试</button>
+ </div>
+ <div id="triangleTools" hidden><label for="stepFace">提交顺序</label><input type="range" min="1" id="stepFace"><code id="faceId"></code></div>
+ <p id="sliceText"></p>
+ <p id="captureInfo"></p>
+</dialog>
 <dialog class="studio" id="meshLab" aria-labelledby="meshHeading">
  <div class="title"><h2 id="meshHeading">3D 实验台</h2><span class="micro">BITFOX 8　/　GPU V6</span><button data-close aria-label="关闭">×</button></div>
  <div class="labTools">
@@ -168,7 +216,7 @@
   <section>
    <h3>从 SHOW 到最后一个有效像素</h3>
    <div id="timings"></div>
-   <p>单位为仿真时钟。三条路径并行工作。加速比按同一帧的 V5 和 V6 渲染时钟计算，浏览器帧率取决于电脑性能。</p>
+   <p id="timingHelp">单位为仿真时钟。三条路径并行工作。加速比按同一帧的 V5 和 V6 渲染时钟计算，浏览器帧率取决于电脑性能。</p>
    <div id="phase6"></div>
    <h3><label for="memSource">双页显存 · RGB565</label> <select id="memSource"><option>V6</option><option>V5</option><option>PPU</option></select></h3>
    <div class="memPair"><div><canvas id="g0" width="320" height="192"></canvas><span></span></div><div><canvas id="g1" width="320" height="192"></canvas><span></span></div></div>
@@ -178,7 +226,7 @@
   </section>
   <section>
    <h3>GPU 取出的命令 <small id="fifoInfo"></small></h3>
-   <div class="packetList"><table><thead><tr><th>V5</th><th>V6</th><th>操作</th><th>参数与坐标</th></tr></thead><tbody id="packets"></tbody></table></div>
+   <div class="packetList"><table><thead><tr><th id="indexCol">V5</th><th>V6</th><th>操作</th><th>参数与坐标</th></tr></thead><tbody id="packets"></tbody></table></div>
   </section>
  </div>
 </dialog>

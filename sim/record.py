@@ -2,14 +2,14 @@
 from pathlib import Path
 import subprocess,imageio_ffmpeg
 from playwright.sync_api import sync_playwright
-target=Path('generated/Bitfox8-V6-demo.mp4')
+target=Path('generated/Bitfox8-studio-demo.mp4')
 with sync_playwright() as p:
     browser=p.chromium.launch(channel='chrome',headless=True)
     page=browser.new_page(viewport={'width':1280,'height':800})
     page.add_init_script('window.requestAnimationFrame=f=>1')
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
-    page.goto(Path('generated/Bitfox8-V6.html').resolve().as_uri()+'?lab=3d')
+    page.goto(Path('generated/Bitfox8-V6.1.html').resolve().as_uri()+'?lab=3d')
     cmd=[imageio_ffmpeg.get_ffmpeg_exe(),'-hide_banner','-loglevel','error','-y','-f','image2pipe','-framerate','20','-vcodec','mjpeg','-i','pipe:0','-c:v','libx264','-threads','3','-preset','veryfast','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',str(target)]
     encoder=subprocess.Popen(cmd,stdin=subprocess.PIPE)
     for i in range(900):

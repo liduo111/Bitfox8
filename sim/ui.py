@@ -1,7 +1,7 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import sys
-target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V6.html'
+target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V6.1.html'
 html=target if target.startswith('https://') else Path(target).resolve().as_uri()
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',headless=True)
@@ -9,7 +9,7 @@ with sync_playwright() as p:
     errors=[]
     pg.on('pageerror',lambda e:errors.append(str(e)))
     pg.goto(html,timeout=60000)
-    assert pg.inner_text(".version")=="V6.0"
+    assert pg.inner_text(".version")=="V6.1"
     def snap(name):
         pg.screenshot(path='generated/'+name+'.png',full_page=True)
     def point(x,y):
@@ -32,7 +32,7 @@ with sync_playwright() as p:
         assert pg.evaluate('document.documentElement.scrollWidth<=innerWidth'),w
         snap(str(w))
     pg.set_viewport_size({'width':1280,'height':800})
-    press('ArrowLeft','m[1]===5')
+    press('ArrowLeft','m[1]===6')
     press('Enter','m[2]===1')
     snap('setup')
     press('Enter','m[3]===0')
@@ -235,7 +235,7 @@ with sync_playwright() as p:
     snap('result')
     press('Enter','m[0]===4&&!m[16]&&!m[4]&&m[5]')
     press('Escape','m[0]===3&&m[1]===3')
-    point(265,140);wait('m[2]===1')
+    point(265,17);wait('m[2]===1')
     assert not errors,errors
     print('PASS V5/V6 views, single frame, shared art, inspector, GPU probe, launcher, settings, 5 games, results, retry, pause, back, preferences, reset, probe, assembly trace')
     b.close()

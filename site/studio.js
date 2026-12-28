@@ -40,7 +40,7 @@ function compile6(){
     compiledText=s;compiled=p;
     const n=p.words.length;
     text('#slotCount',n+' / 8　·　'+(n>4?'双遍':'单遍'));
-    text('#compileLog',fmt(shadeStats[0])+' 拍 · '+(m[17]/shadeStats[0]).toFixed(2)+'× V5 渲染速度');
+    text('#compileLog',fmt(shadeStats[0])+' 拍 · '+(m[0]===6?shadeStats[15]+' 个三角形':(m[17]/shadeStats[0]).toFixed(2)+'× V5 渲染速度'));
     $('#compileLog').classList.remove('err');
     $('#saveLook').disabled=$('#useLook').disabled=false;
     viewRaw=false;chooseLook(s);previewFrame();showTap();
