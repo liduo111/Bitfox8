@@ -156,10 +156,28 @@ for(const optimize of [true,false]){
   }
   assert(c.words.length<4096);
 }
-const dot=test(fs.readFileSync('site/dot.fox','utf8'));
+// Wide carry chains and reused indices must still honor the tighter
+// bound and any intervening change to the variable holding the index.
+for(const optimize of [true,false]){
+  test('u8 a[3];u8 b[2];u8 i=2;u16 c;void main(){c+=mul16(a[i],b[i]);}',optimize);
+  assert.throws(()=>dev.run());assert.equal(dev.cpu().fault,6);
+  test('u16 a=65532;u16 b=516;void main(){a+=b;a+=a;a+=mul16(255,255);}',optimize);
+  assert.equal(dev.run().rc,2);
+  assert.equal(dev.ram[32]+256*dev.ram[33],513);
+}
+const full=test('u8 count @ 2;void main(){'+'count++;'.repeat(4095)+'}');
+assert.equal(full.words.length,4096);
+const tail=dev.run();
+assert.deepEqual([tail.pc,tail.rc,tail.instructions,dev.ram[2]],[4095,2,4095,255]);
+console.log('PASS Fox source fills 4096 words and halts at $FFF, including all 16 pages');
+const example=fs.readFileSync('site/dot.fox','utf8');
+test(example,false);
+const without=dev.run();
+const dot=test(example);
 const end=dev.run();
 assert.equal(end.rc,2);assert.equal(end.running,0);assert.equal(end.depth,0);
 const address=dot.layout.find(row=>row.name==='result').addr;
 assert.equal(dev.ram[address]+dev.ram[address+1]*256,1756);
-assert.equal(end.wait,0);
-console.log('PASS 510 iterative carry and ternary checks, plus Fox dot product 1756,',end.instructions,'retirements');
+assert.equal(end.wait,0);assert(end.instructions<without.instructions);
+assert(end.instructions<=170);
+console.log('PASS 510 iterative carry and ternary checks, plus Fox dot product 1756,',end.instructions,'retirements vs',without.instructions,'without optimization');

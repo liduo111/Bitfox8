@@ -109,6 +109,7 @@ const Fox=(()=>{
     const {main,functions,used,layout}=check(tree);
     const out=[],loops=[],temps=[];
     let seq=0,current,home,exitPoint,lastA=null,flagZ=false,spillBytes=0;
+    let checkedX=null;
     const optimized=!!optimize;
     const label=()=>++seq;
     const mark=id=>emit(':',id);
@@ -118,6 +119,7 @@ const Fox=(()=>{
       // read. Drop cached facts at joins, calls and unknown indexed stores.
       const key=op==='LDI'?'i'+arg:op==='LDF'?'m'+arg:null;
       if(optimized&&key&&key===lastA&&flagZ)return;
+      if(checkedX&&op!=='LDFX'&&!(op==='STF'&&arg!==checkedX.addr))checkedX=null;
       if(op==='STF')lastA='m'+arg;
       else if(['INC','DEC','BUMP','ADDTO','SUBFROM','ADCTO'].includes(op))lastA='m'+arg;
       else if(['SET','STZ','SXF'].includes(op)){
@@ -407,7 +409,16 @@ const Fox=(()=>{
       const r=direct(n);
       if(r)return fetch(r);
       if(n.kind==='name')emit('LDA',n.ref.addr);
-      else if(n.kind==='index'){indexOf(n);emit('TAX');indexedRead(n)}
+      else if(n.kind==='index'){
+        // Adjacent loads such as a[i]*b[i] can share X and the range
+        // check if the first bound was at least as strict as the second.
+        const addr=address(n.index),limit=n.ref.elements;
+        if(!optimized||n.size!==1||addr===null||!checkedX||checkedX.addr!==addr||checkedX.limit>limit){
+          indexOf(n);emit('TAX');
+          if(n.size===1&&addr!==null)checkedX={addr,limit};
+        }
+        indexedRead(n);
+      }
       else if(n.kind==='call')call(n);
       else if(n.kind==='select'){
         const alt=label(),end=label();
@@ -454,6 +465,10 @@ const Fox=(()=>{
         }else if(optimized&&size===2&&op==='+='&&right.size===1&&!canCall(right)){
           const done=label();
           value(right);emit('ADDTO',addr);emit('JNC',done);emit('INC',addr+1);mark(done);
+        }else if(optimized&&size===2&&op==='+='&&!canCall(right)){
+          // The product of MUL and all other wide values already live in
+          // X:A. Commit low then high while TXA preserves the low carry.
+          value(right);emit('ADDTO',addr);emit('TXA');emit('ADCTO',addr+1);
         }else store(addr,size,n.calc||right);
       }else if(left.kind==='name'){
         value(n.calc||right);emit('STA',left.ref.addr);
