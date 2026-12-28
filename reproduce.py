@@ -1,4 +1,4 @@
-"""Rebuild and test Bitfox V6. See README.md for the command-line prerequisites."""
+"""Rebuild and test Bitfox V6.1. See README.md for the command-line prerequisites."""
 import argparse,os,subprocess,sys,shutil
 from pathlib import Path
 root=Path(__file__).resolve().parent
@@ -22,7 +22,7 @@ def run(*cmd,cwd=root,log=None):
     r.check_returncode()
 if args.rebuild:
     run('node','sim/carts.cjs')
-    for top in ['bf_soc','bf_ppu','bf_gpu','bf_gpu6','bf_fragment','bf_scan8','bf_scan','bf_tmds','bf_serial','bitfox_system']:
+    for top in ['bf_soc','bf_ppu','bf_gpu','bf_gpu6','bf_ride','bf_motor6','bf_fragment','bf_scan8','bf_scan','bf_tmds','bf_serial','bitfox_system']:
         run('node','sim/synth.mjs',top,log=top+'.log')
         if b'Found and reported 0 problems.' not in (gen/(top+'.log')).read_bytes():
             raise RuntimeError('Yosys did not finish '+top)
@@ -33,7 +33,7 @@ run(sys.executable,'build.py')
 if args.rtl:
     sources=[p.name for p in sorted(rtl.glob('*.v'))]
     run('node','sim/fragment-ref.cjs')
-    for n in ['serial','edges','bus','gameplay','raster','wide','depth','shader']:
+    for n in ['serial','edges','bus','gameplay','raster','wide','depth','shader','ridge','course','motor']:
         run('iverilog','-g2012','-s',n,'-o',gen/(n+'.vvp'),*sources,'../sim/'+n+'.sv',cwd=rtl)
         run('vvp',gen/(n+'.vvp'),cwd=rtl,log=n+'.log')
     # A fresh output directory prevents stale translation units from older
@@ -53,5 +53,10 @@ if args.rtl:
 run('node','sim/shader-check.cjs',log='shader-check.log')
 run('node','sim/mesh-check.cjs',log='mesh-check.log')
 run('node','sim/compare.cjs',log='comparison.log')
-if args.browser:run(sys.executable,'sim/ui.py',log='ui.log')
-print('PASS  generated/Bitfox8-V6.html')
+run('node','sim/dot-check.cjs',log='dot-check.log')
+run('node','experiments/driver/check.cjs',*(['--race'] if args.rtl else []),log='inference.log' if args.rtl else 'driver.log')
+run('node','sim/race-check.cjs',*(['--native','--all'] if args.rtl else []),log='race-regression.log' if args.rtl else 'race-check.log')
+if args.browser:
+    run(sys.executable,'sim/ui.py',log='ui.log')
+    run(sys.executable,'sim/ridge-ui.py',log='ridge-ui.log')
+print('PASS  generated/Bitfox8-V6.1.html')

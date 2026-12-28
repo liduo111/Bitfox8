@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Verify the assembler, three renderers, shader and mesh oracles, web builds and links
+      - name: Verify the assembler, three renderers, race replays, shader and mesh oracles, web builds and links
         run: python3 scripts/check.py
   rtl:
     runs-on: ubuntu-24.04
@@ -38,7 +38,7 @@ jobs:
         working-directory: rtl
         run: |
           (cd .. && node sim/fragment-ref.cjs)
-          for bench in edges serial bus gameplay raster wide depth shader; do
+          for bench in edges serial bus gameplay raster wide depth shader ridge course motor; do
             iverilog -g2012 -s "$bench" -o "/tmp/$bench.vvp" *.v "../sim/$bench.sv"
             vvp "/tmp/$bench.vvp"
           done
@@ -50,4 +50,6 @@ jobs:
       - name: Compare independently generated frames with the browser model
         run: |
           node sim/compare.cjs
+          node sim/race-check.cjs --native --all
+          node experiments/driver/check.cjs --race
           git diff --exit-code -- generated/golden.csv generated/screen.bin generated/gpu.bin
