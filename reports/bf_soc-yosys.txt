@@ -1,0 +1,40 @@
+15. Executing CHECK pass (checking for obvious problems).
+Checking module bf_soc...
+Found and reported 0 problems.
+
+16. Printing statistics.
+
+=== bf_soc ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      128 wires
+      566 wire bits
+       52 public wires
+      246 public wire bits
+       22 ports
+       95 port bits
+      118 cells
+        6   $add
+        1   $and
+        6   $dff
+       33   $eq
+        3   $ge
+        1   $le
+       12   $logic_and
+        6   $logic_not
+        3   $logic_or
+        3   $mem_v2
+       26   $mux
+        1   $or
+        6   $pmux
+        5   $reduce_or
+        1   $scopeinfo
+        3   $sub
+        2   $xor
+
+17. Executing JSON backend.
+
+End of script. Logfile hash: 530785f926, time: 1.14s, user: 1.19s, system: 0.00s
+Yosys 0.70+188 (git sha1 fe9ad1a83, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/share/cmake/../..//bin/clang++ 22.1.0)
+Time spent: 63% 9x read_verilog (0 sec), 11% 4x opt_expr (0 sec), ...

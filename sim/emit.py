@@ -1,0 +1,120 @@
+"""Compile the flattened Yosys word netlists to a small two-state C simulator.
+
+Supported subset: one rising clock, unsigned bit vectors <=32 bits per scalar,
+single-write RAM with whole-word enables, asynchronous reads. DFF and memory
+updates are committed together. Unknown don't-care bits map to 0. Reject
+unexpected cells and clocks. This translator contains no artwork or shaders.
+"""
+import json
+from pathlib import Path
+from collections import defaultdict
+def mask(n):
+    assert 0<n<=32,n
+    return hex((1<<n)-1)+'u'
+def take(a,p,n):return a[p*n:p*n+n]
+def num(k):return int(k.replace('x','0').replace('z','0'),2)
+ops={'add':'+','sub':'-','mul':'*','and':'&','or':'|','xor':'^','div':'/','mod':'%',
+     'logic_and':'&&','logic_or':'||','lt':'<','gt':'>','ge':'>=','le':'<=','eq':'==','ne':'!='}
+def emit(top,tag):
+    design=json.loads(Path('generated/'+top+'.json').read_text())['modules'][top]
+    wires={}; defs=[]; body=[]; nexts=[]; writes=[]; comb=[]; dff=[]; mems=[]
+    def reg(v,bits):
+        assert len(bits)<=32
+        for i,bit in enumerate(bits):
+            if type(bit)==int:
+                assert bit not in wires,(bit,wires[bit])
+                wires[bit]=(v,i,len(bits))
+    def val(bits):
+        assert 0<len(bits)<=32
+        parts=[];v=0;i=0
+        while i<len(bits):
+            bit=bits[i]
+            if type(bit)!=int:
+                v|=(bit=='1')<<i
+                i+=1;continue
+            t,j,w=wires[bit]
+            k=i+1
+            while k<len(bits)and wires.get(bits[k])==(t,j+k-i,w):k+=1
+            exp=t if j==0 else f'({t}>>{j})'
+            if k-i+j!=w:exp=f'({exp}&{mask(k-i)})'
+            if i:exp=f'({exp}<<{i})'
+            parts.append(exp);i=k
+        if v or not parts:parts.append(hex(v)+'u')
+        return '('+'|'.join(parts)+')'
+    def cell(kind,co,p):
+        def arg(n):
+            raw=val(co[n])
+            if num(p.get(n+'_SIGNED','0')):return f'sx({raw},{len(co[n])})'
+            return raw
+        a=arg('A')
+        if kind in ops:return f'({a}{ops[kind]}{arg("B")})'
+        if kind=='neg':return '(-'+a+')'
+        if kind in ('reduce_or','reduce_bool'):return '(!!'+a+')'
+        if kind=='logic_not':return '(!'+a+')'
+        if kind=='shr':
+            b=arg('B')
+            return f'({b}<32?({a}>>{b}):0u)'
+        if kind=='mux':return f'({val(co["S"])}?{val(co["B"])}:{a})'
+        if kind=='pmux':
+            for i,b in enumerate(co['S']):
+                a=f'({val([b])}?{val(take(co["B"],i,len(co["Y"])))}:{a})'
+            return a
+        raise ValueError(kind)
+    ports=design['ports']
+    defs.append('static struct { u32 '+','.join(ports)+'; } '+tag+';')
+    for n,c in ports.items():
+        if c['direction']=='input':reg(tag+'.'+n,c['bits'])
+    for i,(name,cellinfo) in enumerate(design['cells'].items()):
+        kind=cellinfo['type'][1:]; co=cellinfo['connections'];p=cellinfo['parameters']
+        ident=f'{tag}{i}'
+        if kind=='scopeinfo':continue
+        if kind=='dff':
+            assert co['CLK']==ports['clk']['bits']and num(p['CLK_POLARITY'])
+            defs.append(f'static u32 {ident};')
+            reg(ident,co['Q']);dff.append((ident,co['D']))
+        elif kind=='mem_v2':
+            w,depth,aw,rn,wn=[num(p[k]) for k in ['WIDTH','SIZE','ABITS','RD_PORTS','WR_PORTS']]
+            assert not num(p['OFFSET'])and not num(p['RD_CLK_ENABLE'])and wn<=1
+            array=f'm{ident}';mems.append((name,array))
+            ty='u8' if w<=8 else 'u16' if w<=16 else 'u32'
+            init=p['INIT'][::-1]
+            assert len(init)==depth*w
+            values=','.join(str(num(init[j:j+w][::-1]))for j in range(0,len(init),w)) if not wn else '0'
+            defs.append(f'static {"const " if not wn else ""}{ty} {array}[{depth}]={{{values}}};')
+            for j in range(rn):
+                comb.append((array+'_'+str(j),'read',{'A':take(co['RD_ADDR'],j,aw),'Y':take(co['RD_DATA'],j,w)},(array,depth)))
+            if wn:
+                assert co['WR_CLK']==ports['clk']['bits'] and num(p['WR_CLK_POLARITY']) and num(p['WR_CLK_ENABLE'])
+                assert len(set(co['WR_EN']))==1 and set(init)<=set('x0')
+                writes.append((array,co,depth))
+        else:
+            comb.append((ident,kind,co,p))
+    while comb:
+        wait=[]
+        for name,kind,co,p in comb:
+            if any(type(b)==int and b not in wires for k,bits in co.items() if k!='Y' for b in bits):
+                wait.append((name,kind,co,p));continue
+            if kind=='read':
+                addr=val(co['A']);array,depth=p
+                ex=f'({addr}<{depth}u?{array}[{addr}]:0u)'
+            else:ex=cell(kind,co,p)
+            body.append(f'const u32 {name}=((u32){ex})&{mask(len(co["Y"]))};')
+            reg(name,co['Y'])
+        assert len(wait)<len(comb),str(wait[0])[:300]
+        comb=wait
+    for n,c in ports.items():
+        if c['direction']=='output':body.append(f'{tag}.{n}={val(c["bits"])};')
+    for name,bits in dff:
+        body.append(f'const u32 d{name}={val(bits)};')
+        nexts.append(f'{name}=d{name};')
+    for array,co,depth in writes:
+        a=val(co['WR_ADDR']);data=val(co['WR_DATA']);en=val(co['WR_EN'][:1])
+        body.append(f'if({en} && {a}<{depth}u) {array}[{a}]={data};')
+    if tag=='cpu':defs.append('#define CPU_RAM '+dict(mems)['mem'])
+    return '\n'.join(defs+[f'static inline void {tag}_tick(void){{']+body+nexts+['}'])
+header='''typedef unsigned int u32;
+typedef unsigned short u16;
+typedef unsigned char u8;
+static inline int sx(u32 n,int w){return (int)(n<<(32-w))>>(32-w);}
+'''
+Path('generated/engine.c').write_text(header+emit('bf_soc','cpu')+'\n'+emit('bf_ppu','ppu')+'\n'+Path('sim/bridge.c').read_text())

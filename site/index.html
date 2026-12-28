@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>赤狐 8 · 双屏图形实验台</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<main id="machine">
+<i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i>
+<header>
+ <div class="brand"><!--ICON--><h1>BITFOX <b>8</b></h1></div>
+ <div class="sub">双屏图形实验台</div>
+ <div class="spacer"></div>
+ <button id="bus"><svg viewBox="0 0 24 24"><path d="M2 13h5V5h6v13h5v-5h4"/></svg>V2 总线</button>
+ <button id="files"><svg viewBox="0 0 24 24"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>设计档案</button>
+ <div class="vents"></div>
+</header>
+<div class="selector">
+ <nav class="carts" aria-label="卡带">
+  <button data-cart="0"><small>01</small>暮色飞驰</button>
+  <button data-cart="1"><small>02</small>月面双打</button>
+  <button data-cart="2"><small>03</small>光轨花园</button>
+ </nav>
+ <nav class="views" aria-label="画面比较模式">
+  <button data-view="0"><svg viewBox="0 0 24 24"><path d="M2 5h8v14H2zM14 5h8v14h-8z"/></svg>并排</button>
+  <button data-view="1"><svg viewBox="0 0 24 24"><path d="M12 2v20M8 6H2v12h6M16 6h6v12h-6"/></svg>滑动对比</button>
+  <button data-view="2"><svg viewBox="0 0 24 24"><path d="M4 16V8h8v8zM12 4h8v8M15 15h5v5h-5z"/></svg>差异图</button>
+ </nav>
+</div>
+<section class="rack">
+ <div class="panes">
+  <div class="pane left">
+   <div class="caption"><i></i><strong>JavaScript 原版</strong><span>CANVAS · RGB888</span></div>
+   <div class="display"><canvas width="320" height="192" id="js" aria-label="原版画面"></canvas></div>
+  </div>
+  <div class="pane right">
+   <div class="caption"><i></i><strong id="rname">Verilog PPU</strong><span id="rmeta">V3 · RGB565</span></div>
+   <div class="display"><canvas width="320" height="192" id="rtl" aria-label="仿真像素流"></canvas><canvas hidden width="320" height="192" id="delta" aria-label="色差热力图"></canvas></div>
+  </div>
+  <div class="pane wipe" hidden>
+   <div class="caption"><i></i><strong>JavaScript</strong><span class="spacer"></span><strong>Verilog PPU</strong><i></i></div>
+   <div class="display" id="split">
+    <canvas width="320" height="192" id="wall" aria-label="两种渲染方式的分界"></canvas>
+    <div id="line"><span>‹ ›</span></div>
+    <input type="range" min="0" max="320" value="160" id="slider" aria-label="拖动分界线">
+   </div>
+  </div>
+ </div>
+ <div class="meters">
+   <span id="sync"><i></i><b id="fno">帧 00001</b></span>
+   <div id="counter">320 × 192</div>
+   <div class="spacer"></div>
+   <div class="metric" title="两幅图每个像素的红、绿、蓝绝对差值的平均数，范围为 0 到 255">平均通道差 <b id="mae"></b></div>
+   <div class="metric" title="至少一个颜色通道相差 9 级或以上的像素比例">色差 &gt; 8 <b id="diff"></b></div>
+ </div>
+ <div id="sample" hidden>
+   <canvas width="96" height="64" id="mag0"></canvas><canvas width="96" height="64" id="mag1"></canvas>
+   <div><strong id="xy"></strong><span id="val0"></span><span id="val1"></span></div>
+ </div>
+</section>
+<div class="console">
+ <div class="group">
+  <button class="key primary" id="play"><svg viewBox="0 0 24 24"><path d="M7 5v14M17 5v14" stroke-width="4"/></svg><span>暂停</span></button>
+  <button class="key" id="next"><svg viewBox="0 0 24 24"><path d="M4 5l11 7-11 7zM19 5v14"/></svg>下一帧</button>
+  <button class="key" id="restart" title="重启"><svg viewBox="0 0 24 24"><path d="M3 10a9 9 0 1 1 1 7M3 4v6h6"/></svg>重启</button>
+ </div>
+ <div class="speeds" aria-label="演示速度"><button data-rate="0.25">¼×</button><button data-rate="0.5">½×</button><button data-rate="1">1×</button></div>
+ <div class="spacer"></div>
+ <div class="controls group">
+  <button class="key dark" id="auto"><i></i><span>自动驾驶</span></button>
+  <button class="key dark arrow" aria-label="向左"><svg viewBox="0 0 24 24"><path d="M9 5l-7 7 7 7M3 12h19"/></svg></button>
+  <button class="key dark arrow" aria-label="向右"><svg viewBox="0 0 24 24"><path d="M15 5l7 7-7 7M2 12h19"/></svg></button>
+ </div>
+</div>
+<footer><span id="description"></span><span id="tip">移入画面放大取色 · 空格暂停</span></footer>
+<div id="problem" role="alert" hidden></div>
+</main>
+<dialog id="scope">
+ <div class="title"><h2>V2 · 总线监视器</h2><button data-close aria-label="关闭">×</button></div>
+ <p>停在最近一条已执行指令。单步时按时钟沿前的信号取样，RAM 显示写入后的值。执行 SHOW 后两屏一起更新。</p>
+ <div class="signals" id="signals"></div>
+ <div class="memhead"><b>数据 RAM</b><span>256 B　·　橙色标记最近写入</span></div>
+ <div id="memory"></div>
+ <div class="dialogfooter"><button class="key primary" id="step">执行一条指令</button><button class="key" id="stepframe">运行到 SHOW</button><div class="spacer"></div><span id="lastwrite"></span></div>
+</dialog>
+<dialog id="archive">
+ <div class="title"><h2>设计档案</h2><button data-close aria-label="关闭">×</button></div>
+ <div class="picker"><select id="unit" aria-label="设计文件"></select><button id="download">导出文件 ↓</button></div>
+ <pre id="source"></pre>
+</dialog>
+<script>
+/*BUNDLE*/
+</script>
+</body></html>

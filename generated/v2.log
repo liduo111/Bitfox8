@@ -1,0 +1,4 @@
+V2 PASS cart=0 cycles=9415 frames=300 ram_reads=76800
+V2 PASS cart=1 cycles=17504 frames=300 ram_reads=76800
+V2 PASS cart=2 cycles=522871 frames=300 ram_reads=76800
+../sim/check_soc.sv:44: $finish called at 6294800000 (1ps)

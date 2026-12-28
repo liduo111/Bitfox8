@@ -1,0 +1,64 @@
+18. Executing CHECK pass (checking for obvious problems).
+Checking module bitfox_system...
+Found and reported 0 problems.
+
+19. Printing statistics.
+
+=== bitfox_system ===
+
+        +----------Local Count, excluding submodules.
+        | 
+    99129 wires
+   315055 wire bits
+      408 public wires
+     5505 public wire bits
+       25 ports
+      114 port bits
+   139646 cells
+       15   $scopeinfo
+      124   DSP48E2
+   139397   LUT2
+       16   RAM64M8
+       52   RAMB18E2
+       42   RAMB36E2
+     5836 submodules
+     5247   CARRY4
+      536   FDRE
+       53   FDSE
+
+   Estimated number of LCs:      69699
+
+=== design hierarchy ===
+
+        +----------Count including submodules.
+        | 
+   139646 bitfox_system
+
+        +----------Count including submodules.
+        | 
+    99129 wires
+   315055 wire bits
+      408 public wires
+     5505 public wire bits
+       25 ports
+      114 port bits
+        - memories
+        - memory bits
+        - processes
+   139646 cells
+       15   $scopeinfo
+      124   DSP48E2
+   139397   LUT2
+       16   RAM64M8
+       52   RAMB18E2
+       42   RAMB36E2
+     5836 submodules
+     5247   CARRY4
+      536   FDRE
+       53   FDSE
+
+   Estimated number of LCs:      69699
+
+End of script. Logfile hash: 82f4775e68, time: 145.45s, user: 145.45s, system: 0.00s
+Yosys 0.72 (git sha1 fef57373c, Release, Clang /workspace/YoWASP/yosys/wasi-sdk-33.0-x86_64-linux/share/cmake/../..//bin/clang++ 22.1.0)
+Time spent: 71% 10x techmap (103 sec), 5% 28x opt_clean (8 sec), ...

@@ -2,7 +2,7 @@
 // ROM and data reads are combinational. Writes commit at the rising edge.
 // Inputs: insn = ROM[pc], din = memory[addr]. Reset is synchronous.
 module bitfox8(
-    input wire clk, reset,
+    input wire clk, reset, ce,
     input wire [15:0] insn,
     input wire [7:0] din,
     output reg [7:0] pc, a, x,
@@ -63,7 +63,7 @@ module bitfox8(
     always @(posedge clk) begin
         if (reset) begin
             pc<=0; a<=0; x<=0; z<=1; c<=0;
-        end else begin
+        end else if (ce) begin
             pc<=npc; a<=na; x<=nx; z<=nz; c<=nc;
         end
     end

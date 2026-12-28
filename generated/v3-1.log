@@ -1,0 +1,7 @@
+V3 PASS cart=1 frame=1 commits=63 ticks=61760
+V3 PASS cart=1 frame=2 commits=122 ticks=123260
+V3 PASS cart=1 frame=3 commits=180 ticks=184759
+V3 PASS cart=1 frame=4 commits=236 ticks=246256
+V3 PASS cart=1 frame=5 commits=292 ticks=307753
+V3 PASS cart=1 frame=6 commits=348 ticks=369250
+../sim/check_system.sv:39: $finish called at 3692525000 (1ps)
