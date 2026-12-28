@@ -10,7 +10,7 @@ EXPORT u32 gpu_pixels(void){return (u32)gstream;}
 EXPORT u32 gpu_pages(void){return (u32)GPU_PAGES;}
 EXPORT u32 commands(void){return (u32)packets;}
 static u32 stream[800*525];
-static u32 data[32];
+static u32 data[32],suppress_trace;
 static u32 history[64];
 static u32 linkwords[3];
 EXPORT u32 image(void){return (u32)output;}
@@ -43,26 +43,33 @@ EXPORT int access_word(u32 a,u32 v,u32 s,u32 write){
     cpu.s_axi_awvalid=cpu.s_axi_wvalid=!!write;cpu.s_axi_arvalid=!write;
     cpu.s_axi_rready=cpu.s_axi_bready=1;
     for(int j=0;j<128;j++){
-        cpu_tick();observe();
+        cpu_tick();if(!suppress_trace)observe();
+        if(cpu.mesh_we){
+            v6.mesh_we=1;v6.mesh_addr=cpu.mesh_addr;v6.mesh_data=cpu.mesh_data;
+            v6_tick();v6.mesh_we=0;
+        }
         if(cpu.s_axi_awready)cpu.s_axi_awvalid=0;
         if(cpu.s_axi_wready)cpu.s_axi_wvalid=0;
         if(cpu.s_axi_arready)cpu.s_axi_arvalid=0;
         if(write?cpu.s_axi_bvalid:cpu.s_axi_rvalid){
-            data[30]=cpu.s_axi_rdata;data[31]=cpu.dma_irq;
+            if(!suppress_trace){data[30]=cpu.s_axi_rdata;data[31]=cpu.dma_irq;}
             cpu.s_axi_rready=cpu.s_axi_bready=0;
             return write?cpu.s_axi_bresp:cpu.s_axi_rresp;
         }
     }
     return -1;
 }
+/*SIMD*/
 EXPORT void power(void){
+    if(cached_scan&&!scan_ready){build_scan_map();cached_scan=scan_ready;}
+    vector_reset();
     cpu.s_axi_awvalid=cpu.s_axi_wvalid=cpu.s_axi_arvalid=cpu.s_axi_bready=cpu.s_axi_rready=0;
     gpu.reset=second.reset=cpu.reset=ppu.reset=panel.reset=1;
     gpu.start=gpu.we=second.valid=cpu.fire=ppu.we=ppu.start=panel.valid=cpu.buttons=cpu.pressed=0;
     cpu_tick();ppu_tick();panel_tick();gpu_tick();second_tick();
     gpu.reset=second.reset=cpu.reset=ppu.reset=panel.reset=0;
     for(int n=0;n<256;n++){
-        cpu_tick();gpu.reset=1;gpu.wa=cpu.scene_addr;gpu_tick();
+        cpu_tick();mirror6();gpu.reset=1;gpu.wa=cpu.scene_addr;gpu_tick();
     }
     for(int i=0;i<32;i++)data[i]=0;
     for(int i=0;i<64;i++)history[i]=0;
@@ -88,6 +95,7 @@ EXPORT int step(u32 edges,u32 level,u32 shared_art){
             data[7]++;n++;
             if(cpu.we){data[12]=cpu.addr;data[13]=cpu.dout;writes++;}
         }
+        mirror6();
         ppu.reset=!cpu.ready;ppu.cart=cpu.cart;ppu.wa=cpu.addr;ppu.wd=cpu.dout;
         ppu.we=cpu.we;ppu.start=cpu.show;
         ppu_tick();
@@ -98,9 +106,17 @@ EXPORT int step(u32 edges,u32 level,u32 shared_art){
     }
     gpu.start=gpu.we=ppu.start=ppu.we=0;
     data[8]=n;data[9]=writes;data[10]=0;
-    second.lines=panel.lines=(cpu.prefs>>1)&1;
+    third.lines=second.lines=panel.lines=(cpu.prefs>>1)&1;
     u32 start=t,words=0,gwords=0,menu=cpu.cart==3;
     for(int i=17;i<=21;i++)data[i]=0;
+    last_phase=cpu.frame_id;last_cart=cpu.cart;last_art=gpu.shared_art;
+    if(menu){
+        for(int i=0;i<32;i++)stats6[i]=0;
+        third.wide=0;
+    }else{
+        int rc=render6(1,cpu.shader_length);
+        if(rc)return rc;
+    }
     // The front buffer is stationary. Skipping the first t clocks here
     // starts the back buffer write earlier within blank/active time but
     // does not change the page displayed or the frame-boundary swap.
@@ -114,6 +130,8 @@ EXPORT int step(u32 edges,u32 level,u32 shared_art){
         if(menu){
             second.valid=panel.valid;second.wx=panel.wx;second.wy=panel.wy;second.pixel=panel.pixel;
             gwords=words;
+            third.valid=panel.valid;third.wx=panel.wx;third.wy=panel.wy;third.rgb0=panel.pixel;
+            third_tick();
         }else if(gwords<61440){
             gpu_tick();
             if(gpu.issue){
@@ -128,27 +146,40 @@ EXPORT int step(u32 edges,u32 level,u32 shared_art){
             if(gpu.valid&&++gwords==61440)data[17]=t-start+1;
             if(gpu.fault)return -7;
         }
-        panel_tick();second_tick();
+        if(!cached_scan||panel.valid)panel_tick();
+        if(!cached_scan||second.valid)second_tick();
         if(++t>415000||panel.fault||second.fault)return -2;
     }
     data[11]=words;data[22]=gpu.shared_art;
-    panel.valid=second.valid=0;
+    panel.valid=second.valid=third.valid=0;
+    u32 count=0;
+    if(cached_scan){
+        if(!scan_ready||!scan_fast())return -29;
+        count=307200;
+    }else{
+    u32 extra=0;
+    do{third_tick();if(third.fault||++extra>420000)return -27;}while(!third.boundary);
     do{panel_tick();second_tick();if(panel.fault||second.fault||++t>430000)return -3;}while(!panel.boundary);
     if(!second.boundary)return -8;
-    u32 count=0;
     for(int i=0;i<420000;i++){
-        panel_tick();second_tick();
+        panel_tick();second_tick();third_tick();
         u32 x=panel.sx,y=panel.sy;
         stream[y*800+x]=panel.rgb|(panel.de<<16)|(panel.hs<<17)|(panel.vs<<18);
         gstream[y*800+x]=second.rgb|(second.de<<16)|(second.hs<<17)|(second.vs<<18);
+        fstream[y*800+x]=third.rgb|(third.de<<16)|(third.hs<<17)|(third.vs<<18);
         if(panel.de){
+            fastout[count]=third.rgb;
             gpuout[count]=second.rgb;
             if(x+640*y!=count)return -4;
             output[count++]=panel.rgb;
         }
     }
+    }
     if(count!=307200||!panel.live||panel.fault||!second.live||second.fault||panel.front!=second.front)return -5;
+    if(third.front!=panel.front||!third.live||third.fault)return -28;
+    if(!cached_scan)fast_page(panel.front);
     u32 base=panel.front*61440;
+    for(u32 j=base;j<base+61440;j++)stats6[10]+=fastpages[j]!=GPU_PAGES[j];
     for(u32 j=base;j<base+61440;j++)data[21]+=PAGES[j]!=GPU_PAGES[j];
     data[14]++;data[15]=count;info();return 1;
 }
@@ -159,7 +190,7 @@ EXPORT u32 probe(u32 x,u32 y,u32 use_gpu){
     for(u32 ch=0;ch<3;ch++){
         link.reset=1;link_tick();link.reset=0;
         for(u32 i=0;i<=x;i++){
-            u32 w=(use_gpu?gstream:stream)[y*800+i],p=w&65535;
+            u32 w=(use_gpu==2?fstream:use_gpu?gstream:stream)[y*800+i],p=w&65535;
             link.data=ch==0?((p>>8)&248)|(p>>13):ch==1?((p>>3)&252)|((p>>9)&3):((p<<3)&248)|((p>>2)&7);
             link.de=(w>>16)&1;link.ctl=ch==2?(w>>17)&3:0;
             link_tick();

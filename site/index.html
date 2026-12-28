@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>赤狐 8 · BITFOX 8 / V5.5</title>
+<title>赤狐 8 · BITFOX 8 / V6.0</title>
 <style>/*CSS*/</style>
 </head>
 <body>
@@ -11,7 +11,8 @@
 <i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i>
 <header>
  <div class="brand"><!--ICON--><h1>BITFOX <b>8</b></h1></div>
- <span class="version">V5.5</span><div class="slots"></div>
+ <span class="version">V6.0</span><div class="slots"></div>
+ <button class="utility" id="openMesh"><svg viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7zm9 5-9 5-9-5m9 5v10"/></svg>3D<span> 实验台</span></button>
  <button class="utility" id="reset"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 6M4 5v6h6"/></svg>复位</button>
  <button class="utility" id="bus"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18M7 3v6m9 0v6M9 15v6"/></svg>总线分析</button>
  <button class="utility" id="code"><svg viewBox="0 0 24 24"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>固件与电路</button>
@@ -22,6 +23,7 @@
   <div class="bezel" id="bezel">
    <div id="viewbar" class="gameonly">
     <div class="match"><b id="matchTitle"></b><span id="same"></span><button id="one" hidden>下一帧</button></div>
+    <select id="compareMode" aria-label="选择两条渲染路径"><option value="56">V5 对比 V6</option><option value="p6">PPU 对比 V6</option><option value="p5">PPU 对比 V5</option></select>
     <label id="artOption" hidden><input type="checkbox" id="art"><span>共用背景</span></label>
     <div class="views" role="group" aria-label="选择渲染对照">
      <button data-view="pair">双屏</button><button data-view="wipe">滑动</button><button data-view="ppu">PPU</button><button data-view="gpu">GPU</button><button data-view="delta">差异</button>
@@ -34,7 +36,7 @@
     </div>
     <div class="output gameonly" id="right">
      <canvas width="640" height="480" id="accelerated" aria-label="GPU 输出"></canvas>
-     <div class="pathName"><b>GPU</b><span id="gTime"></span></div>
+     <div class="pathName"><b id="rightName">V6</b><span id="gTime"></span></div>
     </div>
     <div id="seam" hidden></div>
     <input id="wipe" type="range" min="0" max="100" value="50" aria-label="左右画面对比分界" hidden>
@@ -56,13 +58,14 @@
  <aside>
   <section class="monitor">
    <div id="counters" class="gameonly">
-    <div>GPU 命令<b id="calls"></b></div>
-    <div>FIFO 峰值<b id="depth"></b></div>
-    <div>像素写入<b id="writes"></b></div>
+    <div>V6 相对 V5<b id="gain6"></b></div>
+    <div>着色程序<b id="lookName"></b></div>
+    <div>V6 前景写入<b id="writes"></b></div>
     <div>画面差异<b id="changed"></b></div>
    </div>
+   <button id="openShader" class="gameonly">着色器　↗</button>
    <button id="inspectGPU" class="gameonly">图形检查器　↗</button>
-   <div class="label"><strong>运行监视器</strong><span>PPU + GPU &nbsp; / &nbsp; RTL</span></div>
+   <div class="label"><strong>运行监视器</strong><span>PPU　V5　V6</span></div>
    <div class="now"><i></i><b id="name">游戏库</b><span id="status">启动固件</span></div>
    <div class="signals"><span>程序页<b id="bank"></b></span><span>本帧指令<b id="ops"></b></span><span>画面计数<b id="count"></b></span></div>
    <div class="line"></div>
@@ -82,10 +85,63 @@
 </div>
 <div id="problem" role="alert" hidden></div>
 </main>
+<dialog class="studio" id="meshLab" aria-labelledby="meshHeading">
+ <div class="title"><h2 id="meshHeading">3D 实验台</h2><span class="micro">BITFOX 8　/　GPU V6</span><button data-close aria-label="关闭">×</button></div>
+ <div class="labTools">
+  <div class="choices" id="meshes" role="group" aria-label="模型"></div>
+  <div class="meshActions"><input type="file" accept=".obj" id="objFile" hidden><button id="importMesh" title="本地 OBJ · 三角形或凸多边形 · 最多 255 个三角形">导入 OBJ</button><button id="meshData" title="导出每行 32 位十六进制的模型缓冲区">模型数据 ↓</button><button id="homePose">初始视角</button><button id="saveMesh">导出帧 ↓</button></div>
+ </div>
+ <div class="meshGrid">
+  <div class="modelCase">
+   <canvas id="geoView" width="320" height="192" tabindex="0" aria-label="拖动或用方向键旋转三维模型"></canvas>
+   <div class="modelBar"><button id="orbit" aria-pressed="false">▶ 自动旋转</button><span>拖动旋转 · 方向键微调</span><b>320 × 192</b></div>
+  </div>
+  <section class="meshPanel">
+   <h3>渲染统计 <small>SIMD 8</small></h3>
+   <div id="meshMeters"></div>
+   <div class="zTrack"><i id="passRate"></i></div>
+   <div class="zLegend"><span>写入</span><span>深度剔除</span></div>
+   <div class="choices" id="materialMode" role="group" aria-label="显示模式"><button data-mat="lit" aria-pressed="true">光照</button><button data-mat="raw">原色</button><button data-mat="z">深度</button></div>
+   <label class="meshChoice">像素程序<select id="meshProgram"></select></label>
+   <label class="meshCheck"><input id="depthTest" type="checkbox" checked>深度测试</label>
+   <label class="meshCheck"><input id="reverse" type="checkbox">反转三角形提交顺序</label>
+  </section>
+ </div>
+ <div class="camera">
+  <label>水平角 <input type="range" id="yaw" min="-128" max="127" step="1"><b id="yawValue"></b></label>
+  <label>俯仰角 <input type="range" id="pitch" min="-64" max="64" step="1"><b id="pitchValue"></b></label>
+  <label>缩放 <input type="range" id="zoom" min="100" max="255" step="1"><b id="zoomValue"></b></label>
+ </div>
+ <p id="meshNote" role="status"></p>
+</dialog>
+<dialog class="studio" id="shaderLab" aria-labelledby="shaderHeading">
+ <div class="title"><h2 id="shaderHeading">像素着色器</h2><span class="micro">SIMD 8　/　RGB888</span><button data-close aria-label="关闭">×</button></div>
+ <div class="choices" id="looks" role="group" aria-label="程序预设"></div>
+ <div class="shaderGrid">
+  <div class="modelCase">
+   <div class="sample" tabindex="0" aria-label="点击画面追踪一个像素，也可用方向键移动"><canvas id="sampleView" width="320" height="192"></canvas><i id="samplePos"></i></div>
+   <div class="modelBar"><span id="coords"></span><button id="rawSwitch" aria-pressed="false">查看着色前</button></div>
+  </div>
+  <section class="codeBox">
+   <div class="codeTitle"><b>片段程序</b><span id="slotCount"></span></div>
+   <textarea id="source6" spellcheck="false" maxlength="4096" aria-label="着色器汇编源代码"></textarea>
+   <div class="editActions"><button id="compileLook">编译预览</button><button id="saveLook" title="汇编文本与 32 位机器码">导出程序 ↓</button><button id="useLook">写入 GPU</button></div>
+   <div id="compileLog" role="status"></div>
+  </section>
+ </div>
+ <div class="traceTitle"><b>像素寄存器追踪</b><span id="result565"></span></div>
+ <div class="opRows" id="opRows"></div>
+ <details class="help6"><summary>怎样编写一条指令？</summary>
+  <p>从预设开始修改，按 Ctrl + Enter 编译预览。初始 A 是输入颜色，B 是黑色。最后将 A 转成 RGB565，再叠加不受着色影响的文字和分数。点击「写入 GPU」经 AXI4-Lite 提交，下帧生效。暂停时会推进一帧。</p>
+  <p><code>@BG MUL A IN #FF8844</code> 只给背景乘一个暖色。格式为可选条件、操作、目标、输入。颜色接受 #RRGGBB 或 RGB565 的四位十六进制值（如 0xF800）。单条指令可带一个常量。</p>
+  <p><code>MOV INV SWAP</code> 复制、反色、交换红蓝。<code>ADD SUB MUL MAD GAIN MIN MAX DIF XOR AND STEP</code> 分别是饱和加、减、归一化乘、乘加到目标、增益、较小、较大、绝对差、异或、与、逐通道阈值。<code>MIX A A B 96</code> 以 96/255 权重混入 B。</p>
+  <p>数据源可选 A、B、IN、X、Y、T、WAVE、LUMA、LIGHT、GRAIN、WHITE、BLACK、RED、GREEN、BLUE。条件可选 @FG、@BG、@ODD、@EVEN、@BRIGHT、@DARK、@CHECK。4 条以内单遍运行，第 5 至 8 条复用同一条流水线。</p>
+ </details>
+</dialog>
 <dialog id="fabric" aria-labelledby="busHeading">
  <div class="title"><h2 id="busHeading">总线分析仪</h2><span>AXI4-LITE　/　32 BIT</span><button data-close aria-label="关闭">×</button></div>
  <div class="bTools">
-  <div><button data-bus="game">本帧记录</button><button data-bus="dma">DMA 搬运</button><button data-bus="fault">异常应答</button></div>
+  <div><button data-bus="game">本帧记录</button><button data-bus="shader">着色器</button><button data-bus="dma">DMA 搬运</button><button data-bus="fault">异常应答</button></div>
   <button id="busSave">导出 CSV ↓</button>
  </div>
  <section class="bScope">
@@ -112,8 +168,9 @@
   <section>
    <h3>从 SHOW 到最后一个有效像素</h3>
    <div id="timings"></div>
-   <p>单位为仿真时钟，包含绘图和输出。两条路径并行工作。界面帧率还受浏览器性能影响。</p>
-   <h3><label for="memSource">双页显存 · RGB565</label> <select id="memSource"><option>GPU</option><option>PPU</option></select></h3>
+   <p>单位为仿真时钟。三条路径并行工作。加速比按同一帧的 V5 和 V6 渲染时钟计算，浏览器帧率取决于电脑性能。</p>
+   <div id="phase6"></div>
+   <h3><label for="memSource">双页显存 · RGB565</label> <select id="memSource"><option>V6</option><option>V5</option><option>PPU</option></select></h3>
    <div class="memPair"><div><canvas id="g0" width="320" height="192"></canvas><span></span></div><div><canvas id="g1" width="320" height="192"></canvas><span></span></div></div>
    <h3>场景寄存器 · 十六进制</h3>
    <div id="regs"></div>
@@ -121,13 +178,13 @@
   </section>
   <section>
    <h3>GPU 取出的命令 <small id="fifoInfo"></small></h3>
-   <div class="packetList"><table><thead><tr><th>时钟</th><th>操作</th><th>参数与坐标</th></tr></thead><tbody id="packets"></tbody></table></div>
+   <div class="packetList"><table><thead><tr><th>V5</th><th>V6</th><th>操作</th><th>参数与坐标</th></tr></thead><tbody id="packets"></tbody></table></div>
   </section>
  </div>
 </dialog>
 <dialog id="scope">
  <div class="title"><h2>视频信号探针</h2><button data-close aria-label="关闭">×</button></div>
- <div class="picker"><label for="probeMode">信号来源</label><select id="probeMode"><option>PPU</option><option>GPU</option></select></div>
+ <div class="picker"><label for="probeMode">信号来源</label><select id="probeMode"><option>PPU</option><option>V5</option><option>V6</option></select></div>
  <p>已冻结当前输出。点击图中任一点查看该时钟的信号，也可以用方向键移动十字线。蓝色和紫色标记行、场同步区。</p>
  <div class="inspect">
   <div class="graph" tabindex="0" aria-label="含消隐区的扫描时序"><canvas id="timing" width="800" height="525"></canvas><div id="hairX"></div><div id="hairY"></div></div>

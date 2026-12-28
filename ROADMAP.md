@@ -1,8 +1,8 @@
 # Roadmap · 路线图
 
-[V5.5 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v5.5.0) · [What shipped · 已发布](CHANGELOG.md)
+[V6.0 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v6.0.0) · [What shipped · 已发布](CHANGELOG.md)
 
-These are candidate experiments. Version numbers and hardware purchases are undecided. 以下为候选实验，暂未确定版本号、开发板或工期。
+Completed work links to verification. Open items are proposals without a fixed schedule or board. 已完成的任务附验证记录，其余为候选实验。
 
 ## A · Load a cartridge without changing the hardware
 ## 让 CPU 运行后来才写好的程序
@@ -28,13 +28,15 @@ Choose a target device and video path before writing board constraints. Preserve
 - [ ] Capture a real boot, game switch and return using physical buttons. 用实物按键完成开机、切换游戏和返回菜单。
 - [ ] Publish measured results separately from simulation results. 将实测结果和仿真结果分开记录。
 
-## C · Programmable pixels
+## C · Programmable pixels · V6.0
 ## 可编程像素实验
 
-- [ ] Keep the V5 [command processor](guides/gpu.md) and both renderers available. 保留现有双屏基线。
-- [ ] Specify shader registers, data widths and arithmetic rules. 定义着色寄存器和定点运算规则。
-- [ ] Compare four lanes with a scalar reference on the same inputs. 对照四路并行与标量参考结果。
-- [ ] Change one shader without editing RTL and measure the cost. 只改着色程序并记录性能变化。
+- [x] Keep the V5 [command processor](guides/gpu.md) and both renderers available. 保留现有双屏基线。
+- [x] Specify shader registers, data widths and arithmetic rules. 定义着色寄存器和定点运算规则。
+- [x] Compare eight lanes against a scalar reference on identical inputs. 八路并行与标量结果逐像素对照。
+- [x] Change one shader without editing RTL and measure the cost. 只改着色程序并记录性能变化。
+
+[V6 architecture and measurements / 架构与实测](guides/gpu6.md) · [Geometry / 三维](reports/mesh-check.log) · [Program tests / 着色测试](reports/shader-check.log)
 
 ## D · Compute and bandwidth / 计算与带宽
 
@@ -44,6 +46,12 @@ The [V5.5 interface](guides/bus.md) is the starting point. V5.5 已具备控制�
 - [ ] Measure host, DMA and accelerator latency under contention. 记录每帧等待拍数与数据量。
 - [ ] Evaluate burst AXI4 for bulk memory and AXI4-Stream for continuous data if throughput demands it. 先测实际带宽，再决定突发或流式接口，保留现有控制地址。
 - [ ] Check clock crossings and memory inference on the selected board. 验证跨时钟域、存储映射及显示截止时间。
+
+## E · Graphics follow-ups / 图形候选实验
+
+- [ ] Clip triangles crossing viewport edges and add an independent coverage check. 为跨界三角形增加裁剪，验证边缘连续性。
+- [ ] Compare a single-renderer build with the three-way reference using post-route timing and memory reports. 比较单渲染器配置与三路对照版的时序和存储开销。
+- [ ] Evaluate a programmable vertex stage and perspective-correct texture sampling. 评估可编程顶点和透视校正纹理采样。
 
 ## Later questions · 长期方向
 

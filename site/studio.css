@@ -1,0 +1,228 @@
+/* V6 tools follow the console shell and its charcoal instrument panels. */
+#openMesh{background:#173f3b;color:#acffe1;border-radius:7px;padding:9px 13px;gap:0;box-shadow:0 2px 0 #0e2727}
+#openMesh svg{margin-right:7px}
+#openMesh span{margin-left:4px}
+#compareMode{font-size:13px;background:#344143;border-color:#526568;color:#f9f6e6}
+#compareMode option{background:#233236}
+#openShader{color:#281f17;background:#ffae74;min-height:40px;border-radius:7px;box-shadow:0 3px 0 #301f17;padding:0 14px;font-size:13px}
+#gain6{color:#ffba83!important}
+#lookName{font:650 15px/1.4 "Microsoft YaHei UI",sans-serif!important}
+#gpuDialog{width:min(980px,96vw)}
+#gpuDialog td:nth-child(2){color:var(--mint)}
+#gpuDialog td:nth-child(3){color:#fbc088}
+#phase6{background:#daddd0;border-radius:6px;font:12px/1.7 var(--mono);padding:7px 10px}
+#timings .timing:nth-child(2) i{background:#537e97}
+#timings .timing:nth-child(3) i{background:#13815f}
+.studio{width:min(1070px,96vw);max-width:96vw;padding:20px 25px;border-radius:19px;background:linear-gradient(134deg,#f6f3e6,#dbdbce);box-shadow:inset 0 3px #fff7,0 4px 0 #a29f94,0 22px 64px #040a0ee8}
+.studio h2{font-size:22px}
+.studio .title button,.labTools button,#looks button,.studio .choices button,.editActions button,.modelBar button{border-radius:6px}
+.studio .title button{background:#0000000e}
+.micro{margin:2px auto 0 15px;font:700 12px var(--mono);letter-spacing:1px;color:#47645e}
+.labTools,.choices,.meshActions,.camera,.camera label,.modelBar,.traceTitle,.regRow,.meshChoice,.meshCheck,.meshPanel h3,.zLegend,.codeTitle,.editActions{display:flex;align-items:center;gap:9px}
+.labTools,.traceTitle,.meshPanel h3,.zLegend,.codeTitle,.meshChoice{justify-content:space-between}
+.labTools,#looks{margin:13px 0 16px}
+.choices{padding:4px;gap:2px;border-radius:9px;background:#15272615;font-size:13px}
+.choices button,.meshActions button{padding:9px 16px;flex:1;color:#374343}
+.choices button[aria-pressed=true]{background:#fffcf0;color:#105346;box-shadow:0 2px 4px #0c282330}
+.meshActions button{background:#0000000c;border:1px solid #00000016;font-size:12px}
+.meshGrid,.shaderGrid{display:grid;grid-template-columns:minmax(0,2.3fr) minmax(266px,1fr);gap:15px}
+.modelCase,.meshPanel,.codeBox{background:#172428;border-radius:12px;border:1px solid #111c1e;box-shadow:0 1px 2px #fff9,inset 0 1px 2px #64707355;color:#e6f0ec;min-width:0}
+.modelCase{padding:10px 10px 0;display:flex;flex-direction:column;justify-content:center}
+.modelCase canvas{border-radius:6px;width:100%}
+#geoView{cursor:grab;touch-action:none}
+#geoView:active{cursor:grabbing}
+#geoView:focus-visible,.sample:focus-visible,textarea:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+.modelBar{justify-content:space-between;min-height:46px;color:#adbfbe;gap:8px;font-size:12px}
+.modelBar button{background:#2e4444;color:var(--mint);padding:8px 14px}
+.modelBar b{font:600 12px var(--mono)}
+.meshPanel{padding:17px 19px;display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+.meshPanel h3{font-size:15px;margin:0}
+.meshPanel h3 small{color:var(--mint);font:700 13px var(--mono);letter-spacing:1px}
+#meshMeters{display:grid;grid-template-columns:1fr 1fr;gap:16px 10px;font-size:12px;color:#aec2c3}
+#meshMeters b{display:block;font:700 clamp(17px,1.7vw,23px)/1.6 var(--mono);color:#fff5dc}
+#meshMeters div:nth-last-child(2) b{color:var(--mint)}
+#meshMeters div:last-child b{color:#ffad76}
+.zTrack{height:7px;background:#ffad76;border-radius:5px;overflow:hidden}
+.zTrack i{display:block;background:var(--mint);height:100%}
+.zLegend{font-size:11px;color:#b9c9c8;margin-top:-6px}
+#materialMode{background:#0b1518}
+#materialMode button{color:#bdcfcf;padding:8px 6px}
+#materialMode [aria-pressed=true]{color:#18362f;background:var(--mint)}
+.meshChoice{font-size:13px}
+.meshChoice select{font-size:13px;background:#2b4246;color:#ebf6f5;border-color:#466067;padding:5px 10px}
+.meshCheck{font-size:13px;cursor:pointer;color:#dee8e3}
+.meshCheck input{accent-color:var(--mint);margin:0;width:15px;height:15px}
+.camera{gap:28px;justify-content:space-between;padding:16px 2px 0}
+.camera label{flex:1;min-width:0;font:600 13px/22px "Microsoft YaHei UI",sans-serif;white-space:nowrap;color:#344d4b}
+.camera input{min-width:0;flex:1;width:100%;accent-color:#12654f;cursor:ew-resize}
+.camera b{font:700 13px var(--mono);text-align:right;width:40px}
+#meshNote{margin:10px 0 0;font-size:12px;color:#516360}
+#shaderLab{width:min(970px,96vw)}
+.shaderGrid{grid-template-columns:minmax(0,1.32fr) minmax(295px,1fr)}
+#looks{flex-wrap:wrap}
+#looks button{padding:8px 9px}
+.codeBox{padding:12px 14px;display:flex;flex-direction:column;gap:9px}
+.codeTitle{font-size:13px}
+#slotCount{font:12px var(--mono);color:var(--mint)}
+#source6{flex:1;width:100%;min-height:156px;resize:vertical;border-radius:5px;background:#0d171b;color:#c1f6da;caret-color:#f8f2de;border:1px solid #39504e;white-space:pre;overflow:auto;padding:10px 12px;font:14px/1.55 var(--mono)}
+.editActions button{flex:1;font-size:13px;background:#3b5053;color:#e4eeeb;padding:9px}
+#useLook{background:var(--mint);color:#162c24}
+#useLook:disabled{opacity:.48;cursor:default}
+#compileLog{font:12px/1.45 var(--mono);color:#b8cfcb;overflow-wrap:anywhere}
+#compileLog.err{color:#ffb086}
+.sample{position:relative;cursor:crosshair}
+#samplePos{position:absolute;pointer-events:none;width:14px;height:14px;transform:translate(-50%,-50%);border:2px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #000a,inset 0 0 0 1px #0007}
+.traceTitle{margin:12px 0 7px;font-size:13px}
+#result565{font:600 12px var(--mono);color:#446960}
+.opRows{font:13px/25px var(--mono);background:#192528;color:#f5f1dc;border-radius:8px;padding:5px 12px}
+.regRow{display:grid;grid-template-columns:6% minmax(0,2.5fr) 1fr 1fr 1fr;gap:10px}
+.regRow span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.regLegend{font:11px/23px "Microsoft YaHei UI",sans-serif;color:#9cb4af}
+.regRow+.regRow{border-top:1px solid #ffffff12}
+.regRow:not(.regLegend) span:nth-child(3){color:#9debc8}
+.register{display:flex;align-items:center;gap:8px}
+.register i{width:14px;height:14px;border:1px solid #ffffff5e;border-radius:3px;flex:none}
+.help6{margin-top:10px;font-size:12px;color:#3c544c}
+.help6 summary{cursor:pointer;font-weight:700}
+.help6 code{color:#174739;background:#112c2212;border-radius:3px;padding:2px}
+@media(max-width:1010px){
+ #viewbar{flex-wrap:wrap;gap:8px}.views button{padding:7px 10px}
+ .playing .monitor{padding:11px 9px;gap:8px;flex-wrap:wrap;justify-content:center}
+ .playing #probe,#openShader,#inspectGPU{font-size:12px;padding:6px 9px;min-height:35px}
+ .meshGrid{grid-template-columns:minmax(0,1.95fr) minmax(234px,1fr)}
+ .meshPanel{gap:8px;padding:13px 15px}
+ .camera{gap:13px}#meshMeters{gap:6px}
+}
+@media(max-width:840px){
+ #openMesh{padding-inline:9px}
+ .studio{padding:16px}
+ .meshGrid,.shaderGrid{grid-template-columns:minmax(0,1fr);gap:10px}
+ .meshPanel{display:grid;grid-template-columns:1fr 1fr;column-gap:22px;row-gap:13px}
+ .meshPanel h3,#meshMeters,.zTrack,.zLegend{grid-column:1/-1}
+ #meshMeters{grid-template-columns:repeat(4,1fr)}
+ .camera{flex-wrap:wrap;gap:7px 22px}
+ .camera label{min-width:172px}.camera label:last-child{max-width:50%}
+ .sample,.modelCase canvas{max-width:500px;margin:auto}
+ .modelCase #geoView{max-width:100%}
+ .modelBar{min-height:42px}
+ .regRow{grid-template-columns:6% minmax(0,2fr) 1fr 1fr 1fr;gap:6px}
+ #shaderLab .modelCase{padding-top:8px}
+}
+@media(max-width:680px){
+ #openMesh span{display:none}
+ #openMesh{padding:6px 8px}
+ #compareMode{font-size:11px;max-width:105px;padding:4px 3px}
+ .match{flex:none}
+ .views{flex-basis:100%;justify-content:center}
+ .micro{margin-left:10px;font-size:10px;letter-spacing:0}
+ .studio h2{font-size:17px}.studio{padding:12px}
+ .choices button,.meshActions button{padding:8px}
+ .meshActions{gap:4px}
+ .labTools{gap:4px;flex-wrap:wrap;margin:9px 0}
+ .camera{display:block;padding-top:9px}
+ .camera label:last-child{max-width:100%}.camera label{min-height:32px}
+ .meshCheck,.meshChoice{font-size:12px}
+ .meshChoice select{font-size:12px;padding:5px}
+ .meshPanel{padding:10px;column-gap:10px}
+ .modelBar{font-size:11px}.modelBar button{padding:7px 9px}
+ .regRow{grid-template-columns:1.75fr 1fr 1fr;font-size:11px;gap:5px}
+ .regRow span:first-child,.regRow span:nth-child(3){display:none}
+ .register{gap:3px}.register i{width:10px;height:10px}
+ #lookName{font-size:12px!important}
+ .traceTitle{flex-wrap:wrap;gap:4px}
+}
+@media(max-width:500px){
+ #openMesh svg,.modelBar b{display:none}
+ .playing #probe,#openShader,#inspectGPU{padding:5px 6px;font-size:11px}
+ .meshPanel{grid-template-columns:1fr 1fr}
+ .meshChoice{flex-wrap:wrap;gap:3px}.meshChoice select{max-width:100%}
+ #meshMeters{grid-template-columns:1fr 1fr}
+ #materialMode{grid-column:1/-1}
+ .meshChoice{grid-column:1/-1;flex-wrap:nowrap}
+ #materialMode button{font-size:12px}
+ .meshPanel .meshCheck{font-size:11px;gap:5px}
+ .meshActions button{font-size:11px;padding:6px}
+ .micro{font-size:9px}
+ #looks{margin:9px 0}#looks button{font-size:11px;padding:7px 5px}
+}
+@media(max-width:390px){
+ header{gap:3px}.utility{padding-inline:2px}#openMesh{padding-inline:6px}
+ h1{font-size:17px}.brand{gap:3px}.brand svg{width:21px}
+ .match span{font-size:10px}#viewbar .match{gap:4px}
+ .playing #probe svg{display:none}
+ .modelBar{gap:5px}
+ .studio{padding:10px}
+}
+
+body{grid-template-columns:minmax(0,1fr)}
+header,.brand,.utility,.power{white-space:nowrap}
+#openMesh:hover{background:#215751}
+#openShader:hover{background:#ffc08e}
+#useLook:enabled:hover{background:#afffe2}
+.studio .title [data-close]:focus:not(:focus-visible){outline:none}
+#meshLab .title [data-close]:focus-visible,#shaderLab .title [data-close]:focus-visible{outline:2px solid #178061;outline-offset:1px}
+@media(min-width:841px) and (max-height:865px){
+ #shaderLab{padding:12px 20px;width:min(932px,96vw);max-height:96svh}
+ #looks{margin:8px 0 10px}
+ #shaderLab .modelBar{min-height:38px}
+ .opRows{font:12px/21px var(--mono);padding:4px 10px}
+ .regLegend{line-height:20px}
+ .traceTitle{margin:8px 0 5px}
+ .help6{margin-top:6px}
+}
+@media(min-width:891px){
+ .playing main{width:min(100%,1260px,max(855px,154svh))}
+}
+@media(min-width:641px) and (max-width:1070px),(min-width:1071px) and (max-height:735px){
+ header{gap:9px;padding:0}
+ .slots{margin:0 6px}
+ .brand{gap:7px}
+ .brand svg{width:37px}
+ h1{font-size:29px}
+ .utility{font-size:12px;gap:5px;padding-inline:5px}
+ .utility svg{width:16px}
+ .power{padding-left:13px;font-size:12px}
+}
+@media(min-width:641px) and (max-width:740px){
+ h1{font-size:25px}
+ .utility{gap:4px}
+ .version{font-size:12px}
+ #openMesh span{display:none}
+}
+@media(min-width:391px) and (max-width:535px){
+ header{gap:5px}
+ .utility svg{display:none}.utility{padding-inline:2px}
+ .brand svg{width:27px}h1{font-size:20px}
+}
+@media(max-width:450px){
+ .bTools{flex-wrap:wrap;gap:7px}
+ .bTools>div{flex:1}
+ .bTools [data-bus]{flex:1;white-space:nowrap}
+ #busSave{margin-left:auto}
+ .bRow{gap:1px}
+}
+@media(max-width:360px){
+ #meshLab .labTools,#meshes{width:100%}
+ .labTools .meshActions{width:100%}
+ .labTools .meshActions button{flex:1}
+}
+#meshNote.err{color:#a12621}
+#meshLab .meshActions{gap:6px}
+#meshLab .meshActions button{padding:9px 12px}
+#saveLook:disabled{opacity:.48;cursor:default}
+.editActions button{white-space:nowrap;padding-inline:3px}
+@media(max-width:790px){
+ #meshLab .labTools{flex-wrap:wrap}
+ #meshLab .meshActions{gap:4px}
+ #meshLab .meshActions button{padding:7px 8px}
+}
+@media(max-width:635px){
+ #meshLab .labTools>*{width:100%}
+ #meshLab .meshActions button{flex:1;padding:8px 2px}
+}
+@media(max-width:425px){
+ #meshLab .labTools button{padding-inline:3px;font-size:11px}
+ #shaderLab .editActions button{padding-inline:1px;font-size:11px}
+ #shaderLab .editActions{gap:4px}
+ #source6{font-size:12px;min-height:172px}
+}

@@ -1,0 +1,8 @@
+SHADER identity words 0 clocks 10240 changed 0 HUD protected 2130
+SHADER neon words 4 clocks 10240 changed 59038 HUD protected 2130
+SHADER ember words 4 clocks 10240 changed 59310 HUD protected 2130
+SHADER ice words 4 clocks 10240 changed 59310 HUD protected 2130
+SHADER pulse words 8 clocks 17920 changed 59310 HUD protected 2130
+SHADER film words 6 clocks 17920 changed 59182 HUD protected 2130
+SHADER mask words 2 clocks 10240 changed 59310 HUD protected 2130
+PASS 491520 scalar shader comparisons, assembler diagnostics, stage trace, live AXI upload, bypass, HUD and preview isolation

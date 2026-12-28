@@ -1,0 +1,55 @@
+"""Measure separate blocks with native Yosys and ABC9. No board or pin model."""
+import argparse
+from pathlib import Path
+import re
+import subprocess
+
+ROOT=Path(__file__).resolve().parents[1]
+GEN=ROOT/'generated'
+SOURCES={
+    'bf_shader8':'bf_fragment.v bf_shader8.v',
+    'bf_geometry6':'bf_geometry6.v',
+    'bf_raster8':'bf_raster8.v',
+    'bf_scan8':'bf_scan8.v',
+}
+
+def measure(top, source, tool, reuse):
+    log=GEN/('area-'+top+'.log')
+    script=(f'read_verilog -sv {source}; '
+            f'synth_xilinx -family xc7 -top {top} -noiopad -noclkbuf; '
+            'check -assert; stat -tech xilinx')
+    if not reuse:
+        print('Mapping',top,flush=True)
+        with log.open('wb') as out:
+            subprocess.run([tool,'-p',script],check=True,cwd=ROOT/'rtl',stdout=out,stderr=subprocess.STDOUT)
+    doc=log.read_text(encoding='utf8',errors='replace')
+    if 'Found and reported 0 problems.' not in doc or 'End of script.' not in doc:
+        raise RuntimeError('Incomplete area log for '+top)
+    # Use the recursive total for hierarchical modules, the final local
+    # count for a leaf. Do not add the component instance tables together.
+    stats=doc[doc.rindex('Printing statistics.'):]
+    if '=== design hierarchy ===' in stats:
+        stats=stats[stats.rindex('Count including submodules.'):]
+    cells=dict((name,int(n)) for n,name in re.findall(r'^\s*(\d+)\s+([A-Z][A-Z0-9_]+)\s*$',stats,re.M))
+    lc=re.findall(r'Estimated number of LCs:\s*(\d+)',stats)
+    if not cells or not lc or 'FDRE' not in cells:
+        raise RuntimeError('Unexpected area report for '+top)
+    version=re.findall(r'^Yosys (.+)$',doc,re.M)[-1].split(',')[0].replace(' (git sha1 ',' / ')
+    lines=[top,script,'Yosys '+version,'Estimated logic cells '+lc[-1]]
+    lines.extend('  '+name.ljust(14)+str(n) for name,n in sorted(cells.items()))
+    return '\n'.join(lines)
+
+if __name__=='__main__':
+    p=argparse.ArgumentParser(description=__doc__)
+    p.add_argument('--yosys',default='yosys',help='native Yosys executable with ABC9 available')
+    p.add_argument('--from-logs',action='store_true',help='format existing generated/area-*.log only')
+    args=p.parse_args()
+    GEN.mkdir(exist_ok=True)
+    blocks=[measure(n,s,args.yosys,args.from_logs) for n,s in SOURCES.items()]
+    report=['Xilinx 7-series, individual modules synthesized out of context.',
+            'No part selection, package I/O, clock tree, placement, routing or timing.',
+            'These counts do not include the entire GPU or console.',
+            '']
+    text='\n'.join(report)+'\n'+'\n\n'.join(blocks)+'\n'
+    (GEN/'xc7-blocks.txt').write_bytes(text.encode())
+    print(text)

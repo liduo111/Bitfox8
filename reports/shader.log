@@ -1,0 +1,2 @@
+PASS 9888 shader pixels over 103 programs, 50 two-pass sets, feedback, snapshots and saturated arithmetic
+../sim/shader.sv:59: $finish called at 5220 (1s)

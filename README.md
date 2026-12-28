@@ -6,34 +6,41 @@
 
 一台从指令集、裸机固件到视频信号都能拆开观察的 8 位游戏机。
 
-[**Play V5.5**](https://liduo111.github.io/Bitfox8/) · [**简体中文**](README.zh-CN.md) · [35-second tour](https://github.com/liduo111/Bitfox8/releases/download/v5.5.0/Bitfox8-V5.5-demo.mp4) · [Offline build](https://github.com/liduo111/Bitfox8/releases/download/v5.5.0/Bitfox8-V5.5.html) · [Releases](https://github.com/liduo111/Bitfox8/releases)
+[**Play V6.0**](https://liduo111.github.io/Bitfox8/?v=6.0.0) · [**简体中文**](README.zh-CN.md) · [45-second tour](https://github.com/liduo111/Bitfox8/releases/download/v6.0.0/Bitfox8-V6-demo.mp4) · [Offline build](https://github.com/liduo111/Bitfox8/releases/download/v6.0.0/Bitfox8-V6.html) · [Releases](https://github.com/liduo111/Bitfox8/releases)
 
 [![Verify](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml/badge.svg)](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml)
-[![V5.5](https://img.shields.io/badge/V5.5-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v5.5.0)
+[![V6.0](https://img.shields.io/badge/V6.0-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v6.0.0)
 
-[![Sunset Run running on the original PPU and the new 2D GPU at the same time](docs/images/road.png)](https://liduo111.github.io/Bitfox8/)
+[![The 106-triangle Bitfox model in the V6 hardware renderer](docs/images/mesh.png)](https://liduo111.github.io/Bitfox8/?lab=3d&mesh=fox&spin=1)
 
 </div>
 
-## V5.5 · Watch one bus transaction
+## V6 · From triangles to programmable pixels
 
-[Open the game trace](https://liduo111.github.io/Bitfox8/?game=road&bus=game) and select the final two writes. The CPU chooses a GPU display list at `4000001C`, then writes 1 to `40000020` to launch the frame. The same 8-bit processor can now configure a DMA engine across a 32-bit address space.
+[Spin the fox](https://liduo111.github.io/Bitfox8/?lab=3d&mesh=fox&spin=1) and drag it back toward the light. The model contains 106 triangles. The browser supplies vertex packets and a camera setting over AXI4-Lite. The Verilog design rotates the vertices, projects them onto the screen, shades each face and decides which surface is closest at every pixel. Try the [chip](https://liduo111.github.io/Bitfox8/?lab=3d&mesh=chip), switch to **深度** for the depth image, or load a small local OBJ with **导入 OBJ**.
 
-[Run the DMA experiment](https://liduo111.github.io/Bitfox8/?bus=dma) to see reads and writes interleaved with host polling. [Inject faults](https://liduo111.github.io/Bitfox8/?bus=fault) to inspect access errors and recovery. Each experiment uses a separate instance of the synthesized SoC. Select a bar, step through the transactions or export the CSV.
+[Reverse two intersecting triangles](https://liduo111.github.io/Bitfox8/?lab=3d&mesh=cross) using **反转三角形提交顺序**. With depth testing enabled, their default pose has **zero** changed pixels. Disable **深度测试** and flip the order again. This time **3,277** pixels change. The same experiment runs in the [automated geometry test](sim/mesh-check.cjs).
 
-[![DMA reads and writes interleaved with host traffic](docs/images/bus-dma.png)](https://liduo111.github.io/Bitfox8/?bus=dma)
+| [Change the program](https://liduo111.github.io/Bitfox8/?game=sky&shader=pulse&lab=shader) | [Compare a game frame](https://liduo111.github.io/Bitfox8/?game=road&shader=neon) |
+|---|---|
+| ![A and B after each shader instruction](docs/images/shader-lab.png) | ![Sunset Run through V5 and a V6 pixel program](docs/images/programmed.png) |
+| Click a pixel to trace both registers. Edit up to eight instructions, press Ctrl + Enter to preview and select **写入 GPU** to commit. | Pick any two of the dedicated PPU, scalar V5 and SIMD8 V6. Pause with Space, step with N and open **图形检查器** for the actual packets. |
 
-Three AXI4-Lite ports share an arbiter, a 4 KiB scratchpad and a register map. A synchronous peripheral slot can accept a new accelerator. Instruction fetch and video retain independent paths. The six ROM banks and both sets of V5.0 reference frames are byte-identical. **Firmware compatibility** · F8–FF now select a pointer and four byte lanes. Move any custom RAM variables in that range to 00–EF.
+### What got faster?
 
-[Bus contract and address map](guides/bus.md) · [Bare-metal DMA example](site/dma.asm) · [Contention tests](reports/bus.log)
+The [same 17 game frames](reports/native-test.log) took **2,175,073 V5 clocks and 168,152 V6 clocks** from SHOW to last output, a **12.94×** improvement at equal frequency. With the identity program, V6 matched V5 across 35,700,000 raster positions including blanking. The custom CPU, six program banks, input sequence and earlier PPU and GPU reference frames remain unchanged.
 
-## One game, two graphics processors
+The eight lanes work on adjacent pixels. A background command clears a coverage mask in 960 clocks, then the resolver combines colors with the texture as it streams 7,680 groups. Each group traverses four RGB stages. In Sky Courier, the first frame costs 61,441 PPU clocks, 130,578 V5 clocks and 10,240 V6 clocks. A four-instruction program keeps that V6 cost. Eight instructions take a second pass and raise it to 17,920.
 
-Start with [Sky Courier using the same background](https://liduo111.github.io/Bitfox8/?game=sky&art=shared). Press **Space** to pause, then **N** to step forward. Choose **滑动** to slide between outputs, **差异** to see the heatmap, or **图形检查器** to read the command queue, VRAM and clock counts. The left and right images come from one CPU update. The PPU has a dedicated flight scene. The new GPU consumes general drawing commands through an eight-entry FIFO.
+**These are render clocks.** Three display paths run side by side and present together. The browser simulates them all. Neither game cadence nor measured board frequency follows from this ratio. See [GPU architecture, ISA and benchmarks](guides/gpu6.md), [individual FPGA block estimates](reports/xc7-blocks.txt) and [the earlier V5 interface](guides/gpu.md).
 
-The first Sky Courier frame takes 61,441 PPU clocks and 130,578 GPU clocks. The GPU builds a surface and reads it out. Its benefit is reusing the same drawing hardware across games. Both engines fit the simulated raster budget for the tested scenes. [Benchmarks and graphics interface](guides/gpu.md) · [RTL tests](reports/raster.log) · [Full comparison log](reports/comparison.log)
+![Clock counts, packet issue times and the three selectable page pairs](docs/images/inspector.png)
 
-![VRAM and the actual GPU command stream](docs/images/inspector.png)
+## Observe an AXI4-Lite transaction
+
+[Follow a shader upload](https://liduo111.github.io/Bitfox8/?bus=shader). The external host writes four words to addresses `40003000–4000300C` and commits the length at `40003020`. In a [game trace](https://liduo111.github.io/Bitfox8/?game=road&bus=game), the CPU selects a display list at `4000001C` and launches a frame at `40000020`. The next SHOW snapshots the program. A later edit cannot recolor a partially drawn frame.
+
+Try [DMA with concurrent polling](https://liduo111.github.io/Bitfox8/?bus=dma) or [fault injection and recovery](https://liduo111.github.io/Bitfox8/?bus=fault). Each experiment runs in an isolated SoC instance. Inspect each response, export a CSV or read the [register map](guides/bus.md) and [bare-metal example](site/dma.asm). The three initiators share a 4 KiB scratchpad and a peripheral window. Instruction fetch and pixel transport retain dedicated paths.
 
 ## What does it take to put one pixel on a screen?
 
@@ -41,13 +48,13 @@ Press **Enter** and a red car appears under a striped sun. A small CPU has just 
 
 Bitfox 8 lets you follow that journey in both directions. Start with a line of assembly and see its effect on the road. Start with a pixel and read the video signals that carry it. The project brings together a custom ISA, a two-pass assembler, Verilog RTL, five games, a simulation compiler and a test bench that compares two independent execution paths.
 
-**V5.5 is a playable digital prototype.** The CPU, graphics, input and video pipeline have passed simulation. Physical FPGA timing, board wiring and monitor compatibility remain unverified.
+**V6.0 is a playable digital prototype.** The CPU, graphics, input and video pipeline have passed simulation. Physical FPGA timing, board wiring and monitor compatibility remain unverified.
 
 ## Explore the machine
 
 | What to try | What to look for |
 |---|---|
-| [V5.5 · Play the console](https://liduo111.github.io/Bitfox8/) | Pick a cartridge. Compare one update in the PPU and GPU views. |
+| [V6.0 · Play the console](https://liduo111.github.io/Bitfox8/) | Pick a cartridge. Compare any two renderers. |
 | [V3 · Compare renderers](https://liduo111.github.io/Bitfox8/compare/) | Pause and drag the divider across the tail lights. Canvas and the RGB565 circuit draw the same game state in different ways. |
 | [V1 · Program the CPU](https://liduo111.github.io/Bitfox8/cpu/) | Step through a program, inspect the registers or edit assembly. The original browser peripherals make experiments quick. |
 
@@ -83,11 +90,11 @@ STA $02       ; RAM and the graphics unit both see the write
 ; ... the game updates the remaining objects ...
 LDI 0         ; select the racing display list
 STA DRAW      ; write the list number to $F7
-SHOW          ; both paths render this frame
+SHOW          ; all three paths render this frame
 ~~~
 
-1. **Instruction time.** The [CPU](rtl/bitfox8.v) commits a store. The [system bus](rtl/bf_fabric.v) updates data RAM and exposes the write to both graphics paths. One byte can move a car without the CPU painting its body pixel by pixel.
-2. **Rendering time.** [SHOW](rtl/bf_ppu.v) holds CPU execution while the PPU and [GPU](rtl/bf_gpu.v) each generate a 320 × 192 RGB565 frame. Their durations depend on the scene. A change in the light-trail frequency requires an extra clear pass.
+1. **Instruction time.** The [CPU](rtl/bitfox8.v) commits a store. The [system bus](rtl/bf_fabric.v) updates data RAM and exposes the write to all three graphics paths. One byte can move a car without the CPU painting its body pixel by pixel.
+2. **Rendering time.** [SHOW](rtl/bf_ppu.v) holds CPU execution while the PPU, [V5](rtl/bf_gpu.v) and [V6](rtl/bf_gpu6.v) each generate a 320 × 192 RGB565 frame. Their durations depend on the scene. A change in the light-trail frequency requires an extra clear pass.
 3. **Display time.** The [scanout unit](rtl/bf_scan.v) reads one 120 KiB page while the other receives new pixels. It swaps pages only on a frame boundary. If the last write lands on that very edge, the current image stays up for another refresh.
 
 ~~~mermaid
@@ -103,17 +110,23 @@ flowchart LR
     Bus <--> RAM[256 B RAM]
     Bus -->|Scene writes| PPU[Graphics processor]
     Bus -->|SHOW| PPU
-    Bus -->|SHOW| GPU[2D GPU]
+    Bus -->|SHOW| GPU[V5 GPU]
     Bus -->|F7| FIFO[Display list + FIFO]
     FIFO --> GPU
     Art --> GPU
+    FIFO --> Wide[V6 SIMD8]
+    Bus -->|Mesh and program| Wide
+    Art --> Wide
+    Wide -->|128 bit| Triple[V6 A/B]
+    Triple --> Hold[Joint page flip and selection]
     GPU -->|RGB565| GFB[GPU A/B]
     GFB --> GS[GPU scanout]
-    GS --> TX
+    GS --> Hold
     Art[Texture and lookup ROMs] --> PPU
     PPU -->|RGB565| FB[Two frame buffers]
     FB --> Scan[640 x 480 scanout]
-    Scan --> TX[Three TMDS encoders]
+    Scan --> Hold
+    Hold --> TX[Three TMDS encoders]
 ~~~
 
 The video design targets a 25.2 MHz pixel clock. Each raster contains 800 × 525 clock positions, including blanking. A 2× scale produces a 640 × 384 image centered in a 640 × 480 active area. The resulting **60 Hz** refresh is independent of the game's **30 or 15 updates per second**. The browser runs at the host machine's speed.
@@ -144,10 +157,13 @@ The left column uses the original JavaScript renderer. The right column uses an 
 
 ## How the browser earns its pixels
 
-[The compiler](sim/emit.py) translates a supported subset of flattened Yosys netlists into a two-state clock model. Zig compiles that model to WebAssembly. The [bridge](sim/bridge.c) clocks the CPU, both renderers and both scanout units, skips idle periods and evaluates TMDS codes on demand. Browser input enters after debounce. A separate [Verilator harness](sim/native.cpp) drives the complete top level through raw button inputs, reset and clock.
+[The compiler](sim/emit.py) translates a supported subset of flattened Yosys netlists into a two-state clock model. Zig compiles that model to WebAssembly. The [bridge](sim/bridge.c) clocks the CPU, three renderers and their scanout units, skips idle periods and evaluates TMDS codes on demand. Interactive mode also reuses a tested scanout map. Add `?scan=full` for the cycle-by-cycle display path. Browser input enters after debounce. A separate [Verilator harness](sim/native.cpp) drives the complete top level through raw button inputs, reset and clock.
 
-| V5.5 reference run | Result | Evidence |
+| V6.0 reference run | Result | Evidence |
 |---|---|---|
+| SIMD8 rasterizer | Differential scalar images under stalls, flips and scaling | [Wide test](reports/wide.log) |
+| Pixel programs | 103 RTL programs plus 491,520 pixel checks | [Pipeline](reports/shader.log) · [Scalar oracle](reports/shader-check.log) |
+| Geometry | 19 cases including per-pixel Z, order reversal and OBJ input | [Meshes](reports/mesh-check.log) · [Depth](reports/depth.log) |
 | AXI4-Lite and DMA | 2,646 reads and 1,601 writes in the game trace. Separate three-way contention and firmware tests | [Bus log](reports/bus.log) |
 | Full-system raster simulation | 85 rasters, 35,700,000 clocks, 107,100,000 TMDS symbols | [Native log](reports/native-test.log) |
 | Browser versus RTL | 40 pairs, 24,576,000 RGB565 pixels in total, **zero mismatches against each corresponding reference** | [Comparison log](reports/comparison.log) |
@@ -160,7 +176,7 @@ These measurements describe the tested scenarios. They do not establish timing c
 
 ## Run and rebuild
 
-Download the [single HTML file](https://github.com/liduo111/Bitfox8/releases/download/v5.5.0/Bitfox8-V5.5.html) and open it locally, or clone the repository. Replaying the saved test vectors takes Python and Node.js. No FPGA tools or npm packages are needed for this check.
+Download the [single HTML file](https://github.com/liduo111/Bitfox8/releases/download/v6.0.0/Bitfox8-V6.html) and open it locally, or clone the repository. Replaying the saved test vectors takes Python and Node.js. No FPGA tools or npm packages are needed for this check.
 
 ~~~sh
 git clone https://github.com/liduo111/Bitfox8.git

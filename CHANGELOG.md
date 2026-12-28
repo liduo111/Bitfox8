@@ -6,6 +6,16 @@
 
 No user-visible changes recorded yet. 当前没有待发布的用户可见变更。
 
+## [V6.0.0](https://github.com/liduo111/Bitfox8/releases/tag/v6.0.0) · 2026-12-28
+
+- An eight-lane GPU runs alongside the original PPU and V5. The same 17 game renders took 168,152 clocks versus 2,175,073 with V5. 三路同帧对比，原色模式下 V6 与 V5 逐像素一致，同频绘制加速约 12.94 倍。
+- Four physical RGB stages run up to eight programmable 32-bit instructions. Seven presets, live assembly, pixel traces and atomic AXI uploads. 新增着色器编辑器、寄存器追踪、汇编导出和独立 CPU 装载示例。
+- Mesh packets support fixed-point rotation, perspective, flat lighting and per-pixel depth. 本地 OBJ 导入、赤狐和芯片模型、遮挡实验、深度图和帧导出。最多 255 个三角形，越界整面跳过。
+- The new 40003000 register window is visible to the host and CPU. Board wrappers must drive v6_select. All three displays defer late frames together. 六页游戏 ROM 和两套历史画面不变。显示、程序和几何路径有独立校验。
+- Added optional Xilinx 7-series block estimates. 资源数字来自分模块综合，尚未做 FPGA 整机布局布线或实板测试。
+
+[GPU guide · 图形手册](guides/gpu6.md) · [Tests · 验证](guides/verification.md) · [Compare · 变更](https://github.com/liduo111/Bitfox8/compare/v5.5.0...v6.0.0)
+
 ## [V5.5.0](https://github.com/liduo111/Bitfox8/releases/tag/v5.5.0) · 2026-12-28
 
 - Three AXI4-Lite ports arbitrate CPU, DMA and external traffic. Ordered DRAW and SHOW, private control slots, 4 KiB shared SRAM, diagnostics and a local accelerator window. CPU、DMA、扩展主机共用总线，保留独立的取指和显示通路。

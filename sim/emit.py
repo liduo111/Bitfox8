@@ -1,7 +1,8 @@
 """Compile the flattened Yosys word netlists to a small two-state C simulator.
 
 Supported subset: one rising clock, unsigned bit vectors <=32 bits per scalar,
-single-write RAM with whole-word enables, asynchronous reads. DFF and memory
+wider DFFs and ordinary muxes split into 32-bit words, single-write RAM
+with whole-word enables and asynchronous reads. DFF and memory
 updates are committed together. Unknown don't-care bits map to 0. Reject
 unexpected cells and clocks. This translator contains no artwork or shaders.
 """
@@ -71,8 +72,20 @@ def emit(top,tag):
         if kind=='scopeinfo':continue
         if kind=='dff':
             assert co['CLK']==ports['clk']['bits']and num(p['CLK_POLARITY'])
-            defs.append(f'static u32 {ident};')
-            reg(ident,co['Q']);dff.append((ident,co['D']))
+            # Split packed state only at word boundaries. All new words
+            # still commit together below after evaluating every D input.
+            assert len(co['Q'])==len(co['D'])
+            for j in range(0,len(co['Q']),32):
+                name=ident if not j else f'{ident}_word{j//32}'
+                defs.append(f'static u32 {name};')
+                reg(name,co['Q'][j:j+32])
+                dff.append((name,co['D'][j:j+32]))
+        elif kind=='mux' and len(co['Y'])>32:
+            assert len(co['S'])==1 and len(co['Y'])==len(co['A'])==len(co['B'])
+            for j in range(0,len(co['Y']),32):
+                part={k:co[k][j:j+32] for k in ('A','B','Y')}
+                part['S']=co['S']
+                comb.append((f'{ident}_word{j//32}',kind,part,p))
         elif kind=='mem_v2':
             w,depth,aw,rn,wn=[num(p[k]) for k in ['WIDTH','SIZE','ABITS','RD_PORTS','WR_PORTS']]
             assert not num(p['OFFSET'])and not num(p['RD_CLK_ENABLE'])and wn<=1
@@ -111,8 +124,20 @@ def emit(top,tag):
     for array,co,depth in writes:
         a=val(co['WR_ADDR']);data=val(co['WR_DATA']);en=val(co['WR_EN'][:1])
         body.append(f'if({en} && {a}<{depth}u) {array}[{a}]={data};')
+    if tag in ('panel','second','third'):
+        # Only skip idle scan coordinates. The normal RTL still validates
+        # every write, handles the boundary and swaps the page selectors.
+        def counter(k):
+            bits=design['netnames'][k]['bits']
+            name=wires[bits[0]][0]
+            assert len(bits)==10 and all(wires[b]==(name,i,10) for i,b in enumerate(bits))
+            return name
+        defs.append('static inline void '+tag+'_skip(void){'+counter('h')+'=799;'+counter('v')+'=524;}')
     if tag=='cpu':defs.append('#define CPU_RAM '+dict(mems)['mem'])
     if tag=='second':defs.append('#define GPU_PAGES '+dict(mems)['pages'])
+    if tag=='third':
+        for i in range(8):
+            defs.append(f'#define V6_BANK{i} '+dict(mems)[f'lane[{i}].pages'])
     if tag=='panel':defs.append('#define PAGES '+dict(mems)['pages'])
     return '\n'.join(defs+[f'static inline void {tag}_tick(void){{']+body+nexts+['}'])
 header='''typedef unsigned int u32;
@@ -120,5 +145,6 @@ typedef unsigned short u16;
 typedef unsigned char u8;
 static inline int sx(u32 n,int w){return (int)(n<<(32-w))>>(32-w);}
 '''
-modules=[('bf_soc','cpu'),('bf_ppu','ppu'),('bf_scan','panel'),('bf_scan','second'),('bf_gpu','gpu'),('bf_tmds','link')]
-Path('generated/engine.c').write_text(header+'\n'.join(emit(name,tag) for name,tag in modules)+'\n'+Path('sim/bridge.c').read_text(encoding='utf8'),encoding='utf8')
+modules=[('bf_soc','cpu'),('bf_ppu','ppu'),('bf_scan','panel'),('bf_scan','second'),('bf_gpu','gpu'),('bf_tmds','link'),
+         ('bf_fragment','frag'),('bf_gpu6','v6'),('bf_scan8','third')]
+Path('generated/engine.c').write_text(header+'\n'.join(emit(name,tag) for name,tag in modules)+'\n'+Path('sim/bridge.c').read_text(encoding='utf8').replace('/*SIMD*/',Path('sim/vector.c').read_text(encoding='utf8')+'\n'+Path('sim/scan_cache.c').read_text(encoding='utf8')),encoding='utf8')

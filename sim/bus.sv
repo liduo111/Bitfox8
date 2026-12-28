@@ -23,7 +23,7 @@ module bus;
     bf_soc dut(
         .clk(clk),.reset(reset),.fire(fire),.buttons(4'd0),.pressed(4'd0),.pc(pc),
         .ready(ready),.show(show),.commit(commit),.we(we),.cpu_fault(cpu_fault),
-        .dma_busy(dma_busy),.dma_irq(dma_irq),.video_status(32'h55),
+        .dma_busy(dma_busy),.dma_irq(dma_irq),.v6_cycles(32'd9876),.v6_writes(32'd323),.video_status(32'h55),
         .s_axi_awprot(3'd6),.s_axi_arprot(3'd2),
         .s_axi_awaddr(awaddr), .s_axi_awvalid(awvalid),
         .s_axi_wdata(wdata), .s_axi_wstrb(wstrb), .s_axi_wvalid(wvalid),
@@ -107,7 +107,7 @@ module bus;
     reg [31:0] refword,pattern,msk;
     initial begin
         repeat(3)tick;reset=0;
-        rd(SYS,32'h42463835,0);rd(SYS+4,32'h50500,0);rd(SYS+28,32'h55,0);
+        rd(SYS,32'h42463835,0);rd(SYS+4,32'h60000,0);rd(SYS+28,32'h55,0);
         put_w(32'h11223344,15);repeat(5)tick;
         if(bvalid)$fatal(1,"premature B");
         put_aw(RAM);get_b(0,6);
@@ -125,7 +125,7 @@ module bus;
             fork
                 begin repeat(i%4)tick;put_aw(RAM);end
                 begin repeat(i%3)tick;put_w(pattern,i[3:0]);end
-                begin put_ar(SYS+4);get_r(32'h50500,0,i%4);end
+                begin put_ar(SYS+4);get_r(32'h60000,0,i%4);end
             join
             get_b(0,i%5);rd(RAM,refword,0);
         end
@@ -134,6 +134,24 @@ module bus;
         rd(SYS+16,5,0);rd(SYS+24,32'hfff00000,0);
         $display("PASS AW/W skew, 16 WSTRB masks, simultaneous reads and writes, response stalls, SLVERR/DECERR");
 
+        wr(32'h40003000,32'habcdef01,15,0);wr(32'h40003000,32'h23130059,5,0);
+        rd(32'h40003000,32'hab13ef59,0);
+        if(dut.code0!==0)$fatal(1,"leaked staging write");
+        wr(32'h40003020,1,1,0);
+        if(dut.code0!==32'hab13ef59 || dut.shader_length!==1)$fatal(1,"COMMIT");
+        wr(32'h40003000,0,15,0);wr(32'h40003020,9,1,2);wr(32'h40003020,0,14,0);
+        if(dut.code0!==32'hab13ef59 || dut.shader_length!==1)$fatal(1,"bad length or masked commit");
+        rd(32'h40003024,9876,0);rd(32'h40003028,323,0);rd(32'h4000302c,32'h06080408,0);
+        wr(32'h40003024,0,15,2);rd(32'h4000303c,0,2);
+        wr(32'h40003038,32'h80000000,15,2);
+        wr(32'h40003030,32'h8abb1995,15,0);
+        wr(32'h40003034,1,1,0);wr(32'h40003038,32'h80000000,15,2);
+        repeat(3)wr(32'h40003034,1,1,0);
+        rd(32'h40003034,4,0);wr(32'h40003038,32'h80000000,15,0);
+        wr(32'h40003034,1,1,2);wr(32'h40003034,2,1,2);
+        wr(32'h40003038,0,15,0);wr(32'h40003034,2,1,0);rd(32'h40003034,0,0);
+        $display("PASS mesh upload protection, partial triangle rejection and buffer rewind");
+        $display("PASS V6 byte strobes, shadow program, atomic commit and performance CSRs");
         // Target held through a competing AR, then normal, failed and timed out reads.
         fork put_aw(DEV+4);put_w(32'h1234,3);join
         put_ar(SYS+4);
@@ -141,11 +159,11 @@ module bus;
             if(!dev_valid || !dev_write || dev_addr!==4 || dev_prot!==6 || dev_wdata!==32'h1234)$fatal(1,"lost grant");
             tick;
         end
-        dev_ready=1;tick;get_b(0,0);get_r(32'h50500,0,0);
+        dev_ready=1;tick;get_b(0,0);get_r(32'h60000,0,0);
         rd(DEV,32'hcafe,0);dev_error=1;rd(DEV,0,2);dev_ready=0;dev_error=0;
         rd(DEV,0,2);
         if(max_wait!=31)$fatal(1,"timeout did not fire");
-        dev_present=0;rd(DEV,0,3);rd(SYS+4,32'h50500,0);
+        dev_present=0;rd(DEV,0,3);rd(SYS+4,32'h60000,0);
         $display("PASS target holds, timeout at cycle 32, peripheral fault, absent device and recovery");
 
         // CPU loads pointer 0x10000000, writes its third lane, reads it back,
@@ -180,7 +198,7 @@ module bus;
             end
             begin
                 wr(DMA+4,0,15,2);
-                while(dma_busy)rd(SYS+4,32'h50500,0);
+                while(dma_busy)rd(SYS+4,32'h60000,0);
             end
         join
         if(!dma_irq || dr!=32 || dw!=32 || host==0 || cpu==0 || scene!=1 || door!=33)$fatal(1,"contention");
@@ -210,6 +228,15 @@ module bus;
             $fatal(1,"CPU boot DMA test");
         tick;rd(RAM+64,32'h42463835,0);
         $display("PASS assembled CPU firmware configured DMA, polled, acknowledged and verified 4 lanes");
+        reset=1;tick;reset=0;
+        $readmemh("../generated/pixel_test.mem",dut.rom,768,1023);
+        while(!ready)tick;
+        fire=1;tick;fire=0;
+        while(!show && !cpu_fault)tick;
+        if(cpu_fault || dut.mem[2]!==1 || dut.code0!==32'h118007e0 || dut.shader_length!==1)
+            $fatal(1,"CPU byte lane program upload");
+        tick;rd(32'h40003000,32'h118007e0,0);rd(32'h40003020,1,0);
+        $display("PASS 8-bit CPU staged MOV A green in four byte stores, committed one slot and read it back");
         $finish;
     end
 endmodule

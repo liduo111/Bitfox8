@@ -1,7 +1,14 @@
 require('./lab.cjs');
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync('generated/'+f);
-const chip=new WebAssembly.Instance(new WebAssembly.Module(read('bitfox.wasm'))).exports;
+const model=new WebAssembly.Module(read('bitfox.wasm'));
+const chip=new WebAssembly.Instance(model).exports,fast=new WebAssembly.Instance(model).exports;
+fast.scan_mode(1);fast.power();
+const beam=(w,s)=>Buffer.from(w.memory.buffer,w[s](),420000*4);
+const beams=['pixels','gpu_pixels','v6_pixels'].map(s=>[beam(chip,s),beam(fast,s)]);
+const v6=new Uint32Array(chip.memory.buffer,chip.v6_stats(),32);
+const simd=Buffer.from(chip.memory.buffer,chip.v6_image(),307200*2);
+let scalarClocks=0,vectorClocks=0,vectorGroups=0;
 const ram=chip.memory.buffer,info=new Uint32Array(ram,chip.state(),32);
 const pixels=Buffer.from(ram,chip.image(),307200*2);
 const scan=new Uint32Array(ram,chip.pixels(),420000);
@@ -18,6 +25,17 @@ for(let i=0;i<cases.length;i++){
     const start=performance.now();
     const shared=[10,20,25].includes(i);
     const rc=chip.step(key,0,+shared);
+    assert.equal(fast.step(key,0,+shared),rc,'cached step '+i);
+    for(const [full,cached] of beams)assert.ok(full.equals(cached),'timing cache drift '+i);
+    assert.ok(gpu.equals(simd),'V6 did not match V5 at '+i);
+    if(rc===1 && info[0]!==3){
+        assert.equal(v6[2],7680);assert.equal(v6[6],0);assert.equal(v6[10],0);
+        assert.equal(v6[1]+61440,info[19],'foreground write mask');
+        assert.equal(v6[8],info[18],'command count');
+        assert.equal(v6[4],960);
+        assert.ok(v6[0]*10<info[17],'cycle regression');
+        scalarClocks+=info[17];vectorClocks+=v6[0];vectorGroups+=v6[2];
+    }
     if(rc===1){
         reads+=info[24];writes+=info[25];
         assert.equal(info[26]+info[29],0,'bus error or trace saturation');
@@ -51,7 +69,7 @@ for(let i=0;i<cases.length;i++){
         assert.equal((list[5*(info[18]-1)]>>16)&15,0);
         if(!seen.has(info[0])){
             seen.add(info[0]);
-            console.log('BENCH',names[info[0]],'PPU clocks',info[10],'GPU clocks',info[17],'commands',info[18],'writes',info[19],'different pixels',info[21]);
+            console.log('BENCH',names[info[0]],'PPU clocks',info[10],'GPU clocks',info[17],'V6 clocks',v6[0],'speedup',(info[17]/v6[0]).toFixed(3),'foreground writes',v6[1],'commands',info[18],'writes',info[19],'different pixels',info[21]);
         }
     }
     words+=307200;
@@ -68,6 +86,8 @@ for(let i=0;i<cases.length;i++){
     }
 }
 assert.equal(seen.size,5);
+assert.deepEqual([scalarClocks,vectorClocks,vectorGroups],[2175073,168152,130560]);
+console.log('PASS V6 identity matches V5. Cached and full scan agree on',3*420000*40,'samples. GPU clocks',scalarClocks,vectorClocks,'ratio',(scalarClocks/vectorClocks).toFixed(3));
 assert.equal(info[7],6461);
 assert.deepEqual([reads,writes],[2646,1601]);
 console.log('AXI-Lite baseline:',reads,'reads,',writes,'writes');

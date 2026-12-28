@@ -31,14 +31,17 @@ int main(){
     t.s_axi_awvalid=t.s_axi_wvalid=t.s_axi_arvalid=t.s_axi_bready=t.s_axi_rready=0;
     t.s_axi_awaddr=t.s_axi_araddr=t.s_axi_awprot=t.s_axi_arprot=t.s_axi_wdata=t.s_axi_wstrb=0;
     t.dev_present=t.dev_error=t.dev_ready=t.dev_rdata=0;
-    t.raw=0;t.reset=1;t.gpu_select=0;t.shared_art=0;
+    t.raw=0;t.reset=1;t.gpu_select=0;t.v6_select=0;t.shared_art=0;
     for(int i=0;i<4;i++){t.clk=0;t.eval();t.clk=1;t.eval();}
     t.reset=0;
     int launches=0,outputs=0,due=-1,show=0,swaps=0,valid=0,commits=0,prevfire=-1,spacing=0;
     int reads=0,writes=0;
     int frame[2][640]={};
     int gvalid=0,gframes=0,peak=0;
-    bool lastsel=false;
+    bool lastsel=false,lastfast=false;
+    int vectors=0,vtime=0,vpeak=0,expected=0;
+    int lastGroup=-1,renderStart=-1;
+    int slowCycles=0,fastCycles=0;
     bool send=true;
     FILE* f=fopen("../generated/golden.csv","w");
     FILE* raw=fopen("../generated/screen.bin","wb");
@@ -54,11 +57,33 @@ int main(){
             // Short pulses on all four lines must be rejected. Real presses
             // are released before sampling, so this also tests event retention.
             t.raw=(k<2000&&k%61<27)?15:(send&&k>=8000&&k<176000?want:0);
-            t.gpu_select=((scan/3)&1);
+            t.gpu_select=((scan/3)&1);t.v6_select=(scan%3==2);
             t.clk=0;t.eval();
-            require(t.gpu_active==lastsel,"selected renderer split a frame");
-            if(k==419999)lastsel=t.gpu_select;
-            require(t.rgb==(t.gpu_active?t.gpu_rgb:t.ppu_rgb),"output mux");
+            require(t.gpu_active==(lastsel&&!lastfast)&&t.v6_active==lastfast,"renderer changed mid-frame");
+            if(k==419999){lastsel=t.gpu_select;lastfast=t.v6_select;}
+            require(t.rgb==(t.v6_active?t.v6_rgb:t.gpu_active?t.gpu_rgb:t.ppu_rgb),"output mux");
+            require(t.v6_rgb==t.gpu_rgb,"V6 identity shader / V5 pixel mismatch");
+            if(t.show&&t.cart!=3){
+                renderStart=k;lastGroup=0;vtime=0;
+                require(!t.shader_length,"unexpected shader");
+            }
+            if(t.v6_valid){
+                require(renderStart>=0 && lastGroup<7680,"unexpected vector");
+                vectors++;lastGroup++;
+                if(lastGroup==7680){
+                    vtime=k-renderStart;
+                    if(vtime>vpeak)vpeak=vtime;
+                    require(vtime>7680&&vtime<15000,"V6 frame cycle budget");
+                    fastCycles+=vtime;
+                }
+            }
+            if(t.gpu_valid&&gvalid%61440==61439){
+                require(lastGroup==7680&&vtime>0&&t.v6_cycles==vtime&&t.v6_writes>0,"vector counters");
+                int scalar=k-renderStart;
+                require(scalar>10*vtime,"V6 minimum acceleration");
+                slowCycles+=scalar;expected++;
+                renderStart=-1;
+            }
             if(t.gpu_valid)gvalid++;
             if(t.fifo_depth>peak)peak=t.fifo_depth;
             require(t.fifo_depth<=8,"FIFO overflow");
@@ -115,6 +140,9 @@ int main(){
     }
     fclose(f);fclose(raw);fclose(gpu);
     require(gframes>0&&gvalid==gframes*61440&&peak==8,"GPU stream or FIFO coverage");
+    require(expected==gframes&&vectors==expected*7680,"V6 group count");
+    printf("PASS SIMD8 %d groups, %d full raster samples match V5, max %d clocks, V5 %d / V6 %d clocks (%.3fx)\n",
+        vectors,scan*420000,vpeak,slowCycles,fastCycles,(double)slowCycles/fastCycles);
     printf("PASS %d GPU renders, %d GPU words, FIFO peak %d, boundary-only selector\n",gframes,gvalid,peak);
     require(outputs==total&&valid==show*61440&&swaps==show,"transaction accounting");
     require(t.cart==3&&t.prefs==6&&!t.paused,"return or preferences");
@@ -122,5 +150,83 @@ int main(){
         scan,scan*420000,scan*1260000,commits,show,swaps,outputs*307200);
     require(reads==2646 && writes==1601,"unexpected game bus traffic");
     printf("PASS AXI-Lite baseline: %d reads, %d writes, no errors\n",reads,writes);
+    // Separate real-host integration run after all unchanged legacy captures.
+    // Commit the bypass during the first draw. The current frame must finish
+    // the long program. The following frame must show the two Z-tested faces.
+    t.reset=1;t.raw=0;t.gpu_select=0;t.v6_select=1;
+    auto edge=[&](){t.clk=0;t.eval();t.clk=1;t.eval();};
+    for(int i=0;i<4;i++)edge();
+    t.reset=0;
+    int extra=0;
+    auto advance=[&](){
+        edge();extra++;
+        require(extra<4400000,"mesh watchdog");require(!t.fault,"mesh video fault");
+    };
+    auto write=[&](unsigned offset,unsigned value,int response=0){
+        t.s_axi_awaddr=0x40003000u+offset;t.s_axi_wdata=value;t.s_axi_wstrb=15;
+        t.s_axi_awvalid=t.s_axi_wvalid=t.s_axi_bready=1;
+        for(int i=0;i<16;i++){
+            t.clk=0;t.eval();
+            bool aw=t.s_axi_awvalid&&t.s_axi_awready,wd=t.s_axi_wvalid&&t.s_axi_wready;
+            bool ack=t.s_axi_bvalid;
+            if(ack)require(t.s_axi_bresp==response,"host response");
+            t.clk=1;t.eval();extra++;
+            if(aw)t.s_axi_awvalid=0;
+            if(wd)t.s_axi_wvalid=0;
+            if(ack){t.s_axi_bready=0;return;}
+        }
+        require(false,"host timeout");
+    };
+    const unsigned mesh[]={0xc5e0ddc4,0x0020dd3c,0x6f003c00,0x0000fb88,
+                           0x3be1dd3c,0xfe21ddc4,0x6f033c00,0x00003739};
+    for(unsigned u:mesh){write(48,u);write(52,1);}
+    write(56,0x880000cc);
+    write(28,0x118007e0); // slot 7: MOV A #00FF00
+    write(32,8);
+    // The launcher's first update draws the menu before accepting A.
+    while(extra<490000)advance();
+    t.raw=4;
+    while(extra<670000)advance();
+    t.raw=0;
+    while(!(t.show&&t.cart==0))advance();
+    advance();
+    write(32,0);
+    write(56,0);write(52,2,2); // disabled for next frame, still busy now
+    write(56,0x880000cc);
+    for(int pass=0;pass<2;pass++){
+        bool old=t.front;
+        while(t.front==old)advance();
+        require(t.v6_cycles==(pass?10756u:18436u)&&t.v6_writes==5911,"mesh counters");
+        const int next=extra+420000;
+        if(pass){
+            // Queue 100 coincident large triangles. One render takes longer
+            // than a raster. Earlier renderers must keep their old page.
+            const unsigned large[]={0x0000b081,0x0000b07f,0x7f005500,0x0000f81f};
+            write(56,0);write(52,2);
+            for(int i=0;i<100;i++)for(unsigned word:large){write(48,word);write(52,1);}
+            write(56,0x880000ff);
+        }
+        while(extra<next){
+            advance();
+            require(t.v6_active && t.rgb==t.v6_rgb,"V6 selection");
+            if(!pass && t.sx<640 && t.sy>=48 && t.sy<432)
+                require(t.rgb==0x07e0,"live shader changed before next SHOW");
+            if(pass && t.sy==240 && t.sx==294)require(t.rgb==0x3739,"mesh left sample");
+            if(pass && t.sy==240 && t.sx==346)require(t.rgb==0xfb88,"mesh right sample");
+        }
+    }
+    printf("PASS AXI mesh upload, protected buffer, in-flight shader commit, 8-slot green frame and next-frame Z samples\n");
+    bool displayed=t.front;
+    while(!(t.show && t.cart==0))advance();
+    while(extra%420000)advance();
+    require(t.front==displayed && t.pending && t.busy,"partial present during heavy overdraw");
+    for(int n=0;n<420000;n++){
+        advance();
+        if(n<419999)require(t.front==displayed,"page flip outside shared boundary");
+    }
+    require(t.front!=displayed && !t.pending && t.v6_cycles>420000,"deferred joint swap");
+    while(t.sx!=320 || t.sy!=240)advance();
+    require(t.rgb==0xf81f,"deferred mesh center");
+    printf("PASS 100 overlapping triangles in %u clocks, held all pages through one missed boundary, joint swap and center sample\n",t.v6_cycles);
     t.final();
 }
