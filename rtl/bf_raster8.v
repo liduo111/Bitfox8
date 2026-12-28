@@ -6,9 +6,14 @@ module bf_raster8(
     input wire [17:0] a,b,c,output wire ready,busy,output reg fault,
     output wire [7:0] paint,output wire [1:0] phase,
     input wire accept,output reg valid,output reg [8:0] ox,output reg [7:0] oy,
-    output wire [127:0] colors,output reg [7:0] overlay
+    output wire [127:0] colors,output reg [7:0] overlay,
+    input wire [7:0] base_z,input wire [31:0] dzdx,dzdy,
+    input wire disable_z,show_depth,output wire [7:0] kill
 );
-    localparam PRESENT=0,CLEAR=1,IMAGE=2,RECT=3,LINE=4,TRI=5,SPRITE=6;
+    localparam PRESENT=0,CLEAR=1,IMAGE=2,RECT=3,LINE=4,TRI=5,SPRITE=6,ZTRI=7;
+    wire triangle=opcode==TRI || opcode==ZTRI;
+    reg [31:0] z,row_z,zx,zy;
+    reg no_test,depth_view;
     localparam IDLE=0,INVALIDATE=1,DRAW=2,RESOLVE=3;
     reg [1:0] state;
     reg [3:0] op;
@@ -29,11 +34,17 @@ module bf_raster8(
         begin hi=p>q?p:q;end
     endfunction
     wire [9:0] width=arg[9]?128:arg[8]?64:32;
-    wire [9:0] minx=opcode==SPRITE?ax:opcode==TRI?lo(lo(ax,bx),cx):lo(ax,bx);
-    wire [9:0] miny=opcode==SPRITE?ay:opcode==TRI?lo(lo(ay,by),cy):lo(ay,by);
-    wire [9:0] maxx=opcode==SPRITE?ax+width-1:opcode==TRI?hi(hi(ax,bx),cx):hi(ax,bx);
-    wire [9:0] maxy=opcode==SPRITE?ay+(width>>1)-1:opcode==TRI?hi(hi(ay,by),cy):hi(ay,by);
+    wire [9:0] minx=opcode==SPRITE?ax:triangle?lo(lo(ax,bx),cx):lo(ax,bx);
+    wire [9:0] miny=opcode==SPRITE?ay:triangle?lo(lo(ay,by),cy):lo(ay,by);
+    wire [9:0] maxx=opcode==SPRITE?ax+width-1:triangle?hi(hi(ax,bx),cx):hi(ax,bx);
+    wire [9:0] maxy=opcode==SPRITE?ay+(width>>1)-1:triangle?hi(hi(ay,by),cy):hi(ay,by);
     wire [9:0] alignx={minx[9:3],3'd0};
+
+    // Signed affine reciprocal depth. Two's-complement wrap in setup is
+    // safe because only the final low 32 bits are used, with saturation
+    // applied at the covered sample. Set up from the aligned group origin.
+    wire [31:0] origin={16'd0,base_z,8'd0}+dzdx*({22'd0,alignx}-{23'd0,ax})+
+        dzdy*({22'd0,miny}-{23'd0,ay});
 
     // Bresenham uses a single covered lane, except horizontal spans.
     reg signed [12:0] err,dx,dy;
@@ -71,16 +82,17 @@ module bf_raster8(
     wire clearing=state==INVALIDATE;
     wire [9:0] mask_addr=clearing?sweep:slot[12:3];
 
-    // 5 half-resolution and 3 full-resolution images, packed without padding.
-    reg [31:0] t0[0:32639],t1[0:32639],t2[0:32639],t3[0:32639];
+    // Five compact backgrounds, three full-size backgrounds, then the
+    // compact 3D studio at group 32640. Each bank holds two pixels.
+    reg [31:0] t0[0:34559],t1[0:34559],t2[0:34559],t3[0:34559];
     reg [15:0] atlas[0:16383];
     initial begin
         $readmemh("tex6_0.mem",t0);$readmemh("tex6_1.mem",t1);
         $readmemh("tex6_2.mem",t2);$readmemh("tex6_3.mem",t3);
         $readmemh("sprites.mem",atlas);
     end
-    wire small_tex=background<5;
-    wire [14:0] texaddr=small_tex ? background[2:0]*15'd1920+y[7:1]*15'd20+x[8:4] :
+    wire small_tex=background<5 || background==8;
+    wire [15:0] texaddr=small_tex ? (background==8 ? 16'd32640 : background[2:0]*16'd1920)+y[7:1]*16'd20+x[8:4] :
         (background==5?15'd9600:background==6?15'd17280:15'd24960)+slot;
     reg [31:0] q0,q1,q2,q3;
     wire [127:0] texels={q3,q2,q1,q0};
@@ -93,6 +105,10 @@ module bf_raster8(
         reg [7:0] flags[0:959];
         (* ram_style="block" *) reg [15:0] surface[0:7679];
         reg [15:0] foreground;
+        reg [15:0] zbuffer[0:7679];
+        wire [31:0] z_full=z+zx*n;
+        wire [15:0] z_sample=z_full[31]?16'd0:z_full>65535?16'hffff:z_full[15:0];
+        wire [15:0] z_color={z_sample[15:11],z_sample[15:10],z_sample[15:11]};
         wire [9:0] ix={x[9:3],3'd0}+n;
         wire [23:0] h0=e0+sx0*n,h1=e1+sx1*n,h2=e2+sx2*n;
         wire inside_tri=((!h0[23]&&!h1[23]&&!h2[23]) ||
@@ -102,13 +118,16 @@ module bf_raster8(
         wire [3:0] v=(y-y0)>>ink[9:8];
         wire [15:0] sprite=atlas[{ink[4:0],(ink[11]?~v:v),(ink[10]?~u:u)}];
         wire in_span=ix>=left && ix<=right;
-        assign paint[n]=state==DRAW && visible && !reset &&
-            (op==LINE?ix==x:in_span && (op!=TRI || inside_tri) && (op!=SPRITE || sprite!=0));
+        wire eligible=state==DRAW && visible && !reset &&
+            (op==LINE?ix==x:in_span && ((op!=TRI && op!=ZTRI) || inside_tri) && (op!=SPRITE || sprite!=0));
+        assign kill[n]=eligible && op==ZTRI && !no_test && covered[n] && z_sample<zbuffer[slot];
+        assign paint[n]=eligible && !kill[n];
         assign masks[n]=flags[mask_addr];
         always @(posedge clk)begin
             if(!reset && (clearing || (slot[2:0]==n && |paint)))
                 flags[mask_addr]<=clearing ? 8'd0 : masks[n] | paint;
-            if(paint[n])surface[slot]<=op==SPRITE?sprite:ink;
+            if(paint[n])surface[slot]<=op==SPRITE?sprite:(op==ZTRI&&depth_view?z_color:ink);
+            if(paint[n]&&op==ZTRI)zbuffer[slot]<=z_sample;
             if(fetch)foreground<=surface[slot];
         end
         wire [15:0] low_res=ox[3]?texels[64+(n/2)*16+:16]:texels[(n/2)*16+:16];
@@ -134,12 +153,14 @@ module bf_raster8(
                         CLEAR,IMAGE:begin
                             has_image<=opcode==IMAGE;background<=arg;
                             sweep<=0;state<=INVALIDATE;initialized<=1;
-                            if(opcode==IMAGE && arg>7)fault<=1;
+                            if(opcode==IMAGE && arg>8)fault<=1;
                         end
-                        RECT,TRI,SPRITE:begin
+                        RECT,TRI,SPRITE,ZTRI:begin
                             if(minx<320 && miny<192)state<=DRAW;
                             if(opcode==SPRITE && arg[9:8]==3)fault<=1;
-                            if(opcode==TRI)begin
+                            if(triangle)begin
+                                z<=origin;row_z<=origin;zx<=dzdx;zy<=dzdy;
+                                no_test<=disable_z;depth_view<=show_depth;
                                 e0<=f0;e1<=f1;e2<=f2;row0<=f0;row1<=f1;row2<=f2;
                                 sx0<=delta(ay,by);sx1<=delta(by,cy);sx2<=delta(cy,ay);
                                 sy0<=delta(bx,ax);sy1<=delta(cx,bx);sy2<=delta(ax,cx);
@@ -168,13 +189,15 @@ module bf_raster8(
                 end else if(x+7>=right)begin
                     x<={left[9:3],3'd0};
                     if(y==bottom)state<=IDLE;else y<=y+1'b1;
-                    if(op==TRI)begin
+                    if(op==TRI || op==ZTRI)begin
+                        z<=row_z+zy;row_z<=row_z+zy;
                         e0<=row0+sy0;e1<=row1+sy1;e2<=row2+sy2;
                         row0<=row0+sy0;row1<=row1+sy1;row2<=row2+sy2;
                     end
                 end else begin
                     x<=x+10'd8;
-                    if(op==TRI)begin
+                    if(op==TRI || op==ZTRI)begin
+                        z<=z+(zx<<3);
                         e0<=e0+(sx0<<3);e1<=e1+(sx1<<3);e2<=e2+(sx2<<3);
                     end
                 end

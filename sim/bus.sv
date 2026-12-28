@@ -142,7 +142,15 @@ module bus;
         wr(32'h40003000,0,15,0);wr(32'h40003020,9,1,2);wr(32'h40003020,0,14,0);
         if(dut.code0!==32'hab13ef59 || dut.shader_length!==1)$fatal(1,"bad length or masked commit");
         rd(32'h40003024,9876,0);rd(32'h40003028,323,0);rd(32'h4000302c,32'h06080408,0);
-        wr(32'h40003024,0,15,2);rd(32'h40003030,0,2);
+        wr(32'h40003024,0,15,2);rd(32'h4000303c,0,2);
+        wr(32'h40003038,32'h80000000,15,2);
+        wr(32'h40003030,32'h8abb1995,15,0);
+        wr(32'h40003034,1,1,0);wr(32'h40003038,32'h80000000,15,2);
+        repeat(3)wr(32'h40003034,1,1,0);
+        rd(32'h40003034,4,0);wr(32'h40003038,32'h80000000,15,0);
+        wr(32'h40003034,1,1,2);wr(32'h40003034,2,1,2);
+        wr(32'h40003038,0,15,0);wr(32'h40003034,2,1,0);rd(32'h40003034,0,0);
+        $display("PASS mesh upload protection, partial triangle rejection and buffer rewind");
         $display("PASS V6 byte strobes, shadow program, atomic commit and performance CSRs");
         // Target held through a competing AR, then normal, failed and timed out reads.
         fork put_aw(DEV+4);put_w(32'h1234,3);join

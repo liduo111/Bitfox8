@@ -44,6 +44,10 @@ EXPORT int access_word(u32 a,u32 v,u32 s,u32 write){
     cpu.s_axi_rready=cpu.s_axi_bready=1;
     for(int j=0;j<128;j++){
         cpu_tick();if(!suppress_trace)observe();
+        if(cpu.mesh_we){
+            v6.mesh_we=1;v6.mesh_addr=cpu.mesh_addr;v6.mesh_data=cpu.mesh_data;
+            v6_tick();v6.mesh_we=0;
+        }
         if(cpu.s_axi_awready)cpu.s_axi_awvalid=0;
         if(cpu.s_axi_wready)cpu.s_axi_wvalid=0;
         if(cpu.s_axi_arready)cpu.s_axi_arvalid=0;

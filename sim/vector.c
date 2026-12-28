@@ -27,7 +27,7 @@ EXPORT int set_shader(u32 len){
     return rc;
 }
 static void vector_reset(void){
-    v6.reset=third.reset=1;
+    v6.reset=third.reset=1;v6.mesh_we=v6.mesh_control=0;
     v6.we=v6.start=v6.wa=v6.wd=third.valid=0;
     cpu.v6_cycles=cpu.v6_writes=0;
     v6_tick();third_tick();
@@ -48,28 +48,30 @@ static void unpack6(u16 *p,u32 a,u32 b,u32 c,u32 d){
     p[0]=a;p[1]=a>>16;p[2]=b;p[3]=b>>16;
     p[4]=c;p[5]=c>>16;p[6]=d;p[7]=d>>16;
 }
-static int render6(int live,u32 len){
+static int render6(int mode,u32 len){
+    int live=mode==1;
     if(len>8||last_cart==3)return -20;
     u32 *s=live?stats6:lab6;
     for(int j=0;j<32;j++)s[j]=0;
     s[11]=len;s[12]=last_phase;
+    v6.mesh_control=cpu.mesh_control;v6.mesh_addr=cpu.mesh_addr;
     v6.length=len;v6.stamp=last_phase;v6.cart=last_cart;v6.shared_art=last_art;
-    v6.code0=live?cpu.code0:program6[0];
-    v6.code1=live?cpu.code1:program6[1];
-    v6.code2=live?cpu.code2:program6[2];
-    v6.code3=live?cpu.code3:program6[3];
-    v6.code4=live?cpu.code4:program6[4];
-    v6.code5=live?cpu.code5:program6[5];
-    v6.code6=live?cpu.code6:program6[6];
-    v6.code7=live?cpu.code7:program6[7];
+    v6.code0=mode?cpu.code0:program6[0];
+    v6.code1=mode?cpu.code1:program6[1];
+    v6.code2=mode?cpu.code2:program6[2];
+    v6.code3=mode?cpu.code3:program6[3];
+    v6.code4=mode?cpu.code4:program6[4];
+    v6.code5=mode?cpu.code5:program6[5];
+    v6.code6=mode?cpu.code6:program6[6];
+    v6.code7=mode?cpu.code7:program6[7];
     v6.reset=v6.we=0;v6.start=1;v6_tick();v6.start=0;
     u32 pixels=0;
     while(pixels<61440){
         v6_tick();s[0]++;
         if(v6.fault || s[0]>390000)return -21;
         if(v6.issue){
-            if(s[8]>=128)return -22;
-            if(live)clocks6[s[8]]=s[0];
+            if(s[8]>=(v6.mesh_control>>31?257:128))return -22;
+            if(live && s[8]<128)clocks6[s[8]]=s[0];
             s[8]++;
         }
         if(v6.depth>s[9])s[9]=v6.depth;
@@ -77,6 +79,7 @@ static int render6(int live,u32 len){
         if(v6.phase==1)s[4]++;
         if(v6.phase==3)s[5]++;
         s[6]+=v6.recycle;
+        for(u32 n=v6.kill;n;n&=n-1)s[14]++;
         for(u32 n=v6.paint;n;n&=n-1)s[1]++;
         if(v6.fetch){
             u32 p=s[7]++*8;
@@ -100,11 +103,23 @@ static int render6(int live,u32 len){
     if(s[7]!=7680 || s[2]!=7680 || s[6]!=(len>4?7680:0))return -25;
     v6_tick();
     if(v6.busy || v6.last_cycles!=s[0] || v6.last_writes!=s[1])return -26;
-    if(live){
+    s[15]=(v6.mesh_control>>31)?v6.triangles:0;
+    if(mode){
         third.valid=0;
         cpu.v6_cycles=v6.last_cycles;cpu.v6_writes=v6.last_writes;
     }
     return 0;
+}
+// A private lab instance can drive the host port and view the wide GPU
+// stream before scanout. It uses exactly the same mesh input as the SoC.
+EXPORT int mesh_frame(u32 control,u32 stamp){
+    if(!(control>>31))return -30;
+    suppress_trace=1;
+    int rc=access_word(0x40003038,control,15,1);
+    suppress_trace=0;
+    if(rc)return -31;
+    last_cart=0;last_phase=stamp&255;last_art=0;
+    return render6(2,cpu.shader_length);
 }
 EXPORT int preview_shader(u32 length){return render6(0,length);}
 // Single-pixel replay through the same compiled bf_fragment stage. Expose

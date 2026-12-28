@@ -39,6 +39,9 @@ module bitfox_system #(parameter integer STABLE=100800)(
     wire [31:0] fr0,fr1,fr2,fr3;
     wire [8:0] fx;
     wire [7:0] fy,frame_id;
+    wire mesh_we;
+    wire [9:0] mesh_addr;
+    wire [31:0] mesh_data,mesh_control;
     wire [31:0] code0,code1,code2,code3,code4,code5,code6,code7;
     reg selected,fast;
     always @(posedge clk)begin
@@ -67,6 +70,7 @@ module bitfox_system #(parameter integer STABLE=100800)(
         .ready(ready),.show(show),.commit(commit),.we(we),.pc(pc),.a(a),.x(x),
         .addr(addr),.din(din),.dout(dout),.insn(insn),.cursor(cursor),.settings(settings),
         .scene_addr(scene_addr),.cpu_fault(cpu_fault),
+        .mesh_we(mesh_we),.mesh_addr(mesh_addr),.mesh_data(mesh_data),.mesh_control(mesh_control),
         .frame_id(frame_id),
         .v6_cycles(v6_cycles),.v6_writes(v6_writes),.shader_length(shader_length),
         .code0(code0),.code1(code1),.code2(code2),.code3(code3),
@@ -94,7 +98,8 @@ module bitfox_system #(parameter integer STABLE=100800)(
         .clk(clk),.reset(!ready),.start(show&&cart!=3),.we(we),.shared_art(shared_art),
         .wa(scene_addr),.wd(dout),.cart(cart),.stamp(frame_id),.length(shader_length),
         .code0(code0),.code1(code1),.code2(code2),.code3(code3),.code4(code4),.code5(code5),.code6(code6),.code7(code7),
-        .busy(f_busy),.valid(v6_valid),.rgb0(fr0),.rgb1(fr1),.rgb2(fr2),.rgb3(fr3),
+        .mesh_we(mesh_we),.mesh_addr(mesh_addr),.mesh_data(mesh_data),.mesh_control(mesh_control),
+        .kill(),.triangles(),.busy(f_busy),.valid(v6_valid),.rgb0(fr0),.rgb1(fr1),.rgb2(fr2),.rgb3(fr3),
         .out_x(fx),.out_y(fy),.fault(f_invalid),.last_cycles(v6_cycles),.last_writes(v6_writes),
         .issue(),.command(),.xy0(),.xy1(),.xy2(),.depth(),.paint(),.phase(),.recycle(),
         .fetch(),.fx(),.fy(),.overlay(),.raw0(),.raw1(),.raw2(),.raw3()

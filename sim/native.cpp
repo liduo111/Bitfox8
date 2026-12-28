@@ -150,5 +150,62 @@ int main(){
         scan,scan*420000,scan*1260000,commits,show,swaps,outputs*307200);
     require(reads==2646 && writes==1601,"unexpected game bus traffic");
     printf("PASS AXI-Lite baseline: %d reads, %d writes, no errors\n",reads,writes);
+    // Separate real-host integration run after all unchanged legacy captures.
+    // Commit the bypass during the first draw. The current frame must finish
+    // the long program. The following frame must show the two Z-tested faces.
+    t.reset=1;t.raw=0;t.gpu_select=0;t.v6_select=1;
+    auto edge=[&](){t.clk=0;t.eval();t.clk=1;t.eval();};
+    for(int i=0;i<4;i++)edge();
+    t.reset=0;
+    int extra=0;
+    auto advance=[&](){
+        edge();extra++;
+        require(extra<3100000,"mesh watchdog");require(!t.fault,"mesh video fault");
+    };
+    auto write=[&](unsigned offset,unsigned value,int response=0){
+        t.s_axi_awaddr=0x40003000u+offset;t.s_axi_wdata=value;t.s_axi_wstrb=15;
+        t.s_axi_awvalid=t.s_axi_wvalid=t.s_axi_bready=1;
+        for(int i=0;i<16;i++){
+            t.clk=0;t.eval();
+            bool aw=t.s_axi_awvalid&&t.s_axi_awready,wd=t.s_axi_wvalid&&t.s_axi_wready;
+            bool ack=t.s_axi_bvalid;
+            if(ack)require(t.s_axi_bresp==response,"host response");
+            t.clk=1;t.eval();extra++;
+            if(aw)t.s_axi_awvalid=0;
+            if(wd)t.s_axi_wvalid=0;
+            if(ack){t.s_axi_bready=0;return;}
+        }
+        require(false,"host timeout");
+    };
+    const unsigned mesh[]={0xc5e0ddc4,0x0020dd3c,0x6f003c00,0x0000fb88,
+                           0x3be1dd3c,0xfe21ddc4,0x6f033c00,0x00003739};
+    for(unsigned u:mesh){write(48,u);write(52,1);}
+    write(56,0x880000cc);
+    write(28,0x118007e0); // slot 7: MOV A #00FF00
+    write(32,8);
+    // The launcher's first update draws the menu before accepting A.
+    while(extra<490000)advance();
+    t.raw=4;
+    while(extra<670000)advance();
+    t.raw=0;
+    while(!(t.show&&t.cart==0))advance();
+    advance();
+    write(32,0);
+    write(56,0);write(52,2,2); // disabled for next frame, still busy now
+    write(56,0x880000cc);
+    for(int pass=0;pass<2;pass++){
+        bool old=t.front;
+        while(t.front==old)advance();
+        require(t.v6_cycles==(pass?10756u:18436u)&&t.v6_writes==5911,"mesh counters");
+        for(int i=0;i<420000;i++){
+            advance();
+            require(t.v6_active && t.rgb==t.v6_rgb,"V6 selection");
+            if(!pass && t.sx<640 && t.sy>=48 && t.sy<432)
+                require(t.rgb==0x07e0,"live shader changed before next SHOW");
+            if(pass && t.sy==240 && t.sx==294)require(t.rgb==0x3739,"mesh left sample");
+            if(pass && t.sy==240 && t.sx==346)require(t.rgb==0xfb88,"mesh right sample");
+        }
+    }
+    printf("PASS AXI mesh upload, protected buffer, in-flight shader commit, 8-slot green frame and next-frame Z samples\n");
     t.final();
 }

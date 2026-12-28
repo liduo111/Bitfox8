@@ -7,6 +7,8 @@ module bf_fabric(
     input wire [31:0] cpu_addr,cpu_data, input wire [3:0] cpu_strb,
     output wire cpu_done, output wire [31:0] cpu_result, output wire [1:0] cpu_status,
     input wire [31:0] local_rd, video_status,
+    output wire mesh_we,output wire [9:0] mesh_addr,
+    output wire [31:0] mesh_data,mesh_control,
     input wire [31:0] v6_cycles,v6_writes,
     output wire [3:0] shader_length, output wire [31:0] code0,code1,code2,code3,code4,code5,code6,code7,
     input wire [31:0] s_axi_awaddr, input wire [2:0] s_axi_awprot, input wire s_axi_awvalid,
@@ -172,7 +174,8 @@ module bf_fabric(
     wire shader_bad;
     bf_shader_regs program_bank(
         clk,reset,tx_valid && shader_select && aligned,tx_write,index,payload,tx_strb,
-        v6_cycles,v6_writes,shader_length,code0,code1,code2,code3,code4,code5,code6,code7,shader_rd,shader_bad);
+        v6_cycles,v6_writes,video_status[8],mesh_we,mesh_addr,mesh_data,mesh_control,
+        shader_length,code0,code1,code2,code3,code4,code5,code6,code7,shader_rd,shader_bad);
     localparam [1:0] OKAY=0, SLVERR=2, DECERR=3;
     always @* begin
         result=0; status=OKAY;

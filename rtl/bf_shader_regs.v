@@ -4,15 +4,26 @@
 module bf_shader_regs(
     input wire clk,reset,cs,wr,input wire [9:0] index,
     input wire [31:0] payload,input wire [3:0] lanes,
-    input wire [31:0] cycles,writes,
+    input wire [31:0] cycles,writes,input wire vector_busy,
+    output wire mesh_we,output reg [9:0] mesh_addr,
+    output reg [31:0] mesh_data,mesh_control,
     output reg [3:0] length,output reg [31:0] code0,code1,code2,code3,code4,code5,code6,code7,
     output reg [31:0] result,output wire bad
 );
     reg [31:0] stage0,stage1,stage2,stage3,stage4,stage5,stage6,stage7;
     wire [31:0] mask={{8{lanes[3]}},{8{lanes[2]}},{8{lanes[1]}},{8{lanes[0]}}};
     wire [31:0] merged=(result & ~mask) | (payload & mask);
-    assign bad=index>11 || (wr && |lanes && index>8) ||
-        (wr && index==8 && lanes[0] && payload[7:0]>8);
+    // A staged 32-bit packet word lets the 8-bit CPU stream a mesh too.
+    // Never publish an incomplete triangle or overwrite the active buffer.
+    wire push=index==13 && lanes[0] && payload[7:0]==1;
+    wire rewind_mesh=index==13 && lanes[0] && payload[7:0]==2;
+    assign bad=index>14 || (wr && |lanes && (
+        (index>=9 && index<=11) ||
+        (index==8 && lanes[0] && payload[7:0]>8) ||
+        (index==13 && lanes[0] && ((!push && !rewind_mesh) || vector_busy ||
+            mesh_control[31] || (push && mesh_addr>=1020))) ||
+        (index==14 && merged[31] && (mesh_addr==0 || mesh_addr[1:0]!=0))));
+    assign mesh_we=cs && wr && push && !bad;
     always @*begin
         case(index)
             0:result=stage0;
@@ -27,12 +38,15 @@ module bf_shader_regs(
             9:result=cycles;
             10:result=writes;
             11:result=32'h06080408; // architecture, lanes, physical stages, slots
+            12:result=mesh_data;
+            13:result={22'd0,mesh_addr};
+            14:result=mesh_control;
             default:result=0;
         endcase
     end
     always @(posedge clk)begin
         if(reset)begin
-            length<=0;
+            mesh_addr<=0;mesh_data<=0;mesh_control<=0;length<=0;
             code0<=0;stage0<=0;
             code1<=0;stage1<=0;
             code2<=0;stage2<=0;
@@ -62,6 +76,9 @@ module bf_shader_regs(
                     code6<=stage6;
                     code7<=stage7;
                 end
+                12:mesh_data<=merged;
+                13:if(rewind_mesh)mesh_addr<=0;else if(push)mesh_addr<=mesh_addr+1'b1;
+                14:mesh_control<=merged;
                 default:;
             endcase
         end
