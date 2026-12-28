@@ -1,6 +1,7 @@
 // A real AXI host uploads two independent images, including a full 8 KiB
 // image. Test only transaction results and architectural state. No force,
 // memory backdoor, ROM replacement or preloading of the downloadable slots.
+`include "ridge65.vh"
 module program65;
     localparam [31:0] P=32'h40004000;
     reg [5:0] keys=0;
@@ -127,6 +128,36 @@ module program65;
     task second_image(input [15:0] instruction);
         begin header(32'h0000c001);send(0,instruction);publish(0);start();end
     endtask
+    // Snapshot only the documented game state. The two compilers are
+    // free to allocate different private scratch variables beyond $12.
+    reg [7:0] reference[0:475][0:18];
+    reg [15:0] cartridge[0:(1<<`BF_RIDGE_BITS)-1];
+    task race(input integer mode);
+        integer j,k,ins,cycles,waits;
+        begin
+            wr(P+20,2,15,0);
+            ins=0;cycles=0;waits=0;
+            for(j=0;j<476;j=j+1)begin
+                step(0);
+                if(cpu_fault!==0 || dut.cart!==6 || dut.program_mode!==mode[1:0] ||
+                   dut.extended!==(mode!=0) || dut.mem[14]!=={7'd0,j==475})
+                    $fatal(1,"race mode %0d update %0d pc %h",mode,j+1,pc);
+                for(k=0;k<19;k=k+1)begin
+                    if(mode==0)reference[j][k]=dut.mem[k];
+                    else if(dut.mem[k]!==reference[j][k])
+                        $fatal(1,"game state frame %0d slot %0d %h vs %h",j+1,k,dut.mem[k],reference[j][k]);
+                end
+                ins=ins+dut.retired;
+                cycles=cycles+dut.exec_clocks;
+                waits=waits+dut.wait_clocks;
+            end
+            if(dut.mem[5]!==8 || dut.mem[13]!==3 || cycles!=ins+waits ||
+                (mode==0 && (ins!=46802 || cycles!=86830)) ||
+                (mode!=0 && (ins>=46802 || cycles>=50000)))
+                $fatal(1,"unexpected result or CPU regression %d %d %d",ins,cycles,waits);
+            $display("PASS race mode=%0d updates=476 instructions=%0d clocks=%0d waits=%0d",mode,ins,cycles,waits);
+        end
+    endtask
     reg [15:0] word;
     initial begin
         boot();
@@ -208,6 +239,19 @@ module program65;
         if(!cpu_fault || dut.fault_code!=8 || pc!=3)$fatal(1,"CPU reached HOST-only loader");
         rd(P+20,1,0);
         $display("PASS instruction and bus traps, precise PC, reset invalidation, HOST-only authorization");
+        boot();
+        if(dut.program_mode!==1)$fatal(1,"compiled program must be the reset default");
+        wr(P+16,0,15,0);race(0);
+        boot();race(1);
+        // Transfer the complete compiled payload with the previous game
+        // still selected. Only COMMIT waits for a return to the menu.
+        $readmemh("ridge65.mem",cartridge);
+        header(32'h0000c000 | {19'd0,`BF_RIDGE_WORDS});
+        for(i=0;i<`BF_RIDGE_WORDS;i=i+1)send(i[15:0],cartridge[i]);
+        publish(2);step(8);
+        if(dut.cart!==3)$fatal(1,"cannot return from built-in Fox");
+        publish(0);race(2);
+        $display("PASS 27132 observed state bytes across classic, compiled boot ROM and AXI-loaded Fox");
         $finish;
     end
 endmodule

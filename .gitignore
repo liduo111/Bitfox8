@@ -21,6 +21,10 @@ Thumbs.db
 tools/vivado-check/runs/
 generated/*
 !generated/asm.json
+!generated/fox-stats.json
+!generated/ridge65.bfx
+!generated/ridge65.asm
+!generated/ridge65.map.json
 !generated/meshes.json
 !generated/dma_test.mem
 !generated/pixel_test.mem

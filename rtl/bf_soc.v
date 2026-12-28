@@ -1,6 +1,7 @@
 // The fourth ROM bank is a bare-metal launcher. The CPU changes banks with
 // an ordinary store to F3. Preferences survive a bank switch, not reset.
 `include "bf_map.vh"
+`include "ridge65.vh"
 module bf_soc(
     input wire clk, reset, fire,
     input wire [5:0] buttons, pressed,
@@ -35,11 +36,14 @@ module bf_soc(
     output wire [4:0] tx_wait
 );
     reg [15:0] rom[0:1791];
+    reg [15:0] compiled_rom[0:(1<<`BF_RIDGE_BITS)-1];
+    reg [15:0] compiled_insn;
     reg [7:0] sine[0:255];
     (* ram_style="distributed" *) reg [7:0] mem[0:255];
     initial begin
         $readmemh("cart.mem",rom);
         $readmemh("sin.mem",sine);
+        $readmemh("ridge65.mem",compiled_rom);
     end
     reg [8:0] init_pos;
     reg [2:0] last_cart;
@@ -64,9 +68,10 @@ module bf_soc(
     wire idle=ready && !running && !cpu_fault;
     wire launch=idle && fire && cart==3 && request;
     wire downloaded=program_mode==2 && cart==target;
-    assign extended=downloaded;
+    wire compiled=program_mode==1 && cart==6;
+    assign extended=downloaded || compiled;
     wire [11:0] entry=downloaded ? program_entry : 12'd0;
-    wire [12:0] length=downloaded ? program_length : 13'd256;
+    wire [12:0] length=downloaded ? program_length : compiled ? `BF_RIDGE_WORDS : 13'd256;
     wire data_op=(!fast && cpu_we) || cpu_show || cpu_read;
     wire executing=ready && running && !cpu_fault;
     wire active=executing && !cpu_halt && trap==0;
@@ -78,9 +83,10 @@ module bf_soc(
     // The synchronous store follows the next retired PC, including taken
     // branches, returns and page crossings. Bus stalls re-fetch the same PC.
     wire [11:0] fetch_pc=!ready ? entry : commit ? next_pc : pc;
-    assign insn=downloaded ? loaded_insn : rom[{cart,pc[7:0]}];
+    always @(posedge clk)compiled_insn<=compiled_rom[fetch_pc[`BF_RIDGE_BITS-1:0]];
+    assign insn=downloaded ? loaded_insn : compiled ? compiled_insn : rom[{cart,pc[7:0]}];
     assign auto_mode=prefs[0]&&!manual;
-    bf_program programs(
+    bf_program #(.BUILTIN(1)) programs(
         .clk(clk),.reset(reset),.cs(program_cs),.wr(tx_write),.regno(tx_addr[11:2]),
         .payload(program_data),.lanes(tx_strb),.result(program_rd),.bad(program_bad),
         .safe(idle && cart==3 && !fire),.launch(launch),.halted(halted),.extended(extended),
