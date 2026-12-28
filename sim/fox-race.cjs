@@ -1,6 +1,7 @@
 // Replay the same autonomous race via reset ROM, original bank 6, compiled
-// upload and the unoptimized image. Reference digests are from v6.1.0,
-// before the ISA extension. They cover all 476 updates, not selected frames.
+// upload and the unoptimized image. State, sound and the masked display
+// come from v6.1.0. sim/hud-diff.cjs isolates the speed digit correction.
+// All digests cover 476 updates, not selected frames.
 const fs=require('node:fs'),assert=require('node:assert/strict'),crypto=require('node:crypto');
 const P=require('../site/program.js'),M=require('../site/machine.js'),{compile}=require('../site/fox.js');
 const model=new WebAssembly.Module(fs.readFileSync('generated/bitfox.wasm'));
@@ -17,7 +18,8 @@ const actual=Array.from(fs.readFileSync('rtl/ridge65.mem','utf8').trim().split(/
 assert.deepEqual([...pkg.words],actual.slice(0,pkg.words.length));
 const baseline={
   state:'7033a2af1b856ca27815c120c80b0573cca1af677f106952463f3807f9021813',
-  pixels:'418a8eee6499ec6da1ac538b1a81db966e1dfccab7c1ed25b37d63eb0a08eaba',
+  pixels:'587f4f97dd7c940438e84d7ca79c364925ca2c42337a35dbb1973c3cd0934f64',
+  v61masked:'670cfb1a1da499e1fe4c6ce802c3438723a67df6c8e6858c3336d4486d9b8c2a',
   sound:'bf056b6f286fab067543007d8df8dbf63231445df9c1cc1b5a87b1cc1992c0cc'
 };
 const video=process.argv.includes('--video');
@@ -40,7 +42,7 @@ for(const [name,c] of Object.entries(cases)){
   c.stats=results[name]={words:c.build.words.length,upload:c.load?.clocks||0,
     instructions:0,clocks:0,local:0,wait:0,reads:0,writes:0,peak:0};
 }
-const regs=sha(),pixels=sha(),sound=sha();
+const regs=sha(),pixels=sha(),sound=sha(),historic=sha();
 let highest=0;
 for(let frame=1;frame<=476;frame++){
   let audio;
@@ -53,6 +55,11 @@ for(let frame=1;frame<=476;frame++){
       const pcm=Buffer.from(w.memory.buffer,w.motor_pcm(800),1600);
       if(c===classic){
         pixels.update(c.pixels);sound.update(pcm);audio=pcm;
+        if(ram[7]===9){
+          const masked=Buffer.from(c.pixels);
+          for(let y=64;y<78;y++)masked.fill(0,2*(640*y+480),2*(640*y+528));
+          historic.update(masked);
+        }else historic.update(c.pixels);
       }else{
         assert(c.pixels.equals(classic.pixels),name+' RGB565 frame '+frame);
         assert(pcm.equals(audio),name+' signed PCM frame '+frame);
@@ -81,8 +88,10 @@ assert(highest>=256);
 assert.equal(regs.digest('hex'),baseline.state);
 if(video){
   assert.equal(pixels.digest('hex'),baseline.pixels);
+  assert.equal(historic.digest('hex'),baseline.v61masked);
   assert.equal(sound.digest('hex'),baseline.sound);
-  console.log('PASS v6.1.0, classic, boot and loaded. 146227200 RGB565 pixels and 380800 PCM samples each, no differences');
+  console.log('PASS classic, boot and loaded on V6.5. 146227200 RGB565 pixels and 380800 PCM samples each, no differences');
+  console.log('PASS v6.1.0 reference after excluding only the 270 km/h digits on 16 updates');
 }
 assert.deepEqual({...results.loaded,upload:0},results.boot);
 assert.equal(results.classic.clocks,86830);
