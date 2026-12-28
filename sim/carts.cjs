@@ -1,6 +1,6 @@
 const fs=require('node:fs');
 const r=n=>fs.readFileSync(n,'utf8');
-const {assemble,sinROM}=new Function(r('site/machine.js')+'\nreturn {assemble,sinROM}')();
+const {assemble,sinROM}=require('../site/machine.js');
 require('../site/draw.cjs');
 require('./pack6.cjs');
 require('./course.cjs');
