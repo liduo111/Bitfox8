@@ -1,0 +1,20 @@
+MESH fox 13 5 mode 0 triangles 106 writes 9983 Z rejects 7314 clocks 17291
+MESH fox 0 0 mode 0 triangles 106 writes 8588 Z rejects 8986 clocks 17237
+MESH fox -31 -18 mode 32 triangles 105 writes 6535 Z rejects 6357 clocks 16284
+MESH fox 97 43 mode 0 triangles 106 writes 10213 Z rejects 3783 clocks 15995
+MESH fox 203 120 mode 64 triangles 105 writes 13750 Z rejects 0 clocks 17296
+MESH fox 237 -21 mode 8 triangles 105 writes 6960 Z rejects 6495 clocks 16296
+MESH chip -18 21 mode 0 triangles 247 writes 22313 Z rejects 19272 clocks 28206
+MESH chip 0 0 mode 0 triangles 208 writes 26946 Z rejects 25672 clocks 27132
+MESH chip -31 -18 mode 32 triangles 248 writes 19629 Z rejects 16971 clocks 30186
+MESH chip 97 43 mode 0 triangles 246 writes 10258 Z rejects 14499 clocks 31527
+MESH chip 203 120 mode 64 triangles 235 writes 21159 Z rejects 0 clocks 22309
+MESH chip 237 -21 mode 8 triangles 248 writes 21817 Z rejects 19607 clocks 31212
+MESH OBJ 14 9 mode 0 triangles 2 writes 10826 Z rejects 1 clocks 11956
+MESH cross 0 0 mode 8 triangles 2 writes 5911 Z rejects 1559 clocks 10756
+MESH reversed 0 0 mode 8 triangles 2 writes 5752 Z rejects 1718 clocks 10756
+MESH no-Z 0 0 mode 72 triangles 2 writes 7470 Z rejects 0 clocks 10756
+MESH no-Z reversed 0 0 mode 72 triangles 2 writes 7470 Z rejects 0 clocks 10756
+MESH capacity 0 0 mode 0 triangles 0 writes 0 Z rejects 0 clocks 12023
+MESH outside 0 0 mode 0 triangles 0 writes 0 Z rejects 0 clocks 8648
+PASS 1167360 coverage samples, 115184 foreground colors, perspective, per-pixel Z, unlit, OBJ conversion, clipping guard, 255 slots. Order delta 0 with Z and 3277 without.

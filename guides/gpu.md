@@ -1,4 +1,6 @@
 # Bitfox 8 V5.0 · Two renderers, one game state
+
+This document describes the retained scalar GPU. See the [V6 GPU guide](gpu6.md) for the programmable SIMD path and three-way comparison.
 # 一份游戏状态，两条绘图路径
 
 [共用背景试玩](https://liduo111.github.io/Bitfox8/?game=sky&art=shared) · [直道与弯道](https://liduo111.github.io/Bitfox8/?game=road) · [Commands](../site/draw.cjs) · [RTL](../rtl/bf_gpu.v) · [Rasterizer](../rtl/bf_raster.v)

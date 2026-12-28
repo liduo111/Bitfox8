@@ -6,6 +6,9 @@ sample 20 bank 4 row 0 prefs 1
 sample 25 bank 5 row 0 prefs 1
 sample 30 bank 3 row 1 prefs 0
 sample 35 bank 3 row 0 prefs 6
+PASS SIMD8 130560 groups, 35700000 full raster samples match V5, max 10249 clocks, V5 2175073 / V6 168152 clocks (12.935x)
 PASS 17 GPU renders, 1044480 GPU words, FIFO peak 8, boundary-only selector
 PASS 85 rasters, 35700000 clocks, 107100000 TMDS symbols, 6461 commits, 37 SHOW, 37 swaps, 12288000 active words captured
 PASS AXI-Lite baseline: 2646 reads, 1601 writes, no errors
+PASS AXI mesh upload, protected buffer, in-flight shader commit, 8-slot green frame and next-frame Z samples
+PASS 100 overlapping triangles in 539948 clocks, held all pages through one missed boundary, joint swap and center sample

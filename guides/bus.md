@@ -1,4 +1,4 @@
-# Bitfox 8 V5.5 · SoC bus / 总线接口规范
+# Bitfox 8 V6.0 · SoC bus / 总线接口规范
 
 [看游戏记录](https://liduo111.github.io/Bitfox8/?game=road&bus=game) · [Run DMA](https://liduo111.github.io/Bitfox8/?bus=dma) · [Fault injection](https://liduo111.github.io/Bitfox8/?bus=fault) · [RTL map](../rtl/bf_map.vh) · [Tests](../sim/bus.sv) · [Report](../reports/bus.log)
 
@@ -26,7 +26,7 @@ flowchart LR
     RR --> Registers[DMA and monitor registers]
     Registers --> DMA
     RR <--> Device[Local device slot]
-    Local -->|Scene + SHOW| Graphics[PPU and GPU]
+    Local -->|Scene + SHOW| Graphics[PPU and V5 and V6]
     Graphics --> Pages[Independent video RAM]
     Pages --> Scan[Scanout]
 ~~~
@@ -62,6 +62,7 @@ All values below are hexadecimal byte addresses. Retain the distinction between 
 | 40000024 | CPU direct | F8–FB PTR0–PTR3, low two bits forced to zero / 32 位指针 |
 | 40001000–40001010 | CPU window, host | DMA registers below / 搬运控制 |
 | 40002000–4000201C | CPU window, host | Read-only monitor / 状态与诊断 |
+| 40003000–40003038 | CPU window, host | V6 shader, mesh and performance registers / 着色、模型和性能 |
 | 50000000–5000FFFF | CPU window, host | External local target when present / 可插入的外设窗口 |
 
 **Compatibility.** F8–FF previously addressed spare private RAM. They are now reserved. The six shipped ROM banks remain identical. Custom firmware using those eight bytes must move its variables. A reset, bank change or retry clears the pointer. A bank change leaves the shared SRAM, DMA and diagnostics alone. Host access and indirect CPU access to private slots are rejected. A CPU error freezes the offending instruction and raises `cpu_fault` until reset. The host can still read diagnostics.
@@ -94,19 +95,41 @@ Program SRC, DST and COUNT while idle. Write START last. DMA raises `dma_irq` wh
 
 ### Monitor / 诊断
 
-Offsets from 40002000 are 00 ID = 42463835, 04 VERSION = 00050500, 08 FEATURES (bits 0–3 for shared RAM, DMA, host and device present), 0C completions, 10 bus errors, 14 extra target wait cycles, 18 last failing address, 1C video status. The latter has PPU busy, GPU busy, display live and selected GPU in bits 0–3 and FIFO depth in bits 7–4. Counters wrap at 32 bits. Each monitor read sees the count before its own completion. In the browser's isolated experiment the video input is tied to zero. Full video status is wired at the system top.
+Offsets from 40002000 are 00 ID = 42463835, 04 VERSION = 00060000, 08 FEATURES (bits 0–4 for shared RAM, DMA, host, device present and V6), 0C completions, 10 bus errors, 14 extra target wait cycles, 18 last failing address, 1C video status. The latter has PPU busy, V5 busy, display live and selected V5 in bits 0–3, V5 FIFO depth in bits 7–4, V6 busy in bit 8 and selected V6 in bit 9. Counters wrap at 32 bits. Each monitor read sees the count before its own completion. In the browser's isolated experiment the video input is tied to zero. Full video status is wired at the system top.
+
+### V6 graphics / 图形寄存器
+
+[Shader trace](https://liduo111.github.io/Bitfox8/?bus=shader) · [CPU upload](../site/pixel.asm) · [Hardware registers](../rtl/bf_shader_regs.v) · [ISA and mesh format](gpu6.md)
+
+| Offset from 40003000 | Access | Function / 用途 |
+|---|---|---|
+| 00–1C | RW | Eight 32-bit shadow slots in 4-byte steps, honoring WSTRB / 八条暂存指令 |
+| 20 | RW | Low byte 0–8 publishes all slots and active length atomically. Zero bypasses. Read returns active length / 提交长度 |
+| 24, 28 | RO | Last completed V6 clocks and accepted foreground pixel writes / 绘制时钟与前景写入 |
+| 2C | RO | 06080408 identifies architecture 6, eight lanes, four physical stages and eight instruction slots |
+| 30 | RW | One staged mesh word with byte strobes / 模型数据暂存 |
+| 34 | RW | Read word count. Low byte 1 pushes a word, 2 rewinds the buffer / 提交一个字或清空计数 |
+| 38 | RW | Camera and mesh mode control / 相机与模式 |
+
+The camera word uses bit 31 for mesh mode, 30 to disable depth tests, 29 to display depth, 27 to bypass lighting, 23–16 for pitch, 15–8 for yaw and 7–0 for scale. Leave other bits zero. To replace geometry, disable mesh mode, wait for video status bit 8 to clear, rewind, then write each word to +30 and push it with +34. Enable mesh mode only after a nonempty multiple of four words. Push and rewind are protected during active rendering and while mesh mode is enabled. The maximum count is 1,020 words. Invalid writes return SLVERR and preserve the previous state.
+
+The CPU's pointer window and host can each program these registers. Use one uploader at a time. The shadow slots are readable before commit. The pixel pipeline captures the last published program, time and camera at a game SHOW. A commit on that same edge applies to the following draw. The browser trace replays the selected program on an independent host instance, defaulting to the four-instruction neon preset for identity.
+
+8 位 CPU 先把指针指向 `40003000`，再用 DATA0–DATA3 从低字节到高字节写机器码。写 `40003020` 的低字节发布整组指令，下一次游戏 SHOW 才锁定它。改写模型前先清除模式位，等待视频状态第 8 位清零。向 `40003034` 写 2 清空计数，每写完一个 32 位数据字再写 1 入队。模型启用时和绘制进行中都禁止改动队列。切换程序页不清空已发布的着色程序，硬件复位恢复原色。
+
+![An AXI upload and readback](../docs/images/bus-shader.png)
 
 ### Plugging in an accelerator / 加速器接入
 
 1. Drive `dev_present` high for a connected peripheral. Keep it fixed during execution. Decode the low 16 address bits. The fabric holds direction, address, data, strobe and PROT stable while waiting. Commit side effects only at `dev_valid && dev_ready && !dev_error`. Present read data in that cycle.
 2. Accept within 32 target cycles. READY on the last cycle succeeds. Otherwise the fabric responds SLVERR and withdraws the local request. Drop any unaccepted work. This timeout applies only to the local target. AXI responses already offered remain valid until accepted.
 3. Use the external AXI manager port for shared data. Keep AXI VALID inputs low and tie unused inputs to zero when no initiator is attached. With no peripheral, tie `dev_present`, `dev_ready`, `dev_error` and `dev_rdata` low. Cross clock domains through a dedicated bridge if needed.
-4. For a future tensor or shader test, agree on input/output buffer ownership, arithmetic and completion rules, compare to a software reference, then measure traffic. Large textures, weights and framebuffers will need a separate bandwidth evaluation.
+4. For a future tensor accelerator test, agree on input/output buffer ownership, arithmetic and completion rules, compare to a software reference, then measure traffic. Large textures, weights and framebuffers will need a separate bandwidth evaluation.
 
-第一款加速器可在 50000000 窗口实现启动、参数、状态寄存器，用外部 AXI 主端口读写共享 SRAM。外设必须在 32 拍内接收命令，长计算通过状态寄存器汇报。不能等整次计算结束才接收启动写入。当前 GPU 继续使用本地显示列表和独立显存。像素扫描和指令 ROM 有自己的通路。V5.5 没有实现突发总线、缓存一致性、DDR 控制器或 NPU。
+第一款加速器可在 50000000 窗口实现启动、参数、状态寄存器，用外部 AXI 主端口读写共享 SRAM。外设必须在 32 拍内接收命令，长计算通过状态寄存器汇报。不能等整次计算结束才接收启动写入。当前 GPU 继续使用本地显示列表和独立显存。像素扫描和指令 ROM 有自己的通路。V6 没有实现突发总线、缓存一致性、DDR 控制器或 NPU。
 
 ## Evidence / 验收
 
 - [Directed RTL](../reports/bus.log) checks independent channel arrival, backpressure, all 16 masks, fairness, timeout, reset, CPU faults, DMA bounds and a firmware launch. The 32-word contention case counts 42 CPU, 64 DMA and 64 host completions while busy.
 - [Full-system simulation](../reports/native-test.log) and [browser replay](../reports/comparison.log) independently count 2,646 reads and 1,601 writes. The browser records up to 4,096 completions per displayed update. Its graph counts the CPU stage through SHOW or the isolated experiment, excluding pixel rendering and idle raster clocks.
-- [WASM regression](../sim/lab.cjs) exercises the host port and the last legal SRAM word. [Chrome](../reports/ui.log) checks trace selection, DMA, error injection and CSV export. These are simulation results. Board timing, physical memory inference and protocol certification remain open.
+- [WASM regression](../sim/lab.cjs) exercises the host port and the last legal SRAM word. [Chrome](../reports/ui.log) checks trace selection, shader loading, DMA, error injection and CSV export. These are simulation results. Board timing, physical memory inference and protocol certification remain open.

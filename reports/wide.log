@@ -1,0 +1,2 @@
+PASS 737280 V5/V6 differential pixels, 28002 stalled beats, 8 images, mask merge, triangles, lines, sprites, clipping, recovery
+../sim/wide.sv:110: $finish called at 4981978 (1s)

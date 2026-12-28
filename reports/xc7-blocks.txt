@@ -1,0 +1,70 @@
+Xilinx 7-series, individual modules synthesized out of context.
+No part selection, package I/O, clock tree, placement, routing or timing.
+These counts do not include the entire GPU or console.
+
+bf_shader8
+read_verilog -sv bf_fragment.v bf_shader8.v; synth_xilinx -family xc7 -top bf_shader8 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 21535
+  CARRY4        2362
+  DSP48E1       96
+  FDRE          4213
+  INV           968
+  LUT2          4852
+  LUT3          3195
+  LUT4          3996
+  LUT5          10828
+  LUT6          3516
+  MUXF7         32
+  MUXF8         16
+
+bf_geometry6
+read_verilog -sv bf_geometry6.v; synth_xilinx -family xc7 -top bf_geometry6 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 906
+  CARRY4        132
+  DSP48E1       20
+  FDRE          366
+  FDSE          1
+  INV           156
+  LUT2          356
+  LUT3          250
+  LUT4          146
+  LUT5          312
+  LUT6          198
+  MUXF7         22
+  RAMB18E1      4
+
+bf_raster8
+read_verilog -sv bf_raster8.v; synth_xilinx -family xc7 -top bf_raster8 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 3528
+  CARRY4        376
+  DSP48E1       33
+  FDRE          520
+  FDSE          14
+  INV           53
+  LUT2          1015
+  LUT3          621
+  LUT4          313
+  LUT5          1126
+  LUT6          1427
+  RAM256X1S     256
+  RAMB18E1      244
+  RAMB36E1      72
+
+bf_scan8
+read_verilog -sv bf_scan8.v; synth_xilinx -family xc7 -top bf_scan8 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 1284
+  CARRY4        24
+  FDRE          72
+  FDSE          2
+  INV           7
+  LUT2          53
+  LUT3          208
+  LUT4          111
+  LUT5          485
+  LUT6          480
+  MUXF7         120
+  RAMB18E1      120
