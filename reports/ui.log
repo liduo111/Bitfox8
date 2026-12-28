@@ -3,4 +3,5 @@
 768 [768, 1053, 670, 670]
 390 [390, 844, 350, 350]
 320 [320, 700, 280, 280]
+PASS V5.5 frame trace, isolated DMA, CSV, error responses and state preservation
 PASS V5 views, single frame, shared art, inspector, GPU probe, launcher, settings, 5 games, results, retry, pause, back, preferences, reset, probe, assembly trace

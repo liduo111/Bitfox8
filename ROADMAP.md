@@ -1,6 +1,6 @@
 # Roadmap · 路线图
 
-[V5.0 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v5.0.0) · [What shipped · 已发布](CHANGELOG.md)
+[V5.5 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v5.5.0) · [What shipped · 已发布](CHANGELOG.md)
 
 These are candidate experiments. Version numbers and hardware purchases are undecided. 以下为候选实验，暂未确定版本号、开发板或工期。
 
@@ -35,6 +35,15 @@ Choose a target device and video path before writing board constraints. Preserve
 - [ ] Specify shader registers, data widths and arithmetic rules. 定义着色寄存器和定点运算规则。
 - [ ] Compare four lanes with a scalar reference on the same inputs. 对照四路并行与标量参考结果。
 - [ ] Change one shader without editing RTL and measure the cost. 只改着色程序并记录性能变化。
+
+## D · Compute and bandwidth / 计算与带宽
+
+The [V5.5 interface](guides/bus.md) is the starting point. V5.5 已具备控制面、共享 SRAM 和 DMA。下面各项尚未实现。
+
+- [ ] Connect one small signed INT8 dot-product unit through the device slot. 先定义溢出规则，对照软件结果，检查错误与完成状态。
+- [ ] Measure host, DMA and accelerator latency under contention. 记录每帧等待拍数与数据量。
+- [ ] Evaluate burst AXI4 for bulk memory and AXI4-Stream for continuous data if throughput demands it. 先测实际带宽，再决定突发或流式接口，保留现有控制地址。
+- [ ] Check clock crossings and memory inference on the selected board. 验证跨时钟域、存储映射及显示截止时间。
 
 ## Later questions · 长期方向
 
