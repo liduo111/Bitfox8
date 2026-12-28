@@ -1,7 +1,8 @@
 """Compile the flattened Yosys word netlists to a small two-state C simulator.
 
 Supported subset: one rising clock, unsigned bit vectors <=32 bits per scalar,
-single-write RAM with whole-word enables, asynchronous reads. DFF and memory
+wider DFFs and ordinary muxes split into 32-bit words, single-write RAM
+with whole-word enables and asynchronous reads. DFF and memory
 updates are committed together. Unknown don't-care bits map to 0. Reject
 unexpected cells and clocks. This translator contains no artwork or shaders.
 """
@@ -71,8 +72,20 @@ def emit(top,tag):
         if kind=='scopeinfo':continue
         if kind=='dff':
             assert co['CLK']==ports['clk']['bits']and num(p['CLK_POLARITY'])
-            defs.append(f'static u32 {ident};')
-            reg(ident,co['Q']);dff.append((ident,co['D']))
+            # Split packed state only at word boundaries. All new words
+            # still commit together below after evaluating every D input.
+            assert len(co['Q'])==len(co['D'])
+            for j in range(0,len(co['Q']),32):
+                name=ident if not j else f'{ident}_word{j//32}'
+                defs.append(f'static u32 {name};')
+                reg(name,co['Q'][j:j+32])
+                dff.append((name,co['D'][j:j+32]))
+        elif kind=='mux' and len(co['Y'])>32:
+            assert len(co['S'])==1 and len(co['Y'])==len(co['A'])==len(co['B'])
+            for j in range(0,len(co['Y']),32):
+                part={k:co[k][j:j+32] for k in ('A','B','Y')}
+                part['S']=co['S']
+                comb.append((f'{ident}_word{j//32}',kind,part,p))
         elif kind=='mem_v2':
             w,depth,aw,rn,wn=[num(p[k]) for k in ['WIDTH','SIZE','ABITS','RD_PORTS','WR_PORTS']]
             assert not num(p['OFFSET'])and not num(p['RD_CLK_ENABLE'])and wn<=1

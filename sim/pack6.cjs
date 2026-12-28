@@ -36,8 +36,14 @@ function table(file,count,width,fn){
 }
 table('rot6',256,3,i=>Math.round(Math.sin(i*2*Math.PI/256)*256)&1023);
 table('inv6',512,4,i=>Math.min(65535,Math.round(65536/(512-i))));
-for(let lane=0;lane<4;lane++){
-  const pairs=[];
-  for(let i=2*lane;i<words.length;i+=8)pairs.push(words[i+1]+words[i]);
-  fs.writeFileSync('rtl/tex6_'+lane+'.mem',pairs.join('\n')+'\n');
+function interleave(name,data){
+  for(let lane=0;lane<4;lane++){
+    const pairs=[];
+    for(let i=2*lane;i<data.length;i+=8)pairs.push(data[i+1]+data[i]);
+    fs.writeFileSync('rtl/'+name+'_'+lane+'.mem',pairs.join('\n')+'\n');
+  }
 }
+interleave('tex6',words);
+const sprites=fs.readFileSync('rtl/sprites.mem','utf8').trim().split(/\s+/);
+if(sprites.length!==16384||sprites.some(v=>!/^[0-9a-fA-F]{4}$/.test(v)))throw Error('sprite data');
+interleave('spr6',sprites);

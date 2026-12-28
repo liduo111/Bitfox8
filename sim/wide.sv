@@ -1,5 +1,5 @@
 // Independent scalar and wide engines on identical packets. Compare the
-// ordered pixels, including a stall on the last beat and interrupted frames.
+// ordered pixels, including input backpressure and an interrupted frame.
 module wide;
     reg clk=0,reset=1,issue=0,accept=1;
     always #1 clk=~clk;
@@ -80,6 +80,16 @@ module wide;
         submit(6,16'h0d00,101,121,0,0,0,0);
         submit(6,16'h0201,171,120,0,0,0,0);
         check_frame;
+        // Vary every alignment at every supported scale. Two rows
+        // cover all flips. The last column also clips at the right.
+        for(i=0;i<3;i=i+1)begin
+            submit(1,16'h2288,0,0,0,0,0,0);
+            for(j=0;j<8;j=j+1)begin
+                submit(6,i*256+(j%4)*1024+j%6,j*40+j,8+j*11,0,0,0,0);
+                submit(6,i*256+(3-j%4)*1024+(j+2)%6,j*40+j,114+j*9,0,0,0,0);
+            end
+            check_frame;
+        end
         s=7142;
         for(i=0;i<8;i=i+1)begin
             submit(2,i,0,0,0,0,0,0);

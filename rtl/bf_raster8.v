@@ -85,11 +85,9 @@ module bf_raster8(
     // Five compact backgrounds, three full-size backgrounds, then the
     // compact 3D studio at group 32640. Each bank holds two pixels.
     reg [31:0] t0[0:34559],t1[0:34559],t2[0:34559],t3[0:34559];
-    reg [15:0] atlas[0:16383];
     initial begin
         $readmemh("tex6_0.mem",t0);$readmemh("tex6_1.mem",t1);
         $readmemh("tex6_2.mem",t2);$readmemh("tex6_3.mem",t3);
-        $readmemh("sprites.mem",atlas);
     end
     wire small_tex=background<5 || background==8;
     wire [15:0] texaddr=small_tex ? (background==8 ? 16'd32640 : background[2:0]*16'd1920)+y[7:1]*16'd20+x[8:4] :
@@ -100,12 +98,60 @@ module bf_raster8(
         q0<=t0[texaddr];q1<=t1[texaddr];q2<=t2[texaddr];q3<=t3[texaddr];
         ox<=x[8:0];oy<=y[7:0];overlay<=covered;
     end
+    // Compute the next group while the current one retires. The setup
+    // cycle primes synchronous Z and sprite reads. The last group of a row
+    // wraps to the next row's aligned left edge. Back-to-back triangles
+    // have an issue edge between them, including when their first slot and
+    // the preceding triangle's final slot happen to coincide.
+    wire opening=state==IDLE && issue && ready && minx<320 && miny<192;
+    wire last_x=x+7>=right;
+    wire advancing=state==DRAW && !(last_x && y==bottom);
+    wire [9:0] next_x=opening ? alignx : last_x ? {left[9:3],3'd0} : x+10'd8;
+    wire [9:0] next_y=opening ? miny : last_x ? y+10'd1 : y;
+    wire [12:0] next_slot=next_y[7:0]*13'd40+next_x[8:3];
+    wire load_z=(opening && opcode==ZTRI) || (advancing && op==ZTRI);
+    wire load_sprite=(opening && opcode==SPRITE) || (advancing && op==SPRITE);
+
+    // A group samples at most eight consecutive source texels. Fetch two
+    // neighboring packed rows from four 32-bit dual-read ROMs. Replication,
+    // X mirroring and edge masking take place after the synchronous read.
+    wire [15:0] desc=opening?arg:ink;
+    wire [4:0] su=(next_x-(opening?ax:x0))>>desc[9:8];
+    wire [3:0] sv=(next_y-(opening?ay:y0))>>desc[9:8];
+    wire [8:0] strip={desc[4:0],(desc[11]?~sv:sv)};
+    wire [1:0] first=desc[10]?~su[4:3]:su[4:3];
+    wire [1:0] second=first+(desc[10]?2'd3:2'd1);
+    wire [10:0] sa={strip,first},sb={strip,second};
+    reg [1:0] tile;
+    reg [31:0] sprite0[0:2047],sprite1[0:2047],sprite2[0:2047],sprite3[0:2047];
+    reg [31:0] a0,a1,a2,a3,b0,b1,b2,b3;
+    initial begin
+        $readmemh("spr6_0.mem",sprite0);$readmemh("spr6_1.mem",sprite1);
+        $readmemh("spr6_2.mem",sprite2);$readmemh("spr6_3.mem",sprite3);
+    end
+    always @(posedge clk)if(load_sprite)begin
+        tile<=first;
+        a0<=sprite0[sa];a1<=sprite1[sa];a2<=sprite2[sa];a3<=sprite3[sa];
+        b0<=sprite0[sb];b1<=sprite1[sb];b2<=sprite2[sb];b3<=sprite3[sb];
+    end
+    function [15:0] sample8(input [2:0] offset,input [31:0] p,q,r,s);
+        begin
+            case(offset)
+                0:sample8=p[15:0];1:sample8=p[31:16];
+                2:sample8=q[15:0];3:sample8=q[31:16];
+                4:sample8=r[15:0];5:sample8=r[31:16];
+                6:sample8=s[15:0];default:sample8=s[31:16];
+            endcase
+        end
+    endfunction
     genvar n;
     generate for(n=0;n<8;n=n+1)begin: lane
         reg [7:0] flags[0:959];
         (* ram_style="block" *) reg [15:0] surface[0:7679];
         reg [15:0] foreground;
-        reg [15:0] zbuffer[0:7679];
+        (* ram_style="block" *) reg [15:0] zbuffer[0:7679];
+        reg [15:0] stored_z;
+        always @(posedge clk)if(load_z)stored_z<=zbuffer[next_slot];
         wire [31:0] z_full=z+zx*n;
         wire [15:0] z_sample=z_full[31]?16'd0:z_full>65535?16'hffff:z_full[15:0];
         wire [15:0] z_color={z_sample[15:11],z_sample[15:10],z_sample[15:11]};
@@ -115,12 +161,13 @@ module bf_raster8(
             ((h0[23]||h0==0)&&(h1[23]||h1==0)&&(h2[23]||h2==0))) &&
             (h0!=0||h1!=0||h2!=0);
         wire [4:0] u=(ix-x0)>>ink[9:8];
-        wire [3:0] v=(y-y0)>>ink[9:8];
-        wire [15:0] sprite=atlas[{ink[4:0],(ink[11]?~v:v),(ink[10]?~u:u)}];
+        wire [4:0] sample_u=ink[10]?~u:u;
+        wire [15:0] sprite=sample_u[4:3]==tile ?
+            sample8(sample_u[2:0],a0,a1,a2,a3):sample8(sample_u[2:0],b0,b1,b2,b3);
         wire in_span=ix>=left && ix<=right;
         wire eligible=state==DRAW && visible && !reset &&
             (op==LINE?ix==x:in_span && ((op!=TRI && op!=ZTRI) || inside_tri) && (op!=SPRITE || sprite!=0));
-        assign kill[n]=eligible && op==ZTRI && !no_test && covered[n] && z_sample<zbuffer[slot];
+        assign kill[n]=eligible && op==ZTRI && !no_test && covered[n] && z_sample<stored_z;
         assign paint[n]=eligible && !kill[n];
         assign masks[n]=flags[mask_addr];
         always @(posedge clk)begin
