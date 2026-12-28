@@ -21,11 +21,11 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Check firmware, 40 pairs of snapshots, web builds and local links
+      - name: Verify the assembler, three renderers, shader and mesh oracles, web builds and links
         run: python3 scripts/check.py
   rtl:
     runs-on: ubuntu-24.04
-    timeout-minutes: 12
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -34,10 +34,11 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends iverilog verilator
-      - name: Exercise bus, DMA, gameplay, button, scanout and serializer logic
+      - name: Exercise bus, DMA, games, rasterizers, shaders and video logic
         working-directory: rtl
         run: |
-          for bench in edges serial bus gameplay raster; do
+          (cd .. && node sim/fragment-ref.cjs)
+          for bench in edges serial bus gameplay raster wide depth shader; do
             iverilog -g2012 -s "$bench" -o "/tmp/$bench.vvp" *.v "../sim/$bench.sv"
             vvp "/tmp/$bench.vvp"
           done

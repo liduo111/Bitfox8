@@ -14,8 +14,8 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--publish-copy', action='store_true', help='refresh local Pages copy after the tests pass')
     opts=parser.parse_args()
-    results=['rtl/cart.mem','rtl/sin.mem','generated/asm.json','generated/dma_test.mem','generated/Bitfox8-V5.5.html']
-    results+=['rtl/'+n+'.mem' for n in ['draw','coord0','coord1','coord2','transform','sprites','backdrops','tex6_0','tex6_1','tex6_2','tex6_3']]
+    results=['rtl/cart.mem','rtl/sin.mem','generated/asm.json','generated/meshes.json','generated/dma_test.mem','generated/pixel_test.mem','generated/Bitfox8-V6.html']
+    results+=['rtl/'+n+'.mem' for n in ['draw','coord0','coord1','coord2','transform','sprites','backdrops','rot6','inv6','tex6_0','tex6_1','tex6_2','tex6_3','spr6_0','spr6_1','spr6_2','spr6_3']]
     previous={n:(ROOT/n).read_bytes() for n in results}
     run('node','sim/carts.cjs')
     run(sys.executable,'reproduce.py')
@@ -24,7 +24,7 @@ def main():
         raise SystemExit('Firmware changed. Rebuild the model and RTL fixtures before committing. '+str(changed))
     if changed and not opts.publish_copy:
         raise SystemExit('Stale output. Inspect changes to '+str(changed))
-    demo=ROOT/'generated/Bitfox8-V5.5.html'
+    demo=ROOT/'generated/Bitfox8-V6.html'
     public=ROOT/'docs/index.html'
     if opts.publish_copy:
         shutil.copyfile(demo,public)
