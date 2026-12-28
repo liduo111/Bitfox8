@@ -228,6 +228,15 @@ module bus;
             $fatal(1,"CPU boot DMA test");
         tick;rd(RAM+64,32'h42463835,0);
         $display("PASS assembled CPU firmware configured DMA, polled, acknowledged and verified 4 lanes");
+        reset=1;tick;reset=0;
+        $readmemh("../generated/pixel_test.mem",dut.rom,768,1023);
+        while(!ready)tick;
+        fire=1;tick;fire=0;
+        while(!show && !cpu_fault)tick;
+        if(cpu_fault || dut.mem[2]!==1 || dut.code0!==32'h118007e0 || dut.shader_length!==1)
+            $fatal(1,"CPU byte lane program upload");
+        tick;rd(32'h40003000,32'h118007e0,0);rd(32'h40003020,1,0);
+        $display("PASS 8-bit CPU staged MOV A green in four byte stores, committed one slot and read it back");
         $finish;
     end
 endmodule
