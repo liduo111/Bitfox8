@@ -9,6 +9,8 @@ function busTarget(a){
   if(a>=0x40000000&&a<0x40000028)return ['KEY','AUTO','SIN','BANK','PREF','EVENT','LAST','DRAW','SHOW','PTR'][(a&255)/4];
   if(a>=0x40001000&&a<=0x40001010)return ['DMA 源','DMA 目标','DMA 字数','DMA 控制','DMA 进度'][(a&255)/4];
   if(a>=0x40002000&&a<0x40003000)return '状态寄存器';
+  if(a>=0x40003000&&a<0x40003020)return '着色指令 '+((a&31)/4);
+  if(a>=0x40003020&&a<=0x40003038)return ['提交长度','渲染时钟','前景写入','GPU 标识','顶点字','模型指针','相机'][(a-0x40003020)/4];
   return '未映射';
 }
 function experiment(mode){
@@ -20,6 +22,16 @@ function experiment(mode){
     if(lab.access_word(a,v,15,+(v!==undefined))!==expect)throw Error('AXI response '+hex(a,8));
     return s[30];
   };
+  if(mode==='shader'){
+    const look=currentLook[0]==='identity'?ShaderISA.presets[1]:currentLook;
+    const gpu=0x40003000,words=ShaderISA.compile(look[2]).words;
+    if(io(gpu+44)!==0x06080408)throw Error('V6 device');
+    words.forEach((word,i)=>io(gpu+i*4,word));
+    io(gpu+32,words.length);
+    if(io(gpu+32)!==words.length)throw Error('program length');
+    words.forEach((word,i)=>{if(io(gpu+i*4)!==word)throw Error('program readback')});
+    return '独立实验 · HOST 读取 V6 标识，再写入「'+look[1]+'」的 '+words.length+' 条机器码。写 40003020 一次提交，下次 SHOW 生效。长度及暂存区读回一致。';
+  }
   if(mode==='fault'){
     io(sys,1,2);io(0x80000000,undefined,3);io(mem+1,undefined,2);
     if(io(sys+16)!==3||io(sys)!==0x42463835)throw Error('fault recovery');
@@ -83,7 +95,7 @@ function busView(mode){
   $('.bTicks').innerHTML=[0,1,2,3,4].map(i=>'<span>'+Math.round(i*busTotal/4)+'</span>').join('');
   $('#busRows').innerHTML=busRows.map(r=>'<button class="bRow '+(r.err?'bad':r.write?'bw':'br')+'">'+
     [r.t,busNames[r.id],r.write?'写':'读',hex(r.a,8),hex(r.v,8),busTarget(r.a),busCodes[r.err]].map(n=>'<span>'+n+'</span>').join('')+'</button>').join('');
-  busSelect(play?busRows.length-1:mode==='dma'?busRows.findIndex(r=>r.id===1&&r.write):1);
+  busSelect(play?busRows.length-1:mode==='shader'?busRows.findIndex(r=>r.a===0x40003020&&r.write):mode==='dma'?busRows.findIndex(r=>r.id===1&&r.write):1);
 }
 $('#busRows').onclick=e=>{
   const node=e.target.closest('button');
@@ -108,4 +120,4 @@ for(const b of all('[data-bus]'))b.onclick=()=>busView(b.dataset.bus);
 $('#bus').onclick=()=>{clearKeys();$('#bus').blur();fabric.showModal();busView('game')};
 window.addEventListener('resize',()=>{if(fabric.open)busPlot()});
 const startBus=query.get('bus');
-if(['game','dma','fault'].includes(startBus)){$('#bus').click();if(startBus!=='game')busView(startBus)}
+if(['game','shader','dma','fault'].includes(startBus)){$('#bus').click();if(startBus!=='game')busView(startBus)}

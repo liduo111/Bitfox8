@@ -42,7 +42,7 @@ function render(changed){
   text('#name',m[2]?'系统设置':game[m[0]]);
   text('#status',menu?'启动固件':end?end:m[4]?'已暂停':m[5]?'自动操控':'手动操控');
   text('#bank','0x'+hex(m[0]));text('#ops',m[4]?'—':m[8]);text('#count',m[14]);
-  text('#tip',menu?(m[2]?'上下选择 · A 切换':'选择卡带 · 双屏对比'):end||tips[m[0]]);
+  text('#tip',menu?(m[2]?'上下选择 · A 切换':'选择卡带 · V5 / V6 对比'):end||tips[m[0]]);
   text('#guide',menu?'Enter 确认 · Esc 返回':end?'A 重玩 · B 返回':m[4]?'N 单帧 · A 继续':m[5]?'方向键接管 · B 返回':'空格暂停 · Esc 返回');
   text('#act',menu?'确定':end?'重玩':m[4]?'继续':'暂停');
   $('.overlay').hidden=!m[4];$('.pad').classList.toggle('vertical',m[0]===1||m[0]===4||!!m[2]);
@@ -55,7 +55,7 @@ function step(key=0,level=0){
   render(rc);return rc;
 }
 function reset(){
-  queue.length=0;held=0;mode="pair";$("#art").checked=false;chip.power();step();last=performance.now();lights();
+  queue.length=0;held=0;mode="pair";currentLook=ShaderISA.presets[0];paths.value="56";$("#art").checked=false;chip.power();step();last=performance.now();lights();
 }
 function loop(t){
   if(!$('dialog[open]')&&!document.hidden){
@@ -81,6 +81,7 @@ const keys={ArrowLeft:1,ArrowUp:1,ArrowRight:2,ArrowDown:2,KeyA:1,KeyD:2,KeyW:1,
 window.addEventListener('keydown',e=>{
   if($('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey)return;
   if((e.code==='Enter'||e.code==='Space')&&e.target.matches('.utility,#expand,#probe')&&e.target.matches(':focus-visible'))return;
+  if(e.target.matches('select,textarea'))return;
   if(e.target.matches('input[type=range]')&&e.code.startsWith('Arrow'))return;
   if(e.target.matches('#art')&&e.code==='Space')return;
   if(e.code==='KeyN'&&m[4]&&!e.repeat){e.preventDefault();advanceOne();return}
@@ -110,11 +111,11 @@ $('#expand').onclick=async()=>{
   $('#expand').blur();
 };
 if(!document.fullscreenEnabled)$('#expand').hidden=true;
-let probeGPU=false;
+let probeGPU=0;
 function position(x,y){
   x=probeX=Math.max(0,Math.min(799,Math.floor(x)));
   y=probeY=Math.max(0,Math.min(524,Math.floor(y)));
-  const w=(probeGPU?gpuRaster:raster)[y*800+x],de=(w>>16)&1,hs=(w>>17)&1,vs=(w>>18)&1;
+  const w=(probeGPU===2?fastRaster:probeGPU?gpuRaster:raster)[y*800+x],de=(w>>16)&1,hs=(w>>17)&1,vs=(w>>18)&1;
   $('#hairX').style.left=(x+.5)/8+'%';$('#hairY').style.top=(y+.5)*100/525+'%';
   text('#xy',x+', '+y);text('#word','0x'+hex(w&65535,4));
   text('#region',de?(y>=48&&y<432?'游戏画面':'黑边'):(vs?(hs?'消隐':'行同步'):(hs?'场同步':'行场同步')));
@@ -122,16 +123,16 @@ function position(x,y){
   text('#symbols',Array.from(new Uint32Array(buf,chip.probe(x,y,+probeGPU),3),n=>n.toString(2).padStart(10,'0')).join('\n'));
 }
 function refreshProbe(){
-  probeGPU=$('#probeMode').selectedIndex===1;
+  probeGPU=$('#probeMode').selectedIndex;
   for(let i=0;i<420000;i++){
-    const w=(probeGPU?gpuRaster:raster)[i];
+    const w=(probeGPU===2?fastRaster:probeGPU?gpuRaster:raster)[i];
     time.p[i]=w&65536?table[w&65535]:!(w&262144)?0xffbd548e:!(w&131072)?0xffdd7438:0xff443833;
   }
   time.blit();position(probeX,probeY);
 }
 $('#probeMode').onchange=refreshProbe;
 $('#probe').onclick=()=>{
-  clearKeys();$('#probe').blur();$('#probeMode').selectedIndex=mode==='gpu'?1:0;
+  clearKeys();$('#probe').blur();$('#probeMode').selectedIndex=m[0]===3?0:mode==='ppu'?(paths.value==='56'?1:0):(paths.value==='p5'?1:2);
   refreshProbe();$('#scope').showModal();
 };
 const graph=$('.graph');

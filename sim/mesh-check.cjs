@@ -76,6 +76,23 @@ for(const m of meshes.slice(0,2)){
     check(m.id,m.words,y,p,m.scale,f);
   }
 }
+// Convert an in-memory OBJ, send packets through AXI, and compare both
+// the resulting geometry and its shaded surface to the numerical oracle.
+const convert=require('../site/obj.js');
+const quad=['v -1 -1 0 1 0 0','v 1 -1 0 0 1 0','v 1 1 0 0 0 1','v -1 1 0 0 1 0'];
+const obj=convert([...quad,'mtllib ignored.mtl','f 1/3/2 2 3 -1 # quad','f 1 1 1'].join('\n'));
+assert.equal(obj.omitted,1);
+assert.equal(obj.words.length,8);
+assert.equal(obj.words[3],0x52aa);
+assert.equal(obj.words[0],0xc7c7);
+assert.equal(obj.words[2]>>>24,126);
+const translated=convert([...quad.map(line=>{let parts=line.split(' ');parts[3]='47';return parts.join(' ')}),'f -4 -3 -2 -1'].join('\n'));
+assert.deepEqual(translated.words,obj.words);
+for(const invalid of ['','v 0 0 0\nf 1 1 1','v 0 nan 1','v 0 0 0 0 -1 2',
+   'f 0 1 2','f /1 2 3','f 1 2','f 1 2 -9','f 1 1 1','f 1 2 3\n'.repeat(256)]){
+  assert.throws(()=>convert(quad.join('\n')+'\n'+invalid));
+}
+check('OBJ',obj.words,obj.yaw,obj.pitch,obj.scale);
 const m=meshes[2],reversed=m.words.slice(4).concat(m.words.slice(0,4));
 const d1=check('cross',m.words,0,0,204,8),d2=check('reversed',reversed,0,0,204,8);
 assert.deepEqual(d1,d2);
@@ -83,4 +100,4 @@ const n1=check('no-Z',m.words,0,0,204,72),n2=check('no-Z reversed',reversed,0,0,
 assert.equal(n1.reduce((n,v,i)=>n+(n2[i]!==v),0),3277);
 check('capacity',Array(255).fill([0,0,0,0x1234]).flat(),0,0,208);
 check('outside',[0x007f7f7f,0x007f817f,0x007f8181,0x1234],0,0,255);
-console.log('PASS',frames*61440,'coverage samples,',counts,'foreground colors, perspective, per-pixel Z, unlit, clipping guard, 255 slots. Order delta 0 with Z and 3277 without.');
+console.log('PASS',frames*61440,'coverage samples,',counts,'foreground colors, perspective, per-pixel Z, unlit, OBJ conversion, clipping guard, 255 slots. Order delta 0 with Z and 3277 without.');
