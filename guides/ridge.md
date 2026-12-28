@@ -30,7 +30,7 @@
 
 ### Follow one turn from ROM to a pixel
 
-1. [The cartridge](../site/ridge.asm) uses **239 of 256 instruction words**. It sets DRAW to 6, samples controls and updates the scene on the Bitfox 8 CPU. Automatic driving is another branch in this program. SHOW commits the state for rendering.
+1. The [Fox cartridge](../site/ridge.fox) compiles to **214 of 4,096 words**. It sets DRAW to 6, samples controls and updates the scene on the Bitfox 8 CPU. Automatic driving is another branch in this program. SHOW commits the state for rendering. The [239-word classic ROM](../site/ridge.asm) is available via [classic mode](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=classic&v=6.5.0).
 2. [The model generator](../sim/course.cjs) packs 501 local triangles into an 8 KiB immutable ROM. Each triangle has three 32-bit XYZ words and one material word. [The vertex unit](../rtl/bf_course6.v) uses the live scene to move road sections, lamps, gates and vehicles. A 2,048-entry look-up table supplies focal gain, inverse depth and a quadratic bend coefficient. The table contains no animation frames.
 3. The camera follows half the player's lateral displacement. At forward distance D the projection uses a focal length of 184, optical center (160, 54) and camera height 45. A table supplies the rounded value of 184 × 256 / max(40, D). The two screen coordinates use the rounded scaled offsets. The player model shears with steering. The road bends with the sine of traveled distance. Vehicle lights, brake detail and boost plumes use separate geometry.
 4. [Geometry setup](../rtl/bf_geometry6.v) emits signed 11-bit screen coordinates. The extra two bits per coordinate travel with the internal packet. Whole faces outside a common screen edge, hidden groups and zero-area faces are discarded. [The rasterizer](../rtl/bf_raster8.v) intersects each candidate bounding box with the display, preserving the original edge equations and reciprocal-depth plane. Eight adjacent pixels are tested together. This supports viewport crossings on this course. There is no arbitrary near-plane polygon clipper. The separate host OBJ path retains its 255-triangle limit and original out-of-bounds policy.
@@ -40,6 +40,8 @@
 ### 这帧图从哪来
 
 固件管行驶、碰撞、对手、计分和胜负。GPU 前端把车、路、灯和路牌的局部三维坐标投影到屏幕上，再交给八路光栅器做覆盖和深度测试。海湾、夕阳与远山共用一张随视角横移的全景图。近处两辆对手车按当前追近进度和下一次超车的目标车道投影。只有最近一辆参与当前碰撞判断。赛道是连续变化的弯道，采用追尾视角和预设材质。它没有自由相机、完整车辆动力学或 8 台独立对手 AI。
+
+在 [Fox 工作台](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.5.0)改第 4 行，增压目标由 10 调到 12，实际时速从 300 提至 360 km/h。自动驾驶用 426 次更新冲线。[源码与调试说明](fox.md)给出完整步骤。与 v6.1.0 归档版对照，仪表原先只给 300 单独处理，270 会溢出为 014。现在先把速度乘 3 变成十进制再补零，超过三位数时显示 999。
 
 `SHOW` 之后，CPU 等待下一次更新。赛车只走 V6，另外两条通路在该画面完成时提交黑页标记，统一到扫描边界才切换。游戏库和原有五款游戏仍然能照常显示和对比。
 
@@ -65,6 +67,9 @@
 
 | Observation | Measured result | Evidence |
 |---|---|---|
+| V6.5 CPU | Classic 86,830 clocks. Fox boot and upload 48,829 clocks each. Unoptimized 67,494 | [Replay](../reports/fox-video.log) |
+| Code change | BOOST_SPEED 10 → 12. 476 → 426 updates, both P1 with all three HP | [Try it](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=turbo&v=6.5.0) |
+| Race dashboard | All 256 speed values tested. 3,136 corrected glyph pixels on 16 historical frames | [Dashboard](../reports/dashboard.log) · [Archive](../reports/hud-diff.log) |
 | First frame | 43,851 draw clocks, 398 triangles | [RTL capture](../sim/native.cpp) and [replay](../sim/race-check.cjs) |
 | Firmware pilot | 476 updates, passes on 20, 80, 140, 200, 260, 320, 380, 440. P1 and 3 HP at the flag | [CPU](../reports/ridge.log) |
 | Full automatic run | 21,096,047 draw clocks, 40,357–56,223 per frame, 179,443 accepted faces, up to 412 per frame | [Cycle counts](../reports/race-regression.log) |
@@ -79,8 +84,9 @@ The standard browser path uses Yosys constant folding of the same RTL for an uns
 ~~~sh
 python scripts/check.py
 node sim/race-check.cjs --all
+node sim/fox-race.cjs --video
 node experiments/driver/check.cjs --race
 python sim/ridge-record.py --preview
 ~~~
 
-The last command additionally needs Python imageio-ffmpeg. [Full toolchain and hardware tests](verification.md) · [GPU design](gpu6.md) · [Inference and compiler proposal](compute.md)
+The last command additionally needs Python imageio-ffmpeg. [Full toolchain and hardware tests](verification.md) · [GPU design](gpu6.md) · [Inference and compute roadmap](compute.md)

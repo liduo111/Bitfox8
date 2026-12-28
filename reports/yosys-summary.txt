@@ -3,7 +3,7 @@ Executing CHECK pass (checking for obvious problems).
 [0mChecking module bf_ppu...
 Found and reported 0 problems.
 
-[1m[36m38. [0m[1m[37mPrinting statistics.
+[1m[36m39. [0m[1m[37mPrinting statistics.
 [0m
 === bf_ppu ===
 
@@ -38,14 +38,14 @@ Found and reported 0 problems.
         1   $shr
       115   $sub
 
-[1m[36m39. [0m[1m[37mExecuting JSON backend.
+[1m[36m40. [0m[1m[37mExecuting JSON backend.
 
 bf_gpu
 Executing CHECK pass (checking for obvious problems).
 [0mChecking module bf_gpu...
 Found and reported 0 problems.
 
-[1m[36m38. [0m[1m[37mPrinting statistics.
+[1m[36m39. [0m[1m[37mPrinting statistics.
 [0m
 === bf_gpu ===
 
@@ -81,14 +81,14 @@ Found and reported 0 problems.
         3   $shr
        50   $sub
 
-[1m[36m39. [0m[1m[37mExecuting JSON backend.
+[1m[36m40. [0m[1m[37mExecuting JSON backend.
 
 bf_fragment
 Executing CHECK pass (checking for obvious problems).
 [0mChecking module bf_fragment...
 Found and reported 0 problems.
 
-[1m[36m38. [0m[1m[37mPrinting statistics.
+[1m[36m39. [0m[1m[37mPrinting statistics.
 [0m
 === bf_fragment ===
 
@@ -119,14 +119,14 @@ Found and reported 0 problems.
        18   $sub
         8   $xor
 
-[1m[36m39. [0m[1m[37mExecuting JSON backend.
+[1m[36m40. [0m[1m[37mExecuting JSON backend.
 
 bf_gpu6
 Executing CHECK pass (checking for obvious problems).
 [0mChecking module bf_gpu6...
 Found and reported 0 problems.
 
-[1m[36m38. [0m[1m[37mPrinting statistics.
+[1m[36m39. [0m[1m[37mPrinting statistics.
 [0m
 === bf_gpu6 ===
 
@@ -134,24 +134,24 @@ Found and reported 0 problems.
         |
     11527 wires
    133112 wire bits
-     4817 public wires
-    66792 public wire bits
+     4819 public wires
+    66812 public wire bits
        53 ports
       864 port bits
      8511 cells
-      832   $add
+      833   $add
        96   $and
       331   $dff
-      646   $eq
+      645   $eq
       319   $ge
-      129   $gt
+      130   $gt
        15   $le
       588   $logic_and
       184   $logic_not
       155   $logic_or
       482   $lt
       109   $mem_v2
-      175   $mul
+      174   $mul
      2946   $mux
         5   $ne
         6   $neg
@@ -165,14 +165,14 @@ Found and reported 0 problems.
       602   $sub
       130   $xor
 
-[1m[36m39. [0m[1m[37mExecuting JSON backend.
+[1m[36m40. [0m[1m[37mExecuting JSON backend.
 
 bf_ride
 Executing CHECK pass (checking for obvious problems).
 [0mChecking module bf_ride...
 Found and reported 0 problems.
 
-[1m[36m41. [0m[1m[37mPrinting statistics.
+[1m[36m42. [0m[1m[37mPrinting statistics.
 [0m
 === bf_ride ===
 
@@ -180,23 +180,23 @@ Found and reported 0 problems.
         |
      2020 wires
     20417 wire bits
-      467 public wires
-     6419 public wire bits
+      469 public wires
+     6439 public wire bits
        38 ports
       519 port bits
      1968 cells
-      118   $add
+      119   $add
       190   $dff
-      118   $eq
+      117   $eq
        48   $ge
-       25   $gt
+       26   $gt
        11   $le
       228   $logic_and
        84   $logic_not
       105   $logic_or
        57   $lt
        49   $mem_v2
-       51   $mul
+       50   $mul
       646   $mux
        25   $ne
         5   $neg
@@ -209,14 +209,14 @@ Found and reported 0 problems.
        52   $sub
         2   $xor
 
-[1m[36m42. [0m[1m[37mExecuting JSON backend.
+[1m[36m43. [0m[1m[37mExecuting JSON backend.
 
 bf_motor6
 Executing CHECK pass (checking for obvious problems).
 [0mChecking module bf_motor6...
 Found and reported 0 problems.
 
-[1m[36m38. [0m[1m[37mPrinting statistics.
+[1m[36m39. [0m[1m[37mPrinting statistics.
 [0m
 === bf_motor6 ===
 
@@ -240,14 +240,14 @@ Found and reported 0 problems.
         3   $sub
         1   $xor
 
-[1m[36m39. [0m[1m[37mExecuting JSON backend.
+[1m[36m40. [0m[1m[37mExecuting JSON backend.
 
 bf_scan8
 Executing CHECK pass (checking for obvious problems).
 [0mChecking module bf_scan8...
 Found and reported 0 problems.
 
-[1m[36m38. [0m[1m[37mPrinting statistics.
+[1m[36m39. [0m[1m[37mPrinting statistics.
 [0m
 === bf_scan8 ===
 
@@ -272,14 +272,14 @@ Found and reported 0 problems.
        87   $mux
         1   $sub
 
-[1m[36m39. [0m[1m[37mExecuting JSON backend.
+[1m[36m40. [0m[1m[37mExecuting JSON backend.
 
 bf_scan
 Executing CHECK pass (checking for obvious problems).
 [0mChecking module bf_scan...
 Found and reported 0 problems.
 
-[1m[36m38. [0m[1m[37mPrinting statistics.
+[1m[36m39. [0m[1m[37mPrinting statistics.
 [0m
 === bf_scan ===
 
@@ -305,14 +305,14 @@ Found and reported 0 problems.
         1   $reduce_bool
         1   $sub
 
-[1m[36m39. [0m[1m[37mExecuting JSON backend.
+[1m[36m40. [0m[1m[37mExecuting JSON backend.
 
 bf_serial
 Executing CHECK pass (checking for obvious problems).
 [0mChecking module bf_serial...
 Found and reported 0 problems.
 
-[1m[36m38. [0m[1m[37mPrinting statistics.
+[1m[36m39. [0m[1m[37mPrinting statistics.
 [0m
 === bf_serial ===
 
@@ -328,57 +328,60 @@ Found and reported 0 problems.
         5   $dff
        10   $mux
 
-[1m[36m39. [0m[1m[37mExecuting JSON backend.
+[1m[36m40. [0m[1m[37mExecuting JSON backend.
 
 bf_soc
 Executing CHECK pass (checking for obvious problems).
 [0mChecking module bf_soc...
 Found and reported 0 problems.
 
-[1m[36m38. [0m[1m[37mPrinting statistics.
+[1m[36m39. [0m[1m[37mPrinting statistics.
 [0m
 === bf_soc ===
 
         +----------Local Count, excluding submodules.
         |
-     1326 wires
-    12509 wire bits
-      565 public wires
-     6095 public wire bits
-       81 ports
-      869 port bits
-     1003 cells
-       18   $add
-        6   $and
-      108   $dff
-       81   $eq
-        8   $ge
-        3   $gt
-        8   $le
-      146   $logic_and
-       60   $logic_not
-       51   $logic_or
-        2   $lt
-        7   $mem_v2
-      452   $mux
-        2   $ne
-        1   $not
-        7   $or
-       10   $pmux
-        6   $reduce_bool
-       11   $reduce_or
-       10   $scopeinfo
-        3   $sub
-        3   $xor
+     1878 wires
+    16781 wire bits
+      675 public wires
+     7266 public wire bits
+       91 ports
+     1016 port bits
+     1494 cells
+       34   $add
+        9   $and
+      126   $dff
+      152   $eq
+       16   $ge
+        8   $gt
+       10   $le
+      196   $logic_and
+       84   $logic_not
+       90   $logic_or
+        4   $lt
+       10   $mem_v2
+        1   $mul
+      605   $mux
+        8   $ne
+        6   $not
+        8   $or
+       24   $pmux
+       10   $reduce_bool
+       34   $reduce_or
+       11   $scopeinfo
+        1   $shl
+        2   $shr
+        9   $sub
+       36   $xor
 
-[1m[36m39. [0m[1m[37mExecuting JSON backend.
+[1m[36m40. [0m[1m[37mExecuting JSON backend.
 
 bf_tmds
 Executing CHECK pass (checking for obvious problems).
 [0mChecking module bf_tmds...
 Found and reported 0 problems.
 
-[1m[36m38. [0m[1m[37mPrinting statistics.
+[1m[36m39. [0m[1m[37mPrinting statistics.
 [0m
 === bf_tmds ===
 
@@ -405,50 +408,51 @@ Found and reported 0 problems.
         2   $sub
        14   $xor
 
-[1m[36m39. [0m[1m[37mExecuting JSON backend.
+[1m[36m40. [0m[1m[37mExecuting JSON backend.
 
 bitfox_system
 Executing CHECK pass (checking for obvious problems).
 [0mChecking module bitfox_system...
 Found and reported 0 problems.
 
-[1m[36m38. [0m[1m[37mPrinting statistics.
+[1m[36m39. [0m[1m[37mPrinting statistics.
 [0m
 === bitfox_system ===
 
         +----------Local Count, excluding submodules.
         |
-    16482 wires
-   180477 wire bits
-     6466 public wires
-    84389 public wire bits
+    17034 wires
+   184753 wire bits
+     6578 public wires
+    85584 public wire bits
        86 ports
-      588 port bits
-    12575 cells
-     1139   $add
-      102   $and
-      644   $dff
-      906   $eq
-      455   $ge
-      152   $gt
-       71   $le
-     1040   $logic_and
-      304   $logic_not
-      281   $logic_or
-      703   $lt
-      205   $mem_v2
+      592 port bits
+    13066 cells
+     1156   $add
+      105   $and
+      662   $dff
+      976   $eq
+      463   $ge
+      158   $gt
+       73   $le
+     1090   $logic_and
+      328   $logic_not
+      320   $logic_or
+      705   $lt
+      208   $mem_v2
       268   $mul
-     4358   $mux
-       17   $ne
+     4511   $mux
+       23   $ne
        37   $neg
-      126   $not
-       15   $or
-      407   $pmux
-       92   $reduce_bool
-       74   $reduce_or
-      198   $scopeinfo
-       22   $shr
-      783   $sub
-      176   $xor
+      131   $not
+       16   $or
+      421   $pmux
+       96   $reduce_bool
+       97   $reduce_or
+      199   $scopeinfo
+        1   $shl
+       24   $shr
+      789   $sub
+      209   $xor
 
-[1m[36m39. [0m[1m[37mExecuting JSON backend.
+[1m[36m40. [0m[1m[37mExecuting JSON backend.

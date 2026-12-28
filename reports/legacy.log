@@ -2,3 +2,7 @@
 PASS screen.bin 6144000 old game pixels match v6.0.0
 PASS gpu.bin 6144000 old game pixels match v6.0.0
 PASS all five game banks unchanged
+PASS generated/screen.bin matches v6.1.0
+PASS generated/gpu.bin matches v6.1.0
+PASS generated/golden.csv matches v6.1.0
+PASS rtl/cart.mem matches v6.1.0

@@ -7,6 +7,8 @@ import subprocess
 ROOT=Path(__file__).resolve().parents[1]
 GEN=ROOT/'generated'
 SOURCES={
+    'bitfox8':'bitfox8.v',
+    'bf_program':'bf_program.v',
     'bf_shader8':'bf_fragment.v bf_shader8.v',
     'bf_geometry6':'bf_course6.v bf_geometry6.v',
     'bf_dash6':'bf_dash6.v',

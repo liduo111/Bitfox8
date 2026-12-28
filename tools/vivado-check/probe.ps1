@@ -2,7 +2,8 @@
 [CmdletBinding()]
 param(
     [ValidateSet('kv260','pynq-z2')][string]$Board = 'kv260',
-    [string]$Vivado
+    [string]$Vivado,
+    [ValidateSet('auto','current','legacy')][string]$Core = 'auto'
 )
 $ErrorActionPreference = 'Stop'
 if (-not $Vivado) {
@@ -23,7 +24,7 @@ Push-Location -LiteralPath $folder
 try {
     Write-Output "Tool: $tool"
     Write-Output "Output: $folder"
-    & $tool -mode batch -source $scriptPath -tclargs $Board
+    & $tool -mode batch -source $scriptPath -tclargs $Board $Core
     if ($LASTEXITCODE -ne 0) { throw "Vivado batch exited with code $LASTEXITCODE. Check $folder." }
     foreach ($file in 'utilization.rpt','bitfox8_ooc.dcp','vivado.log') {
         if ((Get-Item -LiteralPath $file).Length -lt 1) { throw "Empty output: $file" }

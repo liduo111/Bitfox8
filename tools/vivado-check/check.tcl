@@ -7,7 +7,22 @@ if {![dict exists $targets $board]} {
     exit 2
 }
 set part [dict get $targets $board]
-set rtl [file join $base bitfox8.v]
+# A full checkout must follow the real design. A standalone copy still
+# contains the historical preflight core for the original tool package.
+set core [string tolower [lindex $argv 1]]
+set design [file normalize [file join $base .. .. rtl bitfox8.v]]
+if {$core eq "" || $core eq "auto"} {
+    set core [expr {[file isdirectory [file dirname $design]] ? "current" : "legacy"}]
+}
+switch -- $core {
+    current {set rtl $design}
+    legacy  {set rtl [file join $base bitfox8.v]}
+    default {
+        puts stderr "Expected core: auto, current or legacy"
+        exit 2
+    }
+}
+puts "BITFOX_INPUT core=$core source=$rtl"
 if {![file readable $rtl]} {
     puts stderr "Missing input: $rtl"
     exit 3

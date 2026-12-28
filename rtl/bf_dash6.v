@@ -14,7 +14,12 @@ module bf_dash6(
     wire [5:0] col=x[8:3];
     wire [7:0] remaining=seconds>=40?8'd0:8'd40-seconds;
     wire [11:0] time_bcd=bcd[remaining];
-    wire [11:0] kph=speed==10?12'h300:bcd[speed*8'd30];
+    // The decimal value is 30 * speed. Look up tens and append a
+    // zero so 270, 300 and 360 cannot wrap a byte-sized ROM index.
+    // The three-character instrument saturates above its display range.
+    wire [7:0] tens=speed+{speed[6:0],1'b0};
+    wire [11:0] speed_bcd=bcd[tens];
+    wire [11:0] kph=speed>33 ? 12'h999 : {speed_bcd[7:0],4'b0};
     reg [6:0] ch;
     reg [15:0] paper,ink;
     reg [7:0] dots;

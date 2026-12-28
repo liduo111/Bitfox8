@@ -1,0 +1,8 @@
+PASS atomic load, protected slots, bad length, entry, target, order, strobe, CRC, early commit, replay
+PASS 4096 words, nonzero entry, cross-page CALL/RET, ordered bus stalls, final-word HLT and B return
+PASS instruction and bus traps, precise PC, reset invalidation, HOST-only authorization
+PASS race mode=0 updates=476 instructions=46802 clocks=86830 waits=40028
+PASS race mode=1 updates=476 instructions=45021 clocks=48829 waits=3808
+PASS race mode=2 updates=476 instructions=45021 clocks=48829 waits=3808
+PASS 27132 observed state bytes across classic, compiled boot ROM and AXI-loaded Fox
+../sim/program65.sv:255: $finish called at 410024 (1s)

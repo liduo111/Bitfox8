@@ -1,4 +1,4 @@
-"""Rebuild and test Bitfox V6.1. See README.md for the command-line prerequisites."""
+"""Rebuild and test Bitfox V6.5. See README.md for the command-line prerequisites."""
 import argparse,os,subprocess,sys,shutil
 from pathlib import Path
 root=Path(__file__).resolve().parent
@@ -33,7 +33,7 @@ run(sys.executable,'build.py')
 if args.rtl:
     sources=[p.name for p in sorted(rtl.glob('*.v'))]
     run('node','sim/fragment-ref.cjs')
-    for n in ['serial','edges','bus','gameplay','raster','wide','depth','shader','ridge','course','motor']:
+    for n in ['serial','edges','isa','program65','dashboard','bus','gameplay','raster','wide','depth','shader','ridge','course','motor']:
         run('iverilog','-g2012','-s',n,'-o',gen/(n+'.vvp'),*sources,'../sim/'+n+'.sv',cwd=rtl)
         run('vvp',gen/(n+'.vvp'),cwd=rtl,log=n+'.log')
     # A fresh output directory prevents stale translation units from older
@@ -50,6 +50,12 @@ if args.rtl:
         run('zig','c++','-std=c++20','-O2','-DNDEBUG','-Igenerated/'+obj.name,'-I'+str(inc),'-I'+str(inc/'vltstd'),
             *sorted(obj.glob('Vbitfox_system*.cpp')),inc/'verilated.cpp',inc/'verilated_threads.cpp','sim/native.cpp','-o',exe,log='native.log')
     run(exe,'--test',cwd=rtl,log='native-test.log')
+run('node','sim/isa-check.cjs',log='isa-check.log')
+run('node','sim/fox-check.cjs',log='fox-check.log')
+run('node','sim/cli-check.cjs',log='cli-check.log')
+run('node','sim/fox-random.cjs',*(['--stress'] if args.rtl else []),log='fox-stress.log' if args.rtl else 'fox-random.log')
+run('node','sim/fox-race.cjs',*(['--video'] if args.rtl else []),log='fox-video.log' if args.rtl else 'fox-race.log')
+run('node','sim/lab.cjs',log='lab.log')
 run('node','sim/shader-check.cjs',log='shader-check.log')
 run('node','sim/mesh-check.cjs',log='mesh-check.log')
 run('node','sim/compare.cjs',log='comparison.log')
@@ -61,4 +67,5 @@ if args.rtl:
 if args.browser:
     run(sys.executable,'sim/ui.py',log='ui.log')
     run(sys.executable,'sim/ridge-ui.py',log='ridge-ui.log')
-print('PASS  generated/Bitfox8-V6.1.html')
+    run(sys.executable,'sim/fox-ui.py',log='fox-ui.log')
+print('PASS  generated/Bitfox8-V6.5.html')

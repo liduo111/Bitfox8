@@ -1,0 +1,9 @@
+PASS classic, boot and loaded on V6.5. 146227200 RGB565 pixels and 380800 PCM samples each, no differences
+PASS v6.1.0 reference after excluding only the 270 km/h digits on 16 updates
+classic {"words":239,"upload":0,"instructions":46802,"clocks":86830,"local":0,"wait":40028,"reads":13369,"writes":6645,"peak":233}
+boot {"words":214,"upload":0,"instructions":45021,"clocks":48829,"local":18687,"wait":3808,"reads":1427,"writes":477,"peak":123}
+loaded {"words":214,"upload":666,"instructions":45021,"clocks":48829,"local":18687,"wait":3808,"reads":1427,"writes":477,"peak":123}
+unoptimized {"words":318,"upload":978,"instructions":63686,"clocks":67494,"local":29039,"wait":3808,"reads":1427,"writes":477,"peak":177}
+PASS state, ROM, source map, trace identity, 476 updates, 8 passes and 3 HP. Highest observed unoptimized PC $13d
+PASS 2918 additional updates per configuration, 12 manual sessions, retry and return
+Custom BOOST_SPEED=12, peak 360 km/h, finish 426 updates, result 1 HP 3

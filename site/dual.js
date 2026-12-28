@@ -125,6 +125,7 @@ $('#inspectGPU').onclick=()=>{
 };
 chip.scan_mode(query.get('scan')==='full'?0:1);
 reset();
+configureBoot(query);
 if(['56','p5','p6'].includes(query.get('pair')))paths.value=query.get('pair');
 const bootLook=ShaderISA.presets.find(p=>p[0]===query.get('shader'));
 if(bootLook){

@@ -1,0 +1,4 @@
+PASS BFX1, malformed headers and operands, AXI load, PC 0x102 breakpoint, single retirement and RET
+PASS 4096 words, 12312 HOST clocks including metadata and CRC reads, rejected update kept prior image
+PASS fault codes, stack overflow, bounds and exact loader diagnostics
+PASS 49 data operations, 2352 independent register/flag and memory vectors, assembler round trip

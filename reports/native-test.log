@@ -15,3 +15,4 @@ PASS AXI mesh upload, protected buffer, in-flight shader commit, 8-slot green fr
 PASS 100 overlapping triangles in 539948 clocks, held all pages through one missed boundary, joint swap and center sample
 PASS 24000 Hz engine sound, 3600 valid PCM samples, pause and menu silence
 PASS ROM 06 via debounced keys, 3 full race captures, 38400 V6 groups, pedals, pause, menu restoration
+PASS top-level BFX1 214 words CRC BD12, rejected bad commit, 921600 matching pixels and 2400 PCM samples

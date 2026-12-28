@@ -43,7 +43,7 @@ int main(){
     int lastGroup=-1,renderStart=-1;
     int slowCycles=0,fastCycles=0;
     bool send=true;
-    FILE* f=fopen("../generated/golden.csv","w");
+    FILE* f=fopen("../generated/golden.csv","wb");
     FILE* raw=fopen("../generated/screen.bin","wb");
     FILE* gpu=fopen("../generated/gpu.bin","wb");
     require(f&&raw&&gpu,"open files");
@@ -310,5 +310,64 @@ int main(){
     require(menuBack&&sawBoost&&sawBrake&&seenFrames==3&&raceShots==5&&groupCount==5*7680,
         "race integration coverage");
     printf("PASS ROM 06 via debounced keys, 3 full race captures, %d V6 groups, pedals, pause, menu restoration\n",groupCount);
+    // Load the shipped file via the board-facing AXI pins. Keep all display
+    // and audio logic clocked. Compare with the same three frames selected
+    // via buttons above. No internal memory or program select is forced.
+    t.reset=1;t.raw=0;
+    for(int i=0;i<4;i++)edge();
+    t.reset=0;
+    for(int i=0;i<270;i++)edge();
+    auto read16=[&](FILE* src){
+        int lo=fgetc(src),hi=fgetc(src);
+        require(lo>=0 && hi>=0,"truncated data");
+        return unsigned(lo)|(unsigned(hi)<<8);
+    };
+    FILE* image=fopen("../generated/ridge65.bfx","rb");
+    require(image!=nullptr && read16(image)==0x4642 && read16(image)==0x3158,"BFX1 magic");
+    unsigned header=read16(image);
+    header|=read16(image)<<16;
+    const unsigned crc=read16(image),words=header&8191;
+    require((header>>13)==6 && words && words<=4096,"BFX1 entry, target and length");
+    const unsigned program=0x1000; // write() offsets relative to GPU base
+    write(program+4,header);
+    for(unsigned i=0;i<words;i++)write(program+8,(i<<16)|read16(image));
+    require(fgetc(image)==EOF,"BFX1 trailing data");
+    fclose(image);
+    write(program+12,0xb1650000|(crc^1u),2);
+    write(program+12,0xb1650000|crc);
+    write(program+20,2);
+    FILE* audio=fopen("../generated/motor.pcm","rb");
+    require(audio!=nullptr,"open audio reference");
+    FILE* reference=nullptr;
+    int matched=0,samples=0,shown=0,page=t.front;
+    for(int i=0;i<420000*9 && (matched<921600 || samples<2400);i++){
+        edge();
+        require(!t.fault,"AXI cartridge video or CPU fault");
+        if(t.front!=page){
+            page=t.front;
+            require(t.v6_active && t.cart==6 && !reference,"AXI cartridge page handoff");
+            if(shown<3){
+                char path[64];snprintf(path,sizeof(path),"../generated/race%d.bin",shown++);
+                reference=fopen(path,"rb");
+                require(reference!=nullptr,"open ROM frame");
+            }
+        }
+        if(reference && t.de){
+            require((matched%307200)==t.sx+640*t.sy,"AXI cartridge scan order");
+            require(read16(reference)==t.rgb,"downloaded program differs from ROM video");
+            if(++matched%307200==0){
+                require(fgetc(reference)==EOF,"ROM frame size");
+                fclose(reference);reference=nullptr;
+            }
+        }
+        if(t.audio_valid && samples<2400){
+            require(read16(audio)==(t.audio_pcm&65535u),"downloaded program differs from ROM PCM");
+            samples++;
+        }
+    }
+    fclose(audio);
+    require(matched==921600 && samples==2400 && shown==3,"AXI cartridge comparison length");
+    printf("PASS top-level BFX1 %u words CRC %04X, rejected bad commit, %d matching pixels and %d PCM samples\n",
+        words,crc,matched,samples);
     t.final();
 }

@@ -1,0 +1,133 @@
+// 云脊竞速  /  RIDGELINE  ·  Fox 1.0
+// 把 BOOST_SPEED 改成 12，再编译试跑。
+const u8 CRUISE = 6;
+const u8 BOOST_SPEED = 10;
+const u8 BRAKE = 3;
+const u8 TIME_LIMIT = 40;
+const u8 FINISH = 8;
+
+// @ 将变量放到指定的 RAM 地址。
+// DRAW 选择赛道，show() 通知 GPU 开始画这一帧。
+u16 distance @ 0;
+u8 car       @ 2  = 128;
+u8 gap       @ 3  = 128;
+u8 opponent  @ 4  = 128;
+u8 passed    @ 5;
+u8 shield    @ 6;
+u8 speed     @ 7  = CRUISE;
+u8 steer     @ 8  = 128;
+u8 bend      @ 9  = 128;
+u8 tank      @ 10 = 48;
+u8 boost     @ 11;
+u8 ticks     @ 12;
+u8 hp        @ 13 = 3;
+u8 result    @ 14;
+u8 seconds   @ 15;
+u8 target    @ 16;
+u8 lane      @ 17;
+u8 finish    @ 18;
+
+void hit() {
+    shield = 23;
+    speed = BRAKE;
+    boost = 0;
+    hp--;
+    if (!hp) result = 2;
+}
+
+void overtake() {
+    passed++;
+    if (passed == FINISH) {
+        finish = 36;
+        return;
+    }
+    tank = min(tank + 24, 48);
+    u8 next = passed & 3;
+    if (!next) opponent = 128;
+    else if (next == 2) opponent = 88;
+    else opponent = 168;
+}
+
+void drive() {
+    // 每秒更新 30 次，40 秒内完成超车。
+    if (ticks == 29) {
+        seconds++;
+        if (seconds >= TIME_LIMIT && !finish) {
+            result = 2;
+            return;
+        }
+        ticks = 0;
+    } else ticks++;
+    if (shield) shield--;
+    u8 pilot = AUTO;
+    boost = 0;
+    target = CRUISE;
+    if (finish) {
+        finish--;
+        if (!finish) {
+            result = 1;
+            return;
+        }
+    } else if (shield >= 10 || (!pilot && (KEY & 8))) {
+        target = BRAKE;
+    } else if (tank && (pilot ? gap >= 130 : KEY & 4)) {
+        tank--;
+        boost = 1;
+        target = BOOST_SPEED;
+    }
+    if (speed < target) speed++;
+    else if (speed > target) speed--;
+
+    distance += speed;
+    bend = sin8(u8(distance >> 3) + 18);
+    if (finish) return;
+
+    // 自动驾驶和手动操控使用同样的转向惯性。
+    u8 goal = 128;
+    if (pilot) {
+        lane = opponent >= 129 ? 92 : 164;
+        u8 delta = car - lane + 3;
+        if (delta >= 128) goal = 131;
+        else if (delta >= 7) goal = 125;
+    } else if (KEY & 1) goal = 125;
+    else if (KEY & 2) goal = 131;
+    if (steer < goal) steer++;
+    else if (steer > goal) steer--;
+    car += steer - 128;
+    if (speed >= 5) {
+        if (bend < 62) car++;
+        else if (bend >= 194) car--;
+    }
+
+    if (car < 74 || car >= 183) {
+        if (car < 74) {
+            car = 88;
+            steer = 131;
+        } else {
+            car = 168;
+            steer = 125;
+        }
+        if (!shield) {
+            hit();
+            return;
+        }
+    }
+
+    // 追近进度超过 255 回绕到小值，完成超车。
+    u8 advance = speed - BRAKE;
+    gap += advance;
+    if (gap < advance) overtake();
+    else if (gap >= 225 && car - opponent + 27 < 55) {
+        gap = 72;
+        if (!shield) hit();
+    }
+}
+
+void main() {
+    DRAW = 6;
+    while (true) {
+        if (EVENT & 8) BANK = 3;
+        drive();
+        show();
+    }
+}

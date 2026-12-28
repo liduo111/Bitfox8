@@ -27,3 +27,11 @@ rom=subprocess.check_output(['git','show','v6.0.0:rtl/cart.mem']).splitlines()
 new=Path('rtl/cart.mem').read_bytes().splitlines()
 assert all(rom[i*256:i*256+256]==new[i*256:i*256+256] for i in [0,1,2,4,5])
 print('PASS all five game banks unchanged')
+for item in ['generated/screen.bin','generated/gpu.bin','generated/golden.csv','rtl/cart.mem']:
+    state=subprocess.check_output(['git','show','v6.1.0:'+item])
+    current=Path(item).read_bytes()
+    if item.endswith(('.mem','.csv')):
+        state=state.replace(b'\r\n',b'\n')
+        current=current.replace(b'\r\n',b'\n')
+    assert state==current,item
+    print('PASS',item,'matches v6.1.0')

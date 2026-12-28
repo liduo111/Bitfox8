@@ -1,0 +1,4 @@
+PASS independent preview, original/compiled ROM selector, live debugger, break and SHOW
+PASS dot=1756, multiplication breakpoint, arithmetic, precise compiler errors, bounds, watchdog and escaped text
+PASS turbo 360 km/h, source, assembly, BFX1 round trip, bad CRC, AXI analyzer, two generations and reset
+PASS Fox deep links, responsive cabinet and workbench 320..1366 px, zero page errors

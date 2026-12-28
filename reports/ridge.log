@@ -9,4 +9,4 @@ pass 8 after 440 updates, player=95 next=168 hp=3 fuel=29
 guardrail loss after 70 frames
 PASS independent CPU replay, 475 manual decisions, all positions, gaps, speeds, ranks and HP
 PASS bank 06 automatic race, pause, ranking, nitro, brake, rival impact, wall loss, retry, timeout and return
-../sim/ridge.sv:102: $finish called at 767404 (1s)
+../sim/ridge.sv:102: $finish called at 453192 (1s)

@@ -1,0 +1,202 @@
+/* Fox workbench. Retain the cabinet frame and use a high-contrast editor. */
+#openFox{background:#1a3634;color:#acffe0;padding:9px 12px;box-shadow:0 2px 0 #0c2421;border-radius:7px}
+#openFox span{margin-left:-2px}
+#openMesh{background:transparent;color:#344b44;box-shadow:none;padding-inline:7px}
+#openMesh:hover{background:#0001}
+header{gap:10px}
+header .slots{margin-inline:4px}
+header .power{padding-left:15px}
+@media(max-width:1080px){header{gap:6px}header .power{display:none}header .utility{padding-inline:5px}}
+@media(max-width:940px){header .utility svg{display:none}#openFox{padding-inline:9px}}
+@media(max-width:730px){
+ header .version{display:none}
+ header .brand{margin-right:auto}
+ #openFox span{display:none}
+ .utility{gap:0}
+}
+@media(max-width:590px){
+ header,.playing header{display:grid;grid-template-columns:1fr auto auto auto;gap:6px 7px;height:auto;padding:12px 1px 10px}
+ header .brand{grid-column:1 / 3}header .brand svg{width:29px}header h1{font-size:21px}
+ header .version{display:inline-block;grid-column:3;font-size:11px;padding:3px 5px;margin-left:auto;margin-right:0}
+ header #reset{grid-column:4;grid-row:1;justify-self:end}
+ header #openFox,#openMesh,header #bus,header #code{font-size:12px;padding:7px 4px}
+ #openMesh span,#openFox span{display:inline;margin-inline:3px}
+ header #launchRace{display:none}
+ header #openFox{grid-column:1}#openMesh{grid-column:2}header #bus{grid-column:3}header #code{grid-column:4}
+ #fabric .bTools,#fabric .bTools>div{flex-wrap:wrap;gap:3px}
+ #busSave{margin-left:auto}
+}
+@media(max-width:365px){header #openFox,header #openMesh,header #bus,header #code{font-size:11px}#openMesh span{display:none}}
+#foxLab{
+ --fxBase:#10191f;--fxBar:#1b282f;--fxLine:#304048;--fxSoft:#a0b3bd;--fxText:#e8eeec;
+ --fxMint:#82edc6;--fxOrange:#ff8855;--fxMono:Consolas,"SFMono-Regular",Menlo,"Liberation Mono",monospace;
+ width:min(1280px,96vw);height:min(866px,94svh);padding:0;border:1px solid #52636a;
+ max-width:96vw;max-height:96svh;overflow:hidden;border-radius:16px;color:var(--fxText);background:var(--fxBase);
+ box-shadow:0 30px 110px #010611d9;scrollbar-color:#40525a transparent;font-size:13px;color-scheme:dark;
+}
+#foxLab[open]{display:flex;flex-direction:column}
+#foxLab::backdrop{background:#09141bdd;backdrop-filter:blur(6px)}
+#foxLab button{border-radius:6px;padding:9px 12px;font-weight:600;letter-spacing:.1px;min-height:32px}
+#foxLab button:hover{background:#2e444e;color:white}
+#foxLab button:disabled{opacity:.4;cursor:default;filter:none}
+#foxLab button:focus-visible,#foxLab select:focus-visible{outline:2px solid #87e5c6;outline-offset:-2px}
+.fxTop,.fxFiles,.fxControls,.fxControls label,.fxLine,#fxTabs,#fxPlayback,#fxActions,.fxWatchHead,.fxBottom,.fxABTop,#fxRaceOptions{
+ display:flex;align-items:center;gap:10px;min-width:0
+}
+.fxTop,.fxControls,.fxLine,#fxTabs,.fxBottom{flex-shrink:0;border-bottom:1px solid var(--fxLine)}
+.fxTop{padding:11px 18px;background:#17232a;gap:11px}
+.fxLogo{width:28px;line-height:0}
+#foxTitle{font-weight:700;font-size:18px;letter-spacing:.2px;white-space:nowrap}
+.fxVersion{color:var(--fxSoft);font:600 11px var(--fxMono);letter-spacing:1.4px;margin-left:4px;padding:4px 14px;border-left:1px solid #42545c}
+.fxFiles{margin-left:auto;gap:1px;color:#bfd0d6;font-size:12px}
+#foxLab .fxFiles button{padding:6px 10px}
+#foxLab .fxTop [data-close]{font:24px/1 Arial;padding:3px 8px;color:#b7c9ce}
+.fxControls{padding:12px 20px;background:var(--fxBar);gap:14px}
+.fxControls select{font-size:13px;min-width:201px;max-width:45%;border:1px solid #43555e;background:#101b21;color:#e6efee;border-radius:6px;padding:7px 10px}
+.fxControls label{cursor:pointer;color:#d7e6e4;gap:7px;white-space:nowrap}
+.fxControls input{margin:0;width:15px;height:15px;accent-color:var(--fxMint)}
+.fxSpacer{flex:1}
+#foxLab #fxBuild{background:#29463f;color:#a0ffda;border:1px solid #437464;padding-inline:18px}
+#fxBuild kbd{font:11px var(--fxMono);font-weight:500;color:#91c2b0;margin-left:4px}
+#foxLab #fxLaunch{background:var(--fxMint);color:#0c332c;border:1px solid #a3f9d9;padding-inline:20px}
+#fxLaunch svg{width:15px;height:15px}
+.fxWork{display:grid;grid-template-columns:minmax(0,1.13fr) minmax(400px,1fr);flex:1;min-height:0}
+.fxLeft,.fxRight{display:flex;flex-direction:column;min-width:0;min-height:0}
+.fxLeft{border-right:1px solid var(--fxLine);background:#0e181e}
+.fxLine,#fxTabs{height:45px;background:#142128;padding:0 14px;gap:8px}
+.fxLine b{font:600 13px var(--fxMono);color:#cfe5ed;max-width:42%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fxLine b:before{display:inline-block;content:"";background:var(--fxOrange);width:7px;height:7px;border-radius:50%;margin-right:10px}
+#fxCursor{margin-right:auto;color:#91a8b3;font:12px var(--fxMono);white-space:nowrap}
+#foxLab .fxLine button{font-size:12px;color:#b2c4cb;min-height:26px;padding:5px 9px}
+#foxLab .fxLine #fxTune{background:#432f27;color:#ffad7e;border:1px solid #6d4834;font:600 12px/1.2 var(--fxMono),"Microsoft YaHei UI",sans-serif}
+#fxEditor{--lh:23px;--pad:14px;display:flex;flex:1;min-height:0;overflow:hidden;text-align:left}
+#fxGutter{flex:0 0 49px;overflow:hidden;padding:var(--pad) 0 30px;text-align:right;background:#101c22;border-right:1px solid #203039;user-select:none}
+#fxGutter div{font:12px/var(--lh) var(--fxMono);padding-right:11px;color:#708b98}
+#fxGutter div.pick{color:#9bfbd6;background:#213a38}
+#fxGutter div.error{color:#ff9782;background:#4b2629}
+#fxCode{position:relative;flex:1;min-width:0;overflow:hidden}
+#fxText,#foxLab #fxPaint{
+ position:absolute;inset:0;margin:0;border:0;resize:none;outline:none;background:transparent;
+ width:100%;height:100%;padding:var(--pad) 18px;tab-size:4;white-space:pre;word-wrap:normal;overflow-wrap:normal;
+ font:14px/var(--lh) var(--fxMono),"Microsoft YaHei UI",sans-serif;font-variant-ligatures:none;text-align:left;
+ border-radius:0;letter-spacing:0;
+}
+#fxText{color:transparent;caret-color:#fcfff8;overflow:auto;scrollbar-width:thin;touch-action:pan-x pan-y}
+#fxText::selection{background:#4b887e88;color:transparent}
+#foxLab #fxPaint{overflow:hidden;pointer-events:none;color:#d6e3e8}
+#fxHighlight{position:absolute;inset:var(--pad) 0 auto;height:var(--lh);background:#1a2b32;pointer-events:none}
+#fxHighlight.error{background:#49252a}
+#fxPaint .comment{color:#859ea9}#fxPaint .type{color:#c9a7ff}
+#fxPaint .literal{color:#ffb277}#fxPaint .keyword{color:#8ccaff}
+#fxPaint .function{color:#71e6c1}#fxPaint .binding{color:#f5ce81}
+@media(forced-colors:active){#fxPaint{display:none}#fxText{color:CanvasText}}
+#fxTabs{gap:10px;padding:0 15px}
+#foxLab #fxTabs button{border-radius:0;padding:0 10px;height:100%;color:#a7bbc4;position:relative}
+#foxLab #fxTabs button[aria-pressed=true]{color:var(--fxMint)}
+#fxTabs button[aria-pressed=true]:after{position:absolute;bottom:-1px;left:8px;right:8px;height:2px;background:var(--fxMint);content:""}
+.fxPane{flex:1;padding:17px;min-height:0;overflow:auto}
+.fxDisplay{position:relative;border-radius:9px;background:#091116;overflow:hidden;box-shadow:0 0 0 1px #40515a}
+#fxCover{position:absolute;inset:0;display:grid;place-items:center;background:#091116d9;text-align:center;color:#cedfe4;padding:15px}
+#fxPlayback{margin:12px 0 14px;gap:6px}
+#foxLab #fxPlayback button,#foxLab #fxActions button,#foxLab #fxRaceOptions button{color:#d5e4e7;border:1px solid #3b505b;background:#1f2f37;padding:7px 12px;font-size:12px}
+#foxLab #fxPlayback button:first-child,#foxLab #fxActions button:first-child,#foxLab #fxRaceOptions button:last-child{color:var(--fxMint);border-color:#43685e;background:#1a3934}
+#fxStep,#fxStop{margin-left:auto;text-align:right;font:12px/1.4 var(--fxMono),"Microsoft YaHei UI",sans-serif;color:#bbd4dc}
+.fxMeters,#fxRegisters{display:grid;grid-template-columns:repeat(4,1fr);padding:12px 0;border-radius:7px;border:1px solid #2b3d45;background:#16232b}
+.fxMeters>div,#fxRegisters>div{padding:0 10px 0 13px;border-right:1px solid #31434c;min-width:0}
+.fxMeters>div:last-child,#fxRegisters>div:last-child{border:none}
+.fxMeters small,#fxRegisters small,.fxABTop small{display:block;font-size:11px;color:#a2b7c1;white-space:nowrap}
+.fxMeters b,#fxRegisters b{display:block;margin-top:3px;font:600 21px/1.25 var(--fxMono)}
+#fxKmh{color:var(--fxOrange)}
+#fxRank{color:var(--fxMint)}
+#foxLab p{margin:13px 2px 1px;color:#aabfc8;font-size:12px;line-height:1.75}
+#fxDebug{display:flex;flex-direction:column;padding:12px;overflow:hidden}
+#fxActions{gap:5px}
+#fxRegisters{margin-top:10px;grid-template-columns:repeat(6,1fr);padding:8px 0}
+#fxRegisters b{font-size:15px;margin:0;color:#d3f4ec}
+#fxRegisters small{font:11px/1.45 var(--fxMono)}
+.fxCols,#foxLab .fxRow{display:grid;grid-template-columns:43px .9fr 1.15fr 2.6fr 42px;align-items:center;padding:0 11px 0 2px;gap:3px;text-align:left;flex-shrink:0}
+.fxCols{color:var(--fxSoft);font:11px var(--fxMono),"Microsoft YaHei UI",sans-serif;margin:13px 0 6px}
+#fxList{min-height:50px;overflow:auto;flex:1;overscroll-behavior:contain;scrollbar-width:thin;background:#0d171c;border-block:1px solid #33444b}
+#foxLab .fxRow{width:100%;height:24px;min-height:24px;border-radius:0;color:#a3bcc7;font:13px/24px var(--fxMono)}
+.fxRow span:first-child,.fxCols span:first-child{text-align:center;color:#8ba3ae}
+.fxRow span:nth-child(3){color:#ffb780}
+.fxRow span:nth-child(4){color:#ddf0ec}
+#foxLab .fxRow.related{background:#1d2e38}
+#foxLab .fxRow.active{background:#22493f;color:#98ffdc;box-shadow:inset 3px 0 #7ef5c7}
+.fxRow[aria-pressed=true] span:first-child{color:#ff885f}
+.fxWatchHead{justify-content:space-between;color:#afc2cd;margin:9px 0 6px;font-size:11px}
+.fxWatchHead b{font:600 12px var(--fxMono);color:var(--fxMint)}
+#fxWatch{max-height:24%;min-height:36px;overflow:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;font:12px/1.4 var(--fxMono);scrollbar-width:thin}
+#fxWatch div{display:flex;align-items:baseline;gap:7px;padding:5px 8px;border-radius:4px;background:#1a2830}
+#fxWatch div.long{grid-column:1/-1}
+#fxWatch i{font-style:normal;color:#87a5b4}
+#fxWatch span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fxWatch b{margin-left:auto;color:#92f4cc;overflow-wrap:anywhere}
+#fxWatch b.changed{color:#ffb278}
+.fxABTop{margin:2px 3px 17px;align-items:end;justify-content:space-between}
+.fxABTop b{display:block;font:700 36px/1.15 var(--fxMono);color:var(--fxMint);margin-top:5px}
+.fxABTop span{color:#bbcece;font-size:12px}
+#fxBars>div{margin-bottom:12px}
+#fxBars span{display:flex;justify-content:space-between;color:#cadbdc;font-size:12px}
+#fxBars b{font:600 14px var(--fxMono)}
+#fxBars i{display:block;height:7px;border-radius:3px;background:#ff9e70;margin-top:4px}
+#fxBars>div:nth-child(2) i{background:#88a4b2}#fxBars>div:last-child i{background:#7ae6bd}
+#fxTable{margin-top:19px}
+#fxTable div{display:grid;grid-template-columns:1.25fr repeat(3,1fr);border-bottom:1px solid #2d414a;padding:7px 5px;align-items:center;gap:3px;text-align:right;font:13px var(--fxMono)}
+#fxTable span:first-child,#fxTable div:first-child{font:12px "Microsoft YaHei UI",sans-serif;color:var(--fxSoft)}
+#fxTable span:first-child{text-align:left}#fxTable span:last-child{color:var(--fxMint)}
+#fxRaceOptions{margin-top:14px}
+.fxBottom{border:0;border-top:1px solid var(--fxLine);background:#1b282f;justify-content:space-between;padding:10px 18px;font-size:12px;line-height:1.6}
+#fxFeedback{color:var(--fxMint);overflow-wrap:anywhere}
+#fxFeedback[data-type=error]{color:#ff9585}#fxFeedback[data-type=dirty]{color:#ffd39e}
+#fxUsage{font:12px/1.55 var(--fxMono),"Microsoft YaHei UI",sans-serif;color:#c3d7dd;text-align:right;white-space:nowrap}
+@media(min-width:860px) and (max-height:780px){
+ #foxLab{height:95svh}
+ .fxTop{padding-block:6px}.fxControls{padding-block:8px}.fxLine,#fxTabs{height:39px}
+ #fxPreview{padding:12px 15px}.fxDisplay{width:min(100%,max(380px,calc(166svh - 562px)));margin:auto}
+ #fxPlayback{margin-block:9px}.fxMeters{padding-block:8px}.fxBottom{padding-block:6px}
+}
+@media(max-width:859px){
+ #foxLab{height:96svh;max-width:98vw;width:98vw;border-radius:11px}
+ #foxLab[open]{overflow-y:auto}
+ .fxTop{padding:7px 12px;gap:6px}.fxLogo{width:21px}#foxTitle{font-size:16px}.fxVersion{display:none}
+ .fxControls{padding:8px 12px;gap:9px}
+ .fxWork{grid-template-columns:100%;grid-template-rows:clamp(260px,39svh,530px) auto;flex:none}
+ .fxLeft{border-right:none}.fxRight{border-top:1px solid var(--fxLine)}
+ .fxLine,#fxTabs{height:38px}.fxPane{padding:12px}
+ .fxDisplay{max-width:570px;margin:auto}
+ .fxBottom{position:sticky;bottom:0;flex-wrap:wrap;gap:0 9px;padding:6px 11px;z-index:1}
+ #fxDebug{height:470px;flex:none}
+ #fxEditor{--lh:21px;--pad:10px}
+ #fxText,#foxLab #fxPaint{font-size:13px;padding-inline:10px}
+ #fxGutter{flex-basis:35px}#fxGutter div{padding-right:7px;font-size:11px}
+}
+@media(max-width:590px){
+ #foxLab{font-size:12px}
+ #foxLab .fxFiles button{font-size:11px;padding:5px 6px}
+ .fxControls{display:grid;grid-template-columns:1fr auto auto auto;gap:6px;padding:8px 9px}
+ .fxControls select{min-width:0;max-width:100%;font-size:12px;padding-inline:4px}
+ .fxControls label{gap:3px;font-size:11px}
+ .fxSpacer,#fxBuild kbd,#fxLaunch svg{display:none}
+ #foxLab #fxBuild,#foxLab #fxLaunch{padding:7px 9px}
+ .fxLine{padding:0 9px;gap:4px}.fxLine b{font-size:12px}#fxCursor{font-size:10px}
+ #foxLab .fxLine #fxTune{font-size:11px;padding-inline:5px}
+ #fxTabs{justify-content:space-around;gap:0;padding:0 4px}
+ #foxLab #fxTabs button,#foxLab #fxPlayback button,#foxLab #fxActions button{padding:7px 8px;font-size:11px}
+ .fxMeters>div,#fxRegisters>div{padding:0 6px}.fxMeters b{font-size:17px}
+ .fxMeters small{font-size:10px}#fxStep,#fxStop{font-size:11px}
+ #fxUsage{font-size:11px;white-space:normal}
+ .fxCols,#foxLab .fxRow{grid-template-columns:31px .8fr 1fr 2.2fr 32px;gap:2px;font-size:12px}
+ #fxWatch{font-size:11px}#fxWatch div{gap:4px;padding-inline:4px}
+}
+@media(max-width:385px){
+ .fxLogo,#fxCursor{display:none}#fxTune{margin-left:auto}.fxLine #fxTune[hidden]+button{margin-left:auto}
+ #foxTitle{font-size:14px}.fxTop{padding-inline:7px;gap:3px}
+ #foxLab .fxFiles button{font-size:10px;padding-inline:4px}
+ #foxLab .fxTop [data-close]{padding-inline:4px}
+ .fxControls{gap:4px;padding:7px}.fxControls input{width:12px}
+ #foxLab #fxBuild,#foxLab #fxLaunch{padding:7px 5px;font-size:11px}
+ #fxRegisters b{font-size:13px}.fxPane,#fxDebug{padding:8px}
+ #fxPlayback,#fxActions{gap:3px}
+ #foxLab #fxPlayback button,#foxLab #fxActions button{padding:7px 6px}
+}

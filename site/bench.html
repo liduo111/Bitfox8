@@ -1,0 +1,91 @@
+<dialog id="foxLab" aria-labelledby="foxTitle">
+ <div class="fxTop">
+  <div class="fxLogo" aria-hidden="true"><svg viewBox="0 0 32 30"><path d="M2 1l12 6h4l12-6-3 17-11 11L5 18z" fill="#ff7748"/><path d="M2 1l10 9-7 8zm28 0L20 10l7 8z" fill="#ffb071"/><path d="M5 18l7-1 4 7 4-7 7 1-11 11z" fill="#fff2d7"/><path d="M9 13l5 2-1 2zm14 0-5 2 1 2zm-10 9h6l-3 4z" fill="#121e23"/></svg></div>
+  <h2 id="foxTitle">Fox 编译器</h2><span class="fxVersion">BITFOX 8　/　ISA 6.5</span>
+  <div class="fxFiles">
+   <button id="fxOpen" title="打开本机 .fox 源码或 .bfx 程序">打开文件</button>
+   <input type="file" accept=".fox,.bfx" hidden id="fxUpload">
+   <button id="fxSource" title="下载 Fox 源码">↓ .fox</button>
+   <button id="fxAsm" title="下载汇编文件">↓ .asm</button>
+   <button id="fxSave" title="下载可装载的程序镜像">↓ .bfx</button>
+  </div>
+  <button data-close aria-label="关闭编译器">×</button>
+ </div>
+ <div class="fxControls">
+  <select id="fxExample" aria-label="选择 Fox 示例">
+   <option value="ridge">云脊竞速 · 3D 赛车</option>
+   <option value="dot">向量点积 · 8 组乘加</option>
+   <option value="blank">新建 · 空白程序</option>
+  </select>
+  <label><input type="checkbox" id="fxOpt" checked>优化</label>
+  <div class="fxSpacer"></div>
+  <button id="fxBuild" title="Ctrl + Enter 编译并预览">编译 <kbd>Ctrl ↵</kbd></button>
+  <button id="fxLaunch"><svg viewBox="0 0 20 20"><path d="M5 3l11 7-11 7Z" fill="currentColor" stroke="none"/></svg>装载并运行</button>
+ </div>
+ <div class="fxWork">
+  <section class="fxLeft">
+   <div class="fxLine">
+    <b id="fxFile">ridge.fox</b><span id="fxCursor">1 : 1</span>
+    <button id="fxTune" title="修改源码中的 BOOST_SPEED，再编译">改到 360 km/h</button>
+    <button id="fxRestore" title="还原所选示例">还原</button>
+   </div>
+   <div id="fxEditor">
+    <div id="fxGutter" aria-hidden="true"></div>
+    <div id="fxCode">
+     <div id="fxHighlight"></div>
+     <pre id="fxPaint" aria-hidden="true"></pre>
+     <textarea id="fxText" aria-label="Fox 源代码" spellcheck="false" wrap="off" autocapitalize="none" autocomplete="off" autocorrect="off"></textarea>
+    </div>
+   </div>
+  </section>
+  <section class="fxRight">
+   <div id="fxTabs" role="group" aria-label="查看运行结果">
+    <button data-fx-view="preview">运行预览</button>
+    <button data-fx-view="debug">指令调试</button>
+    <button data-fx-view="compare">性能对照</button>
+   </div>
+   <div class="fxPane" id="fxPreview">
+    <div class="fxDisplay"><canvas width="640" height="384" id="fxScreen" aria-label="独立芯片仿真实时画面"></canvas>
+     <span id="fxCover" hidden></span>
+    </div>
+    <div id="fxPlayback">
+     <button id="fxPlay">暂停</button>
+     <button id="fxFrame">单帧</button>
+     <button id="fxReplay">重新发车</button>
+     <span id="fxStep"></span>
+    </div>
+    <div class="fxMeters">
+     <div><small id="fxKmhLabel">时速 · km/h</small><b id="fxKmh"></b></div>
+     <div><small id="fxRankLabel">名次</small><b id="fxRank"></b></div>
+     <div><small>CPU 指令</small><b id="fxRetired"></b></div>
+     <div><small>CPU 周期</small><b id="fxCycles"></b></div>
+    </div>
+    <p id="fxTip"></p>
+   </div>
+   <div class="fxPane" id="fxDebug" hidden>
+    <div id="fxActions">
+     <button id="fxSingle" title="只执行一条指令">单步</button>
+     <button id="fxContinue" title="运行至下一次 SHOW、断点或停机">运行至 SHOW</button>
+     <button id="fxRestart" title="将当前程序重新写入独立调试芯片">复位</button>
+     <span id="fxStop"></span>
+    </div>
+    <div id="fxRegisters"></div>
+    <div class="fxCols"><span>断点</span><span>PC</span><span>机器码</span><span>指令</span><span>源行</span></div>
+    <div id="fxList" aria-label="机器指令与 Fox 源行，点击指令设置断点"></div>
+    <div class="fxWatchHead"><b>RAM</b><span id="fxRamTip">点击指令切换断点</span></div>
+    <div id="fxWatch"></div>
+   </div>
+   <div class="fxPane" id="fxCompare" hidden>
+    <div class="fxABTop"><div><small>云脊竞速 · 同一场自动驾驶</small><b id="fxGain"></b></div><span>CPU 周期</span></div>
+    <div id="fxBars"></div>
+    <div id="fxTable"></div>
+    <p>参考数据来自同一网表的完整回放。三版均用 476 帧满血夺冠。统计从每次游戏调度到 SHOW，含总线等待，排除装载、清零和 GPU 绘制。此处对照出厂源码。</p>
+    <div id="fxRaceOptions"><button id="fxOld">玩原汇编版</button><button id="fxNew">玩 Fox 版</button></div>
+   </div>
+  </section>
+ </div>
+ <div class="fxBottom">
+  <span id="fxFeedback" role="status"></span>
+  <span id="fxUsage"></span>
+ </div>
+</dialog>

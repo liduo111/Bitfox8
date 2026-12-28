@@ -11,7 +11,14 @@ EXPORT u32 gpu_pages(void){return (u32)GPU_PAGES;}
 EXPORT u32 commands(void){return (u32)packets;}
 static u32 stream[800*525];
 static u32 data[32],suppress_trace,cached_scan;
-static u32 history[64];
+static u32 history[64],monitor[16];
+static void record_word(void){
+    // High nibble distinguishes normal cartridges (0..6), the compiled
+    // race (7), and uploaded programs (8+scene). Keep the full 12-bit PC.
+    u32 id=cpu.extended?(cpu.program_mode==2?8+cpu.cart:7):cpu.cart;
+    history[data[7]&63]=(id<<28)|(cpu.pc<<16)|cpu.insn;
+    data[7]++;
+}
 static u32 linkwords[3];
 EXPORT u32 image(void){return (u32)output;}
 EXPORT u32 trace(void){return (u32)history;}
@@ -100,6 +107,48 @@ static void info(void){
     data[4]=cpu.paused;data[5]=cpu.auto_mode;data[6]=panel.front;
     data[16]=cpu.cart==3?0:CPU_RAM[14];
 }
+// A combinational peek after the last edge. No time advances and no RAM,
+// return stack, bus, core or video register is patched by the debugger.
+EXPORT u32 cpu_state(void){
+    cpu_eval(0);
+    monitor[0]=cpu.pc;monitor[1]=cpu.a;monitor[2]=cpu.x;monitor[3]=cpu.flags;
+    monitor[4]=cpu.stack_depth;monitor[5]=cpu.insn;monitor[6]=cpu.program_mode;
+    monitor[7]=cpu.extended;monitor[8]=cpu.retired;monitor[9]=cpu.exec_clocks;
+    monitor[10]=cpu.private_ops;monitor[11]=cpu.wait_clocks;
+    monitor[12]=cpu.fault_code;monitor[13]=cpu.halted;monitor[14]=cpu.running;
+    monitor[15]=cpu.cart;
+    return (u32)monitor;
+}
+// Isolated CPU debugger only. A launch/resume uses the actual fire pin.
+// 0 idle, 1 SHOW, 2 HLT, 3 retirement budget, 4 breakpoint. Exceptions
+// report the fault code in the monitor. No renderer is attached here.
+EXPORT int cpu_run(u32 start,u32 edges,u32 level,u32 budget,u32 breakpoint){
+    if(!budget||budget>262144)return -1;
+    cpu_eval(0);
+    if(cpu.cpu_fault)return -9;
+    if(start){
+        if(cpu.running || !cpu.ready)return -2;
+        begin_trace();cpu.fire=1;cpu.buttons=level&63;cpu.pressed=edges&63;
+        cpu_tick();cpu.fire=0;
+    }
+    int rc=-1;
+    for(u32 t=0;t<1048576;t++){
+        cpu_eval(0);
+        if(cpu.cpu_fault){rc=-9;break;}
+        if(cpu.halted){if(cpu.running)cpu_tick();rc=2;break;}
+        if(!cpu.running){rc=0;break;}
+        if(cpu.ready && cpu.pc==breakpoint){rc=4;break;}
+        cpu_tick();observe();
+        if(cpu.commit){
+            record_word();
+            if(cpu.show){rc=1;break;}
+            if(--budget==0){rc=3;break;}
+        }
+    }
+    cpu_eval(0);
+    data[8]=cpu.retired;info();
+    return rc;
+}
 EXPORT int step(u32 edges,u32 level,u32 shared_art){
     gpu.shared_art=shared_art&1;
     cpu.fire=1;cpu.pressed=edges&63;cpu.buttons=level&63;
@@ -112,8 +161,7 @@ EXPORT int step(u32 edges,u32 level,u32 shared_art){
         if(!t)begin_trace();
         observe();
         if(cpu.commit){
-            history[data[7]&63]=(cpu.cart<<24)|(cpu.pc<<16)|cpu.insn;
-            data[7]++;n++;
+            record_word();n++;
             if(cpu.we){data[12]=cpu.addr;data[13]=cpu.dout;writes++;}
         }
         mirror6();
@@ -122,7 +170,7 @@ EXPORT int step(u32 edges,u32 level,u32 shared_art){
         ppu_tick();
         gpu.reset=!cpu.ready;gpu.wa=cpu.scene_addr;gpu.wd=cpu.dout;gpu.we=cpu.we;
         gpu.cart=cpu.cart;gpu.start=cpu.show&&cpu.cart!=3&&cpu.cart!=6;gpu_tick();
-        if(++t>16384)return -1;
+        if(++t>262144)return -1;
         if(cpu.show)break;
     }
     gpu.start=gpu.we=ppu.start=ppu.we=0;

@@ -6,6 +6,18 @@
 
 No user-visible changes recorded yet. 当前没有待发布的用户可见变更。
 
+## [V6.5.0](https://github.com/liduo111/Bitfox8/releases/tag/v6.5.0) · 2026-12-29
+
+- [ISA 6.5](guides/isa65.md) adds 12-bit control flow, 16 hardware return levels, full byte products, carry chains, checked indexing and private loads and stores. 单份程序容量扩至 4,096 个 16 位字。保留经典模式、七页 ROM 和旧卡带参考画面。
+- [BFX1](rtl/bf_program.v) uploads through a host-only AXI4-Lite window at 40004000. ABI 00060500. 双槽暂存和提交，校验长度、入口、顺序和 CRC。错误提交保留当前程序，复位恢复内置固件，实物传输待选。
+- [Fox 1.0](guides/fox.md) compiles typed source to assembly, a source map and a binary on Node or in the offline workbench. 支持 u8、u16、数组、函数、循环和设备访问。可单步、断点、查看寄存器和 RAM，导入导出程序。
+- [Ridgeline](site/ridge.fox) now boots a 214-word Fox image. Over the same 476 updates, classic assembly takes 86,830 CPU clocks, unoptimized Fox 67,494 and optimized Fox 48,829. 新硬件指令和编译优化合计减少 43.8% 的 CPU 周期，计入总线等待，排除装载和绘制。改一行增压参数可把自动驾驶完赛时间从 476 次更新缩短至 426 次。
+- [V6.5 playback](reports/fox-video.log) matches every pixel and PCM sample across the classic, built-in and uploaded versions. 修复原时速表溢出。与 v6.1.0 版本对照，只有 16 帧中 3,136 个数字像素变化。[Historical comparison](reports/hud-diff.log)
+- The [Vivado command-line preflight](tools/vivado-check/README.md) now selects the current CPU in a checkout. 完整工程使用 V6.5 CPU，独立工具包保留旧核。已检查脚本选源，未进行 Vivado 综合。
+- CI adds the [Chrome workbench](sim/fox-ui.py) alongside replay and RTL. 新增算术、汇编、编译器、文件往返、装载失败、满容量和整机启动回归。所有性能结果为仿真计数，未上板。
+
+[Open Fox · 编译赛车](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.5.0) · [Demo · 实录](https://github.com/liduo111/Bitfox8/releases/download/v6.5.0/Bitfox8-V6.5-demo.mp4) · [Compare · 变更](https://github.com/liduo111/Bitfox8/compare/v6.1.0...v6.5.0)
+
 ## [V6.1.0](https://github.com/liduo111/Bitfox8/releases/tag/v6.1.0) · 2026-12-28
 
 - [Ridgeline](guides/ridge.md) adds a sixth cartridge. A 239-word program on the Bitfox 8 CPU runs the race and the default pilot. 《云脊竞速》从第九名出发，40 秒内超越八辆车并冲线。支持方向键、触屏、增压和刹车。

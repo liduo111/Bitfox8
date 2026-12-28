@@ -7,6 +7,8 @@ module bf_fabric(
     input wire [31:0] cpu_addr,cpu_data, input wire [3:0] cpu_strb,
     output wire cpu_done, output wire [31:0] cpu_result, output wire [1:0] cpu_status,
     input wire [31:0] local_rd, video_status,
+    output wire program_cs,output wire [31:0] program_data,
+    input wire [31:0] program_rd,input wire program_bad,
     output wire mesh_we,output wire [9:0] mesh_addr,
     output wire [31:0] mesh_data,mesh_control,
     input wire [31:0] v6_cycles,v6_writes,
@@ -152,6 +154,9 @@ module bf_fabric(
 
     wire scratch=(tx_addr & 32'hfffff000)==`BF_SHARED;
     wire dma_select=(tx_addr & 32'hfffff000)==`BF_DMA;
+    wire program_window=(tx_addr & 32'hfffff000)==`BF_PROGRAM;
+    assign program_cs=tx_valid && aligned && program_window && owner==2;
+    assign program_data=payload;
     wire monitor=(tx_addr & 32'hfffff000)==`BF_MONITOR;
     wire legacy=tx_addr<=`BF_PRIVATE_END || (tx_addr>=`BF_CONTROL && tx_addr<=`BF_PTR);
     wire [9:0] index=tx_addr[11:2];
@@ -192,12 +197,15 @@ module bf_fabric(
             if(dma_bad)status=SLVERR; else result=dma_rd;
         end else if(shader_select)begin
             if(shader_bad)status=SLVERR; else result=shader_rd;
+        end else if(program_window)begin
+            if(owner!=2 || program_bad)status=SLVERR;
+            else result=program_rd;
         end else if(monitor)begin
             if(tx_write && |tx_strb)status=SLVERR;
             else case(index)
                 0:result=32'h42463835; // BF85
                 1:result=`BF_VERSION;
-                2:result={27'b0,1'b1,dev_present,1'b1,1'b1,1'b1};
+                2:result={26'b0,2'b11,dev_present,1'b1,1'b1,1'b1};
                 3:result=transactions;
                 4:result=errors;
                 5:result=waits;
