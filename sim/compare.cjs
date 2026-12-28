@@ -1,3 +1,4 @@
+require('./lab.cjs');
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync('generated/'+f);
 const chip=new WebAssembly.Instance(new WebAssembly.Module(read('bitfox.wasm'))).exports;
@@ -11,12 +12,21 @@ assert.equal(gref.length,gold.length);
 const list=new Uint32Array(ram,chip.commands(),640);
 const names=['Sunset','Court','Garden','Menu','Sky','Guard'],seen=new Set();
 chip.power();
-let words=0;
+let words=0,reads=0,writes=0;
 for(let i=0;i<cases.length;i++){
     const [key,...expected]=cases[i].split(',').map(Number);
     const start=performance.now();
     const shared=[10,20,25].includes(i);
     const rc=chip.step(key,0,+shared);
+    if(rc===1){
+        reads+=info[24];writes+=info[25];
+        assert.equal(info[26]+info[29],0,'bus error or trace saturation');
+        assert.equal(info[27],info[24]+info[25]);
+        const log=new Uint32Array(ram,chip.bus_log(),4*info[27]);
+        assert.equal(log.at(-3),0x40000020,'SHOW address');
+        assert.equal(log.at(-2),1,'SHOW data');
+        assert.equal(log.at(-1),36,'CPU write, lane zero');
+    }
     assert.equal(rc,expected[4]?0:1,'step '+i);
     console.log('sample',i,'bank',info[0],'row',info[1],'settings',info[2],'prefs',info[3],'pause',info[4],'words',info[15],'ms',Math.round(performance.now()-start));
     assert.deepEqual([...info.slice(0,7)],expected);
@@ -59,6 +69,8 @@ for(let i=0;i<cases.length;i++){
 }
 assert.equal(seen.size,5);
 assert.equal(info[7],6461);
+assert.deepEqual([reads,writes],[2646,1601]);
+console.log('AXI-Lite baseline:',reads,'reads,',writes,'writes');
 assert.equal(info[14],37);
 // Replay the same flight twice. Only the GPU background selection changes.
 function flight(same){

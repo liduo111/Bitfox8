@@ -6,6 +6,15 @@
 
 No user-visible changes recorded yet. 当前没有待发布的用户可见变更。
 
+## [V5.5.0](https://github.com/liduo111/Bitfox8/releases/tag/v5.5.0) · 2026-12-28
+
+- Three AXI4-Lite ports arbitrate CPU, DMA and external traffic. Ordered DRAW and SHOW, private control slots, 4 KiB shared SRAM, diagnostics and a local accelerator window. CPU、DMA、扩展主机共用总线，保留独立的取指和显示通路。
+- F8–FF are now a pointer and four data lanes. Custom programs using these as RAM need adjustment. 六页原有 ROM 不变。自制固件注意迁移这八个地址的变量。
+- Added a browser trace, CSV, isolated DMA and fault experiments, plus a verification-only CPU program. 新增总线分析、搬运与异常演示、裸机自测和 CI 回归。
+- Both sets of 40 V5.0 captures and golden.csv are unchanged. 两路共 24,576,000 个像素对照通过。未做实板验证。
+
+[Interface · 接口](guides/bus.md) · [Tests · 测试](reports/bus.log) · [Compare · 变更](https://github.com/liduo111/Bitfox8/compare/v5.0.0...v5.5.0)
+
 ## [V5.0.0](https://github.com/liduo111/Bitfox8/releases/tag/v5.0.0) · 2026-12-28
 
 - All five games render the same CPU state through the V4.1 PPU and a command-driven 2D GPU. The original 40 PPU captures are byte-identical.

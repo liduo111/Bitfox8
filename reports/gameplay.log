@@ -9,4 +9,4 @@ bank 4 held key 197 frames result 2
 bank 5 demo (+260 steps) result 1
 bank 5 held key 351 frames result 2
 PASS five CPU games, wins, freeze, retry, manual losses, pause and B return
-../sim/gameplay.sv:66: $finish called at 2462662 (1s)
+../sim/gameplay.sv:70: $finish called at 5719878 (1s)

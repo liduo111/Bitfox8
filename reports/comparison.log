@@ -1,29 +1,30 @@
+PASS WASM AXI manager, all byte masks, errors, DMA to final SRAM word, 64 DMA transfers, IRQ clear
 sample 0 bank 3 row 0 settings 0 prefs 1 pause 0 words 307200 ms 81
-sample 1 bank 0 row 0 settings 0 prefs 1 pause 0 words 307200 ms 117
+sample 1 bank 0 row 0 settings 0 prefs 1 pause 0 words 307200 ms 114
 BENCH Sunset PPU clocks 61441 GPU clocks 129904 commands 22 writes 63893 different pixels 58977
-sample 2 bank 0 row 0 settings 0 prefs 1 pause 0 words 307200 ms 115
-sample 3 bank 0 row 0 settings 0 prefs 1 pause 0 words 307200 ms 113
+sample 2 bank 0 row 0 settings 0 prefs 1 pause 0 words 307200 ms 113
+sample 3 bank 0 row 0 settings 0 prefs 1 pause 0 words 307200 ms 114
 sample 4 bank 0 row 0 settings 0 prefs 1 pause 1 words 307200 ms 0
 sample 5 bank 0 row 0 settings 0 prefs 1 pause 1 words 307200 ms 0
-sample 6 bank 0 row 0 settings 0 prefs 1 pause 0 words 307200 ms 113
-sample 7 bank 3 row 0 settings 0 prefs 1 pause 0 words 307200 ms 76
-sample 8 bank 3 row 1 settings 0 prefs 1 pause 0 words 307200 ms 77
-sample 9 bank 1 row 0 settings 0 prefs 1 pause 0 words 307200 ms 113
+sample 6 bank 0 row 0 settings 0 prefs 1 pause 0 words 307200 ms 123
+sample 7 bank 3 row 0 settings 0 prefs 1 pause 0 words 307200 ms 79
+sample 8 bank 3 row 1 settings 0 prefs 1 pause 0 words 307200 ms 81
+sample 9 bank 1 row 0 settings 0 prefs 1 pause 0 words 307200 ms 112
 BENCH Court PPU clocks 61441 GPU clocks 124816 commands 24 writes 62831 different pixels 58881
-sample 10 bank 1 row 0 settings 0 prefs 1 pause 0 words 307200 ms 115
+sample 10 bank 1 row 0 settings 0 prefs 1 pause 0 words 307200 ms 111
 SHARED Court sample 10 different pixels 876
-sample 11 bank 3 row 1 settings 0 prefs 1 pause 0 words 307200 ms 75
-sample 12 bank 3 row 2 settings 0 prefs 1 pause 0 words 307200 ms 75
-sample 13 bank 2 row 0 settings 0 prefs 1 pause 0 words 307200 ms 149
+sample 11 bank 3 row 1 settings 0 prefs 1 pause 0 words 307200 ms 93
+sample 12 bank 3 row 2 settings 0 prefs 1 pause 0 words 307200 ms 94
+sample 13 bank 2 row 0 settings 0 prefs 1 pause 0 words 307200 ms 159
 BENCH Garden PPU clocks 126978 GPU clocks 124107 commands 82 writes 62583 different pixels 58222
-sample 14 bank 2 row 0 settings 0 prefs 1 pause 0 words 307200 ms 148
-sample 15 bank 2 row 0 settings 0 prefs 1 pause 0 words 307200 ms 115
-sample 16 bank 3 row 2 settings 0 prefs 1 pause 0 words 307200 ms 75
-sample 17 bank 3 row 3 settings 0 prefs 1 pause 0 words 307200 ms 74
-sample 18 bank 4 row 0 settings 0 prefs 1 pause 0 words 307200 ms 114
+sample 14 bank 2 row 0 settings 0 prefs 1 pause 0 words 307200 ms 151
+sample 15 bank 2 row 0 settings 0 prefs 1 pause 0 words 307200 ms 117
+sample 16 bank 3 row 2 settings 0 prefs 1 pause 0 words 307200 ms 76
+sample 17 bank 3 row 3 settings 0 prefs 1 pause 0 words 307200 ms 76
+sample 18 bank 4 row 0 settings 0 prefs 1 pause 0 words 307200 ms 112
 BENCH Sky PPU clocks 61441 GPU clocks 130578 commands 20 writes 65272 different pixels 58646
-sample 19 bank 4 row 0 settings 0 prefs 1 pause 0 words 307200 ms 113
-sample 20 bank 4 row 0 settings 0 prefs 1 pause 0 words 307200 ms 114
+sample 19 bank 4 row 0 settings 0 prefs 1 pause 0 words 307200 ms 114
+sample 20 bank 4 row 0 settings 0 prefs 1 pause 0 words 307200 ms 112
 SHARED Sky sample 20 different pixels 2419
 sample 21 bank 3 row 3 settings 0 prefs 1 pause 0 words 307200 ms 75
 sample 22 bank 3 row 4 settings 0 prefs 1 pause 0 words 307200 ms 75
@@ -33,18 +34,19 @@ sample 24 bank 5 row 0 settings 0 prefs 1 pause 0 words 307200 ms 112
 sample 25 bank 5 row 0 settings 0 prefs 1 pause 0 words 307200 ms 112
 SHARED Guard sample 25 different pixels 236
 sample 26 bank 3 row 4 settings 0 prefs 1 pause 0 words 307200 ms 75
-sample 27 bank 3 row 5 settings 0 prefs 1 pause 0 words 307200 ms 75
-sample 28 bank 3 row 0 settings 1 prefs 1 pause 0 words 307200 ms 74
-sample 29 bank 3 row 0 settings 1 prefs 0 pause 0 words 307200 ms 75
-sample 30 bank 3 row 1 settings 1 prefs 0 pause 0 words 307200 ms 76
-sample 31 bank 3 row 1 settings 1 prefs 2 pause 0 words 307200 ms 76
-sample 32 bank 3 row 2 settings 1 prefs 2 pause 0 words 307200 ms 76
-sample 33 bank 3 row 2 settings 1 prefs 6 pause 0 words 307200 ms 74
-sample 34 bank 3 row 5 settings 0 prefs 6 pause 0 words 307200 ms 75
+sample 27 bank 3 row 5 settings 0 prefs 1 pause 0 words 307200 ms 74
+sample 28 bank 3 row 0 settings 1 prefs 1 pause 0 words 307200 ms 76
+sample 29 bank 3 row 0 settings 1 prefs 0 pause 0 words 307200 ms 74
+sample 30 bank 3 row 1 settings 1 prefs 0 pause 0 words 307200 ms 74
+sample 31 bank 3 row 1 settings 1 prefs 2 pause 0 words 307200 ms 74
+sample 32 bank 3 row 2 settings 1 prefs 2 pause 0 words 307200 ms 75
+sample 33 bank 3 row 2 settings 1 prefs 6 pause 0 words 307200 ms 75
+sample 34 bank 3 row 5 settings 0 prefs 6 pause 0 words 307200 ms 76
 sample 35 bank 3 row 0 settings 0 prefs 6 pause 0 words 307200 ms 76
-sample 36 bank 0 row 0 settings 0 prefs 6 pause 0 words 307200 ms 112
+sample 36 bank 0 row 0 settings 0 prefs 6 pause 0 words 307200 ms 118
 sample 37 bank 0 row 0 settings 0 prefs 6 pause 0 words 307200 ms 112
 sample 38 bank 0 row 0 settings 0 prefs 6 pause 1 words 307200 ms 0
-sample 39 bank 3 row 0 settings 0 prefs 6 pause 0 words 307200 ms 75
+sample 39 bank 3 row 0 settings 0 prefs 6 pause 0 words 307200 ms 76
+AXI-Lite baseline: 2646 reads, 1601 writes
 CONTROL Sky first frame: identical CPU RAM and PPU output, 664 opaque aircraft pixels matched both paths. Different pixels (alternate / shared): 58646 2436
 PASS 12288000 compared RGB565 pixels per path (PPU + GPU). Zero mismatches. CPU commits, page switches, flags and TMDS probes correct.

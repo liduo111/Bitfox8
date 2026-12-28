@@ -4,14 +4,26 @@
 
 **从一条指令到一帧画面，构建一台可以逐层观察的 8 位计算机。**
 
-[**在线玩 V5.0**](https://liduo111.github.io/Bitfox8/) · [English](README.md) · [28 秒演示](https://github.com/liduo111/Bitfox8/releases/download/v5.0.0/Bitfox8-V5-demo.mp4) · [离线单文件](https://github.com/liduo111/Bitfox8/releases/download/v5.0.0/Bitfox8-V5.html) · [版本与下载](https://github.com/liduo111/Bitfox8/releases)
+[**在线玩 V5.5**](https://liduo111.github.io/Bitfox8/) · [English](README.md) · [35 秒演示](https://github.com/liduo111/Bitfox8/releases/download/v5.5.0/Bitfox8-V5.5-demo.mp4) · [离线单文件](https://github.com/liduo111/Bitfox8/releases/download/v5.5.0/Bitfox8-V5.5.html) · [版本与下载](https://github.com/liduo111/Bitfox8/releases)
 
 [![自动验证](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml/badge.svg)](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml)
-[![V5.0](https://img.shields.io/badge/V5.0-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v5.0.0)
+[![V5.5](https://img.shields.io/badge/V5.5-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v5.5.0)
 
 [![暮色飞驰同帧对比，左侧为原 PPU，右侧为命令式 2D GPU](docs/images/road.png)](https://liduo111.github.io/Bitfox8/)
 
 </div>
+
+## V5.5 · 从一笔写入看懂总线
+
+打开[赛车的总线记录](https://liduo111.github.io/Bitfox8/?game=road&bus=game)，看最后两笔写入。CPU 先向 `4000001C` 写入 GPU 显示列表编号，再向 `40000020` 写入 1，通知两条绘图通路开始工作。现在这颗 8 位 CPU 也能通过 32 位地址访问共享内存，指挥 DMA 搬数据。
+
+点 [DMA 搬运](https://liduo111.github.io/Bitfox8/?bus=dma)，看 DMA 读写和外部主机轮询怎样交错进行。点[异常应答](https://liduo111.github.io/Bitfox8/?bus=fault)，看越界访问后如何定位错误。两个实验都在独立芯片模型中运行，保留游戏现场。点击色条可以定位到一笔访问，也能导出 CSV。
+
+[![DMA 与外部主机交替使用总线](docs/images/bus-dma.png)](https://liduo111.github.io/Bitfox8/?bus=dma)
+
+三路 AXI4-Lite 接口共用轮询仲裁器、4 KiB 共享 SRAM 和一套寄存器地址。新外设可以接入预留的同步端口。取指和像素扫描继续走独立通路。六页程序 ROM 和两组 V5.0 参考画面逐字节一致。**固件兼容性提醒** · F8–FF 已分配给指针和四个数据字节，旧的自制程序若在这段地址放变量，请改用 00–EF。
+
+[接口规范与地址表](guides/bus.md) · [CPU 配置 DMA 的汇编实例](site/dma.asm) · [争用测试日志](reports/bus.log)
 
 ## 同一局游戏，两颗图形处理器
 
@@ -31,13 +43,13 @@
 
 为此，项目从零定义了一套指令集，围绕它实现了 CPU、两遍汇编器、存储器、输入控制器、二维图形处理器、视频输出电路和六段裸机程序。另一条开发线负责把电路转换成可在浏览器运行的模型，再用独立的整机仿真检验它。
 
-**V5.0 已达到可交互的数字电路仿真阶段。** 目前尚未完成特定 FPGA 的布局布线、时序收敛和实板显示验证。
+**V5.5 已达到可交互的数字电路仿真阶段。** 目前尚未完成特定 FPGA 的布局布线、时序收敛和实板显示验证。
 
 ## 三种体验，三种观察尺度
 
 | 入口 | 推荐实验 |
 |---|---|
-| [V5.0 · 完整游戏机](https://liduo111.github.io/Bitfox8/) | 进入赛车游戏后按方向键接管。在「图形检查器」切换两套显存，再点「查看视频信号」。 |
+| [V5.5 · 完整游戏机](https://liduo111.github.io/Bitfox8/) | 进入赛车游戏后按方向键接管。在「图形检查器」切换两套显存，再点「查看视频信号」。 |
 | [V3 · 双屏图形实验台](https://liduo111.github.io/Bitfox8/compare/) | 暂停，选择「滑动对比」，把白线拖过车尾灯。两侧读取同一局游戏的状态，绘制方式各有不同。 |
 | [V1 · CPU 实验台](https://liduo111.github.io/Bitfox8/cpu/) | 打开汇编编辑器，修改程序，逐条执行指令，观察寄存器、总线和逻辑单元。 |
 
@@ -73,20 +85,24 @@ STA DRAW      ; 把列表号写到 $F7
 SHOW          ; 机器码 0x3000，两边同时开始绘制
 ~~~
 
-1. **指令执行。** [CPU](rtl/bitfox8.v) 提交一次写操作。[系统总线](rtl/bf_soc.v) 更新数据 RAM，图形处理器也记住了新的车位。CPU 只改了一个字节，整辆车就能移动。
+1. **指令执行。** [CPU](rtl/bitfox8.v) 提交一次写操作。[系统总线](rtl/bf_fabric.v) 更新数据 RAM，图形处理器也记住了新的车位。CPU 只改了一个字节，整辆车就能移动。
 2. **画面生成。** 执行 [SHOW](rtl/bf_ppu.v) 后，CPU 暂停提交新指令。PPU 和 [GPU](rtl/bf_gpu.v) 各自绘制一幅 320 × 192 的 RGB565 画面。不同场景耗时不同，例如光轨首次出现或改变频比时要先清空余辉缓存。
 3. **视频扫描。** [显示控制器](rtl/bf_scan.v) 从一页读取像素，另一页接收新画面。每页占 120 KiB。只有整幅画面写完，才能在帧边界换页。如果最后一个像素恰好在边界到达，旧画面会多显示一次。
 
 ~~~mermaid
 flowchart LR
     Keys[按键] --> Pad[同步与消抖]
-    Pad --> Bus[系统总线]
+    Pad --> Bus[AXI4-Lite 控制总线]
+    DMA <--> Bus
+    Host[外部主机] <--> Bus
+    Bus <--> SRAM[4 KiB 共享区]
+    Bus <--> Device[外设窗口]
     ROM[六页程序 ROM] --> CPU[赤狐 8 CPU]
     CPU <--> Bus
     Bus <--> RAM[256 字节 RAM]
     Bus -->|场景参数| PPU[图形处理器]
-    CPU -->|SHOW| PPU
-    CPU -->|SHOW| GPU[2D GPU]
+    Bus -->|SHOW| PPU
+    Bus -->|SHOW| GPU[2D GPU]
     Bus -->|F7| FIFO[Display list + FIFO]
     FIFO --> GPU
     Art --> GPU
@@ -131,8 +147,9 @@ flowchart LR
 
 网页直接输入消抖后的事件。[独立的 Verilator 测试](sim/native.cpp) 则从原始按键、时钟和复位引脚开始，运行完整硬件顶层。这样可以单独检查网页简化过的环节。
 
-| V5.0 已验证范围 | 结果 | 原始记录 |
+| V5.5 已验证范围 | 结果 | 原始记录 |
 |---|---|---|
+| AXI4-Lite 与 DMA | 游戏序列 2,646 次读、1,601 次写。另测三路争用和裸机搬运程序 | [总线日志](reports/bus.log) |
 | 整机扫描 | 85 个扫描周期、3,570 万个时钟、10,710 万个 TMDS 码字 | [整机日志](reports/native-test.log) |
 | 浏览器与整机仿真 | 40 对画面、共 24,576,000 个 RGB565 像素，**两路各自与参考输出零差异** | [像素对照](reports/comparison.log) |
 | GPU 绘图 | 61,440 个像素，覆盖裁剪、翻转、透明与缩放 | [图形测试](reports/raster.log) |
@@ -144,7 +161,7 @@ flowchart LR
 
 ## 本地运行与复现
 
-直接下载 [离线 HTML](https://github.com/liduo111/Bitfox8/releases/download/v5.0.0/Bitfox8-V5.html) 就能玩。要核对源码、固件与参考画面，准备 Python 和 Node.js 后执行以下命令。
+直接下载 [离线 HTML](https://github.com/liduo111/Bitfox8/releases/download/v5.5.0/Bitfox8-V5.5.html) 就能玩。要核对源码、固件与参考画面，准备 Python 和 Node.js 后执行以下命令。
 
 ~~~sh
 git clone https://github.com/liduo111/Bitfox8.git

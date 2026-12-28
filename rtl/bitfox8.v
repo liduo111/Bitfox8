@@ -1,6 +1,5 @@
-// Bitfox 8. Single-cycle, Harvard, 256 x 16 program + 256 x 8 data.
-// ROM and data reads are combinational. Writes commit at the rising edge.
-// Inputs: insn = ROM[pc], din = memory[addr]. Reset is synchronous.
+// Bitfox 8. Harvard, 256 x 16 program per bank + 8-bit data address.
+// Only retire at ce. The wrapper stretches data operations until B/R.
 module bitfox8(
     input wire clk, reset, ce,
     input wire [15:0] insn,
@@ -8,12 +7,14 @@ module bitfox8(
     output reg [7:0] pc, a, x,
     output reg z, c,
     output wire [7:0] addr, dout,
-    output wire we, show, halt
+    output wire we, show, halt, mem_read
 );
     wire [7:0] op = insn[15:8];
     wire [7:0] k  = insn[7:0];
     assign addr = (op==8'h04 || op==8'h05) ? x+k : k;
     assign dout = a;
+    assign mem_read=(op==8'h02 || op==8'h04 || op==8'h11 ||
+                     op==8'h13 || op==8'h17 || op==8'h1b);
     assign we   = !reset && (op==8'h03 || op==8'h05);
     assign show = !reset && op==8'h30;
     assign halt = !reset && op==8'h31;

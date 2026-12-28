@@ -1,0 +1,80 @@
+; CPU-only boot test. Run from a freshly reset bank 3 in sim/bus.sv.
+; Write 0x42463835 to 0x10000000 and clear the destination 0x10000040.
+LDI $10
+STA PTR3
+LDI $35
+STA DATA0
+LDI $38
+STA DATA1
+LDI $46
+STA DATA2
+LDI $42
+STA DATA3
+LDI $40
+STA PTR0
+LDI 0
+STA DATA0
+STA DATA1
+STA DATA2
+STA DATA3
+
+; DMA at 0x40001000. All registers start at zero.
+LDI $40
+STA PTR3
+LDI $10
+STA PTR1
+LDI 0
+STA PTR0
+LDI $10
+STA DATA3
+LDI 4
+STA PTR0
+LDI $40
+STA DATA0
+LDI $10
+STA DATA3
+LDI 8
+STA PTR0
+LDI 1
+STA DATA0
+LDI 12
+STA PTR0
+LDI 1
+STA DATA0
+poll:
+LDA DATA0
+ANDI 1
+JNZ poll
+LDA DATA0
+CMPI 2
+JNZ failed
+STA DATA0
+
+; Read back all four bytes and write a pass flag to scene RAM.
+LDI $10
+STA PTR3
+LDI 0
+STA PTR1
+LDI $40
+STA PTR0
+LDA DATA0
+CMPI $35
+JNZ failed
+LDA DATA1
+CMPI $38
+JNZ failed
+LDA DATA2
+CMPI $46
+JNZ failed
+LDA DATA3
+CMPI $42
+JNZ failed
+LDI 1
+STA $02
+SHOW
+HLT
+failed:
+LDI $ff
+STA $02
+SHOW
+HLT

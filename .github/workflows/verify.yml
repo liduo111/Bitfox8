@@ -34,10 +34,10 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends iverilog verilator
-      - name: Exercise gameplay, button, scanout and serializer logic
+      - name: Exercise bus, DMA, gameplay, button, scanout and serializer logic
         working-directory: rtl
         run: |
-          for bench in edges serial gameplay raster; do
+          for bench in edges serial bus gameplay raster; do
             iverilog -g2012 -s "$bench" -o "/tmp/$bench.vvp" *.v "../sim/$bench.sv"
             vvp "/tmp/$bench.vvp"
           done

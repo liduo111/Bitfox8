@@ -1,10 +1,10 @@
-# Architecture notes · V5.0
+# Architecture notes · V5.5
 
 [Home](../README.md) · [中文硬件手册](hardware.zh-CN.md) · [Reproduce the tests](verification.md)
 
 ## Processor and memory
 
-[Bitfox 8](../rtl/bitfox8.v) is an 8-bit, single-cycle Harvard core with a program counter, accumulator A, index X, zero flag Z and carry flag C. An enabled rising edge commits one instruction. Program and data reads are combinational. Data writes happen on the rising edge. The core can wait while the graphics unit owns the frame.
+[Bitfox 8](../rtl/bitfox8.v) is an 8-bit Harvard core with a program counter, accumulator A, index X, zero flag Z and carry flag C. An enabled rising edge commits one instruction. Program fetch uses a local ROM. Loads, stores, memory ALU operations and SHOW hold PC until a successful response from the [AXI4-Lite fabric](bus.md). Writes to the private scene commit on that edge. The core can wait while the graphics unit owns the frame.
 
 Each instruction is a 16-bit word. The opcode is the upper byte. The operand is the low byte. The assembler accepts labels, decimal operands and hexadecimal operands prefixed with a dollar sign. For example, `LDI 128` assembles to `0180`. The [assembler source](../site/machine.js) defines the complete encoding.
 
@@ -20,7 +20,7 @@ Each instruction is a 16-bit word. The opcode is the upper byte. The operand is 
 | 20–24 | Jump, conditional branches on zero and carry |
 | 30, 31 | SHOW and HLT |
 
-The program address concatenates the 3-bit bank number with the 8-bit PC. Each of the six banks holds 256 words. Banks 0–2 are the original games, 3 is the launcher, 4 is Sky Courier and 5 is Aurora Guard. An out-of-range bank write selects the launcher. The 3-bit cursor selects one of six tiles, or one of four settings rows. The CPU addresses 256 bytes of physical data RAM, with seven addresses intercepted as I/O. Video memory has its own storage.
+The program address concatenates the 3-bit bank number with the 8-bit PC. Each of the six banks holds 256 words. Banks 0–2 are the original games, 3 is the launcher, 4 is Sky Courier and 5 is Aurora Guard. An out-of-range bank write selects the launcher. The 3-bit cursor selects one of six tiles, or one of four settings rows. The 8-bit private address space covers 240 plain RAM locations and 16 special slots including the RAM-backed DRAW byte. The window also reaches a 4 KiB shared scratchpad. Video memory has its own storage.
 
 | Hex address | Symbol | Effect |
 |---|---|---|
@@ -32,8 +32,10 @@ The program address concatenates the 3-bit bank number with the 8-bit PC. Each o
 | F5 | EVENT | Previous, next, confirm and back in bits 0–3 |
 | F6 | LAST | Most recently selected game bank |
 | F7 | DRAW | RAM-backed display-list selector, low three bits |
+| F8–FB | PTR0–3 | Little-endian, word-aligned bus address |
+| FC–FF | DATA0–3 | Byte lanes of the selected 32-bit word |
 
-On reset, [the SoC](../rtl/bf_soc.v) selects bank 3 and clears RAM over 256 rising edges. An F3 store restarts the core and clears the scene state. The preference register and scanout page survive. In hardware, four active-high button inputs pass through two synchronization registers each, then independent 100,800-clock debounce counters. Events are sticky until the input is acknowledged. Rapid repeated presses of the same key within one sample interval can merge.
+On reset, [the SoC](../rtl/bf_soc.v) selects bank 3 and clears private RAM over 256 rising edges. An F3 store restarts the core and clears the scene state. The preference register and scanout page survive. In hardware, four active-high button inputs pass through two synchronization registers each, then independent 100,800-clock debounce counters. Events are sticky until the input is acknowledged. Rapid repeated presses of the same key within one sample interval can merge.
 
 ## Frame contract
 

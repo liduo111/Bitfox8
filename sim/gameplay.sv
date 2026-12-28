@@ -7,7 +7,11 @@ module gameplay;
     wire running,ready,paused,auto_mode,show;
     bf_soc dut(.clk(clk),.reset(reset),.fire(fire),.buttons(buttons),.pressed(keys),
       .cart(cart),.cursor(cursor),.running(running),.ready(ready),.paused(paused),
-      .auto_mode(auto_mode),.show(show));
+      .auto_mode(auto_mode),.show(show),
+      .s_axi_awvalid(1'b0),.s_axi_wvalid(1'b0),.s_axi_arvalid(1'b0),
+      .s_axi_bready(1'b0),.s_axi_rready(1'b0),.s_axi_awaddr(32'd0),.s_axi_araddr(32'd0),
+      .s_axi_awprot(3'd0),.s_axi_arprot(3'd0),.s_axi_wdata(32'd0),.s_axi_wstrb(4'd0),
+      .dev_present(1'b0),.dev_ready(1'b0),.dev_error(1'b0),.dev_rdata(32'd0),.video_status(32'd0));
     always #1 clk=~clk;
     integer cycles,shots=0;
     always @(posedge clk) if(show)shots=shots+1;
@@ -17,7 +21,7 @@ module gameplay;
             @(negedge clk);fire=0;keys=0;buttons=0;cycles=0;
             while(running || !ready)begin
                 @(negedge clk);cycles=cycles+1;
-                if(cycles>4096)$fatal(1,"bank %d did not SHOW",cart);
+                if(cycles>16384)$fatal(1,"bank %d did not SHOW",cart);
             end
         end
     endtask

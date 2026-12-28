@@ -7,4 +7,7 @@ function put(fname,words,n){fs.writeFileSync('rtl/'+fname+'.mem',words.map(v=>v.
 put('cart',all.flatMap(m=>[...m.rom]),4);
 console.log('ROM program sizes',all.map(c=>c.list.length));
 put('sin',[...sinROM],2);
+// Verification-only boot image. Never appended to the production cartridge ROM.
+const demo=assemble(r('site/dma.asm'));
+fs.writeFileSync('generated/dma_test.mem',[...demo.rom].map(n=>n.toString(16).padStart(4,'0')).join('\n')+'\n');
 fs.writeFileSync('generated/asm.json',JSON.stringify(all.map(m=>m.list.map(e=>e.text))));

@@ -1,0 +1,6 @@
+PASS AW/W skew, 16 WSTRB masks, simultaneous reads and writes, response stalls, SLVERR/DECERR
+PASS target holds, timeout at cycle 32, peripheral fault, absent device and recovery
+PASS CPU window, single retirement, DMA bounds, W1C, 32 words, concurrent completions CPU=42 DMA=64 HOST=64
+PASS reset flushed channels, CPU precise fault, external diagnostic read survived
+PASS assembled CPU firmware configured DMA, polled, acknowledged and verified 4 lanes
+../sim/bus.sv:213: $finish called at 3124 (1s)

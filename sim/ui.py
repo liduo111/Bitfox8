@@ -1,7 +1,7 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import sys
-target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V5.html'
+target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V5.5.html'
 html=target if target.startswith('https://') else Path(target).resolve().as_uri()
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',headless=True)
@@ -9,7 +9,7 @@ with sync_playwright() as p:
     errors=[]
     pg.on('pageerror',lambda e:errors.append(str(e)))
     pg.goto(html,timeout=60000)
-    assert pg.inner_text(".version")=="V5.0"
+    assert pg.inner_text(".version")=="V5.5"
     def snap(name):
         pg.screenshot(path='generated/'+name+'.png',full_page=True)
     def point(x,y):
@@ -50,6 +50,25 @@ with sync_playwright() as p:
     snap('road')
     press('Space','m[4]===1')
     frame=pg.evaluate('m[14]')
+    click('#bus')
+    assert 'SHOW' in pg.inner_text('#busDetail')
+    snap('bus-game')
+    click('[data-bus=dma]')
+    assert '8/8' in pg.inner_text('#busStory')
+    assert pg.evaluate('busRows.filter(r=>r.id===1).length')==16
+    snap('bus-dma')
+    click('#busPrev')
+    with pg.expect_download() as d:
+        click('#busSave')
+    assert 'DMA,W,0x10000040' in d.value.path().read_text()
+    click('[data-bus=fault]')
+    assert 'DECERR' in pg.inner_text('#busDetail')
+    for width in [320,390,1280]:
+        pg.set_viewport_size({'width':width,'height':800})
+        assert pg.evaluate('fabric.scrollWidth<=fabric.clientWidth'),width
+    pg.keyboard.press('Escape')
+    assert frame==pg.evaluate('m[14]')
+    print('PASS V5.5 frame trace, isolated DMA, CSV, error responses and state preservation')
     click('#one')
     wait(f'm[4]===1&&m[14]==={frame+1}')
     for mode in ['gpu','ppu','delta','wipe','pair']:
