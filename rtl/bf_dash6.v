@@ -2,7 +2,7 @@
 // One character per group, one synchronous output register. Color zero
 // means transparent. A shader cannot recolor the timing and result text.
 module bf_dash6(
-    input wire clk,input wire [8:0] x,input wire [7:0] y,
+    input wire clk,enable,input wire [8:0] x,input wire [7:0] y,
     input wire [7:0] passed,flash,speed,fuel,boost,hp,result,seconds,
     output reg [127:0] pixels
 );
@@ -111,6 +111,6 @@ module bf_dash6(
     end
     genvar n;
     generate for(n=0;n<8;n=n+1)begin: lane
-        always @(posedge clk)pixels[n*16+:16]<=color[n];
+        always @(posedge clk)if(enable)pixels[n*16+:16]<=color[n];
     end endgenerate
 endmodule

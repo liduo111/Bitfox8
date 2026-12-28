@@ -68,7 +68,7 @@ module bf_gpu6 #(parameter COURSE_ONLY=0)(
         else if(we&&wa==15)seconds<=wd;
     end
     wire [127:0] dashboard;
-    bf_dash6 dash(clk,sx,sy,r5,r6,r7,r10,r11,r13,r14,seconds,dashboard);
+    bf_dash6 dash(clk,complete,sx,sy,r5,r6,r7,r10,r11,r13,r14,seconds,dashboard);
     genvar n;
     generate for(n=0;n<8;n=n+1)begin: labels
         wire [15:0] hud;

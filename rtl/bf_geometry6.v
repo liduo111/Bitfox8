@@ -63,7 +63,8 @@ module bf_geometry6 #(parameter COURSE_ONLY=0)(
     wire [7:0] course_z,pan;
     wire [15:0] course_color;
     wire hidden,finish;
-    bf_course6 stage(clk,reset,we,wa,wd,index,vertex,course_x,course_y,
+    wire project=driving&&(state==YAW||state==PITCH||state==SCALE);
+    bf_course6 stage(clk,reset,we,project,wa,wd,index,vertex,course_x,course_y,
         course_z,course_color,hidden,finish,pan);
     wire [23:0] vec=vertex==0?p[23:0]:vertex==1?q[23:0]:vertex==2?r[23:0]:
         {r[31:24],q[31:24],p[31:24]};

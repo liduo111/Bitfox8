@@ -117,8 +117,19 @@ def emit(top,tag):
             reg(name,co['Y'])
         assert len(wait)<len(comb),str(wait[0])[:300]
         comb=wait
+    # Only materialize the wide debugger payloads of a specialized
+    # transfer when its RTL valid strobe is asserted. Every clock and
+    # architectural register, including the strobe itself, is evaluated.
+    gates={}
+    if tag=='ride':
+        for strobe,names in [('issue','command xy0 xy1 xy2 guard_bits'),
+                             ('valid','rgb0 rgb1 rgb2 rgb3 out_x out_y'),
+                             ('fetch','fx fy overlay raw0 raw1 raw2 raw3')]:
+            for n in names.split():gates[n]=val(ports[strobe]['bits'])
     for n,c in ports.items():
-        if c['direction']=='output':body.append(f'{tag}.{n}={val(c["bits"])};')
+        if c['direction']=='output':
+            gate='if('+gates[n]+')' if n in gates else ''
+            body.append(f'{gate}{tag}.{n}={val(c["bits"])};')
     for name,bits in dff:
         body.append(f'const u32 d{name}={val(bits)};')
         nexts.append(f'{name}=d{name};')
@@ -126,20 +137,39 @@ def emit(top,tag):
         a=val(co['WR_ADDR']);data=val(co['WR_DATA']);en=val(co['WR_EN'][:1])
         body.append(f'if({en} && {a}<{depth}u) {array}[{a}]={data};')
     if tag=='ride':
-        # The same clocked netlist specializes on the current raster state.
-        # The generic evaluator covers reset, register writes and launch.
-        # Constant propagation drops inactive fan-in on long draw/resolve spans.
-        bits=ports['phase']['bits']
-        state=wires[bits[0]][0]
-        assert len(bits)==2 and all(wires[b]==(state,i,2) for i,b in enumerate(bits))
+        # Constant-fold the same synchronous netlist, guarded by the
+        # actual current registers. Any unrecognized state falls through
+        # to the complete evaluator. A specialization never skips a clock.
+        def state_reg(key):
+            bits=design['netnames'][key]['bits']
+            name=wires[bits[0]][0]
+            assert all(wires[b]==(name,i,len(bits)) for i,b in enumerate(bits)),key
+            return name
+        phase=state_reg('phase')
+        geo=state_reg('gpu.geometry.state')
+        op=state_reg('gpu.engine.op')
+        pipe=[state_reg(n) for n in ['fetch','valid']+[f'gpu.shader.active[{i}]' for i in range(1,5)]]
+        empty=dict.fromkeys(pipe,0)
         defs.append('static inline __attribute__((always_inline)) void ride_eval(void){')
         defs.extend(body+nexts+['}'])
-        for i in (2,3):
-            defs.append(f'static __attribute__((noinline)) void ride_phase{i}(void){{')
-            defs.append(f'{state}={i};ride.reset=ride.start=ride.we=0;ride_eval();}}')
+        variants={
+            'wait':{phase:2,geo:8,op:7,**empty},
+            'draw':{phase:2,op:7,**empty},
+            'divide':{phase:0,geo:7,**empty},
+            'setup':{phase:0,**empty},
+            'resolve':{phase:3,geo:0},
+            'clear':{phase:1,**empty}
+        }
+        branches=[]
+        for label,constants in variants.items():
+            test=' && '.join(f'{r}=={v}' for r,v in constants.items())
+            assign=''.join(f'{r}={v};' for r,v in constants.items())
+            defs.append(f'static __attribute__((noinline)) void ride_{label}(void){{')
+            defs.append(assign+'ride.reset=ride.start=ride.we=0;ride_eval();}')
+            branches.append(f'if({test}){{ride_{label}();return;}}')
         defs.append('static inline void ride_tick(void){')
-        defs.append(f'if(!(ride.reset|ride.we|ride.start)){{if({state}==2){{ride_phase2();return;}}if({state}==3){{ride_phase3();return;}}}}')
-        defs.append('ride_eval();}')
+        defs.append('if(!(ride.reset|ride.we|ride.start)){')
+        defs.extend(branches+['}','ride_eval();}'])
         return '\n'.join(defs)
     if tag in ('panel','second','third'):
         # Only skip idle scan coordinates. The normal RTL still validates

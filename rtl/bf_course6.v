@@ -3,7 +3,7 @@
 // phase, lateral offset and opponents are sampled from the 8-bit program.
 // The YAW/PITCH/SCALE slots of bf_geometry6 clock these three stages.
 module bf_course6(
-    input wire clk,reset,we,input wire [7:0] wa,wd,
+    input wire clk,reset,we,project,input wire [7:0] wa,wd,
     input wire [8:0] index,input wire [1:0] corner,
     output wire signed [10:0] sx,sy,output reg [7:0] depth,
     output wire [15:0] ink,output wire hidden,last,output wire [7:0] pan
@@ -75,7 +75,9 @@ module bf_course6(
     reg [7:0] forward_z;
     reg signed [26:0] px,py;
     wire [8:0] sample_z={1'b0,coeff[19:12]}+bias;
-    always @(posedge clk) begin
+    // Three enabled edges per corner. Hold this arithmetic pipeline
+    // during setup, division, raster backpressure and final resolve.
+    always @(posedge clk) if(project)begin
         lx<=vx+offset-camera;
         ly<=12'sd45-vy;
         coeff<=projection[distance[10:0]];
