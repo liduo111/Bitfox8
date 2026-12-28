@@ -1,0 +1,47 @@
+# Architecture notes · V4
+
+[Home](../README.md) · [中文硬件手册](hardware.zh-CN.md) · [Reproduce the tests](verification.md)
+
+## Processor and memory
+
+[Bitfox 8](../rtl/bitfox8.v) is an 8-bit, single-cycle Harvard core with a program counter, accumulator A, index X, zero flag Z and carry flag C. An enabled rising edge commits one instruction. Program and data reads are combinational. Data writes happen on the rising edge. The core can wait while the graphics unit owns the frame.
+
+Each instruction is a 16-bit word. The opcode is the upper byte. The operand is the low byte. The assembler accepts labels, decimal operands and hexadecimal operands prefixed with a dollar sign. For example, `LDI 128` assembles to `0180`. The [assembler source](../site/machine.js) defines the complete encoding.
+
+| Opcode in hex | Operation |
+|---|---|
+| 00 | NOP |
+| 01–05 | Immediate load, direct load/store and X-indexed load/store |
+| 06–09 | Transfer A/X, increment/decrement X |
+| 10–13 | Add or subtract an immediate or a byte from memory |
+| 14–17 | AND, OR and XOR |
+| 18–19 | Shift A one bit left or right through the carry output |
+| 1A–1B | Compare A against an immediate or data byte |
+| 20–24 | Jump, conditional branches on zero and carry |
+| 30, 31 | SHOW and HLT |
+
+The program address concatenates the 2-bit bank number with the 8-bit PC. Each bank is 256 words. The CPU addresses 256 bytes of physical data RAM, with seven addresses intercepted as I/O. Video memory has its own storage.
+
+| Hex address | Symbol | Effect |
+|---|---|---|
+| F0 | KEY | Sampled direction levels or captured edges |
+| F1 | AUTO | Effective automatic play flag |
+| F2 | SIN | Sine lookup indexed by X |
+| F3 | BANK | Read current program bank or write a new one |
+| F4 | PREF | Automatic start, scanlines and slow play in bits 0–2 |
+| F5 | EVENT | Previous, next, confirm and back in bits 0–3 |
+| F6 | LAST | Most recently selected game bank |
+
+On reset, [the SoC](../rtl/bf_soc.v) selects bank 3 and clears RAM over 256 rising edges. An F3 store restarts the core and clears the scene state. The preference register and scanout page survive. In hardware, four active-high button inputs pass through two synchronization registers each, then independent 100,800-clock debounce counters. Events are sticky until the input is acknowledged. Rapid repeated presses of the same key within one sample interval can merge.
+
+## Frame contract
+
+The display is the time base. The [top level](../rtl/bitfox_system.v) starts a game update at a frame boundary when the CPU and PPU are available. The normal cadence leaves one intervening raster idle. Slow mode leaves three. A press of A in a game toggles pause. B can exit even when paused.
+
+The [PPU](../rtl/bf_ppu.v) records writes to scene parameters and vertices. SHOW triggers a raster of 320 × 192 valid RGB565 words in row-major order. There is no downstream backpressure. [Scanout](../rtl/bf_scan.v) validates coordinates, latches an address fault on invalid input and flips only a completed back page. Scanline shading and page selection change together.
+
+The 640 × 480 raster uses 16/96/48 clocks for the horizontal front porch, sync and back porch. Vertical counts are 10/2/33 lines. Both syncs are negative. The target clock is 25.2 MHz. See [Project F on 640 × 480 timing](https://projectf.io/posts/fpga-graphics/).
+
+Three [video encoders](../rtl/bf_tmds.v) turn the expanded RGB channels into parallel 10-bit symbols with one clock of latency. Blue carries the sync controls during blanking. The [separate serializer](../rtl/bf_serial.v) expects a phase-aligned bit clock, one load event per ten edges and stable input words. It sends bit 0 first. The reference uses the [DVI 1.0 video encoding algorithm](https://glenwing.github.io/docs/DVI-1.0.pdf#page=29).
+
+Physical video output requires a board-specific clock, suitable I/O, a serializer or transmitter and timing constraints. The repository does not contain a routed FPGA design or measured display results.
