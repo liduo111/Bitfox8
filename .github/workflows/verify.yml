@@ -52,4 +52,5 @@ jobs:
           node sim/compare.cjs
           node sim/race-check.cjs --native --all
           node experiments/driver/check.cjs --race
+          node sim/ridge-duel.cjs
           git diff --exit-code -- generated/golden.csv generated/screen.bin generated/gpu.bin

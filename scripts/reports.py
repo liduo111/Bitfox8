@@ -5,7 +5,7 @@ import re
 root=Path(__file__).resolve().parents[1]
 src=root/'generated'
 dst=root/'reports'
-names='serial edges bus gameplay raster wide depth shader ridge course motor native-test shader-check mesh-check comparison race-regression ui ridge-ui dot-check inference'.split()
+names='serial edges bus gameplay raster wide depth shader ridge course motor native-test shader-check mesh-check comparison race-regression ui ridge-ui dot-check inference duel'.split()
 
 def get(name):
     return (src/name).read_bytes().decode('utf8').replace('\r\r\n','\n').replace('\r\n','\n')

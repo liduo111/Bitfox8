@@ -56,6 +56,8 @@ run('node','sim/compare.cjs',log='comparison.log')
 run('node','sim/dot-check.cjs',log='dot-check.log')
 run('node','experiments/driver/check.cjs',*(['--race'] if args.rtl else []),log='inference.log' if args.rtl else 'driver.log')
 run('node','sim/race-check.cjs',*(['--native','--all'] if args.rtl else []),log='race-regression.log' if args.rtl else 'race-check.log')
+if args.rtl:
+    run('node','sim/ridge-duel.cjs',log='duel.log')
 if args.browser:
     run(sys.executable,'sim/ui.py',log='ui.log')
     run(sys.executable,'sim/ridge-ui.py',log='ridge-ui.log')

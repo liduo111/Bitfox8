@@ -72,6 +72,7 @@
 | Independent system | Three entire 640 × 480 race captures and 2,400 signed audio samples compared to the browser model | [Verilator](../reports/native-test.log) |
 | Four staged views | 22–30 crossing triangles each, full-frame checksums | [Course](../reports/course.log) · [Analytical viewport test](../reports/depth.log) |
 | Optional host INT8 policy | 475 decisions, eight overtakes with firmware AUTO disabled | [Host trace](../reports/inference.log) · [CPU replay](../reports/ridge.log) |
+| CPU and host side by side | Identical speed and rank throughout, different lateral positions on 275 updates | [Paired runs](../reports/duel.log) · [Film](https://github.com/liduo111/Bitfox8/releases/download/v6.1.0/Bitfox8-V6.1-duel.mp4) |
 
 The standard browser path uses Yosys constant folding of the same RTL for an unshaded race. The simulator specializes only on observed circuit state. A custom pixel program or the [full scheduler](https://liduo111.github.io/Bitfox8/?game=ridge&scan=full) runs the general GPU. The native test independently applies raw switches and verifies whole scanouts. The film uses the active center of the video stream at the designed update cadence with two seconds on the result page. All measurements are simulation results. Physical FPGA timing and board audio remain untested.
 

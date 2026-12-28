@@ -30,7 +30,7 @@ Start ninth on a coastal road at sunset. The first opponent is in the middle. St
 | ![GPU output beside submitted triangles](docs/images/race-layers.png) | ![Eight inputs, sixteen activations, four output scores](docs/images/race-ai.png) |
 | Select **查看 3D 分层** to replay projected vertices or render the same scene with depth visible or disabled. | Select **查看 AI** to see the last decision. A **host-side** INT8 model uses 272 bytes of parameters and controls the game through button inputs. |
 
-The CPU pilot finishes in **476 updates**. Across the run the GPU accepts 179,443 triangles and uses 40,357–56,223 rendering clocks per frame. The optional neural experiment reaches first place with firmware AUTO disabled. Its multiply-accumulates run on the host. The simulated AXI port and SRAM carry the inputs and results. [Game and renderer](guides/ridge.md) · [Network, numeric tests and compiler roadmap](guides/compute.md) · [Race verification](reports/race-regression.log)
+The CPU pilot finishes in **476 updates**. Across the run the GPU accepts 179,443 triangles and uses 40,357–56,223 rendering clocks per frame. The optional neural experiment reaches first place with firmware AUTO disabled. Its multiply-accumulates run on the host. The simulated AXI port and SRAM carry the inputs and results. [Watch both runs together](https://github.com/liduo111/Bitfox8/releases/download/v6.1.0/Bitfox8-V6.1-duel.mp4). The cars take different lines on 275 of 476 updates. The largest gap appears at 6.8 seconds. [Game and renderer](guides/ridge.md) · [Network, numeric tests and compiler roadmap](guides/compute.md) · [Race verification](reports/race-regression.log)
 
 ## V6 · From triangles to programmable pixels
 

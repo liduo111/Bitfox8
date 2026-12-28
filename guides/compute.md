@@ -25,6 +25,14 @@ The reference is a fully connected **8 → 16 → 4** network, trained with synt
 
 The [NumPy vectors](../experiments/driver/vectors.json) include intermediate hidden values and final scores. The first game update sets up the scene. The next 475 decisions perform 91,200 integer multiply-accumulates. In the measured rollout the controller reached first place on update 440, finished on update 476 and retained all three hit points. [The four-state CPU test](../sim/ridge.sv) replays the 475 predicted pad levels independently. The high six bits of each [record](../experiments/driver/driver.mem) contain the level. The low 26 bits check HP, passes, speed, player position and gap after the update. Playback never writes those reference values into game memory.
 
+### 同一场比赛的两条走线
+
+[双路录像](https://github.com/liduo111/Bitfox8/releases/download/v6.1.0/Bitfox8-V6.1-duel.mp4) 中，左边按第 6 页程序的规则转向，右边关闭 AUTO，由主机端网络选择按键。每边各自有一份从复位开始运行的完整仿真。橙色与青色的位置曲线来自 RAM[02] 减去 128。左右声道分别取自两边的音效电路。图表和帧外标签由录制工具合成。
+
+[对齐 476 次更新](../reports/duel.log) 后，两边的车速、里程、名次和耐久始终相同，横向位置有 275 次不同。第 204 次更新（6.8 秒）首次相差 8 个游戏单位。这是两种控制规则在固定赛道上的比较。把网络移到硬件时，应当逐层核对主机端网络的分数和按键，不能仅凭同样获得第一名就判断运算正确。
+
+The [paired replay](../sim/ridge-duel.cjs) boots two independent instances. Equal finish times conceal 275 different lateral positions. Compare any future accelerator with the reference network's hidden values, scores and controller levels. A race win alone can miss arithmetic errors.
+
 ### What the bus actually did
 
 The test borrows the beginning of the existing 4 KiB scratchpad on a single idle host port. Offsets below are relative to 0x10000000. This is an experiment's layout, with no new device registers or reserved system addresses.
