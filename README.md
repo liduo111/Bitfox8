@@ -1,84 +1,130 @@
-# 赤狐 8 · V4.0
+<div align="center">
 
-## 打开就能玩
+# BITFOX 8  ·  赤狐 8
 
-双击 `generated/Bitfox8-V4.html`。推荐 Chrome 或 Edge，页面完全离线。可以直接点屏幕上的卡带和设置，也可按下面的按钮。
+**An 8-bit computer, from its instruction set to the pixels on the wire.**
 
-| 操作 | 菜单 | 游戏 |
-|---|---|---|
-| 左右或上下方向键 | 选上一项、下一项 | 赛车转向、移动左球拍、修改曲线频比 |
-| A 按钮，Enter、空格或 Z | 确定、切换选项 | 暂停或继续 |
-| B 按钮，Esc 或 X | 退出设置 | 结束本局并回到游戏库 |
-| 复位 | 恢复默认设置 | 清空当前状态，重新启动 |
+一台从指令集、裸机固件到视频信号都能拆开观察的 8 位游戏机。
 
-游戏默认自动操控，方向键接管当前局。进入系统设置可以改成手动开局。设置还包括扫描线和正常、慢速两档节奏。游戏速度目标为每秒 30 或 15 次更新，显示器的扫描频率保持固定。菜单中的扫描线也来自显示电路。偏好寄存器能跨游戏保留，只在复位或重载页面时恢复默认值。当前没有掉电存档。
+[**Play V4**](https://liduo111.github.io/Bitfox8/) · [**简体中文**](README.zh-CN.md) · [20-second tour](https://github.com/liduo111/Bitfox8/releases/download/v4.0.0/Bitfox8-V4-demo.mp4) · [Offline build](https://github.com/liduo111/Bitfox8/releases/download/v4.0.0/Bitfox8-V4.html) · [Releases](https://github.com/liduo111/Bitfox8/releases)
 
-右侧小图直接读取两页帧缓冲。绿框所在页供扫描电路读取，另一页等待下一次写入。右上角「固件与电路」可查看当前 CPU 的最近 64 条指令、菜单汇编和各硬件模块。点「查看视频信号」会冻结画面，点击扫描图或按方向键可查看指定像素时钟的信号。蓝色与紫色是辅助标记，实际消隐区不传输彩色画面。
+[![Verify](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml/badge.svg)](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml)
+[![V4.0](https://img.shields.io/badge/V4.0-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v4.0.0)
 
-## 为什么不需要操作系统
+[![Bitfox 8 launcher with the active ROM bank, live instruction count and both frame buffers](docs/images/console.png)](https://liduo111.github.io/Bitfox8/)
 
-一颗 CPU 在任一时刻只跑一段程序。菜单、设置、游戏都使用同一套指令。图形处理器、按键电路和显示控制器各自工作，CPU 无需用软件在画面刷新与游戏逻辑之间来回调度。
+</div>
 
-复位时硬件选择第 3 号程序页，在 256 个时钟内清零工作 RAM，然后 CPU 从地址 0 启动。菜单程序读取按键事件、修改光标和偏好、执行 SHOW。确认一张卡带时，程序把编号写入 F3。硬件切换 ROM 页，清零工作 RAM 并复位处理器和 PPU。设置寄存器、最后一张卡带的编号与显示控制器独立保留。切换期间显示器继续读上一幅完整画面。游戏读取到 B 键后写回编号 3，重新启动菜单。
+## What does it take to put one pixel on a screen?
 
-今后加入关卡、难度、存档都可以继续用裸机固件。若需要长期并发的独立任务、可装载应用或统一管理大量设备，再评估调度器、实时操作系统或更大的处理器。真要移植常见系统，还需重新评估内存、栈、中断和定时器。
+Press **Enter** and a red car appears under a striped sun. A small CPU has just left a 67-instruction launcher, selected a different program bank, reset its working state and started a game. It describes the scene in bytes. A graphics processor turns those bytes into 61,440 colors, and a second circuit scans the finished picture at a steady rate.
 
-### ROM 分配
+Bitfox 8 lets you follow that journey in both directions. Start with a line of assembly and see its effect on the road. Start with a pixel and read the video signals that carry it. The project brings together a custom ISA, a two-pass assembler, Verilog RTL, three games, a simulation compiler and a test bench that compares two independent execution paths.
 
-| 程序页 | 文件 | 已用指令 / 容量 |
-|---|---|---|
-| 0 | site/road.asm | 97 / 256 |
-| 1 | site/orbit.asm | 132 / 256 |
-| 2 | site/bloom.asm | 72 / 256 |
-| 3 | site/menu.asm | 67 / 256 |
+**V4 is a playable digital prototype.** The CPU, graphics, input and video pipeline have passed simulation. Physical FPGA timing, board wiring and monitor compatibility remain unverified.
 
-总共 1024 个 16 位程序字和 256 字节数据 RAM。第四页现在由菜单占用，新增独立卡带时可扩展程序页选择位和 ROM。视频存储独立于 CPU 的工作 RAM。
+## Explore the machine
 
-| 地址 | 寄存器 | 用途 |
-|---|---|---|
-| F0 | KEY | 本次更新采样的方向，合并保持电平与按下事件 |
-| F1 | AUTO | 当前游戏是否自动操控 |
-| F2 | SIN | 按 X 寄存器索引正弦表 |
-| F3 | BANK | 读当前页，写入编号切换程序 |
-| F4 | PREF | 位 0 自动操控、位 1 扫描线、位 2 慢速 |
-| F5 | EVENT | 位 0 上一项、位 1 下一项、位 2 确认、位 3 返回 |
-| F6 | LAST | 最近启动的游戏编号 |
-
-## 硬件与仿真
-
-- 硬件顶层为 `rtl/bitfox_system.v`。输入 clk 的设计频率为 25.2 MHz，reset 同步高有效，raw[3:0] 为高有效按键。每个输入独立经过两级同步和 100800 个稳定时钟的消抖，等效 4 ms。按下事件保持到下一个游戏更新时隙，同一时隙内同键重复按下会合并。
-- `bf_soc.v` 内含 ROM、RAM、程序页和偏好寄存器，实例化原有的 `bitfox8.v`。CPU 执行 SHOW 后停止提交指令。PPU 发送完整 320 × 192 RGB565 帧。菜单由 `bf_menu.v` 根据固件状态合成底图、选项和动态选框。菜单封面取自前一版游戏仿真输出，文字和固定图案已转换成纹理 ROM。游戏本身由各自的图形电路逐帧生成。
-- `bf_scan.v` 实现两页 120 KiB 显存和单时钟扫描输出。检查写入坐标，仅完整帧进入待换页状态。帧末有完整页才交换，如最后一个像素恰在帧末到达，就延到下一次帧末。首次完整输出前显示黑色。源画面按 2 倍放大到 640 × 384，上下各留 48 行黑边，奇数行可按 RGB 各自减半。
-- 每行的有效区、前肩、同步、后肩为 640、16、96、48 个时钟。每帧对应 480、10、2、33 行。两路同步为负极性。设计值 25,200,000 ÷ 800 ÷ 525 = 60 Hz。时序参考 [Project F 的 640 × 480 参数](https://projectf.io/posts/fpga-graphics/)。
-- `bf_tmds.v` 在输出端生成三路 10 位并行码字，控制期由蓝色通道携带行场同步。编码器延迟一个像素时钟。参考 [DVI 1.0 第 3 章编码与解码算法](https://glenwing.github.io/docs/DVI-1.0.pdf#page=29)。仅视频，不含音频和 HDMI 数据包。
-- `bf_serial.v` 是独立验证的可选串行参考模块。输入为同源、相位对齐的 10 倍位时钟和每 10 拍一次的装载信号。第 0 位先发，输出时钟、红、绿、蓝四路单端逻辑位流。没有把它接到板级引脚或假定通用逻辑一定能跑到 252 MHz。
-- 网页运行 Yosys 网表生成的两态 WebAssembly 模型。CPU、PPU、双页显存、视频扫描和所查询的编码均来自 RTL。网页传入消抖后的按键，直接点击卡带会依次发送方向和确认事件。它跳过空闲周期和重复刷新，按需计算指定行 TMDS。菜单降频以降低仿真负载。虚拟面板、暂停字样和监视器由浏览器叠加，不属于视频接口输出。未知位在两态模型中按 0 处理。
-- 实机还需选定板卡和视频通道，生成时钟与复位，连接按键和视频输出，配置引脚与约束，按器件决定使用专用串行器、外部编码芯片或其他视频接口，最后做综合、布局布线、时序和实测。目前没有 Vivado 实现结果或可烧录 bitstream，未验证电气特性、器件容量或真实显示器兼容性。
-
-## 已执行的检查
-
-| 检查 | 覆盖范围 |
+| What to try | What to look for |
 |---|---|
-| Verilator 整机 | 从原始按键引脚驱动，65 个扫描周期，27,300,000 个像素时钟，逐拍检查坐标、同步、消隐、编码和翻页。三通道共 81,900,000 个 TMDS 码字 |
-| 输入到画面的回归 | 开机、三款游戏、手动接管、暂停、继续、返回、设置变更、扫描线和慢速。5,990 条提交指令，27 次 SHOW 与 27 次完整换页 |
-| WebAssembly 对照 | 30 幅有效区快照，含暂停重复画面。9,216,000 个 RGB565 像素逐一一致，同时对照程序页、偏好、游标和前台页 |
-| Icarus Verilog | 按键抖动、持续按下、同时按键、短按留存、最后一拍写入、重复扫描、错误地址、复位。另测每通道 1,028 个串行码字及控制码 |
-| Yosys | SoC、PPU、扫描器、TMDS、独立串行模块与整机均通过结构检查 |
-| Chrome | 离线加载、键盘和点击、设置持久范围、暂停、回到菜单、信号探针和指令记录 |
+| [V4 · Play the console](https://liduo111.github.io/Bitfox8/) | Pick a cartridge. In the right panel, watch the two frame buffers trade roles. |
+| [V3 · Compare renderers](https://liduo111.github.io/Bitfox8/compare/) | Pause and drag the divider across the tail lights. Canvas and the RGB565 circuit draw the same game state in different ways. |
+| [V1 · Program the CPU](https://liduo111.github.io/Bitfox8/cpu/) | Step through a program, inspect the registers or edit assembly. The original browser peripherals make experiments quick. |
 
-以上为已跑场景的功能测试。Verilator 构建关闭了 WIDTHEXPAND 与 WIDTHTRUNC 两类宽度提示。测试日志和原始像素在 generated 目录，screen.bin 是小端 RGB565，每幅 614400 字节，网页无需读取该文件。
+The instrument panels are in Chinese. **Arrow keys** navigate and take manual control. **Enter / Z** selects or pauses. **Esc / X** returns to the library and ends the current run. Click **系统设置** for automatic play, scanlines and game speed. Settings survive a cartridge change and reset on power-up.
 
-## 命令行复现
+Open **固件与电路** for the last 64 instructions. Open **查看视频信号** to freeze the display and move the probe over a pixel, a black border or a sync interval.
 
-从解压后的根目录执行，所有测试可走命令行。只看演示无需安装任何工具。
+## One instruction, three timescales
 
-| 命令 | 内容 |
-|---|---|
-| `python build.py` | 用随包的模型、汇编清单和网页源文件构建离线页面 |
-| `python reproduce.py` | 用 Python 和 Node.js 重建页面并对照随包快照 |
-| `npm ci` | 需要从 Verilog 重新生成模型时按锁文件安装本地 Yosys 依赖 |
-| `python reproduce.py --rebuild --rtl --browser` | 从固件、RTL 及已附 ROM 重建，重新跑硬件测试、像素对照和浏览器检查 |
+The CPU's data path is eight bits wide. Each instruction occupies 16 bits. The upper byte selects an operation and the lower byte holds an immediate value, address or unused field.
 
-完整流程验证环境为 Windows、Python 3.13、Node.js 24、Zig 0.14.1、Icarus Verilog 13、Verilator 5.054、Playwright 与本机 Chrome。请将 node、zig、iverilog、vvp、verilator_bin 放在 PATH 中，VERILATOR_ROOT 指向带 include/verilated.cpp 的 Verilator 目录。脚本不会安装系统软件。执行生成的硬件仿真程序时，工作目录须为 rtl，复现脚本会自动切换。
+~~~asm
+; Excerpt from the left turn in site/road.asm
+LDA $02       ; read the car position
+SUBI 4        ; move four units left
+STA $02       ; RAM and the graphics unit both see the write
+; ... the game updates the remaining objects ...
+SHOW          ; 0x3000 requests a frame
+~~~
 
-`site/cover*.565` 是随包原始卡带封面。可用 `python sim/menu-art.py` 重新生成索引纹理与调色板。此步骤依赖 Chrome 和字体环境，可能改变截图。如改动 ROM 请同时重跑 --rebuild 和 --rtl。可选脚本 `node sim/covers.cjs <V3的bitfox.wasm路径>` 从 V3 重取封面，V4 常规构建不需要 V3。运行 `python sim/record.py` 可用 Playwright 和 imageio-ffmpeg 按固定步进录制 20 秒无声演示。
+1. **Instruction time.** The [CPU](rtl/bitfox8.v) commits a store. The [system bus](rtl/bf_soc.v) updates data RAM and exposes the write to the PPU. One byte can move a car without the CPU painting its body pixel by pixel.
+2. **Rendering time.** [SHOW](rtl/bf_ppu.v) holds CPU execution while the PPU generates a 320 × 192 RGB565 frame. Its duration depends on the scene. A change in the light-trail frequency requires an extra clear pass.
+3. **Display time.** The [scanout unit](rtl/bf_scan.v) reads one 120 KiB page while the other receives new pixels. It swaps pages only on a frame boundary. If the last write lands on that very edge, the current image stays up for another refresh.
+
+~~~mermaid
+flowchart LR
+    Keys[Buttons] --> Pad[Sync and debounce]
+    Pad --> Bus[Memory mapped I/O]
+    ROM[Four ROM banks] --> CPU[Bitfox 8 CPU]
+    CPU <--> Bus
+    Bus <--> RAM[256 B RAM]
+    Bus -->|Scene writes| PPU[Graphics processor]
+    CPU -->|SHOW| PPU
+    Art[Texture and lookup ROMs] --> PPU
+    PPU -->|RGB565| FB[Two frame buffers]
+    FB --> Scan[640 x 480 scanout]
+    Scan --> TX[Three TMDS encoders]
+~~~
+
+The video design targets a 25.2 MHz pixel clock. Each raster contains 800 × 525 clock positions, including blanking. A 2× scale produces a 640 × 384 image centered in a 640 × 480 active area. The resulting **60 Hz** refresh is independent of the game's **30 or 15 updates per second**. The browser runs at the host machine's speed.
+
+![Inspecting an individual position on a scanline, including the sync and TMDS words](docs/images/signal.png)
+
+## Four programs on one processor
+
+| Bank | Firmware | Words used | Hardware technique |
+|---|---|---:|---|
+| 0 | [Sunset Run](site/road.asm) | 97 / 256 | Fixed-point road perspective, scrolling skyline and layered sprites |
+| 1 | [Lunar Court](site/orbit.asm) | 132 / 256 | Ball, paddles, impact effects and score compositing |
+| 2 | [Light Garden](site/bloom.asm) | 72 / 256 | 64 vertices, integer interpolation and a persistent hue / lifetime buffer |
+| 3 | [Launcher](site/menu.asm) | 67 / 256 | Cartridge selection, settings and a bank switch through address F3 |
+
+The launcher runs on the same CPU as the games. On reset the system selects bank 3. A store to F3 selects another program, clears working RAM and restarts execution at address zero. The active display and preferences remain available across that change. The hardware can keep generating video while the CPU switches programs.
+
+<details>
+<summary><strong>See the V3 renderer comparison</strong></summary>
+
+![Reference Canvas images on the left and simulated hardware output on the right](docs/images/comparison.png)
+
+The left column uses the original JavaScript renderer. The right column uses an RTL-derived graphics model. Glow, color depth and decay differ by design. The numerical verification below compares two executions of the **same RTL**.
+
+</details>
+
+## How the browser earns its pixels
+
+[The compiler](sim/emit.py) translates a supported subset of flattened Yosys netlists into a two-state clock model. Zig compiles that model to WebAssembly. The [bridge](sim/bridge.c) clocks the CPU, PPU and scanout, skips idle periods and evaluates TMDS codes on demand. Browser input enters after debounce. A separate [Verilator harness](sim/native.cpp) drives the complete top level through raw button inputs, reset and clock.
+
+| V4 reference run | Result | Evidence |
+|---|---|---|
+| Full-system raster simulation | 65 rasters, 27,300,000 clocks, 81,900,000 TMDS symbols | [Native log](reports/native-test.log) |
+| Browser versus RTL | 30 captures, 9,216,000 RGB565 pixels, **zero mismatches** | [Comparison log](reports/comparison.log) |
+| Display protocol and input | Late writes, incomplete frames, repeated scanout, bounce and held buttons | [Edge cases](reports/edges.log) |
+| Standalone serializer | 1,028 words per lane including all four control symbols | [Serial test](reports/serial.log) |
+
+These measurements describe the tested scenarios. They do not establish timing closure or electrical compliance. The [serializer](rtl/bf_serial.v) is a separately tested reference. The [system top](rtl/bitfox_system.v) exposes parallel symbols for a future board adapter.
+
+## Run and rebuild
+
+Download the [single HTML file](https://github.com/liduo111/Bitfox8/releases/download/v4.0.0/Bitfox8-V4.html) and open it locally, or clone the repository. Replaying the saved test vectors takes Python and Node.js. No FPGA tools or npm packages are needed for this check.
+
+~~~sh
+git clone https://github.com/liduo111/Bitfox8.git
+cd Bitfox8
+python scripts/check.py
+~~~
+
+For a full rebuild, install the [toolchain and prerequisites](guides/verification.md), then run the following commands.
+
+~~~sh
+npm ci --ignore-scripts
+python reproduce.py --rebuild --rtl --browser
+~~~
+
+## Where the project goes next
+
+The first four milestones took Bitfox from a CPU to a complete simulated console. Two experiments would expand what it can do. A writable instruction store could load a cartridge without rebuilding the hardware. A board adapter could take the same frame and put it on a physical monitor. Both are proposals, with separate acceptance tests in the [roadmap](ROADMAP.md).
+
+[Architecture and register map](guides/architecture.md) · [Verification](guides/verification.md) · [Release history](CHANGELOG.md) · [Working on Bitfox](CONTRIBUTING.md)
+
+Bitfox 8 is a personal, AI-assisted hardware and software project. The source, captures and commands are included so the engineering claims can be checked directly.
