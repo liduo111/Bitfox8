@@ -53,6 +53,7 @@ if args.rtl:
 run('node','sim/isa-check.cjs',log='isa-check.log')
 run('node','sim/fox-check.cjs',log='fox-check.log')
 run('node','sim/cli-check.cjs',log='cli-check.log')
+run('node','sim/fox-random.cjs',*(['--stress'] if args.rtl else []),log='fox-stress.log' if args.rtl else 'fox-random.log')
 run('node','sim/fox-race.cjs',*(['--video'] if args.rtl else []),log='fox-video.log' if args.rtl else 'fox-race.log')
 run('node','sim/lab.cjs',log='lab.log')
 run('node','sim/shader-check.cjs',log='shader-check.log')
