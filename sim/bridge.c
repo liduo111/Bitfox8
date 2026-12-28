@@ -26,6 +26,7 @@ EXPORT void power(void){
 static void info(void){
     data[0]=cpu.cart;data[1]=cpu.cursor;data[2]=cpu.settings;data[3]=cpu.prefs;
     data[4]=cpu.paused;data[5]=cpu.auto_mode;data[6]=panel.front;
+    data[16]=cpu.cart==3?0:CPU_RAM[14];
 }
 EXPORT int step(u32 edges,u32 level){
     cpu.fire=1;cpu.pressed=edges&15;cpu.buttons=level&15;

@@ -1,6 +1,12 @@
 ; 赤狐 8 开机固件。00 光标，01 界面，02 偏好镜像，03 动画相位
 ; BANK 写程序编号。PREF 位 0 自动，位 1 扫描线，位 2 慢速
+LDI 6
+STA $04
 LDA LAST
+CMPI 4
+JNC resume
+SUBI 1
+resume:
 STA $00
 LDI 0
 STA $01
@@ -22,22 +28,33 @@ ANDI 2
 JZ draw
 LDA $00
 ADDI 1
+CMP $04
+JNC wrap
+LDI 0
 JMP wrap
 prev:
 LDA $00
+JNZ dec
+LDA $04
+dec:
 SUBI 1
 wrap:
-ANDI 3
 STA $00
 JMP draw
 accept:
 LDA $01
 JNZ settings
 LDA $00
-CMPI 3
+CMPI 5
 JZ open
+CMPI 3
+JNC boot
+ADDI 1
+boot:
 STA BANK
 open:
+LDI 4
+STA $04
 LDI 1
 STA $01
 LDI 0
@@ -71,7 +88,9 @@ JZ draw
 close:
 LDI 0
 STA $01
-LDI 3
+LDI 6
+STA $04
+LDI 5
 STA $00
 draw:
 LDA $03

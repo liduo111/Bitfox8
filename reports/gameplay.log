@@ -1,0 +1,12 @@
+bank 0 demo (+574 steps) result 1
+bank 0 held key 186 frames result 2
+bank 1 demo (+1056 steps) result 1
+bank 1 held key 475 frames result 2
+bank 2 demo (+389 steps) result 1
+bank 2 held key 208 frames result 2
+bank 4 demo (+350 steps) result 1
+bank 4 held key 197 frames result 2
+bank 5 demo (+260 steps) result 1
+bank 5 held key 351 frames result 2
+PASS five CPU games, wins, freeze, retry, manual losses, pause and B return
+../sim/gameplay.sv:66: $finish called at 2446398 (1s)

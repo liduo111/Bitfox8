@@ -48,7 +48,7 @@ endmodule
 
 module bf_road(
     input wire clk,input wire [8:0] px,input wire [7:0] py,
-    input wire [7:0] timepos,car,depth,lane,flash,steer,curve,
+    input wire [7:0] timepos,car,depth,lane,flash,steer,curve,danger,
     output reg [15:0] color
 );
     reg [31:0] profile[0:255],sky[0:255],gems[0:255],asphalt[0:255];
@@ -124,6 +124,10 @@ module bf_road(
                 object_front=16'hdfff;
                 if(du*5+dv*4 < gem_s*4-4)
                     object_front=gd_y>0?(gd_x>=0?16'h2339:16'h0e3b):(gd_x>=0?16'h255c:16'h67fe);
+                if(danger!=0)begin
+                    object_front=(gd_y>0)?16'hd885:16'hfa07;
+                    if(mag(du-dv)<=1)object_front=16'hff56;
+                end
             end
         end
         car_x=160+((player*223+128)>>>8);

@@ -6,10 +6,10 @@
 
 一台从指令集、裸机固件到视频信号都能拆开观察的 8 位游戏机。
 
-[**Play V4**](https://liduo111.github.io/Bitfox8/) · [**简体中文**](README.zh-CN.md) · [20-second tour](https://github.com/liduo111/Bitfox8/releases/download/v4.0.0/Bitfox8-V4-demo.mp4) · [Offline build](https://github.com/liduo111/Bitfox8/releases/download/v4.0.0/Bitfox8-V4.html) · [Releases](https://github.com/liduo111/Bitfox8/releases)
+[**Play V4.1**](https://liduo111.github.io/Bitfox8/) · [**简体中文**](README.zh-CN.md) · [28-second tour](https://github.com/liduo111/Bitfox8/releases/download/v4.1.0/Bitfox8-V4.1-demo.mp4) · [Offline build](https://github.com/liduo111/Bitfox8/releases/download/v4.1.0/Bitfox8-V4.1.html) · [Releases](https://github.com/liduo111/Bitfox8/releases)
 
 [![Verify](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml/badge.svg)](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml)
-[![V4.0](https://img.shields.io/badge/V4.0-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v4.0.0)
+[![V4.1](https://img.shields.io/badge/V4.1-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v4.1.0)
 
 [![Bitfox 8 launcher with the active ROM bank, live instruction count and both frame buffers](docs/images/console.png)](https://liduo111.github.io/Bitfox8/)
 
@@ -17,23 +17,39 @@
 
 ## What does it take to put one pixel on a screen?
 
-Press **Enter** and a red car appears under a striped sun. A small CPU has just left a 67-instruction launcher, selected a different program bank, reset its working state and started a game. It describes the scene in bytes. A graphics processor turns those bytes into 61,440 colors, and a second circuit scans the finished picture at a steady rate.
+Press **Enter** and a red car appears under a striped sun. A small CPU has just left an 83-instruction launcher, selected a different program bank, reset its working state and started a game. It describes the scene in bytes. A graphics processor turns those bytes into 61,440 colors, and a second circuit scans the finished picture at a steady rate.
 
-Bitfox 8 lets you follow that journey in both directions. Start with a line of assembly and see its effect on the road. Start with a pixel and read the video signals that carry it. The project brings together a custom ISA, a two-pass assembler, Verilog RTL, three games, a simulation compiler and a test bench that compares two independent execution paths.
+Bitfox 8 lets you follow that journey in both directions. Start with a line of assembly and see its effect on the road. Start with a pixel and read the video signals that carry it. The project brings together a custom ISA, a two-pass assembler, Verilog RTL, five games, a simulation compiler and a test bench that compares two independent execution paths.
 
-**V4 is a playable digital prototype.** The CPU, graphics, input and video pipeline have passed simulation. Physical FPGA timing, board wiring and monitor compatibility remain unverified.
+**V4.1 is a playable digital prototype.** The CPU, graphics, input and video pipeline have passed simulation. Physical FPGA timing, board wiring and monitor compatibility remain unverified.
 
 ## Explore the machine
 
 | What to try | What to look for |
 |---|---|
-| [V4 · Play the console](https://liduo111.github.io/Bitfox8/) | Pick a cartridge. In the right panel, watch the two frame buffers trade roles. |
+| [V4.1 · Play the console](https://liduo111.github.io/Bitfox8/) | Pick a cartridge. In the right panel, watch the two frame buffers trade roles. |
 | [V3 · Compare renderers](https://liduo111.github.io/Bitfox8/compare/) | Pause and drag the divider across the tail lights. Canvas and the RGB565 circuit draw the same game state in different ways. |
 | [V1 · Program the CPU](https://liduo111.github.io/Bitfox8/cpu/) | Step through a program, inspect the registers or edit assembly. The original browser peripherals make experiments quick. |
 
 The instrument panels are in Chinese. **Arrow keys** navigate and take manual control. **Enter / Z** selects or pauses. **Esc / X** returns to the library and ends the current run. Click **系统设置** for automatic play, scanlines and game speed. Settings survive a cartridge change and reset on power-up.
 
 Open **固件与电路** for the last 64 instructions. Open **查看视频信号** to freeze the display and move the probe over a pixel, a black border or a sync interval.
+
+## Five ways to play
+
+The console starts in autoplay. Press a direction to take over, or switch off **自动操控** in settings before starting. When a round ends, press **Enter** to retry or **Esc** to return to the same tile.
+
+| Cartridge | Controls | Win condition |
+|---|---|---|
+| **Sky Courier** | ↑ ↓ fly through mail gates | Reach 12 points. Center shots count twice. Miss three gates and the flight ends. |
+| **Aurora Guard** | ← → track the drone | Align for eight updates to fire. Stop 12 drones before three get through. |
+| Sunset Run | ← → steer | Collect blue gems and dodge red crosses. Every third consecutive pickup adds a bonus. Reach 12 before losing three lives. |
+| Lunar Court | ↑ ↓ move the left paddle | First to three points wins. Hit near a paddle tip to redirect the ball as rallies speed up. |
+| Light Garden | Tap ← → to change frequency | Match the target ratio for 24 updates before time runs out. Complete five locks. |
+
+| Sky Courier | Aurora Guard |
+|---|---|
+| ![Mail plane approaching a gate](docs/images/sky.png) | ![Tracking a drone over the city](docs/images/guard.png) |
 
 ## One instruction, three timescales
 
@@ -56,7 +72,7 @@ SHOW          ; 0x3000 requests a frame
 flowchart LR
     Keys[Buttons] --> Pad[Sync and debounce]
     Pad --> Bus[Memory mapped I/O]
-    ROM[Four ROM banks] --> CPU[Bitfox 8 CPU]
+    ROM[Six ROM banks] --> CPU[Bitfox 8 CPU]
     CPU <--> Bus
     Bus <--> RAM[256 B RAM]
     Bus -->|Scene writes| PPU[Graphics processor]
@@ -71,14 +87,16 @@ The video design targets a 25.2 MHz pixel clock. Each raster contains 800 × 525
 
 ![Inspecting an individual position on a scanline, including the sync and TMDS words](docs/images/signal.png)
 
-## Four programs on one processor
+## Six programs on one processor
 
 | Bank | Firmware | Words used | Hardware technique |
 |---|---|---:|---|
-| 0 | [Sunset Run](site/road.asm) | 97 / 256 | Fixed-point road perspective, scrolling skyline and layered sprites |
-| 1 | [Lunar Court](site/orbit.asm) | 132 / 256 | Ball, paddles, impact effects and score compositing |
-| 2 | [Light Garden](site/bloom.asm) | 72 / 256 | 64 vertices, integer interpolation and a persistent hue / lifetime buffer |
-| 3 | [Launcher](site/menu.asm) | 67 / 256 | Cartridge selection, settings and a bank switch through address F3 |
+| 0 | [Sunset Run](site/road.asm) | 141 / 256 | Fixed-point road perspective, scrolling skyline and layered sprites |
+| 1 | [Lunar Court](site/orbit.asm) | 168 / 256 | Ball, paddles, impact effects and score compositing |
+| 2 | [Light Garden](site/bloom.asm) | 113 / 256 | 64 vertices, integer interpolation and a persistent hue / lifetime buffer |
+| 3 | [Launcher](site/menu.asm) | 83 / 256 | Cartridge selection, settings and a bank switch through address F3 |
+| 4 | [Sky Courier](site/sky.asm) | 115 / 256 | Moving mail gates, wind streaks and sprite compositing |
+| 5 | [Aurora Guard](site/guard.asm) | 132 / 256 | A moving drone, a lock meter and a timed laser beam |
 
 The launcher runs on the same CPU as the games. On reset the system selects bank 3. A store to F3 selects another program, clears working RAM and restarts execution at address zero. The active display and preferences remain available across that change. The hardware can keep generating video while the CPU switches programs.
 
@@ -95,10 +113,11 @@ The left column uses the original JavaScript renderer. The right column uses an 
 
 [The compiler](sim/emit.py) translates a supported subset of flattened Yosys netlists into a two-state clock model. Zig compiles that model to WebAssembly. The [bridge](sim/bridge.c) clocks the CPU, PPU and scanout, skips idle periods and evaluates TMDS codes on demand. Browser input enters after debounce. A separate [Verilator harness](sim/native.cpp) drives the complete top level through raw button inputs, reset and clock.
 
-| V4 reference run | Result | Evidence |
+| V4.1 reference run | Result | Evidence |
 |---|---|---|
-| Full-system raster simulation | 65 rasters, 27,300,000 clocks, 81,900,000 TMDS symbols | [Native log](reports/native-test.log) |
-| Browser versus RTL | 30 captures, 9,216,000 RGB565 pixels, **zero mismatches** | [Comparison log](reports/comparison.log) |
+| Full-system raster simulation | 85 rasters, 35,700,000 clocks, 107,100,000 TMDS symbols | [Native log](reports/native-test.log) |
+| Browser versus RTL | 40 captures, 12,288,000 RGB565 pixels, **zero mismatches** | [Comparison log](reports/comparison.log) |
+| Firmware playthroughs | Five wins, five losses, pause, retry, return and cursor restoration | [Game log](reports/gameplay.log) |
 | Display protocol and input | Late writes, incomplete frames, repeated scanout, bounce and held buttons | [Edge cases](reports/edges.log) |
 | Standalone serializer | 1,028 words per lane including all four control symbols | [Serial test](reports/serial.log) |
 
@@ -106,7 +125,7 @@ These measurements describe the tested scenarios. They do not establish timing c
 
 ## Run and rebuild
 
-Download the [single HTML file](https://github.com/liduo111/Bitfox8/releases/download/v4.0.0/Bitfox8-V4.html) and open it locally, or clone the repository. Replaying the saved test vectors takes Python and Node.js. No FPGA tools or npm packages are needed for this check.
+Download the [single HTML file](https://github.com/liduo111/Bitfox8/releases/download/v4.1.0/Bitfox8-V4.1.html) and open it locally, or clone the repository. Replaying the saved test vectors takes Python and Node.js. No FPGA tools or npm packages are needed for this check.
 
 ~~~sh
 git clone https://github.com/liduo111/Bitfox8.git

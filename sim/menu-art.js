@@ -10,8 +10,8 @@
     const grad=g.createLinearGradient(x,y,x,y+h);
     grad.addColorStop(0,c);grad.addColorStop(1,d);block(x,y,w,h,grad);
   }
-  const accent=['#ff9860','#8ae9fa','#e0aaff'];
-  const label=['暮色飞驰','月面双打','光轨花园'];
+  const accent=['#ff9860','#8ae9fa','#e0aaff','#ffcf67','#ff85b8','#78edc9'];
+  const label=['暮色飞驰','月面双打','光轨花园','天空邮差','极光守卫','系统设置'];
   const white='#fff5df',sub='#a5b4d2',green='#75efbf',dark='#121831';
   const paths=new DOMParser().parseFromString(fox,'image/svg+xml').querySelectorAll('path');
   function header(tab){
@@ -28,27 +28,26 @@
   }
   header(0);
   const image=g.getImageData(0,0,320,192);
-  for(let i=0;i<3;i++){
+  for(let i=0;i<5;i++){
     const data=atob(covers[i]);
-    for(let y=0;y<72;y++)for(let x=0;x<88;x++){
-      const o=2*(88*y+x),v=data.charCodeAt(o)+256*data.charCodeAt(o+1),p=4*((45+y)*320+16+i*100+x);
+    for(let y=0;y<43;y++)for(let x=0;x<88;x++){
+      const row=i<3?Math.floor(y*72/43):y;
+      const o=2*(88*row+x),v=data.charCodeAt(o)+256*data.charCodeAt(o+1),p=4*((43+y+(i>=3?75:0))*320+16+i%3*100+x);
       image.data[p]=(v>>>11)*255/31;image.data[p+1]=((v>>>5)&63)*255/63;image.data[p+2]=(v&31)*255/31;
     }
   }
   g.putImageData(image,0,0);
+  band(216,118,88,43,'#304965','#19415a');
   for(let i=0;i<3;i++){
-    const x=12+i*100;
-    block(x+4,117,88,25,'#283451');block(x+4,116,88,1,accent[i]);
-    block(x+4,45,20,13,'#161d38');print('0'+(i+1),x+8,55,10,accent[i],'Consolas');
-    print(label[i],x+23,134,12,white);
+    const y=131+i*9;
+    block(240,y,40,2,sub);block(240+[10,27,16][i],y-2,6,6,green);
   }
-  block(16,156,288,22,'#24314d');
-  for(let i=0;i<3;i++){
-    block(24,161+i*5,16,1,sub);block(26+[6,1,8][i],160+i*5,3,3,white);
+  for(let i=0;i<6;i++){
+    const x=16+i%3*100,y=i<3?43:118;
+    block(x,y+43,88,20,'#283451');block(x,y+42,88,1,accent[i]);
+    print(i===5?'//':'0'+(i+1),x+6,y+57,11,accent[i],'Consolas');
+    print(label[i],x+25,y+57,12,white);
   }
-  print('系统设置',49,171,11);
-  print('SETUP',248,171,11,sub,'Consolas');
-  print('›',290,172,16,white,'Arial');
   g.save();g.translate(0,192);header(1);
   for(let i=0;i<4;i++){
     const t=41+i*35;

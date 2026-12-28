@@ -1,0 +1,130 @@
+; 04 天空邮差。00 信标距离，01 环高，02 飞行高度，03 风，04 速度
+; 05 邮件积分，06 星芒，07 航段编号，0D 机体，0E 结算
+LDI 96
+STA $02
+LDI 64
+STA $01
+LDI 184
+STA $00
+LDI 3
+STA $04
+STA $0D
+frame:
+LDA EVENT
+ANDI 8
+JZ play
+LDI 3
+STA BANK
+play:
+LDA $03
+ADD $04
+STA $03
+LDA $06
+JZ move
+SUBI 1
+STA $06
+move:
+LDA AUTO
+JZ user
+LDA $02
+SUB $01
+ADDI 2
+CMPI 5
+JNC advance
+LDA $02
+CMP $01
+JC up
+JMP down
+user:
+LDA KEY
+ANDI 1
+JNZ up
+LDA KEY
+ANDI 2
+JZ advance
+down:
+LDA $02
+CMPI 164
+JC advance
+ADDI 3
+STA $02
+JMP advance
+up:
+LDA $02
+CMPI 35
+JNC advance
+SUBI 3
+STA $02
+advance:
+LDA $00
+SUB $04
+JNC cross
+STA $00
+JMP render
+cross:
+LDA $02
+SUB $01
+ADDI 16
+CMPI 33
+JC miss
+SUBI 11
+CMPI 11
+JC good
+LDA $05
+ADDI 1
+STA $05
+good:
+LDI 14
+STA $06
+LDA $05
+ADDI 1
+STA $05
+CMPI 12
+JNC spawn
+LDI 12
+STA $05
+LDI 1
+STA $0E
+JMP render
+miss:
+LDA $0D
+SUBI 1
+STA $0D
+JNZ spawn
+LDI 2
+STA $0E
+JMP render
+spawn:
+LDI 232
+STA $00
+LDA $07
+ADDI 1
+STA $07
+SHR
+CMPI 3
+JNC speed
+LDI 2
+speed:
+ADDI 3
+STA $04
+LDA $07
+SHL
+SHL
+SHL
+SHL
+SHL
+SHL
+ADD $03
+ADD $07
+TAX
+LDA SIN
+SHR
+SHR
+STA $01
+SHR
+ADD $01
+ADDI 51
+STA $01
+render:
+SHOW
+JMP frame

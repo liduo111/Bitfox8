@@ -4,7 +4,7 @@ module bitfox_system #(parameter integer STABLE=100800)(
     input wire clk,reset,input wire [3:0] raw,
     output wire [15:0] rgb,output wire hs,vs,de,output wire [9:0] sx,sy,
     output wire [9:0] tmds_r,tmds_g,tmds_b,
-    output wire [1:0] cart,cursor,output wire settings,paused,auto_mode,
+    output wire [2:0] cart,cursor,output wire settings,paused,auto_mode,
     output wire [2:0] prefs,output wire [3:0] level,hit,
     output wire front,pending,live,fault,fire,commit,show,valid,busy,
     output wire [7:0] pc

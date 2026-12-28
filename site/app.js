@@ -4,7 +4,9 @@ const chip=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob(
 const buf=chip.memory.buffer,m=new Uint32Array(buf,chip.state(),32),out=new Uint16Array(buf,chip.image(),307200);
 const raster=new Uint32Array(buf,chip.pixels(),420000),pages=new Uint16Array(buf,chip.pages(),122880);
 const hist=new Uint32Array(buf,chip.trace(),64);
-const game=['暮色飞驰','月面双打','光轨花园','游戏库'];
+const game=['暮色飞驰','月面双打','光轨花园','游戏库','天空邮差','极光守卫'];
+const library=[game[0],game[1],game[2],game[4],game[5],'系统设置'];
+const tips=['左右吃蓝避红 · 12 分','上下接球 · 先得 3 分','左右调到目标频比 · 锁定 5 次','','上下穿环 · 正中双分','左右对准飞行器 · 蓄满开火'];
 const hex=(x,w=2)=>x.toString(16).padStart(w,'0').toUpperCase();
 const lcd=$('#lcd'),buttons=all('[data-key]');
 function surface(node){
@@ -31,16 +33,16 @@ function render(changed){
       tag.querySelector('b').textContent=i===m[6]?'显示中':'待写入';
     }
   }
-  const menu=m[0]===3;
+  const menu=m[0]===3,end=m[16]===1?'挑战成功':m[16]===2?'挑战失败':'';
   text('#name',m[2]?'系统设置':game[m[0]]);
-  text('#status',menu?'启动固件':m[4]?'已暂停':m[5]?'自动操控':'手动操控');
+  text('#status',menu?'启动固件':end?end:m[4]?'已暂停':m[5]?'自动操控':'手动操控');
   text('#bank','0x'+hex(m[0]));text('#ops',m[4]?'—':m[8]);text('#count',m[14]);
-  text('#tip',menu?(m[2]?'上下选择 · A 切换':'点卡带或用方向键选择'):m[4]?'已暂停':['左右键控制赛车','上下键控制球拍','左右键切换频比'][m[0]]);
-  text('#guide',menu?'Enter 确认 · Esc 返回':'空格暂停 / 继续 · Esc 返回');
-  text('#act',menu?'确定':m[4]?'继续':'暂停');
-  $('.overlay').hidden=!m[4];$('.pad').classList.toggle('vertical',m[0]===1||!!m[2]);
-  lcd.style.cursor=menu?'pointer':m[4]?'pointer':'default';
-  lcd.setAttribute('aria-label',menu?(m[2]?'系统设置 · '+['自动操控','扫描线','游戏速度','返回游戏库'][m[1]]:'游戏库 · '+[...game.slice(0,3),'系统设置'][m[1]]):game[m[0]]);
+  text('#tip',menu?(m[2]?'上下选择 · A 切换':'点卡带或用方向键选择'):end||tips[m[0]]);
+  text('#guide',menu?'Enter 确认 · Esc 返回':end?'A 重玩 · B 返回':m[4]?'A 继续 · B 返回':m[5]?'方向键接管 · B 返回':'空格暂停 · Esc 返回');
+  text('#act',menu?'确定':end?'重玩':m[4]?'继续':'暂停');
+  $('.overlay').hidden=!m[4];$('.pad').classList.toggle('vertical',m[0]===1||m[0]===4||!!m[2]);
+  lcd.style.cursor=menu||m[4]||end?'pointer':'default';
+  lcd.setAttribute('aria-label',menu?(m[2]?'系统设置 · '+['自动操控','扫描线','游戏速度','返回游戏库'][m[1]]:'游戏库 · '+library[m[1]]):game[m[0]]);
 }
 function step(key=0,level=0){
   const rc=chip.step(key,level);
@@ -53,7 +55,7 @@ function reset(){
 function loop(t){
   if(!$('dialog[open]')&&!document.hidden){
     const interval=m[0]===3?160:(m[3]&4)?1000/15:1000/30;
-    if(queue.length||(!m[4]&&t-last>=interval-1)){
+    if(queue.length||(!m[4]&&!m[16]&&t-last>=interval-1)){
       last=t;step(queue.shift()||0,held);
     }
   }
@@ -80,17 +82,17 @@ window.addEventListener('keyup',e=>{if(keys[e.code])release(keys[e.code])});
 window.addEventListener('blur',clearKeys);
 lcd.onclick=e=>{
   if(queue.length)return;
-  if(m[0]!==3){if(m[4])queue.push(4);return}
+  if(m[0]!==3){if(m[4]||m[16])queue.push(4);return}
   const r=lcd.getBoundingClientRect(),x=(e.clientX-r.left)*320/r.width,y=(e.clientY-r.top)*240/r.height-24;
   let row=-1;
   if(m[2]&&y>=41&&y<181&&x>=11&&x<309)row=Math.floor((y-41)/35);
   if(!m[2]&&x>=10&&x<310){
-    if(y>=41&&y<147)row=Math.floor((x-10)/100);
-    if(y>=151&&y<183)row=3;
+    if(y>=39&&y<110)row=Math.floor((x-10)/100);
+    if(y>=114&&y<185)row=3+Math.floor((x-10)/100);
   }
   if(row<0)return;
-  const n=(row+4-m[1])%4;
-  if(n===3)queue.push(1);else for(let i=0;i<n;i++)queue.push(2);
+  const size=m[2]?4:6,n=(row+size-m[1])%size;
+  for(let i=0;i<Math.min(n,size-n);i++)queue.push(n>size/2?1:2);
   queue.push(4);
 };
 $('#reset').onclick=()=>{reset();$('#reset').blur()};
