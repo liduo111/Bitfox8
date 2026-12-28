@@ -4,7 +4,7 @@ const c=new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync('generat
 const m=new Uint32Array(c.memory.buffer,c.state(),32);
 function step(k=0){assert.equal(c.step(k,0),1)}
 c.power();step();
-step(1);step(1);step(1);
+step(2);step(2);step(2);
 for(const id of [3,4]){
   step(4);
   assert.equal(m[0],id+1);
