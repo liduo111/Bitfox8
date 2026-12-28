@@ -81,7 +81,7 @@ static void info(void){
 }
 EXPORT int step(u32 edges,u32 level,u32 shared_art){
     gpu.shared_art=shared_art&1;
-    cpu.fire=1;cpu.pressed=edges&15;cpu.buttons=level&15;
+    cpu.fire=1;cpu.pressed=edges&63;cpu.buttons=level&63;
     cpu_tick();cpu.fire=0;
     u32 n=0,t=0,writes=0;
     for(;;){

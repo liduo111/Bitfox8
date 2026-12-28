@@ -21,7 +21,7 @@ module bus;
     wire [31:0] dev_wdata;
     wire [2:0] dev_prot;
     bf_soc dut(
-        .clk(clk),.reset(reset),.fire(fire),.buttons(4'd0),.pressed(4'd0),.pc(pc),
+        .clk(clk),.reset(reset),.fire(fire),.buttons(6'd0),.pressed(6'd0),.pc(pc),
         .ready(ready),.show(show),.commit(commit),.we(we),.cpu_fault(cpu_fault),
         .dma_busy(dma_busy),.dma_irq(dma_irq),.v6_cycles(32'd9876),.v6_writes(32'd323),.video_status(32'h55),
         .s_axi_awprot(3'd6),.s_axi_arprot(3'd2),

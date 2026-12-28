@@ -3,7 +3,7 @@
 `include "bf_map.vh"
 module bf_soc(
     input wire clk, reset, fire,
-    input wire [3:0] buttons, pressed,
+    input wire [5:0] buttons, pressed,
     output reg [2:0] cart,output reg [2:0] prefs,
     output reg paused, output wire auto_mode,
     output reg running, output wire ready,show,commit,we,
@@ -31,7 +31,7 @@ module bf_soc(
     output wire [31:0] tx_addr, tx_data, output wire [3:0] tx_strb,
     output wire [4:0] tx_wait
 );
-    reg [15:0] rom[0:1535];
+    reg [15:0] rom[0:1791];
     reg [7:0] sine[0:255];
     (* ram_style="distributed" *) reg [7:0] mem[0:255];
     initial begin
@@ -40,7 +40,7 @@ module bf_soc(
     end
     reg [8:0] init_pos;
     reg [2:0] last_cart;
-    reg [1:0] key;
+    reg [3:0] key;
     reg ended;
     reg [3:0] events;
     reg manual;
@@ -73,7 +73,7 @@ module bf_soc(
     assign din=lane==0 ? cpu_result[7:0] : lane==1 ? cpu_result[15:8] :
                lane==2 ? cpu_result[23:16] : cpu_result[31:24];
     wire [7:0] slot=tx_addr[30] ? {4'hf,tx_addr[5:2]} : tx_addr[9:2];
-    wire [7:0] local_byte=(slot==8'hf0)?{6'd0,key}:
+    wire [7:0] local_byte=(slot==8'hf0)?{4'd0,key}:
                (slot==8'hf1)?{7'd0,auto_mode}:
                (slot==8'hf2)?sine[x]:
                (slot==8'hf3)?{5'd0,cart}:
@@ -135,20 +135,20 @@ module bf_soc(
             ended<=0;manual<=0;paused<=0;last_cart<=0;menu_row<=0;menu_tab<=0;
         end else if(switch_bank||retry)begin
             if(switch_bank)begin
-                cart<=(dout<6)?dout[2:0]:3'd3;
-                if(dout<6&&dout!=3)last_cart<=dout[2:0];
+                cart<=(dout<7)?dout[2:0]:3'd3;
+                if(dout<7&&dout!=3)last_cart<=dout[2:0];
             end
             init_pos<=0;running<=1;ended<=0;manual<=0;paused<=0;events<=0;key<=0;
             menu_row<=0;menu_tab<=0;
         end else begin
             if(!ready)init_pos<=init_pos+1'b1;
             if(fire&&!running&&!cpu_fault)begin
-                events<=pressed;
-                key<=buttons[1:0]|pressed[1:0];
+                events<=pressed[3:0];
+                key<={cart==6?(buttons[5:4]|pressed[5:4]):2'b00,buttons[1:0]|pressed[1:0]};
                 if(toggle_pause)paused<=!paused;
                 if(pressed[3]||(!ended&&!(paused^toggle_pause)))begin
                     running<=1;
-                    if(cart!=3&&|pressed[1:0])manual<=1;
+                    if((cart!=3&&|pressed[1:0])||(cart==6&&|pressed[5:4]))manual<=1;
                 end
             end
             if(show || cpu_halt || (cpu_done && cpu_status!=0))running<=0;

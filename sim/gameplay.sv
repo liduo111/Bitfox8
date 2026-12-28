@@ -2,7 +2,7 @@
 // One pulse per logical frame. The top-level test covers display and debounce.
 module gameplay;
     reg clk=0,reset=1,fire=0;
-    reg [3:0] keys=0,buttons=0;
+    reg [5:0] keys=0,buttons=0;
     wire [2:0] cart,cursor;
     wire running,ready,paused,auto_mode,show;
     bf_soc dut(.clk(clk),.reset(reset),.fire(fire),.buttons(buttons),.pressed(keys),
@@ -15,7 +15,7 @@ module gameplay;
     always #1 clk=~clk;
     integer cycles,shots=0;
     always @(posedge clk) if(show)shots=shots+1;
-    task step(input [3:0] edge_key,input [3:0] level);
+    task step(input [5:0] edge_key,input [5:0] level);
         begin
             keys=edge_key;buttons=level;fire=1;
             @(negedge clk);fire=0;keys=0;buttons=0;cycles=0;
@@ -32,7 +32,7 @@ module gameplay;
         while(!ready)@(negedge clk);
         step(0,0);
         step(1,0);
-        if(cursor!==5)$fatal(1,"menu reverse wrap");
+        if(cursor!==6)$fatal(1,"menu reverse wrap");
         step(2,0);
         for(i=0;i<5;i=i+1)begin
             bank=i>=3?i+1:i;

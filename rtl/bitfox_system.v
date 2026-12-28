@@ -1,11 +1,11 @@
-// Board-independent V6.0 top. Provide a 25.2 MHz pixel clock and synchronous
-// active-high reset. Buttons from MSB to LSB: B/back, A/ok, next, previous.
+// Board-independent V6.1 top. Provide a 25.2 MHz pixel clock and synchronous
+// active-high reset. Buttons [5:0] brake, boost, B/back, A/ok, next, previous.
 module bitfox_system #(parameter integer STABLE=100800)(
-    input wire clk,reset,input wire [3:0] raw,input wire gpu_select,shared_art,v6_select,
+    input wire clk,reset,input wire [5:0] raw,input wire gpu_select,shared_art,v6_select,
     output wire [15:0] rgb,output wire hs,vs,de,output wire [9:0] sx,sy,
     output wire [9:0] tmds_r,tmds_g,tmds_b,
     output wire [2:0] cart,cursor,output wire settings,paused,auto_mode,
-    output wire [2:0] prefs,output wire [3:0] level,hit,
+    output wire [2:0] prefs,output wire [5:0] level,hit,
     output wire front,pending,live,fault,fire,commit,show,valid,busy,
     output wire [7:0] pc,output wire [15:0] ppu_rgb,gpu_rgb,
     output wire [15:0] v6_rgb,output wire v6_valid,v6_active,
@@ -63,7 +63,7 @@ module bitfox_system #(parameter integer STABLE=100800)(
         else if(fire)skip<=(cart!=3&&prefs[2])?2'd3:2'd1;
         else if(boundary&&skip!=0)skip<=skip-1'b1;
     end
-    bf_buttons #(.STABLE(STABLE)) pads(clk,reset,fire,raw,level,hit);
+    bf_buttons #(.STABLE(STABLE),.WIDTH(6)) pads(clk,reset,fire,raw,level,hit);
     bf_soc cpu(
         .clk(clk),.reset(reset),.fire(fire),.buttons(level),.pressed(hit),
         .cart(cart),.prefs(prefs),.paused(paused),.auto_mode(auto_mode),.running(running),
