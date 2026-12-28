@@ -111,8 +111,20 @@ def emit(top,tag):
     for array,co,depth in writes:
         a=val(co['WR_ADDR']);data=val(co['WR_DATA']);en=val(co['WR_EN'][:1])
         body.append(f'if({en} && {a}<{depth}u) {array}[{a}]={data};')
+    if tag in ('panel','second','third'):
+        # Only skip idle scan coordinates. The normal RTL still validates
+        # every write, handles the boundary and swaps the page selectors.
+        def counter(k):
+            bits=design['netnames'][k]['bits']
+            name=wires[bits[0]][0]
+            assert len(bits)==10 and all(wires[b]==(name,i,10) for i,b in enumerate(bits))
+            return name
+        defs.append('static inline void '+tag+'_skip(void){'+counter('h')+'=799;'+counter('v')+'=524;}')
     if tag=='cpu':defs.append('#define CPU_RAM '+dict(mems)['mem'])
     if tag=='second':defs.append('#define GPU_PAGES '+dict(mems)['pages'])
+    if tag=='third':
+        for i in range(8):
+            defs.append(f'#define V6_BANK{i} '+dict(mems)[f'lane[{i}].pages'])
     if tag=='panel':defs.append('#define PAGES '+dict(mems)['pages'])
     return '\n'.join(defs+[f'static inline void {tag}_tick(void){{']+body+nexts+['}'])
 header='''typedef unsigned int u32;
@@ -120,5 +132,6 @@ typedef unsigned short u16;
 typedef unsigned char u8;
 static inline int sx(u32 n,int w){return (int)(n<<(32-w))>>(32-w);}
 '''
-modules=[('bf_soc','cpu'),('bf_ppu','ppu'),('bf_scan','panel'),('bf_scan','second'),('bf_gpu','gpu'),('bf_tmds','link')]
-Path('generated/engine.c').write_text(header+'\n'.join(emit(name,tag) for name,tag in modules)+'\n'+Path('sim/bridge.c').read_text(encoding='utf8'),encoding='utf8')
+modules=[('bf_soc','cpu'),('bf_ppu','ppu'),('bf_scan','panel'),('bf_scan','second'),('bf_gpu','gpu'),('bf_tmds','link'),
+         ('bf_fragment','frag'),('bf_gpu6','v6'),('bf_scan8','third')]
+Path('generated/engine.c').write_text(header+'\n'.join(emit(name,tag) for name,tag in modules)+'\n'+Path('sim/bridge.c').read_text(encoding='utf8').replace('/*SIMD*/',Path('sim/vector.c').read_text(encoding='utf8')+'\n'+Path('sim/scan_cache.c').read_text(encoding='utf8')),encoding='utf8')
