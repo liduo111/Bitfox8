@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Check firmware, 40 snapshots, web builds and local links
+      - name: Check firmware, 40 pairs of snapshots, web builds and local links
         run: python3 scripts/check.py
   rtl:
     runs-on: ubuntu-24.04
@@ -37,7 +37,7 @@ jobs:
       - name: Exercise gameplay, button, scanout and serializer logic
         working-directory: rtl
         run: |
-          for bench in edges serial gameplay; do
+          for bench in edges serial gameplay raster; do
             iverilog -g2012 -s "$bench" -o "/tmp/$bench.vvp" *.v "../sim/$bench.sv"
             vvp "/tmp/$bench.vvp"
           done
@@ -49,4 +49,4 @@ jobs:
       - name: Compare independently generated frames with the browser model
         run: |
           node sim/compare.cjs
-          git diff --exit-code -- generated/golden.csv generated/screen.bin
+          git diff --exit-code -- generated/golden.csv generated/screen.bin generated/gpu.bin

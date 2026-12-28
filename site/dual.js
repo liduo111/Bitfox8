@@ -1,0 +1,104 @@
+// Presentation only. All game images, command packets and clock counters
+// originate from the same SHOW on the two independently compiled RTL paths.
+const gpuOut=new Uint16Array(buf,chip.gpu_image(),307200);
+const gpuRaster=new Uint32Array(buf,chip.gpu_pixels(),420000);
+const gpuPages=new Uint16Array(buf,chip.gpu_pages(),122880);
+const packets=new Uint32Array(buf,chip.commands(),640);
+const bytes=new Uint8Array(buf,chip.ram(),256);
+const gg=[surface($('#g0')),surface($('#g1'))];
+const fmt=n=>n.toLocaleString('en-US');
+let mode='pair';
+const modes=all('[data-view]');
+function displayFrame(){
+  const active=m[0]!==3;
+  const view=active?mode:'ppu';
+  document.body.dataset.view=view;
+  for(const b of modes)b.setAttribute('aria-pressed',String(b.dataset.view===mode));
+  $('#seam').hidden=$('#wipe').hidden=view!=='wipe';
+  const p=screen4.p,g=gpuScreen.p;
+  for(let i=0;i<out.length;i++){
+    p[i]=table[out[i]];
+    g[i]=table[gpuOut[i]];
+  }
+  if(view==='delta'){
+    // Weighted absolute channel differences. Heat is never fed to RTL.
+    for(let i=0;i<p.length;i++){
+      const a=out[i],b=gpuOut[i];
+      if(a===b){p[i]=0xff14100d;continue}
+      const d=Math.min(255,Math.abs((a>>>11)-(b>>>11))*4+
+        Math.abs(((a>>>5)&63)-((b>>>5)&63))*2+Math.abs((a&31)-(b&31))*4);
+      p[i]=(0xff000000|((200-d*0.6)<<16)|((45+0.75*d)<<8)|Math.min(255,32+2*d))>>>0;
+    }
+  }
+  screen4.blit();gpuScreen.blit();
+  text('#leftName',view==='delta'?'差异热图':'PPU');
+  text('#pTime',view==='delta'?'暗色相同 · 越亮差异越大':fmt(m[10])+' CLK');
+  text('#gTime',fmt(m[17])+' CLK');
+  text('#calls',m[18]);text('#depth',m[20]+' / 8');text('#writes',fmt(m[19]));
+  text('#changed',(m[21]/614.4).toFixed(1)+'%');
+}
+for(const b of modes)b.onclick=()=>{
+  mode=b.dataset.view;displayFrame();b.blur();
+};
+function advanceOne(){
+  if(!m[4])return;
+  clearKeys();step(4);
+  if(!m[16])step(4);
+  last=performance.now();
+}
+$('#one').onclick=()=>{advanceOne();$('#one').blur()};
+$('#art').onchange=()=>{$('#art').blur();if(m[4])advanceOne()};
+const wipe=$('#wipe');
+wipe.oninput=()=>$('.screen').style.setProperty('--cut',wipe.value+'%');
+$('#accelerated').onclick=()=>{if(m[4]||m[16])queue.push(4)};
+const why=[
+  '车位 $02 · 晶体深度 $03 · 车道 $04 · 红晶 $0A。GPU 使用直道，PPU 计算弯道透视。',
+  '球心 $00 / $01 · 双拍 $04 / $05。GPU 以精灵和几何图形取代程序化球体和拖尾。',
+  '频比 $01 · 相位 $02 · 目标 $0A。GPU 连接同一组 64 个顶点，PPU 还维护余辉缓存。',
+  '',
+  '信标距离 $00 · 环高 $01 · 飞机高度 $02。两边共用飞机贴图，场景、气流和投递标记分别绘制。',
+  '目标 $00 / $01 · 炮台 $02 · 锁定 $04。两边使用同一套命中逻辑和飞行器贴图。'
+];
+$('#memSource').onchange=()=>{
+  const memory=$('#memSource').selectedIndex?pages:gpuPages;
+  for(let i=0;i<2;i++){
+    const g=gg[i];
+    for(let j=0;j<61440;j++)g.p[j]=table[memory[i*61440+j]];
+    g.blit();text('#g'+i+' + span','AB'[i]+' · '+(i===m[6]?'当前显示':'后台缓冲'));
+  }
+};
+$('#inspectGPU').onclick=()=>{
+  clearKeys();$('#inspectGPU').blur();
+  text('#snapInfo',game[m[0]]+'　·　同帧 #'+m[14]+(m[22]&&[1,4,5].includes(m[0])?'　·　共用背景':'')+'　·　CPU 本帧 '+m[8]+' 条指令　·　原始画面 '+fmt(m[21])+' / 61,440 像素不同');
+  const times=[m[10],m[17]];
+  $('#timings').innerHTML=times.map((v,i)=>'<div class="timing"><b>'+['PPU','GPU'][i]+'</b><div><i style="width:'+100*v/Math.max(...times)+'%"></i></div><span>'+fmt(v)+' CLK</span></div>').join('');
+  $('#memSource').onchange();
+  text('#fifoInfo','峰值 '+m[20]+'/8 · 共 '+m[18]+' 条');
+  text('#regsHelp',why[m[0]]);
+  $('#regs').innerHTML=Array.from({length:16},(_,i)=>{
+    const k=i===15?247:i;
+    return '<span>$'+hex(k)+'<b>'+hex(bytes[k])+'</b></span>';
+  }).join('');
+  const names=['PRESENT','CLEAR','IMAGE','RECT','LINE','TRI','SPRITE'];
+  let rows='';
+  for(let i=0;i<m[18];i++){
+    const at=i*5,v=packets[at],op=(v>>>16)&15,arg=v&65535;
+    const xy=[1,2,3].map(k=>{const w=packets[at+k];return '('+(w&511)+','+(w>>9)+')'});
+    const desc=op===0?'提交画面':op===2?'背景 #'+arg:op===6?
+      '#'+(arg&31)+' ×'+(1<<((arg>>8)&3))+' '+['','↔','↕','↔↕'][arg>>10&3]+' '+xy[0]:
+      '0x'+hex(arg,4)+' '+xy.slice(0,op===1?0:op===5?3:2).join(' ');
+    rows+='<tr><td>'+fmt(packets[at+4])+'</td><td>'+names[op]+'</td><td>'+desc+'</td></tr>';
+  }
+  $('#packets').innerHTML=rows;$('.packetList').scrollTop=0;
+  $('#gpuDialog').showModal();
+};
+reset();
+const query=new URLSearchParams(location.search);
+$('#art').checked=query.get('art')==='shared';
+const initial=['road','orbit','bloom','sky','guard'].indexOf(query.get('game'));
+if(initial>=0){
+  if(modes.some(b=>b.dataset.view===query.get('view')))mode=query.get('view');
+  for(let j=0;j<Math.min(initial,6-initial);j++)step(initial>3?1:2);
+  step(4);
+}
+requestAnimationFrame(loop);

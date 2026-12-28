@@ -1,0 +1,102 @@
+body:not(.playing) .gameonly{display:none!important}
+.playing main{width:min(100%,1260px,154svh);padding:0 22px 22px}
+.playing header{height:68px}
+.playing .area{display:block}
+.playing .pad{margin:0 auto;padding:16px 8px;max-width:810px;width:100%}
+.playing .bezel{padding:0 12px 12px}
+.playing aside>div,.playing .monitor>:not(.gameonly):not(#probe){display:none}
+.playing .monitor{display:flex;flex-direction:row;align-items:center;gap:10px;padding:13px 16px;margin:0}
+.playing #probe,#inspectGPU{width:auto;min-height:40px;font-size:13px;flex:none}
+#inspectGPU{border-radius:7px;padding:0 14px;background:#8ef0c0;color:#122e29;box-shadow:0 3px 0 #102823}
+#viewbar,.views,.match,#counters,.timing,.memPair{display:flex;gap:12px;align-items:center}
+#artOption{display:flex;align-items:center;gap:5px;font-size:12px;margin-left:auto;cursor:pointer}
+#art{accent-color:var(--mint);margin:0;width:16px;height:16px}
+#art:disabled+span{opacity:.55}
+#viewbar{min-height:53px;justify-content:space-between;padding:6px 2px;color:#eeeede}
+.match b{font-size:16px}
+#one{background:#38504a;color:#a8ffdb;border-radius:6px;padding:5px 8px;white-space:nowrap;font-size:12px}
+.playing .overlay{background:none;font-size:12px;inset:auto 0 0;height:9%;color:#ffefae}
+.playing .output{min-width:0}
+#gpuDialog h2{margin:0}
+.match span{font-size:12px;color:#c5cfcf}
+.views{border-radius:9px;background:#161a1c;gap:2px;padding:3px}
+.views button{padding:7px 16px;color:#c0cbcd;font-size:13px;border-radius:6px}
+.views [aria-pressed=true]{background:#f7f0de;color:#262e30;box-shadow:0 2px 2px #0005}
+#counters{flex:1;justify-content:space-around;font-size:12px;color:#abbdbc}
+#counters b{font:600 17px var(--mono);display:block;color:var(--mint);letter-spacing:.3px;margin-top:2px}
+.screen{--cut:50%}
+.playing .screen{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;background:#212628}
+.output{position:relative}
+.pathName{display:flex;align-items:center;gap:12px;position:absolute;top:0;left:3%;height:10%;color:#a8b7bc;pointer-events:none;font:600 12px var(--mono)}
+.pathName b{color:#ff9d5e;font-size:15px}
+#right .pathName b{color:#77edbb}
+.playing:not([data-view=pair]) .screen{width:min(100%,78svh);display:block;margin:auto}
+[data-view=ppu] #right,[data-view=delta] #right,[data-view=gpu] #left{display:none}
+[data-view=wipe] #right{position:absolute;inset:0;clip-path:inset(0 0 0 var(--cut))}
+[data-view=wipe] #right .pathName{left:auto;right:12%}
+#seam{position:absolute;top:0;bottom:0;left:var(--cut);transform:translateX(-50%);width:2px;background:#fff;box-shadow:1px 0 3px #02060b}
+#seam:after{content:'‹ ›';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);white-space:nowrap;border-radius:22px;background:#f5f2e7;color:#141d20;font:bold 18px/32px Arial;width:32px;text-align:center}
+#wipe{position:absolute;inset:0;margin:0;width:100%;height:100%;opacity:0;cursor:ew-resize;touch-action:none}
+.screen:has(#wipe:focus-visible){outline:2px solid #74edc6}
+#expand{z-index:2}
+.playing #bezel:fullscreen{display:flex;flex-direction:column;justify-content:center;padding:6px}
+.playing #bezel:fullscreen .screen{width:min(100%,117svh)}
+.playing[data-view=pair] #bezel:fullscreen .screen{width:min(100%,235svh)}
+.playing #bezel:fullscreen #viewbar{width:100%}
+.gpuGrid{display:grid;grid-template-columns:1fr 1.18fr;gap:24px}
+.gpuGrid section{min-width:0}
+.gpuGrid h3{font-size:14px;margin:12px 0}
+#memSource{padding:2px 6px;font-size:12px;margin-left:8px}
+.gpuGrid small{float:right;color:#48675e}
+.timing{font:600 12px var(--mono);margin:7px 0}
+.timing div{flex:1;background:#3332;height:9px}
+.timing i{display:block;background:#e46935;height:100%}
+.timing+.timing i{background:#167f67}
+.timing span{width:95px;text-align:right}
+.memPair div{flex:1;min-width:0;font-size:12px}
+#regs{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;font:12px var(--mono)}
+#regs span{background:#253135;color:#b7c6c5;padding:5px 0;text-align:center;border-radius:4px}
+#regs b{display:block;color:#87ffbf;font-size:14px}
+.packetList{max-height:440px;overflow:auto;border-radius:9px;background:#182225;color:#f9efdb}
+#gpuDialog table{border-collapse:collapse;font:12px/1.5 var(--mono);width:100%;text-align:left}
+#gpuDialog td,#gpuDialog th{padding:6px;border-bottom:1px solid #ffffff19}
+#gpuDialog td:nth-child(2){color:#90f0c5}
+#gpuDialog th{position:sticky;top:0;background:#354145}
+@media(max-width:890px){
+ .playing main{width:100%;padding:0 12px 16px}
+ .playing .monitor{flex-wrap:wrap;justify-content:center}
+ .playing .bezel{padding:0 7px 7px}
+ #counters{flex-basis:100%;gap:6px}
+ .pathName,.match span{font-size:11px}.pathName b{font-size:12px}
+ .views button{padding:7px 10px}
+}
+@media(max-width:795px){
+ #viewbar{flex-wrap:wrap}
+ .views button{padding-inline:7px}
+}
+@media(max-width:690px){
+ .playing main{padding-inline:9px}
+ .playing header{height:54px}
+ .playing .screen{grid-template-columns:100%;gap:6px}
+ #viewbar{flex-wrap:wrap;gap:5px;padding-block:8px}
+ .match{gap:8px}.match b{font-size:14px}
+ .views{flex:1}
+ .views button{padding-inline:5px;flex:1;font-size:12px;min-width:40px}
+ .playing .pad{padding:12px 0;gap:12px 3px}
+ .playing .monitor{padding:10px 6px;gap:7px}
+ .playing #probe,#inspectGPU{font-size:12px;min-height:36px;padding:6px 9px}
+ #counters{font-size:10px}
+ #counters b{font-size:13px}
+ .gpuGrid{display:block}
+ .playing[data-view=pair] #bezel:fullscreen .screen{width:min(100%,57svh)}
+ #expand{top:2px;right:3px}
+ .hint strong,.hint span{overflow-wrap:anywhere}
+}
+@media(max-width:475px){
+ .match{flex:1;justify-content:flex-start;flex-wrap:wrap;gap:6px}
+ .playing[data-view=pair] .overlay{height:4.5%;font-size:10px}.views{min-width:100%}
+ #artOption{margin-right:3px}
+ .playing .screen{width:min(100%,58svh);margin:auto}
+ .pathName{gap:5px}
+ [data-view=wipe] .pathName span{display:none}
+}

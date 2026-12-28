@@ -12,7 +12,7 @@ LDI 0
 STA $01
 LDA PREF
 STA $02
-JMP draw
+JMP redraw
 frame:
 LDA EVENT
 ANDI 8
@@ -25,7 +25,7 @@ ANDI 1
 JNZ prev
 LDA EVENT
 ANDI 2
-JZ draw
+JZ redraw
 LDA $00
 ADDI 1
 CMP $04
@@ -40,7 +40,7 @@ dec:
 SUBI 1
 wrap:
 STA $00
-JMP draw
+JMP redraw
 accept:
 LDA $01
 JNZ settings
@@ -59,7 +59,7 @@ LDI 1
 STA $01
 LDI 0
 STA $00
-JMP draw
+JMP redraw
 settings:
 LDA $00
 CMPI 3
@@ -81,10 +81,10 @@ XORI 4
 save:
 STA PREF
 STA $02
-JMP draw
+JMP redraw
 back:
 LDA $01
-JZ draw
+JZ redraw
 close:
 LDI 0
 STA $01
@@ -92,7 +92,7 @@ LDI 6
 STA $04
 LDI 5
 STA $00
-draw:
+redraw:
 LDA $03
 ADDI 1
 STA $03

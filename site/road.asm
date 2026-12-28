@@ -159,6 +159,9 @@ LDI 128
 setlane:
 STA $04
 render:
+; 提交 GPU 显示列表。两条渲染路径共用同一次 SHOW。
+LDI 0
+STA DRAW
 SHOW
 JMP frame
 

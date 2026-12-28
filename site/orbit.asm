@@ -194,6 +194,9 @@ LDI 2
 STA $02
 JMP serve
 render:
+; 提交 GPU 显示列表。两条渲染路径共用同一次 SHOW。
+LDI 1
+STA DRAW
 SHOW
 JMP frame
 

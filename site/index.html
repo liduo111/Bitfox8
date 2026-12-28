@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>赤狐 8 · BITFOX 8 / V4.1</title>
+<title>赤狐 8 · BITFOX 8 / V5.0</title>
 <style>/*CSS*/</style>
 </head>
 <body>
@@ -11,7 +11,7 @@
 <i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i>
 <header>
  <div class="brand"><!--ICON--><h1>BITFOX <b>8</b></h1></div>
- <span class="version">V4.1</span><div class="slots"></div>
+ <span class="version">V5.0</span><div class="slots"></div>
  <button class="utility" id="reset"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 6M4 5v6h6"/></svg>复位</button>
  <button class="utility" id="code"><svg viewBox="0 0 24 24"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>固件与电路</button>
  <div class="power"><i></i>POWER</div>
@@ -19,8 +19,24 @@
 <div class="area">
  <section class="deck">
   <div class="bezel" id="bezel">
+   <div id="viewbar" class="gameonly">
+    <div class="match"><b id="matchTitle"></b><span id="same"></span><button id="one" hidden>下一帧</button></div>
+    <label id="artOption" hidden><input type="checkbox" id="art"><span>共用背景</span></label>
+    <div class="views" role="group" aria-label="选择渲染对照">
+     <button data-view="pair">双屏</button><button data-view="wipe">滑动</button><button data-view="ppu">PPU</button><button data-view="gpu">GPU</button><button data-view="delta">差异</button>
+    </div>
+   </div>
    <div class="screen">
+    <div class="output" id="left">
     <canvas width="640" height="480" id="lcd" aria-label="赤狐 8 像素输出，可点击游戏卡带或设置"></canvas>
+     <div class="pathName gameonly"><b id="leftName">PPU</b><span id="pTime"></span></div>
+    </div>
+    <div class="output gameonly" id="right">
+     <canvas width="640" height="480" id="accelerated" aria-label="GPU 输出"></canvas>
+     <div class="pathName"><b>GPU</b><span id="gTime"></span></div>
+    </div>
+    <div id="seam" hidden></div>
+    <input id="wipe" type="range" min="0" max="100" value="50" aria-label="左右画面对比分界" hidden>
     <button id="expand" aria-label="全屏切换" title="全屏切换"><svg viewBox="0 0 24 24"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
     <div class="overlay" hidden>Ⅱ　已暂停　·　按 A 继续</div>
    </div>
@@ -38,7 +54,14 @@
  </section>
  <aside>
   <section class="monitor">
-   <div class="label"><strong>运行监视器</strong><span>LIVE &nbsp; / &nbsp; RTL</span></div>
+   <div id="counters" class="gameonly">
+    <div>GPU 命令<b id="calls"></b></div>
+    <div>FIFO 峰值<b id="depth"></b></div>
+    <div>像素写入<b id="writes"></b></div>
+    <div>画面差异<b id="changed"></b></div>
+   </div>
+   <button id="inspectGPU" class="gameonly">图形检查器　↗</button>
+   <div class="label"><strong>运行监视器</strong><span>PPU + GPU &nbsp; / &nbsp; RTL</span></div>
    <div class="now"><i></i><b id="name">游戏库</b><span id="status">启动固件</span></div>
    <div class="signals"><span>程序页<b id="bank"></b></span><span>本帧指令<b id="ops"></b></span><span>画面计数<b id="count"></b></span></div>
    <div class="line"></div>
@@ -58,8 +81,29 @@
 </div>
 <div id="problem" role="alert" hidden></div>
 </main>
+<dialog id="gpuDialog">
+ <div class="title"><h2>图形检查器</h2><button data-close aria-label="关闭">×</button></div>
+ <p id="snapInfo"></p>
+ <div class="gpuGrid">
+  <section>
+   <h3>从 SHOW 到最后一个有效像素</h3>
+   <div id="timings"></div>
+   <p>单位为仿真时钟，包含绘图和输出。两条路径并行工作。界面帧率还受浏览器性能影响。</p>
+   <h3><label for="memSource">双页显存 · RGB565</label> <select id="memSource"><option>GPU</option><option>PPU</option></select></h3>
+   <div class="memPair"><div><canvas id="g0" width="320" height="192"></canvas><span></span></div><div><canvas id="g1" width="320" height="192"></canvas><span></span></div></div>
+   <h3>场景寄存器 · 十六进制</h3>
+   <div id="regs"></div>
+   <p id="regsHelp"></p>
+  </section>
+  <section>
+   <h3>GPU 取出的命令 <small id="fifoInfo"></small></h3>
+   <div class="packetList"><table><thead><tr><th>时钟</th><th>操作</th><th>参数与坐标</th></tr></thead><tbody id="packets"></tbody></table></div>
+  </section>
+ </div>
+</dialog>
 <dialog id="scope">
  <div class="title"><h2>视频信号探针</h2><button data-close aria-label="关闭">×</button></div>
+ <div class="picker"><label for="probeMode">信号来源</label><select id="probeMode"><option>PPU</option><option>GPU</option></select></div>
  <p>已冻结当前输出。点击图中任一点查看该时钟的信号，也可以用方向键移动十字线。蓝色和紫色标记行、场同步区。</p>
  <div class="inspect">
   <div class="graph" tabindex="0" aria-label="含消隐区的扫描时序"><canvas id="timing" width="800" height="525"></canvas><div id="hairX"></div><div id="hairY"></div></div>

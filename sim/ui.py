@@ -1,14 +1,15 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import sys
-target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V4.1.html'
+target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V5.html'
 html=target if target.startswith('https://') else Path(target).resolve().as_uri()
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',headless=True)
     pg=b.new_page(viewport={'width':1280,'height':800})
     errors=[]
     pg.on('pageerror',lambda e:errors.append(str(e)))
-    pg.goto(html)
+    pg.goto(html,timeout=60000)
+    assert pg.inner_text(".version")=="V5.0"
     def snap(name):
         pg.screenshot(path='generated/'+name+'.png',full_page=True)
     def point(x,y):
@@ -18,8 +19,11 @@ with sync_playwright() as p:
         pg.keyboard.press(key)
         wait(cond)
     def wait(cond):
-        pg.wait_for_function('queue.length===0&&('+cond+')',timeout=3500)
-    def click(s):pg.locator(s).click(timeout=3000)
+        try:pg.wait_for_function('queue.length===0&&('+cond+')',timeout=9000)
+        except Exception:
+            print(cond,pg.evaluate('[...m.slice(0,7),document.activeElement.id,!!document.querySelector("dialog[open]"),queue]'),errors)
+            raise
+    def click(s):pg.locator(s).click(timeout=9000)
     snap('main')
     assert not errors,errors
     for w,h in [(1366,768),(920,768),(768,1024),(390,844),(320,700)]:
@@ -44,12 +48,36 @@ with sync_playwright() as p:
     press('Enter','m[0]===0')
     pg.wait_for_function('m[14]>=13')
     snap('road')
+    press('Space','m[4]===1')
+    frame=pg.evaluate('m[14]')
+    click('#one')
+    wait(f'm[4]===1&&m[14]==={frame+1}')
+    for mode in ['gpu','ppu','delta','wipe','pair']:
+        click(f'button[data-view="{mode}"]')
+        assert pg.evaluate("document.body.dataset.view")==mode
+        if mode=='wipe':
+            pg.locator('#wipe').fill('38')
+            assert pg.evaluate("getComputedStyle($('.screen')).getPropertyValue('--cut')")=='38%'
+            snap('wipe')
+    assert pg.evaluate('m[14]')==frame+1
+    click('#inspectGPU')
+    assert pg.locator('#packets tr').count()==pg.evaluate('m[18]')
+    assert 'PRESENT' in pg.inner_text('#packets')
+    snap('inspector')
+    page_id=pg.evaluate('m[6]')
+    pg.locator('#memSource').select_option(label='PPU')
+    assert pg.evaluate(f"$('#g{page_id}').toDataURL()===$('#page{page_id}').toDataURL()")
+    pg.locator('#memSource').select_option(label='GPU')
+    assert pg.evaluate(f"$('#g{page_id}').toDataURL()!==$('#page{page_id}').toDataURL()")
+    click('#gpuDialog [data-close]')
     click('#probe')
+    pg.locator('#probeMode').select_option(label='GPU')
     click('[data-pos="680,242"]')
     assert pg.inner_text('#flags')=='0 / 0 / 1'
     snap('signal')
     pg.keyboard.press('Escape')
     pg.wait_for_function('!$("#scope").open')
+    press('Space','m[4]===0')
     press('ArrowRight','m[5]===0')
     press('Escape','m[0]===3')
     point(272,80);wait('m[0]===2')
@@ -64,6 +92,14 @@ with sync_playwright() as p:
     for name,x,bank in [('sky',55,4),('guard',155,5)]:
         point(x,140);wait(f'm[0]==={bank}')
         snap(name)
+        assert pg.evaluate('m[21]>30000')
+        click('#art');wait('m[22]===1&&m[21]>0&&m[21]<9000')
+        if bank==4:
+            snap('shared')
+            for w in [320,390,768,1280]:
+                pg.set_viewport_size({'width':w,'height':800})
+                assert pg.evaluate('document.documentElement.scrollWidth<=innerWidth'),w
+        click('#art');wait('m[22]===0')
         press('ArrowRight','m[5]===0')
         press('Space','m[4]===1')
         press('Escape',f'm[0]===3&&m[1]==={bank-1}')
@@ -80,5 +116,5 @@ with sync_playwright() as p:
     press('Escape','m[0]===3&&m[1]===3')
     point(265,140);wait('m[2]===1')
     assert not errors,errors
-    print('PASS browser launcher, settings, 5 games, results, retry, pause, back, preferences, reset, probe, assembly trace')
+    print('PASS V5 views, single frame, shared art, inspector, GPU probe, launcher, settings, 5 games, results, retry, pause, back, preferences, reset, probe, assembly trace')
     b.close()

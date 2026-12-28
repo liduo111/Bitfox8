@@ -125,6 +125,9 @@ ADDI 1
 STA $05
 CMPI 64
 JNC loop
+; 提交 GPU 显示列表。两条渲染路径共用同一次 SHOW。
+LDI 2
+STA DRAW
 SHOW
 JMP frame
 

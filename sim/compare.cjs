@@ -4,14 +4,19 @@ const chip=new WebAssembly.Instance(new WebAssembly.Module(read('bitfox.wasm')))
 const ram=chip.memory.buffer,info=new Uint32Array(ram,chip.state(),32);
 const pixels=Buffer.from(ram,chip.image(),307200*2);
 const scan=new Uint32Array(ram,chip.pixels(),420000);
+const gref=read('gpu.bin'),gpu=Buffer.from(ram,chip.gpu_image(),307200*2);
 const gold=read('screen.bin'),cases=read('golden.csv').toString().trim().split(/\r?\n/);
 assert.equal(cases.length,40);assert.equal(gold.length,cases.length*pixels.length);
+assert.equal(gref.length,gold.length);
+const list=new Uint32Array(ram,chip.commands(),640);
+const names=['Sunset','Court','Garden','Menu','Sky','Guard'],seen=new Set();
 chip.power();
 let words=0;
 for(let i=0;i<cases.length;i++){
     const [key,...expected]=cases[i].split(',').map(Number);
     const start=performance.now();
-    const rc=chip.step(key,0);
+    const shared=[10,20,25].includes(i);
+    const rc=chip.step(key,0,+shared);
     assert.equal(rc,expected[4]?0:1,'step '+i);
     console.log('sample',i,'bank',info[0],'row',info[1],'settings',info[2],'prefs',info[3],'pause',info[4],'words',info[15],'ms',Math.round(performance.now()-start));
     assert.deepEqual([...info.slice(0,7)],expected);
@@ -22,6 +27,22 @@ for(let i=0;i<cases.length;i++){
             if(!err){x=k/2%640;y=Math.floor(k/1280)}err++;
         }
         throw Error('pixel differences at sample '+i+': '+err+' first '+x+','+y);
+    }
+    assert.ok(gref.subarray(i*gpu.length,(i+1)*gpu.length).equals(gpu),'GPU pixel mismatch at '+i);
+    if(info[0]===3){
+        assert.ok(gpu.equals(pixels)&&info[18]===0);
+    }else{
+        assert.ok(info[21]>0&&info[17]<420000&&info[18]>0&&info[20]===8);
+        assert.equal((list[0]>>16)&15,2);
+        if(shared){
+            assert.ok((list[0]&65535)>=5&&info[21]<9000,'original art should isolate the foreground');
+            console.log('SHARED',names[info[0]],'sample',i,'different pixels',info[21]);
+        }
+        assert.equal((list[5*(info[18]-1)]>>16)&15,0);
+        if(!seen.has(info[0])){
+            seen.add(info[0]);
+            console.log('BENCH',names[info[0]],'PPU clocks',info[10],'GPU clocks',info[17],'commands',info[18],'writes',info[19],'different pixels',info[21]);
+        }
     }
     words+=307200;
     const controls=[0x354,0xab,0x154,0x2ab];
@@ -36,5 +57,31 @@ for(let i=0;i<cases.length;i++){
         }else assert.deepEqual([...link],[0x354,0x354,controls[hs+vs*2]]);
     }
 }
-assert.equal(info[7],6427);assert.equal(info[14],37);
-console.log('PASS',words,'compared RGB565 pixels. Zero mismatches. CPU commits, page switches, flags and TMDS probes correct.');
+assert.equal(seen.size,5);
+assert.equal(info[7],6461);
+assert.equal(info[14],37);
+// Replay the same flight twice. Only the GPU background selection changes.
+function flight(same){
+    chip.power();
+    for(const k of [0,2,2,2,4])assert.equal(chip.step(k,0,same),1);
+    assert.equal(info[0],4);
+    const f=info[6]*61440;
+    const p=new Uint16Array(ram,chip.pages(),122880);
+    const g=new Uint16Array(ram,chip.gpu_pages(),122880);
+    const state=Buffer.from(new Uint8Array(ram,chip.ram(),256));
+    const atlas=fs.readFileSync('rtl/actors.mem','utf8').trim().split(/\s+/).map(x=>parseInt(x,16));
+    let matched=0;
+    for(let y=0;y<26;y++)for(let x=0;x<52;x++){
+        const color=atlas[(y>>1)*32+(x>>1)];
+        if(!color)continue;
+        const n=f+320*(state[2]-13+y)+36+x;
+        assert.equal(p[n],color);assert.equal(g[n],color);
+        matched++;
+    }
+    return {ppu:Buffer.from(pixels),state,matched,different:info[21]};
+}
+const alternate=flight(0),same=flight(1);
+assert.ok(alternate.ppu.equals(same.ppu)&&alternate.state.equals(same.state));
+assert.ok(same.different<alternate.different&&same.matched>0);
+console.log('CONTROL Sky first frame: identical CPU RAM and PPU output,',same.matched,'opaque aircraft pixels matched both paths. Different pixels (alternate / shared):',alternate.different,same.different);
+console.log('PASS',words,'compared RGB565 pixels per path (PPU + GPU). Zero mismatches. CPU commits, page switches, flags and TMDS probes correct.');

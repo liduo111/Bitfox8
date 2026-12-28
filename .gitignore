@@ -22,6 +22,7 @@ tools/vivado-check/runs/
 generated/*
 !generated/asm.json
 !generated/bitfox.wasm
-!generated/Bitfox8-V4.1.html
+!generated/Bitfox8-V5.html
 !generated/golden.csv
 !generated/screen.bin
+!generated/gpu.bin

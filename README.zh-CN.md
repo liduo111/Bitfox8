@@ -4,14 +4,24 @@
 
 **从一条指令到一帧画面，构建一台可以逐层观察的 8 位计算机。**
 
-[**在线玩 V4.1**](https://liduo111.github.io/Bitfox8/) · [English](README.md) · [28 秒演示](https://github.com/liduo111/Bitfox8/releases/download/v4.1.0/Bitfox8-V4.1-demo.mp4) · [离线单文件](https://github.com/liduo111/Bitfox8/releases/download/v4.1.0/Bitfox8-V4.1.html) · [版本与下载](https://github.com/liduo111/Bitfox8/releases)
+[**在线玩 V5.0**](https://liduo111.github.io/Bitfox8/) · [English](README.md) · [28 秒演示](https://github.com/liduo111/Bitfox8/releases/download/v5.0.0/Bitfox8-V5-demo.mp4) · [离线单文件](https://github.com/liduo111/Bitfox8/releases/download/v5.0.0/Bitfox8-V5.html) · [版本与下载](https://github.com/liduo111/Bitfox8/releases)
 
 [![自动验证](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml/badge.svg)](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml)
-[![V4.1](https://img.shields.io/badge/V4.1-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v4.1.0)
+[![V5.0](https://img.shields.io/badge/V5.0-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v5.0.0)
 
-[![赤狐 8 开机画面、运行监视器与两页显存](docs/images/console.png)](https://liduo111.github.io/Bitfox8/)
+[![暮色飞驰同帧对比，左侧为原 PPU，右侧为命令式 2D GPU](docs/images/road.png)](https://liduo111.github.io/Bitfox8/)
 
 </div>
+
+## 同一局游戏，两颗图形处理器
+
+先打开[天空邮差 · 共用背景](https://liduo111.github.io/Bitfox8/?game=sky&art=shared)。空格暂停，按 **N** 前进一帧。点「滑动」把分界线移过飞机，再点「差异」看哪些像素发生了变化。打开「图形检查器」能看到这帧真正执行的命令、显存、寄存器和耗时。
+
+左边的 PPU 直接用飞行场景电路计算像素。右边的 GPU 用 8 项 FIFO 接收通用绘图命令。两边读取同一份 CPU 状态。《天空邮差》首帧 PPU 用了 61,441 个时钟，GPU 用了 130,578 个时钟。GPU 需要先绘制再读出工作区，换来的好处是五张卡带能复用同一套图形电路。切换背景还能把美术差异和运动图层差异分开看。
+
+[五款游戏的实测数据与命令格式](guides/gpu.md) · [图形测试](reports/raster.log) · [像素对照日志](reports/comparison.log)
+
+![GPU 命令明细和双页显存](docs/images/inspector.png)
 
 ## 按下 Enter，屏幕上为什么会出现一辆车？
 
@@ -21,13 +31,13 @@
 
 为此，项目从零定义了一套指令集，围绕它实现了 CPU、两遍汇编器、存储器、输入控制器、二维图形处理器、视频输出电路和六段裸机程序。另一条开发线负责把电路转换成可在浏览器运行的模型，再用独立的整机仿真检验它。
 
-**V4.1 已达到可交互的数字电路仿真阶段。** 目前尚未完成特定 FPGA 的布局布线、时序收敛和实板显示验证。
+**V5.0 已达到可交互的数字电路仿真阶段。** 目前尚未完成特定 FPGA 的布局布线、时序收敛和实板显示验证。
 
 ## 三种体验，三种观察尺度
 
 | 入口 | 推荐实验 |
 |---|---|
-| [V4.1 · 完整游戏机](https://liduo111.github.io/Bitfox8/) | 进入赛车游戏后按方向键接管。观察右侧的 A、B 两页显存，再点「查看视频信号」。 |
+| [V5.0 · 完整游戏机](https://liduo111.github.io/Bitfox8/) | 进入赛车游戏后按方向键接管。在「图形检查器」切换两套显存，再点「查看视频信号」。 |
 | [V3 · 双屏图形实验台](https://liduo111.github.io/Bitfox8/compare/) | 暂停，选择「滑动对比」，把白线拖过车尾灯。两侧读取同一局游戏的状态，绘制方式各有不同。 |
 | [V1 · CPU 实验台](https://liduo111.github.io/Bitfox8/cpu/) | 打开汇编编辑器，修改程序，逐条执行指令，观察寄存器、总线和逻辑单元。 |
 
@@ -58,11 +68,13 @@ LDA $02       ; 读取赛车的横向位置
 SUBI 4        ; 向左移动四个单位
 STA $02       ; RAM 和图形处理器都能看到本次写入
 ; ……继续更新晶体、得分和其他场景状态……
-SHOW          ; 机器码 0x3000，提交这一帧
+LDI 0         ; 选择赛车绘图列表
+STA DRAW      ; 把列表号写到 $F7
+SHOW          ; 机器码 0x3000，两边同时开始绘制
 ~~~
 
 1. **指令执行。** [CPU](rtl/bitfox8.v) 提交一次写操作。[系统总线](rtl/bf_soc.v) 更新数据 RAM，图形处理器也记住了新的车位。CPU 只改了一个字节，整辆车就能移动。
-2. **画面生成。** 执行 [SHOW](rtl/bf_ppu.v) 后，CPU 暂停提交新指令。PPU 开始绘制 320 × 192 的 RGB565 画面。不同场景耗时不同，例如光轨首次出现或改变频比时要先清空余辉缓存。
+2. **画面生成。** 执行 [SHOW](rtl/bf_ppu.v) 后，CPU 暂停提交新指令。PPU 和 [GPU](rtl/bf_gpu.v) 各自绘制一幅 320 × 192 的 RGB565 画面。不同场景耗时不同，例如光轨首次出现或改变频比时要先清空余辉缓存。
 3. **视频扫描。** [显示控制器](rtl/bf_scan.v) 从一页读取像素，另一页接收新画面。每页占 120 KiB。只有整幅画面写完，才能在帧边界换页。如果最后一个像素恰好在边界到达，旧画面会多显示一次。
 
 ~~~mermaid
@@ -74,6 +86,13 @@ flowchart LR
     Bus <--> RAM[256 字节 RAM]
     Bus -->|场景参数| PPU[图形处理器]
     CPU -->|SHOW| PPU
+    CPU -->|SHOW| GPU[2D GPU]
+    Bus -->|F7| FIFO[Display list + FIFO]
+    FIFO --> GPU
+    Art --> GPU
+    GPU -->|RGB565| GFB[GPU A/B]
+    GFB --> GS[GPU scanout]
+    GS --> TX
     Art[纹理与系数 ROM] --> PPU
     PPU -->|RGB565| FB[双页显存]
     FB --> Scan[视频扫描]
@@ -88,12 +107,12 @@ flowchart LR
 
 | 程序页 | 固件 | 已用指令 / 页容量 | 值得观察的实现 |
 |---|---|---:|---|
-| 0 | [暮色飞驰](site/road.asm) | 141 / 256 | 定点数透视、卷动天际线、车辆精灵与道路标线 |
-| 1 | [月面双打](site/orbit.asm) | 168 / 256 | 球拍、球体、冲击闪光、尾迹和比分叠加 |
-| 2 | [光轨花园](site/bloom.asm) | 113 / 256 | 64 个顶点、整数插值和逐像素衰减的余辉 |
+| 0 | [暮色飞驰](site/road.asm) | 143 / 256 | 定点数透视、卷动天际线、车辆精灵与道路标线 |
+| 1 | [月面双打](site/orbit.asm) | 170 / 256 | 球拍、球体、冲击闪光、尾迹和比分叠加 |
+| 2 | [光轨花园](site/bloom.asm) | 115 / 256 | 64 个顶点、整数插值和逐像素衰减的余辉 |
 | 3 | [开机菜单](site/menu.asm) | 83 / 256 | 游戏选择、偏好设置和程序页切换 |
-| 4 | [天空邮差](site/sky.asm) | 115 / 256 | 动态信标、气流、邮件与飞机精灵 |
-| 5 | [极光守卫](site/guard.asm) | 132 / 256 | 移动目标、锁定进度、光束与命中效果 |
+| 4 | [天空邮差](site/sky.asm) | 117 / 256 | 动态信标、气流、邮件与飞机精灵 |
+| 5 | [极光守卫](site/guard.asm) | 134 / 256 | 移动目标、锁定进度、光束与命中效果 |
 
 这里没有操作系统。启动时选中第 3 页，菜单把游戏编号写到 F3，硬件负责切换程序页、清空工作 RAM，并让 CPU 从地址 0 开始运行。偏好寄存器和正在显示的画面独立保留。按返回键时，游戏也通过相同的总线接口回到菜单。
 
@@ -108,14 +127,15 @@ flowchart LR
 
 ## 浏览器为什么能运行一颗 Verilog CPU？
 
-[模型生成器](sim/emit.py) 读取 Yosys 展平的网表，将项目用到的电路结构转换成两态、逐时钟执行的模型。Zig 把它编译成 WebAssembly。[浏览器桥接代码](sim/bridge.c) 推进 CPU、PPU 和显示电路，省略空闲等待和重复刷新，按需要计算被选中的 TMDS 码字。
+[模型生成器](sim/emit.py) 读取 Yosys 展平的网表，将项目用到的电路结构转换成两态、逐时钟执行的模型。Zig 把它编译成 WebAssembly。[浏览器桥接代码](sim/bridge.c) 推进 CPU、两条图形路径和两套显示电路，省略空闲等待和重复刷新，按需要计算被选中的 TMDS 码字。
 
 网页直接输入消抖后的事件。[独立的 Verilator 测试](sim/native.cpp) 则从原始按键、时钟和复位引脚开始，运行完整硬件顶层。这样可以单独检查网页简化过的环节。
 
-| V4.1 已验证范围 | 结果 | 原始记录 |
+| V5.0 已验证范围 | 结果 | 原始记录 |
 |---|---|---|
 | 整机扫描 | 85 个扫描周期、3,570 万个时钟、10,710 万个 TMDS 码字 | [整机日志](reports/native-test.log) |
-| 浏览器与整机仿真 | 40 幅画面、12,288,000 个 RGB565 像素，**零差异** | [像素对照](reports/comparison.log) |
+| 浏览器与整机仿真 | 40 对画面、共 24,576,000 个 RGB565 像素，**两路各自与参考输出零差异** | [像素对照](reports/comparison.log) |
+| GPU 绘图 | 61,440 个像素，覆盖裁剪、翻转、透明与缩放 | [图形测试](reports/raster.log) |
 | 游戏固件 | 五款游戏分别通关和失败，验证暂停、重玩、退出和光标恢复 | [游戏日志](reports/gameplay.log) |
 | 按键与显存边界 | 抖动、长按、过晚写入、画面未完成、重复显示 | [边界测试](reports/edges.log) |
 | 独立串行参考电路 | 每通道 1,028 个码字，覆盖 4 种控制码 | [串行验证](reports/serial.log) |
@@ -124,7 +144,7 @@ flowchart LR
 
 ## 本地运行与复现
 
-直接下载 [离线 HTML](https://github.com/liduo111/Bitfox8/releases/download/v4.1.0/Bitfox8-V4.1.html) 就能玩。要核对源码、固件与参考画面，准备 Python 和 Node.js 后执行以下命令。
+直接下载 [离线 HTML](https://github.com/liduo111/Bitfox8/releases/download/v5.0.0/Bitfox8-V5.html) 就能玩。要核对源码、固件与参考画面，准备 Python 和 Node.js 后执行以下命令。
 
 ~~~sh
 git clone https://github.com/liduo111/Bitfox8.git

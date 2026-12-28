@@ -1,4 +1,4 @@
-# Architecture notes · V4.1
+# Architecture notes · V5.0
 
 [Home](../README.md) · [中文硬件手册](hardware.zh-CN.md) · [Reproduce the tests](verification.md)
 
@@ -31,16 +31,19 @@ The program address concatenates the 3-bit bank number with the 8-bit PC. Each o
 | F4 | PREF | Automatic start, scanlines and slow play in bits 0–2 |
 | F5 | EVENT | Previous, next, confirm and back in bits 0–3 |
 | F6 | LAST | Most recently selected game bank |
+| F7 | DRAW | RAM-backed display-list selector, low three bits |
 
 On reset, [the SoC](../rtl/bf_soc.v) selects bank 3 and clears RAM over 256 rising edges. An F3 store restarts the core and clears the scene state. The preference register and scanout page survive. In hardware, four active-high button inputs pass through two synchronization registers each, then independent 100,800-clock debounce counters. Events are sticky until the input is acknowledged. Rapid repeated presses of the same key within one sample interval can merge.
 
 ## Frame contract
 
-The display is the time base. The [top level](../rtl/bitfox_system.v) starts a game update at a frame boundary when the CPU and PPU are available. The normal cadence leaves one intervening raster idle. Slow mode leaves three. A press of A in a game toggles pause. B can exit even when paused.
+The display is the time base. The [top level](../rtl/bitfox_system.v) starts a game update at a frame boundary when the CPU and both graphics paths are available. The normal cadence leaves one intervening raster idle. Slow mode leaves three. A press of A in a game toggles pause. B can exit even when paused.
 
 The games write a result code to RAM byte 0x0E, with 0 for active play, 1 for a win and 2 for a loss. The [HUD](../rtl/bf_hud.v) renders the final page on SHOW. The SoC holds that frame until A restarts the same bank or B lets the cartridge execute its return path. Restart keeps the three preferences and resets manual takeover.
 
 In [the two new scenes](../rtl/bf_arcade.v), the first bytes are the target coordinates, player position, phase, speed or lock duration, score and flash counter. Byte 0x0D holds remaining lives. The CPU checks heights or horizontal distances and decides when to award points. Each raster cycle fetches background and actor colors, applies moving geometry and passes the pixel to the HUD. The two new background textures occupy 240 KiB before synthesis, with another 3 KiB for sprites. This increases the memory budget for a future board.
+
+Read the [GPU interface and benchmarks](gpu.md) for the packet layout and individual timings. SHOW also starts the GPU for game banks. Its output has a separate double buffer. Both renderers see the same CPU scene writes. A board-level controller supplies synchronous gpu_select and shared_art. The former selects the RGB input to the TMDS encoders at the raster boundary. The latter chooses an alternative background at SHOW when the list provides one.
 
 The [PPU](../rtl/bf_ppu.v) records writes to scene parameters and vertices. SHOW triggers a raster of 320 × 192 valid RGB565 words in row-major order. There is no downstream backpressure. [Scanout](../rtl/bf_scan.v) validates coordinates, latches an address fault on invalid input and flips only a completed back page. Scanline shading and page selection change together.
 

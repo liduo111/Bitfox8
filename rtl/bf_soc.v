@@ -7,7 +7,8 @@ module bf_soc(
     output reg paused, output wire auto_mode,
     output reg running, output wire ready,show,commit,we,
     output wire [7:0] pc,a,x,addr,din,dout,
-    output wire [15:0] insn,output wire [2:0] cursor,output wire settings
+    output wire [15:0] insn,output wire [2:0] cursor,output wire settings,
+    output wire [7:0] scene_addr
 );
     reg [15:0] rom[0:1535];
     reg [7:0] sine[0:255];
@@ -44,6 +45,7 @@ module bf_soc(
     assign show=commit && cpu_show;
     wire [7:0] wa=ready?addr:init_pos[7:0];
     wire [7:0] wd=ready?dout:8'd0;
+    assign scene_addr=wa;
     wire retry=fire&&!running&&ended&&pressed[2]&&!pressed[3];
     wire toggle_pause=!ended&&pressed[2]&&!pressed[3]&&cart!=3;
     always @(posedge clk)begin
