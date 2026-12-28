@@ -14,7 +14,7 @@ module wide;
     wire [127:0] colors;
     bf_raster ref5(clk,reset,issue,op,arg,a,b,c,ready,busy,fault,paint,sx,sy,valid,ox,oy,rgb);
     bf_raster8 dut(clk,reset,issue,op,arg,a,b,c,vr,vb,vf,mask,phase,accept,vv,vx,vy,colors,overlay,
-        8'd0,32'd0,32'd0,1'b0,1'b0,);
+        8'd0,32'd0,32'd0,1'b0,1'b0,,12'd0);
     reg [15:0] candidate[0:61439],expected[0:61439];
     reg [127:0] saved;
     reg [16:0] pos;

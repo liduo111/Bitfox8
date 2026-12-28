@@ -43,14 +43,20 @@ module bitfox_system #(parameter integer STABLE=100800)(
     wire [9:0] mesh_addr;
     wire [31:0] mesh_data,mesh_control;
     wire [31:0] code0,code1,code2,code3,code4,code5,code6,code7;
-    reg selected,fast;
+    wire solo=cart==6;
+    wire shadow=solo && v6_valid && fx==312 && fy==191;
+    wire hold_pages=!(pending && g_pending && f_pending);
+    reg selected,fast,racing;
     always @(posedge clk)begin
-        if(reset)begin selected<=0;fast<=0;end
-        else if(boundary)begin selected<=gpu_select;fast<=v6_select;end
+        if(reset)begin selected<=0;fast<=0;racing<=0;end
+        else if(boundary)begin
+            selected<=gpu_select;fast<=v6_select;
+            if(!hold_pages)racing<=solo;
+        end
     end
-    assign gpu_active=selected && !fast;
-    assign v6_active=fast;
-    assign rgb=fast?v6_rgb:selected?gpu_rgb:ppu_rgb;
+    assign gpu_active=selected && !v6_active;
+    assign v6_active=fast||racing;
+    assign rgb=v6_active?v6_rgb:selected?gpu_rgb:ppu_rgb;
     assign busy=p_busy||g_busy||f_busy;
     assign fault=cpu_fault||p_fault||g_fault||r_fault||(g_front!=front)||(g_boundary!=boundary)
         ||f_fault||f_invalid||(f_front!=front)||(f_boundary!=boundary);
@@ -75,7 +81,7 @@ module bitfox_system #(parameter integer STABLE=100800)(
         .v6_cycles(v6_cycles),.v6_writes(v6_writes),.shader_length(shader_length),
         .code0(code0),.code1(code1),.code2(code2),.code3(code3),
         .code4(code4),.code5(code5),.code6(code6),.code7(code7),
-        .video_status({22'd0,fast,f_busy,fifo_depth,gpu_active,live,g_busy,p_busy}),
+        .video_status({22'd0,v6_active,f_busy,fifo_depth,gpu_active,live,g_busy,p_busy}),
         .s_axi_awaddr(s_axi_awaddr), .s_axi_awprot(s_axi_awprot), .s_axi_awvalid(s_axi_awvalid),
         .s_axi_wdata(s_axi_wdata), .s_axi_wstrb(s_axi_wstrb), .s_axi_wvalid(s_axi_wvalid),
         .s_axi_bready(s_axi_bready), .s_axi_araddr(s_axi_araddr), .s_axi_arprot(s_axi_arprot),
@@ -89,8 +95,8 @@ module bitfox_system #(parameter integer STABLE=100800)(
         .tx_valid(tx_valid), .tx_write(tx_write), .tx_owner(tx_owner), .tx_resp(tx_resp),
         .tx_addr(tx_addr), .tx_data(tx_data), .tx_strb(tx_strb), .tx_wait(tx_wait)
     );
-    bf_ppu ppu(clk,!ready,cart,show,we,addr,dout,p_busy,valid,pixel,wx,wy);
-    bf_gpu gpu(.clk(clk),.reset(!ready),.start(show&&cart!=3),.we(we),.shared_art(shared_art),
+    bf_ppu ppu(clk,!ready,cart,show&&!solo,we,addr,dout,p_busy,valid,pixel,wx,wy);
+    bf_gpu gpu(.clk(clk),.reset(!ready),.start(show&&cart!=3&&!solo),.we(we),.shared_art(shared_art),
         .wa(scene_addr),.wd(dout),.cart(cart),.busy(g_busy),.valid(gpu_valid),
         .rgb(gpixel),.out_x(gx),.out_y(gy),.depth(fifo_depth),.fault(r_fault),
         .issue(),.command(),.xy0(),.xy1(),.xy2(),.paint());
@@ -99,7 +105,7 @@ module bitfox_system #(parameter integer STABLE=100800)(
         .wa(scene_addr),.wd(dout),.cart(cart),.stamp(frame_id),.length(shader_length),
         .code0(code0),.code1(code1),.code2(code2),.code3(code3),.code4(code4),.code5(code5),.code6(code6),.code7(code7),
         .mesh_we(mesh_we),.mesh_addr(mesh_addr),.mesh_data(mesh_data),.mesh_control(mesh_control),
-        .kill(),.triangles(),.busy(f_busy),.valid(v6_valid),.rgb0(fr0),.rgb1(fr1),.rgb2(fr2),.rgb3(fr3),
+        .kill(),.triangles(),.guard_bits(),.busy(f_busy),.valid(v6_valid),.rgb0(fr0),.rgb1(fr1),.rgb2(fr2),.rgb3(fr3),
         .out_x(fx),.out_y(fy),.fault(f_invalid),.last_cycles(v6_cycles),.last_writes(v6_writes),
         .issue(),.command(),.xy0(),.xy1(),.xy2(),.depth(),.paint(),.phase(),.recycle(),
         .fetch(),.fx(),.fy(),.overlay(),.raw0(),.raw1(),.raw2(),.raw3()
@@ -107,7 +113,6 @@ module bitfox_system #(parameter integer STABLE=100800)(
     // Hold completed pages if heavy overdraw takes more than one raster.
     // All three pending flags are registered. The next boundary after the
     // slowest writer finishes releases every page at the same time.
-    wire hold_pages=!(pending && g_pending && f_pending);
     // Independent double buffers. Only the launcher is mirrored.
     bf_scan8 third(
         .clk(clk),.reset(reset),.valid(cart==3?valid:v6_valid),
@@ -117,11 +122,11 @@ module bitfox_system #(parameter integer STABLE=100800)(
         .live(f_live),.fault(f_fault),.rgb(v6_rgb),.sx(),.sy(),.hs(),.vs(),.de()
     );
     bf_scan second(.clk(clk),.reset(reset),.valid(cart==3?valid:gpu_valid),
-        .wx(cart==3?wx:gx),.wy(cart==3?wy:gy),.pixel(cart==3?pixel:gpixel),
+        .wx(cart==3?wx:gx),.wy(cart==3?wy:gy),.pixel(cart==3?pixel:gpixel),.shadow(shadow),
         .lines(prefs[1]),.hold(hold_pages),.boundary(g_boundary),.front(g_front),.pending(g_pending),
         .live(g_live),.fault(g_fault),.rgb(gpu_rgb),.sx(),.sy(),.hs(),.vs(),.de());
     bf_scan panel(clk,reset,valid,wx,wy,pixel,prefs[1],hold_pages,boundary,front,pending,
-        live,p_fault,sx,sy,hs,vs,de,ppu_rgb);
+        live,p_fault,sx,sy,hs,vs,de,ppu_rgb,shadow);
     bf_tmds red(clk,reset,de,{rgb[15:11],rgb[15:13]},2'b00,tmds_r);
     bf_tmds green(clk,reset,de,{rgb[10:5],rgb[10:9]},2'b00,tmds_g);
     bf_tmds blue(clk,reset,de,{rgb[4:0],rgb[4:2]},{vs,hs},tmds_b);

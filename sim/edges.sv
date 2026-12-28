@@ -7,11 +7,11 @@ module edges;
     reg [8:0] wx=0;
     reg [7:0] wy=0;
     reg [15:0] pixel=0;
-    reg valid=0,hold=0;
+    reg valid=0,hold=0,shadow=0;
     wire boundary,front,pending,live,fault,hs,vs,de;
     wire [9:0] sx,sy;
     wire [15:0] rgb;
-    bf_scan screen(clk,reset,valid,wx,wy,pixel,1'b0,hold,boundary,front,pending,live,fault,sx,sy,hs,vs,de,rgb);
+    bf_scan screen(clk,reset,valid,wx,wy,pixel,1'b0,hold,boundary,front,pending,live,fault,sx,sy,hs,vs,de,rgb,shadow);
     task tick;begin #1;clk=1;#1;clk=0;#1;end endtask
     integer i;
     task put(input integer pos);begin
@@ -51,10 +51,31 @@ module edges;
             if(front!==1||rgb!==((sx<640&&sy>=48&&sy<432)?16'h8327:16'h0000))
                 $fatal(1,"stale page or invalid read");
         end
+        shadow=1;tick;shadow=0;
+        if(pending!==1||front!==1||fault!==0)$fatal(1,"empty page submission");
+        while(!boundary)tick;
+        tick;
+        if(front!==0||pending!==0||fault!==0)$fatal(1,"empty page swap");
+        // Old or undefined RAM must stay black even in the active region.
+        for(i=0;i<420000;i=i+1)begin
+            tick;if(rgb!==0)$fatal(1,"narrow path leaked during V6-only frame");
+        end
+        for(i=0;i<61440;i=i+1)put(i);
+        while(!boundary)tick;
+        tick;
+        while(!(sx==17 && sy==50))tick;
+        if(rgb!==16'h8327||front!==1||fault!==0)$fatal(1,"normal video not restored");
         put(4);
         if(fault!==1||front!==1)$fatal(1,"out-of-order pixel accepted");
         reset=1;tick;
         if(fault!==0||live!==0||pending!==0)$fatal(1,"reset");
+        reset=0;put(0);shadow=1;tick;
+        if(fault!==1)$fatal(1,"accepted shadow during partial page");
+        reset=1;tick;reset=0;tick;tick;
+        if(fault!==1)$fatal(1,"accepted duplicate shadow");
+        reset=1;tick;reset=0;put(0);
+        if(fault!==1)$fatal(1,"accepted real and shadow writes together");
+        $display("PASS shadow page blackout, restore and conflicting submissions");
         $display("PASS page protocol: incomplete frame, late last word, page barrier, repeated raster, rejected address and reset");
         $finish;
     end

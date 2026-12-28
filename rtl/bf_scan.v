@@ -4,12 +4,13 @@ module bf_scan(
     input wire clk,reset,valid,input wire [8:0] wx,input wire [7:0] wy,
     input wire [15:0] pixel,input wire lines,hold,
     output wire boundary, output reg front,pending,live,output reg fault,
-    output reg [9:0] sx,sy,output reg hs,vs,de,output wire [15:0] rgb
+    output reg [9:0] sx,sy,output reg hs,vs,de,output wire [15:0] rgb,
+    input wire shadow
 );
     reg [9:0] h,v;
     reg [15:0] addr;
     reg [15:0] read_color;
-    reg inside_q,shade_q,shade_back,shade_front;
+    reg inside_q,shade_q,shade_back,shade_front,hidden,hide_next;
     (* ram_style="block" *) reg [15:0] pages[0:122879];
     wire inside_now=(h<640 && v>=48 && v<432);
     wire [8:0] row=v[9:1]-9'd24;
@@ -26,22 +27,27 @@ module bf_scan(
         if(reset)begin
             h<=0;v<=0;sx<=0;sy<=0;hs<=1;vs<=1;de<=0;
             pending<=0;front<=0;live<=0;addr<=0;fault<=0;
-            inside_q<=0;shade_q<=0;shade_front<=0;shade_back<=0;
+            inside_q<=0;shade_q<=0;shade_front<=0;shade_back<=0;hidden<=0;hide_next<=0;
         end else begin
             sx<=h;sy<=v;
             hs<=!(h>=656&&h<752);vs<=!(v>=490&&v<492);
             de<=h<640&&v<480;
-            inside_q<=inside_now&&live;
+            inside_q<=inside_now&&live&&!hidden;
             shade_q<=shade_front&&v[0];
             if(h==799)begin h<=0;v<=(v==524)?10'd0:v+1'b1;end
             else h<=h+1'b1;
-            if(valid)begin
+            // A V6-exclusive frame leaves both narrow engines idle. Mark
+            // their page as black and retire at the shared boundary.
+            if(shadow)begin
+                if(valid||pending||addr!=0)fault<=1;
+                else begin pending<=1;hide_next<=1;end
+            end else if(valid)begin
                 if(!good)fault<=1;
-                else if(addr==61439)begin pending<=1;addr<=0;shade_back<=lines;end
+                else if(addr==61439)begin pending<=1;addr<=0;shade_back<=lines;hide_next<=0;end
                 else addr<=addr+1'b1;
             end
             if(boundary&&pending&&!hold)begin
-                front<=!front;pending<=0;live<=1;shade_front<=shade_back;
+                front<=!front;pending<=0;live<=1;shade_front<=shade_back;hidden<=hide_next;
             end
         end
     end
