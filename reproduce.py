@@ -1,4 +1,4 @@
-"""Rebuild and test Bitfox V4. See README.md for the command-line prerequisites."""
+"""Rebuild and test Bitfox V5. See README.md for the command-line prerequisites."""
 import argparse,os,subprocess,sys,shutil
 from pathlib import Path
 root=Path(__file__).resolve().parent
@@ -22,7 +22,7 @@ def run(*cmd,cwd=root,log=None):
     r.check_returncode()
 if args.rebuild:
     run('node','sim/carts.cjs')
-    for top in ['bf_soc','bf_ppu','bf_scan','bf_tmds','bf_serial','bitfox_system']:
+    for top in ['bf_soc','bf_ppu','bf_gpu','bf_scan','bf_tmds','bf_serial','bitfox_system']:
         run('node','sim/synth.mjs',top,log=top+'.log')
         if b'Found and reported 0 problems.' not in (gen/(top+'.log')).read_bytes():
             raise RuntimeError('Yosys did not finish '+top)
@@ -32,7 +32,7 @@ if args.rebuild:
 run(sys.executable,'build.py')
 if args.rtl:
     sources=[p.name for p in sorted(rtl.glob('*.v'))]
-    for n in ['serial','edges','gameplay']:
+    for n in ['serial','edges','gameplay','raster']:
         run('iverilog','-g2012','-s',n,'-o',gen/(n+'.vvp'),*sources,'../sim/'+n+'.sv',cwd=rtl)
         run('vvp',gen/(n+'.vvp'),cwd=rtl,log=n+'.log')
     obj=gen/'obj'
@@ -48,4 +48,4 @@ if args.rtl:
     run(exe,'--test',cwd=rtl,log='native-test.log')
 run('node','sim/compare.cjs',log='comparison.log')
 if args.browser:run(sys.executable,'sim/ui.py',log='ui.log')
-print('PASS  generated/Bitfox8-V4.1.html')
+print('PASS  generated/Bitfox8-V5.html')
