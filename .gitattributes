@@ -3,6 +3,7 @@
 *.565 binary
 *.wasm binary
 *.png binary
+*.gif binary
 *.mp4 binary
 *.mem linguist-generated=true
 generated/** linguist-generated=true

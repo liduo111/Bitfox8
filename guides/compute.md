@@ -1,0 +1,92 @@
+# From a racing policy to a compute unit · 从赛车到计算单元
+
+[AI 试驾 / Drive with the model](https://liduo111.github.io/Bitfox8/?game=ridge&drive=int8) · [Train](../experiments/driver/train.py) · [Weights](../experiments/driver/driver.json) · [Host runtime](../site/driver.js) · [Replay](../experiments/driver/check.cjs) · [Results](../reports/inference.log)
+
+![Live features, hidden activations and INT32 scores in the host experiment](../docs/images/race-ai.png)
+
+## 结论与边界
+
+**保留图形 GPU。先做独立的八路有符号计算实验，再根据工作负载决定是否共享硬件。** 现有 V6 擅长按相邻像素处理颜色。神经网络需要跨输入维度归约、宽位累加、读写权重和中间结果。两者都用乘法器，数据流和数值要求却不同。独立原型让图形回归始终有一个稳定的对照，也能量化多一条数据通路的面积代价。
+
+V6.1 已经有可运行的测试对象。进「AI 试驾」后，系统通过菜单关闭固件的自动驾驶。网络像手柄一样给出方向和增压。输入来自模拟器读取的 8 个车况值，模型和数据由主机经 Bitfox 的 AXI4-Lite 口传送。**当前乘加由电脑上的 JavaScript 计算**。硬件负责共享内存访问，Bitfox CPU 继续运行整场比赛，GPU 继续渲染。手动接管后网络停止发按键，回菜单会恢复原设置。
+
+这是学习一条合成车道规则的游戏实验。它没有摄像头、视觉感知、真实车辆数据或现实驾驶用途。模型的表现只针对这个固定场景。直接在 CPU 上使用原有规则已经可以获胜。选择这张网络，是因为它容易逐层核对。
+
+## A small executable contract
+
+The reference is a fully connected **8 → 16 → 4** network, trained with synthetic lane selections and boost requests. [Training](../experiments/driver/train.py) uses integer forward passes and straight-through gradients for rounding. Its target chooses a position 36 game units to the left or right of center, coasts within three units and requests boost at a gap-progress value of 130 or higher. The game applies fuel and damage rules. The controller reads telemetry, never a future frame.
+
+| Stage | Numeric rule |
+|---|---|
+| Input | Signed bytes. In order, twice the player and rival offsets from 128, gap minus 128, eight times steering offset, six times speed offset from 6, signed bend offset shifted right by two, twice the charge offset from 24 and twice the hit timer. |
+| First matrix | 16 rows × 8 signed INT8 weights. Each row starts at its signed INT32 bias, adds all eight products, then clamps (sum + 32) shifted right by six to [0, 127]. |
+| Output | 4 rows × 16 signed INT8 weights, with four INT32 biases. Retain the signed scores without narrowing. |
+| Decision | Choose the largest of left, coast and right, keeping the first on ties. Request boost independently if score 4 is positive. |
+
+The [NumPy vectors](../experiments/driver/vectors.json) include intermediate hidden values and final scores. The first game update sets up the scene. The next 475 decisions perform 91,200 integer multiply-accumulates. In the measured rollout the controller reached first place on update 440, finished on update 476 and retained all three hit points. [The four-state CPU test](../sim/ridge.sv) replays the 475 predicted pad levels independently. The high six bits of each [record](../experiments/driver/driver.mem) contain the level. The low 26 bits check HP, passes, speed, player position and gap after the update. Playback never writes those reference values into game memory.
+
+### What the bus actually did
+
+The test borrows the beginning of the existing 4 KiB scratchpad on a single idle host port. Offsets below are relative to 0x10000000. This is an experiment's layout, with no new device registers or reserved system addresses.
+
+| Bytes | Contents | Measured host transfer |
+|---|---|---|
+| 0–191 | Row-major W1 followed by W2 | Together with biases, 68 writes cost 204 clocks once. Test readback adds 204 clocks. |
+| 192–271 | 16 + 4 little-endian signed 32-bit biases | Included above |
+| 272–279 | Eight input features | Two writes cost 6 clocks per decision |
+| 280–295 | Four signed 32-bit output scores | Four reads cost 12 clocks per decision |
+
+The software reference additionally reads the input and writes the results through HOST in **18 more clocks**. It caches the weights after readback. These costs exclude observing game RAM, computing on the PC, moving weights within a future accelerator, synchronization and contention. They cannot predict device latency. A hypothetical unit sustaining eight MACs per clock needs at least 24 productive clocks for the 192 MACs, before reductions, loads, biases and control.
+
+### 为什么现有 MAD 不能直接当神经网络乘加
+
+[可复现实验](../sim/dot-check.cjs) 用像素汇编器发出一次 MOV 和四次 MAD，再从实际编译的 [bf_fragment](../rtl/bf_fragment.v) 读取每条指令后的 B 寄存器。颜色每通道按无符号数计算。乘积先除以 255 取最近整数，随后累加并饱和到 255。
+
+| 每个通道做四次相同乘法 | 宽整数和 | V6 像素寄存器 B |
+|---|---:|---|
+| 8 × 8 | 256 | 0 → 0 → 0 → 0 |
+| 255 × 255，演示无符号颜色饱和 | 260,100 | 255 → 255 → 255 → 255 |
+
+两个例子分别暴露了精度损失和累加溢出。结论限于直接复用这条指令。其他编码或多步模拟可以单独研究。保留颜色语义能让既有着色程序和性能基线继续工作。
+
+## What to build next · 后续设计提案
+
+The following interfaces are **proposals**. V6.1 ships the reference, the bus experiment and test vectors. It has no hardware tensor engine, new general compute ISA, C compiler or CUDA compatibility.
+
+| 顺序 | 设计目标 | 第一项验收 |
+|---|---|---|
+| 1. 固定算子 | 独立 INT8 × INT8 → INT32 点积、带偏置的矩阵向量乘、移位舍入和 ReLU。先用八条通道，显式定义负数、饱和和尾部屏蔽 | 16 组样例逐层相符，再测随机矩阵、极值、非八倍长度和中途复位 |
+| 2. 内存与调度 | AXI4-Lite 保留控制功能。在已有设备窗口尝试命令队列、完成标记和故障状态。数据通道需另接共享存储端口或扩展 DMA，现有设备从接口不能主动访存 | 记录上传、搬运、计算、等待和读回各自的时钟。和显示同时运行时验证无撕裂、无饥饿、无越界 |
+| 3. 运行时 | 在电脑上先做 Python 调用层和可替换的软件、RTL 两种后端，再提供 8 位 CPU 的轻量驱动 | 同一份调用能换后端。475 个输出决策与每步状态逐一相符 |
+| 4. 可编程化 | 先支持向量加、点积、矩阵向量乘，再看卷积或归约是否需要可编程寻址、寄存器文件和分支 | 同一份计算程序在参考解释器与硬件上逐元素一致，再比较吞吐、资源与显示截止时间 |
+| 5. 选择硬件形态 | 对照独立计算单元、共享乘法器和固定矩阵阵列。若主要耗时在搬运，先改进分块与局部复用 | 用同一批工作负载和板级时序报告做决定，含赛车、较大矩阵和卷积 |
+
+**Compiler sequence.** Reuse the existing [CPU assembler](../site/machine.js) and [pixel assembler](../site/shader.js). First give CPU programs static byte variables, arrays, conditionals, loops and explicit memory-mapped I/O. Lower a small typed representation to assembly, keep addresses and machine words visible, and fail with a source location on a bank overflow. A processor with an 8-bit PC and no native call stack benefits from static allocation and inlining. Ridgeline already uses 239/256 words. A writable program bank and a loader would shorten iteration. A full C ABI can wait until calls, spills and stack storage have a clear cost.
+
+**两个编译目标。** CPU 侧先让一段带变量和循环的逻辑生成现有汇编，复用已经验证的汇编器。GPU 侧先把像素表达式分配到 A/B，受 8 个指令槽约束，给出超限诊断。张量侧则从一组带形状、类型和量化参数的算子开始，生成缓冲区布局与调度命令。先保留可读的中间结果，用同一输入比较软件和 RTL，等指令语义稳定再定通用计算机器码。现有 sim/emit.py 编译的是电路仿真模型，职责与程序编译器不同。
+
+**How much of a CUDA-like platform?** The useful starting point is the sequence of host buffer management, kernel dispatch and completion described in the [CUDA programming model](https://docs.nvidia.com/cuda/archive/13.3.0/cuda-programming-guide/01-introduction/programming-model.html). Bitfox can start with a short list of operations, static scratchpad allocation and one queue. A toolchain for arbitrary device functions and thread blocks would require a much larger hardware contract. No NVIDIA binaries or drivers are involved.
+
+~~~python
+# Proposed interface only. There is no Bitfox Python device API in V6.1.
+weights = device.upload(model)
+features = device.upload(frame)
+scores = device.alloc(shape=(4,), dtype="int32")
+event = device.dispatch("driver_i8", weights, features, scores)
+event.wait()
+decision = device.read(scores)
+~~~
+
+**先做能提交、等待和读取结果的最小运行时。** 等两种以上真实工作负载都需要通用内核，再设计线程模型、编译后端和更大的算子库。这样可以把“接口是否好用”和“硬件是否值得做”分别验证。
+
+## Run the experiment · 复现
+
+~~~sh
+node sim/dot-check.cjs
+node experiments/driver/check.cjs --race
+python experiments/driver/train.py
+~~~
+
+The first two commands use the included WebAssembly and require Node.js. The optional last command uses NumPy (reference run 2.1.3), trains on generated examples and writes candidate driver.json and vectors.json to generated/. It leaves the reference model untouched. The reference seed is 610, the synthetic holdout uses 611. Use the checked-in parameter bytes for repeatable hardware tests. Retraining across numerical libraries may produce different bytes.
+
+[Race hardware](ridge.md) · [Interconnect](bus.md) · [Tests](verification.md) · [Roadmap](../ROADMAP.md)

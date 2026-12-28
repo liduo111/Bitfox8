@@ -1,4 +1,4 @@
-# Bitfox 8 V6.0 · SoC bus / 总线接口规范
+# Bitfox 8 V6.1 · SoC bus / 总线接口规范
 
 [看游戏记录](https://liduo111.github.io/Bitfox8/?game=road&bus=game) · [Run DMA](https://liduo111.github.io/Bitfox8/?bus=dma) · [Fault injection](https://liduo111.github.io/Bitfox8/?bus=fault) · [RTL map](../rtl/bf_map.vh) · [Tests](../sim/bus.sv) · [Report](../reports/bus.log)
 
@@ -65,7 +65,11 @@ All values below are hexadecimal byte addresses. Retain the distinction between 
 | 40003000–40003038 | CPU window, host | V6 shader, mesh and performance registers / 着色、模型和性能 |
 | 50000000–5000FFFF | CPU window, host | External local target when present / 可插入的外设窗口 |
 
-**Compatibility.** F8–FF previously addressed spare private RAM. They are now reserved. The six shipped ROM banks remain identical. Custom firmware using those eight bytes must move its variables. A reset, bank change or retry clears the pointer. A bank change leaves the shared SRAM, DMA and diagnostics alone. Host access and indirect CPU access to private slots are rejected. A CPU error freezes the offending instruction and raises `cpu_fault` until reset. The host can still read diagnostics.
+**Bank 6 input.** On the [racing cartridge](ridge.md), KEY bits 0–3 are left, right, boost and brake. Physical raw bits 4–5 feed the two pedals. EVENT remains the previous, next, A and B edge nibble. Other programs still see only the two directions in KEY. DRAW = 6 in bank 6 selects the course. Mesh-control bits 29 and 30 select the depth and order diagnostics. The host OBJ upload capacity is unchanged.
+
+**试驾实验。** [主机 INT8 网络](compute.md) 仅在选中试驾时通过外部主机口借用共享 SRAM 开头的 296 字节。乘加在主机执行，未新增计算指令和设备寄存器。
+
+**Compatibility.** F8–FF previously addressed spare private RAM. They are now reserved. V6.1 adds bank 6 and changes the launcher. Existing cartridge binaries remain identical. Custom firmware using those eight bytes must move its variables. A reset, bank change or retry clears the pointer. A bank change leaves the shared SRAM, DMA and diagnostics alone. Host access and indirect CPU access to private slots are rejected. A CPU error freezes the offending instruction and raises `cpu_fault` until reset. The host can still read diagnostics.
 
 **8 位 CPU 怎样用 32 位地址。** F8 到 FB 是指针的低字节到高字节。FC 到 FF 即 DATA0 到 DATA3，读写指针选中那个字的四个字节。示例假设刚刚复位，写完后共享内存地址 10000002 的字节为 AB。总线上的地址是 10000000，写掩码为 0100。
 
@@ -77,7 +81,7 @@ STA DATA2
 LDA DATA2
 ~~~
 
-四次字节访问各自独立。多方共享同一个字时需先约定所有权，不能把连续四次读取当成原子快照。尤其是读取变化中的 32 位计数器时，可以高位、低位、高位依次读取并在高位变化后重试。自制旧程序若在 F8–FF 存放变量，需要迁移到 00–EF。现有六页固件未用这八个地址。
+四次字节访问各自独立。多方共享同一个字时需先约定所有权，不能把连续四次读取当成原子快照。尤其是读取变化中的 32 位计数器时，可以高位、低位、高位依次读取并在高位变化后重试。自制旧程序若在 F8–FF 存放变量，需要迁移到 00–EF。现有七页固件未用这八个地址。
 
 ### DMA / 搬运引擎
 
@@ -91,11 +95,11 @@ LDA DATA2
 
 Program SRC, DST and COUNT while idle. Write START last. DMA raises `dma_irq` whenever DONE or ERROR is set. The CPU polls status in firmware. There is no interrupt vector in this ISA. A new START clears prior completion flags and validates both aligned ranges before issuing traffic. Zero length, overflow, out-of-range endpoints and partial overlap set ERROR without a transfer. Identical source and destination are allowed. A rejected configuration is a DMA error, distinct from a bus response error. Nonempty configuration writes while busy return SLVERR. Each word takes one bus read and one bus write. No caching, bursts or atomic descriptor snapshot across multiple managers. Use a single configuration owner at a time.
 
-[裸机自测程序](../site/dma.asm) 在独立验证时装入第 3 页，写入测试字 42463835，再把它从 10000000 复制到 10000040。程序轮询完成位，写 1 清除，检查四个字节，最后把通过标志写到 RAM 02。测试镜像保存在 generated/dma_test.mem，正式卡带 ROM 仍有六页。中断线已引出，当前 CPU 用轮询。
+[裸机自测程序](../site/dma.asm) 在独立验证时装入第 3 页，写入测试字 42463835，再把它从 10000000 复制到 10000040。程序轮询完成位，写 1 清除，检查四个字节，最后把通过标志写到 RAM 02。测试镜像保存在 generated/dma_test.mem，正式卡带 ROM 共有七页。中断线已引出，当前 CPU 用轮询。
 
 ### Monitor / 诊断
 
-Offsets from 40002000 are 00 ID = 42463835, 04 VERSION = 00060000, 08 FEATURES (bits 0–4 for shared RAM, DMA, host, device present and V6), 0C completions, 10 bus errors, 14 extra target wait cycles, 18 last failing address, 1C video status. The latter has PPU busy, V5 busy, display live and selected V5 in bits 0–3, V5 FIFO depth in bits 7–4, V6 busy in bit 8 and selected V6 in bit 9. Counters wrap at 32 bits. Each monitor read sees the count before its own completion. In the browser's isolated experiment the video input is tied to zero. Full video status is wired at the system top.
+Offsets from 40002000 are 00 ID = 42463835, 04 VERSION = 00060100, 08 FEATURES (bits 0–4 for shared RAM, DMA, host, device present and V6), 0C completions, 10 bus errors, 14 extra target wait cycles, 18 last failing address, 1C video status. The latter has PPU busy, V5 busy, display live and selected V5 in bits 0–3, V5 FIFO depth in bits 7–4, V6 busy in bit 8 and selected V6 in bit 9. Counters wrap at 32 bits. Each monitor read sees the count before its own completion. In the browser's isolated experiment the video input is tied to zero. Full video status is wired at the system top.
 
 ### V6 graphics / 图形寄存器
 

@@ -1,6 +1,6 @@
 # Roadmap · 路线图
 
-[V6.0 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v6.0.0) · [What shipped · 已发布](CHANGELOG.md)
+[V6.1 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v6.1.0) · [What shipped · 已发布](CHANGELOG.md)
 
 Completed work links to verification. Open items are proposals without a fixed schedule or board. 已完成的任务附验证记录，其余为候选实验。
 
@@ -49,9 +49,25 @@ The [V5.5 interface](guides/bus.md) is the starting point. V5.5 已具备控制�
 
 ## E · Graphics follow-ups / 图形候选实验
 
-- [ ] Clip triangles crossing viewport edges and add an independent coverage check. 为跨界三角形增加裁剪，验证边缘连续性。
+- [x] Clip race triangle coverage at all four viewport edges. 赛车支持跨界绘制。[Coverage checks](reports/depth.log)
+- [ ] Extend this behavior to the OBJ lab, which currently discards out-of-view faces. 为通用模型查看器加入跨界绘制。
 - [ ] Compare a single-renderer build with the three-way reference using post-route timing and memory reports. 比较单渲染器配置与三路对照版的时序和存储开销。
 - [ ] Evaluate a programmable vertex stage and perspective-correct texture sampling. 评估可编程顶点和透视校正纹理采样。
+
+## F · Ridgeline / 云脊竞速 · V6.1
+
+- [x] Run the sixth cartridge on the 8-bit CPU, including the default driving policy. 第六张卡带在 CPU 上跑完比赛。[Firmware](reports/ridge.log)
+- [x] Drive V6 graphics, engine audio and gameplay from the same state. 用同一份状态驱动三维画面和音效，核对完整比赛。[Video](reports/race-regression.log) · [Audio](reports/motor.log)
+- [x] Collect a reproducible neural workload and validate the controller with firmware AUTO off. 保留主机端推理基线，记录 475 次决策。[INT8](reports/inference.log)
+
+## G · Compilers and host runtime / 编译器与主机运行时
+
+- [ ] Compile a small typed CPU program to existing assembly. Check RAM usage, bank capacity, execution cycles and state against a hand-written version. 从有变量、循环和显式寄存器访问的程序开始，输出源码位置、汇编和机器码。
+- [ ] Compile color expressions into the two temporary registers and eight slots of the fragment ISA. 像素表达式超出寄存器或指令容量时给出诊断。
+- [ ] Define buffer layouts and upload, dispatch, wait and readback on one queue. 用同一接口切换软件参考与硬件实现，核对每一步的输出。
+- [ ] Replay the 475 decisions with a signed dot-product engine. Count transfers and stalls, then test a second workload before committing to a general compute ISA. 先测两类负载，再决定是否引入通用内核和线程模型。
+
+[Arithmetic experiment and proposed API · 实验与接口草案](guides/compute.md)
 
 ## Later questions · 长期方向
 
