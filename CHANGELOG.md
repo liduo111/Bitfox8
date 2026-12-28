@@ -13,6 +13,7 @@ No user-visible changes recorded yet. 当前没有待发布的用户可见变更
 - [Fox 1.0](guides/fox.md) compiles typed source to assembly, a source map and a binary on Node or in the offline workbench. 支持 u8、u16、数组、函数、循环和设备访问。可单步、断点、查看寄存器和 RAM，导入导出程序。
 - [Ridgeline](site/ridge.fox) now boots a 214-word Fox image. Over the same 476 updates, classic assembly takes 86,830 CPU clocks, unoptimized Fox 67,494 and optimized Fox 48,829. 新硬件指令和编译优化合计减少 43.8% 的 CPU 周期，计入总线等待，排除装载和绘制。改一行增压参数可把自动驾驶完赛时间从 476 次更新缩短至 426 次。
 - [V6.5 playback](reports/fox-video.log) matches every pixel and PCM sample across the classic, built-in and uploaded versions. 修复原时速表溢出。与 v6.1.0 版本对照，只有 16 帧中 3,136 个数字像素变化。[Historical comparison](reports/hud-diff.log)
+- The [Vivado command-line preflight](tools/vivado-check/README.md) now selects the current CPU in a checkout. 完整工程使用 V6.5 CPU，独立工具包保留旧核。已检查脚本选源，未进行 Vivado 综合。
 - CI adds the [Chrome workbench](sim/fox-ui.py) alongside replay and RTL. 新增算术、汇编、编译器、文件往返、装载失败、满容量和整机启动回归。所有性能结果为仿真计数，未上板。
 
 [Open Fox · 编译赛车](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.5.0) · [Demo · 实录](https://github.com/liduo111/Bitfox8/releases/download/v6.5.0/Bitfox8-V6.5-demo.mp4) · [Compare · 变更](https://github.com/liduo111/Bitfox8/compare/v6.1.0...v6.5.0)

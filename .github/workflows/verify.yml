@@ -45,7 +45,9 @@ jobs:
       - name: Install RTL tools
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends iverilog verilator
+          sudo apt-get install -y --no-install-recommends iverilog verilator tcl
+      - name: Verify CPU source selection without a Vivado installation
+        run: tclsh sim/probe-check.tcl
       - name: Exercise the extended ISA, full program store, bus, DMA, games, shaders and video logic
         working-directory: rtl
         run: |

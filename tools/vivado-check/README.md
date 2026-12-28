@@ -1,6 +1,6 @@
 # 赤狐 8 的 Vivado 命令行预检
 
-这份预检只验证电脑上的 Vivado 能否针对指定器件综合赤狐 8 CPU。它不会连接开发板、下载比特流、修改 Flash 或申请许可。两种目标只需挑选一项。
+这份预检只验证电脑上的 Vivado 能否针对指定器件综合赤狐 8 CPU。它不会连接开发板、下载比特流、修改 Flash 或申请许可。两种目标只需挑选一项。完整仓库中默认读取 [当前 CPU](../../rtl/bitfox8.v)，包含 V6.5 双模式指令译码、12 位 PC 和返回栈。单独提取此工具目录时默认使用附带的历史内核。请核对日志中的 `BITFOX_INPUT` 和源码路径。
 
 | 目标 | 器件 |
 |---|---|
@@ -11,19 +11,21 @@
 
 ```powershell
 .\probe.ps1 -Board kv260
-.\probe.ps1 -Board pynq-z2
+.\probe.ps1 -Board pynq-z2 -Core current
 ```
+
+`-Core current` 强制使用仓库里的 `rtl/bitfox8.v`，找不到该文件时直接报错。`-Core legacy` 显式选择预检工具内的旧内核，仅用于历史对比。默认 `-Core auto` 根据工程目录选择。
 
 脚本每次在 `runs` 下建立新目录。成功时会留下 Vivado 日志、资源报告 `utilization.rpt` 和综合检查点 `bitfox8_ooc.dcp`。没有找到 Vivado 时返回 4，不会生成成功报告。请优先使用较短的英文解压路径。
 
 也可从独立的空工作目录直接调用 Vivado 运行 Tcl。输出写入当前工作目录。
 
 ```powershell
-vivado.bat -mode batch -source C:\bf8\check.tcl -tclargs kv260
+vivado.bat -mode batch -source C:\bf8\tools\vivado-check\check.tcl -tclargs kv260 current
 ```
 
 ## 结果能说明什么
 
 通过代表本机可以用批处理模式运行 Vivado、读取该器件、综合 CPU 内核并产生报告。脚本针对独立模块综合，省略芯片引脚和板级约束。资源报告仅涵盖 CPU，无法证明整机、显示控制器或神经网络加速器满足时序或资源要求。仿真、整机实现、板上 JTAG 与 ILA 验证属于独立步骤。
 
-随包提供当前版 CPU 源码 `bitfox8.v`。制作时电脑未找到 Vivado，预检仅验证了 PowerShell、Tcl 解析和缺少工具时的退出流程，尚未在 Vivado 中验证。
+在项目根目录运行 `tclsh sim/probe-check.tcl` 可核对默认选源、显式切换、缺少源码和缺少 Vivado 时的处理。它使用普通 Tcl 解释器，不会启动 Vivado。当前只在本地及脚本测试中检查了选源和失败路径。`reports/xc7-blocks.txt` 内的资源估算来自 Yosys，未在 Vivado 中验证。
