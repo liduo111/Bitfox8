@@ -1,0 +1,17 @@
+// Eight unsigned inputs and weights. Step through the multiply and carry.
+u8 input[8]  = { 12,  4, 32,  5, 16,  7, 20,  9 };
+u8 weight[8] = {  3, 24,  5, 60,  9, 70,  4, 50 };
+u16 result;
+
+u16 dot(u8 n) {
+    u16 sum = 0;
+    for (u8 i = 0; i < n; i++) {
+        sum += mul16(input[i], weight[i]);
+    }
+    return sum;
+}
+
+void main() {
+    result = dot(8);
+    halt();
+}

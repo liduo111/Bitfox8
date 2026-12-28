@@ -1,0 +1,176 @@
+// Fox front end. No JavaScript evaluation, host extensions or file includes.
+// Tokens retain their source positions through type checking and lowering.
+const FoxParse=(()=>{
+  const priority={'||':1,'&&':2,'|':3,'^':4,'&':5,'==':6,'!=':6,
+                  '<':7,'<=':7,'>':7,'>=':7,'<<':8,'>>':8,'+':9,'-':9,'*':10,'/':10,'%':10};
+  const assign=new Set('= += -= *= /= %= &= |= ^= <<= >>='.split(' '));
+  const reserved=new Set('const u8 u16 void if else while for break continue return true false'.split(' '));
+  function fail(t,why){
+    const e=new SyntaxError('第 '+t.line+' 行，第 '+t.col+' 列 · '+why);
+    e.line=t.line;e.column=t.col;e.detail=why;
+    throw e;
+  }
+  function lex(source){
+    const tokens=[];
+    let pos=0,line=1,col=1;
+    if(source.length>131072)fail({line,col},'源程序超过 128 Ki 个字符');
+    const regex=/\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/|[a-zA-Z_]\w*|0[xX][0-9a-fA-F]+|0[bB][01]+|\d+|<<=|>>=|[<>]=|[<>]{2}|==|!=|\+\+|--|&&|\|\||[+\-*/%&|^]=|[(){}[\],;?:@!~+\-*/%&|^=<>]/y;
+    while(pos<source.length){
+      regex.lastIndex=pos;
+      const m=regex.exec(source),at={line,col};
+      if(!m)fail(at,'无法识别字符 '+source[pos]);
+      const s=m[0];
+      if(s==='/'&&source[pos+1]==='*')fail(at,'块注释未结束');
+      if(!/^(?:\s|\/[/*])/.test(s)){
+        if(s.length>128)fail(at,'标识符或数值太长');
+        if(tokens.length>=32000)fail(at,'程序超过 32000 个词法单元');
+        tokens.push({...at,s});
+      }
+      for(const ch of s){if(ch==='\n'){line++;col=1}else col++}
+      pos+=s.length;
+    }
+    tokens.push({s:'<EOF>',line,col});
+    return tokens;
+  }
+  function parse(source){
+    const tokens=lex(source.replace(/\r\n?/g,'\n'));
+    let i=0,depth=0;
+    const peek=()=>tokens[i],take=()=>tokens[i++];
+    const eat=s=>peek().s===s?take():null;
+    const need=s=>eat(s)||fail(peek(),'需要 '+s+'，实际读到 '+peek().s);
+    function enter(){if(++depth>96)fail(peek(),'括号或语句嵌套过深')}
+    function identifier(){
+      const t=peek();
+      if(!/^[a-zA-Z_]/.test(t.s)||reserved.has(t.s))fail(t,'需要名称');
+      return take().s;
+    }
+    function type(allowVoid=false){
+      if(eat('u8'))return 1;
+      if(eat('u16'))return 2;
+      if(allowVoid&&eat('void'))return 0;
+      fail(peek(),allowVoid?'需要 u8、u16 或 void':'需要 u8 或 u16');
+    }
+    function expression(min=1){
+      enter();
+      const t=peek();
+      let n;
+      if(['!','~','-','+'].includes(t.s)){
+        take();n={kind:'unary',t,op:t.s,value:expression(11)};
+      }else if(eat('(')){
+        n=expression();need(')');
+      }else if(/^\d/.test(t.s)||t.s==='true'||t.s==='false'){
+        take();const value=t.s==='true'?1:t.s==='false'?0:Number(t.s);
+        if(!Number.isInteger(value)||value>65535)fail(t,'数值必须在 0..65535 范围内');
+        n={kind:'num',t,value};
+      }else{
+        const name=(t.s==='u8'||t.s==='u16')?take().s:identifier();
+        if(eat('(')){
+          const args=[];
+          if(!eat(')')){
+            do{args.push(expression())}while(eat(','));
+            need(')');
+          }
+          n={kind:'call',t,name,args};
+        }else if(eat('[')){
+          n={kind:'index',t,name,index:expression()};need(']');
+        }else n={kind:'name',t,name};
+      }
+      let chain=0;
+      while(Object.hasOwn(priority,peek().s)&&priority[peek().s]>=min){
+        if(++chain>128)fail(peek(),'表达式太长，请分开计算');
+        const op=take();
+        n={kind:'binary',t:op,op:op.s,left:n,right:expression(priority[op.s]+1)};
+      }
+      if(min===1&&eat('?')){
+        const yes=expression();need(':');
+        n={kind:'select',t,test:n,yes,no:expression()};
+      }
+      depth--;return n;
+    }
+    function binding(t,name,size,global,constant=false){
+      let count,at,value;
+      if(eat('[')){count=expression();need(']')}
+      if(eat('@')){
+        if(!global||constant)fail(t,'仅全局变量能指定 RAM 地址');
+        at=expression();
+      }
+      if(eat('=')){
+        if(eat('{')){
+          value=[];
+          if(!eat('}')){
+            do{value.push(expression())}while(eat(',')&&peek().s!=='}');
+            need('}');
+          }
+        }else value=expression();
+      }
+      return {kind:'var',t,name,size,constant,count,at,value};
+    }
+    function action(decl=false){
+      const t=peek();
+      if(decl&&(t.s==='const'||t.s==='u8'||t.s==='u16')){
+        const constant=!!eat('const'),size=type();
+        return binding(t,identifier(),size,false,constant);
+      }
+      const left=expression();
+      if(assign.has(peek().s)){
+        const op=take().s;
+        return {kind:'assign',t,op,left,right:expression()};
+      }
+      if(peek().s==='++'||peek().s==='--'){
+        return {kind:'assign',t,left,op:take().s[0]+'=',right:{kind:'num',t,value:1}};
+      }
+      if(left.kind!=='call')fail(t,'需要赋值或函数调用');
+      return left;
+    }
+    function block(){
+      const t=need('{'),body=[];
+      while(!eat('}')){
+        if(peek().s==='<EOF>')fail(peek(),'代码块缺少 }');
+        body.push(statement());
+      }
+      return {kind:'block',t,body};
+    }
+    function guard(){need('(');const v=expression();need(')');return v}
+    function statement(){
+      enter();
+      const t=peek(),kind=t.s;
+      let stmt;
+      if(kind==='{')stmt=block();
+      else if(eat('if')){
+        const test=guard(),yes=statement(),no=eat('else')?statement():null;
+        stmt={kind,t,test,yes,no};
+      }else if(eat('while'))stmt={kind,t,test:guard(),body:statement()};
+      else if(eat('for')){
+        need('(');const init=peek().s===';'?null:action(true);need(';');
+        const test=peek().s===';'?{kind:'num',value:1,t}:expression();need(';');
+        const step=peek().s===')'?null:action();need(')');
+        stmt={kind,t,init,test,step,body:statement()};
+      }else if(eat('return')){
+        stmt={kind,t,value:peek().s===';'?null:expression()};need(';');
+      }else if(eat('continue')||eat('break')){stmt={kind,t};need(';')}
+      else{stmt=action(true);need(';')}
+      depth--;return stmt;
+    }
+    const vars=[],functions=[];
+    while(peek().s!=='<EOF>'){
+      const t=peek(),constant=!!eat('const'),size=type(!constant),name=identifier();
+      if(!constant&&eat('(')){
+        const params=[];
+        if(!eat(')')){
+          do{
+            const t=peek(),size=type();
+            params.push({t,size,name:identifier()});
+          }while(eat(','));
+          need(')');
+        }
+        functions.push({t,size,name,params,body:block()});
+      }else{
+        if(!size)fail(t,'变量不能声明为 void');
+        vars.push(binding(t,name,size,true,constant));need(';');
+      }
+    }
+    return {functions,vars,eof:peek()};
+  }
+  return {parse,fail};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=FoxParse;

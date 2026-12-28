@@ -135,7 +135,7 @@ EXPORT int cpu_run(u32 start,u32 edges,u32 level,u32 budget,u32 breakpoint){
     for(u32 t=0;t<1048576;t++){
         cpu_eval(0);
         if(cpu.cpu_fault){rc=-9;break;}
-        if(cpu.halted){rc=2;break;}
+        if(cpu.halted){if(cpu.running)cpu_tick();rc=2;break;}
         if(!cpu.running){rc=0;break;}
         if(cpu.ready && cpu.pc==breakpoint){rc=4;break;}
         cpu_tick();observe();
