@@ -14,7 +14,7 @@ const pixels=Buffer.from(ram,chip.image(),307200*2);
 const scan=new Uint32Array(ram,chip.pixels(),420000);
 const gref=read('gpu.bin'),gpu=Buffer.from(ram,chip.gpu_image(),307200*2);
 const gold=read('screen.bin'),cases=read('golden.csv').toString().trim().split(/\r?\n/);
-assert.equal(cases.length,40);assert.equal(gold.length,cases.length*pixels.length);
+assert.equal(cases.length,41);assert.equal(gold.length,cases.length*pixels.length);
 assert.equal(gref.length,gold.length);
 const list=new Uint32Array(ram,chip.commands(),640);
 const names=['Sunset','Court','Garden','Menu','Sky','Guard'],seen=new Set();
@@ -87,11 +87,11 @@ for(let i=0;i<cases.length;i++){
 }
 assert.equal(seen.size,5);
 assert.deepEqual([scalarClocks,vectorClocks,vectorGroups],[2175073,168152,130560]);
-console.log('PASS V6 identity matches V5. Cached and full scan agree on',3*420000*40,'samples. GPU clocks',scalarClocks,vectorClocks,'ratio',(scalarClocks/vectorClocks).toFixed(3));
-assert.equal(info[7],6461);
-assert.deepEqual([reads,writes],[2646,1601]);
+console.log('PASS V6 identity matches V5. Cached and full scan agree on',3*420000*cases.length,'samples. GPU clocks',scalarClocks,vectorClocks,'ratio',(scalarClocks/vectorClocks).toFixed(3));
+assert.equal(info[7],6484);
+assert.deepEqual([reads,writes],[2653,1604]);
 console.log('AXI-Lite baseline:',reads,'reads,',writes,'writes');
-assert.equal(info[14],37);
+assert.equal(info[14],38);
 // Replay the same flight twice. Only the GPU background selection changes.
 function flight(same){
     chip.power();

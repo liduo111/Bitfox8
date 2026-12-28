@@ -1,6 +1,6 @@
 1366 [1366, 768, 969, 969]
 920 [920, 768, 824, 824]
-768 [768, 1024, 670, 670]
+768 [768, 1053, 670, 670]
 390 [390, 844, 350, 350]
 320 [320, 700, 280, 280]
 PASS V5.5 frame trace, isolated DMA, CSV, error responses and state preservation

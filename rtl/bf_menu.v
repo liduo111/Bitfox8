@@ -15,6 +15,7 @@ module bf_menu(
         index=(tab?17'd61440:17'd0)+y*17'd320+x;
         l=12+(sel>=3?sel-3:sel)*100;t=sel>=3?114:39;r=l+95;b=t+70;
         row=0;tile=0;dy=0;
+        if(!tab && sel==6)begin l=216;t=4;r=310;b=31;end
         if(tab)begin
             l=12;r=307;t=41+sel*35;b=t+30;
             if(y>=111)row=2;else if(y>=76)row=1;

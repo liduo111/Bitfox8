@@ -25,7 +25,7 @@ generated/*
 !generated/dma_test.mem
 !generated/pixel_test.mem
 !generated/bitfox.wasm
-!generated/Bitfox8-V6.html
+!generated/Bitfox8-V6.1.html
 !generated/golden.csv
 !generated/screen.bin
 !generated/gpu.bin

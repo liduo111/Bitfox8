@@ -5,9 +5,9 @@ const chip=new WebAssembly.Instance(model).exports;
 const buf=chip.memory.buffer,m=new Uint32Array(buf,chip.state(),32),out=new Uint16Array(buf,chip.image(),307200);
 const raster=new Uint32Array(buf,chip.pixels(),420000),pages=new Uint16Array(buf,chip.pages(),122880);
 const hist=new Uint32Array(buf,chip.trace(),64);
-const game=['暮色飞驰','月面双打','光轨花园','游戏库','天空邮差','极光守卫'];
-const library=[game[0],game[1],game[2],game[4],game[5],'系统设置'];
-const tips=['左右吃蓝避红 · 12 分','上下接球 · 先得 3 分','左右调到目标频比 · 锁定 5 次','','上下穿环 · 正中双分','左右对准飞行器 · 蓄满开火'];
+const game=['暮色飞驰','月面双打','光轨花园','游戏库','天空邮差','极光守卫','云脊竞速'];
+const library=[game[0],game[1],game[2],game[4],game[5],game[6],'系统设置'];
+const tips=['左右吃蓝避红 · 12 分','上下接球 · 先得 3 分','左右调到目标频比 · 锁定 5 次','','上下穿环 · 正中双分','左右对准飞行器 · 蓄满开火','← → 转向　↑ 增压　↓ 刹车'];
 const hex=(x,w=2)=>x.toString(16).padStart(w,'0').toUpperCase();
 const lcd=$('#lcd'),buttons=all('[data-key]');
 function surface(node){
@@ -23,9 +23,11 @@ const table=Uint32Array.from({length:65536},(_,v)=>{
 let held=0,queue=[],last=0,probeX=320,probeY=240;
 function text(s,v){const e=$(s);if(e.textContent!==String(v))e.textContent=v}
 function render(changed){
+  const race=m[0]===6;
+  document.body.classList.toggle('racing',race);
   if(changed){
     displayFrame();
-    for(let i=0;i<2;i++){
+    if(!race)for(let i=0;i<2;i++){
       const c=memories[i],d=c.p;
       for(let n=0;n<61440;n++)d[n]=m[14]===1&&i!==m[6]?0xff191612:table[pages[i*61440+n]];
       c.blit();const tag=$('#page'+i).parentElement;
@@ -42,20 +44,27 @@ function render(changed){
   text('#name',m[2]?'系统设置':game[m[0]]);
   text('#status',menu?'启动固件':end?end:m[4]?'已暂停':m[5]?'自动操控':'手动操控');
   text('#bank','0x'+hex(m[0]));text('#ops',m[4]?'—':m[8]);text('#count',m[14]);
-  text('#tip',menu?(m[2]?'上下选择 · A 切换':'选择卡带 · V5 / V6 对比'):end||tips[m[0]]);
+  text('#tip',menu?(m[2]?'上下选择 · A 切换':'选择卡带 · 六款游戏'):end||tips[m[0]]);
   text('#guide',menu?'Enter 确认 · Esc 返回':end?'A 重玩 · B 返回':m[4]?'N 单帧 · A 继续':m[5]?'方向键接管 · B 返回':'空格暂停 · Esc 返回');
   text('#act',menu?'确定':end?'重玩':m[4]?'继续':'暂停');
-  $('.overlay').hidden=!m[4];$('.pad').classList.toggle('vertical',m[0]===1||m[0]===4||!!m[2]);
+  $('.overlay').hidden=!m[4]||onGrid;
+  $('#startGrid').hidden=!race||!onGrid;
+  if(race)telemetry(changed);
+  else if(menu)onGrid=false;
+  $('.pad').classList.toggle('vertical',m[0]===1||m[0]===4||!!m[2]);
   lcd.style.cursor=menu||m[4]||end?'pointer':'default';
   lcd.setAttribute('aria-label',menu?(m[2]?'系统设置 · '+['自动操控','扫描线','游戏速度','返回游戏库'][m[1]]:'游戏库 · '+library[m[1]]):game[m[0]]);
 }
 function step(key=0,level=0){
+  if(pilot&&m[0]===6)[key,level]=pilotInput(key,level);
   const rc=chip.step(key,level,+$('#art').checked);
   if(rc<0)throw Error('视频流状态 '+rc);
-  render(rc);return rc;
+  render(rc);
+  if(m[0]===3&&restoreAuto){restoreAuto=false;togglePreset()}
+  return rc;
 }
 function reset(){
-  queue.length=0;held=0;mode="pair";currentLook=ShaderISA.presets[0];paths.value="56";$("#art").checked=false;chip.power();step();last=performance.now();lights();
+  resetPilot();onGrid=false;clearKeys();mode="pair";currentLook=ShaderISA.presets[0];paths.value="56";$("#art").checked=false;chip.power();step();last=performance.now();lights();
 }
 function loop(t){
   if(!$('dialog[open]')&&!document.hidden){
@@ -64,30 +73,49 @@ function loop(t){
       last=t;step(queue.shift()||0,held);
     }
   }
-  requestAnimationFrame(loop);
+  pumpSound();requestAnimationFrame(loop);
 }
 function lights(){buttons.forEach(b=>b.classList.toggle('held',!!(held&+b.dataset.key)))}
-function press(k){if(held&k)return;held|=k;queue.push(k);lights()}
+function press(k){
+  if(held&k)return;
+  held|=k;
+  if(onGrid){onGrid=false;queue.push(k===8?8:k|4)}
+  else queue.push(k);
+  lights()
+}
 function release(k){held&=~k;lights()}
-function clearKeys(){queue.length=0;held=0;lights()}
+function clearKeys(){queue.length=0;held=0;pressedCodes.clear();lights()}
 buttons.forEach(b=>{
   const k=+b.dataset.key;
   b.onpointerdown=e=>{if(e.button!==0)return;b.setPointerCapture(e.pointerId);press(k)};
   b.onpointerup=b.onpointercancel=b.onlostpointercapture=()=>release(k);
-  b.onclick=e=>{if(!e.detail)queue.push(k)};
+  b.onclick=e=>{if(!e.detail){press(k);release(k)}};
   b.oncontextmenu=e=>e.preventDefault();
 });
 const keys={ArrowLeft:1,ArrowUp:1,ArrowRight:2,ArrowDown:2,KeyA:1,KeyD:2,KeyW:1,KeyS:2,Enter:4,Space:4,KeyZ:4,Escape:8,Backspace:8,KeyX:8};
+const pressedCodes=new Map();
+function buttonId(code){
+  if(m[0]===6){
+    if(code==='ArrowUp'||code==='KeyW')return 16;
+    if(code==='ArrowDown'||code==='KeyS')return 32;
+  }
+  return keys[code]
+}
 window.addEventListener('keydown',e=>{
   if($('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey)return;
-  if((e.code==='Enter'||e.code==='Space')&&e.target.matches('.utility,#expand,#probe')&&e.target.matches(':focus-visible'))return;
+  if((e.code==='Enter'||e.code==='Space')&&e.target.matches('button')&&e.target.matches(':focus-visible'))return;
   if(e.target.matches('select,textarea'))return;
   if(e.target.matches('input[type=range]')&&e.code.startsWith('Arrow'))return;
   if(e.target.matches('#art')&&e.code==='Space')return;
-  if(e.code==='KeyN'&&m[4]&&!e.repeat){e.preventDefault();advanceOne();return}
-  if(keys[e.code]){e.preventDefault();if(!e.repeat)press(keys[e.code])}
+  if(e.code==='KeyR'&&m[0]===6&&!e.repeat){e.preventDefault();manualStart();return}
+  if(e.code==='KeyN'&&m[4]&&!onGrid&&!e.repeat){e.preventDefault();advanceOne();return}
+  const k=buttonId(e.code);
+  if(k){e.preventDefault();if(!e.repeat){pressedCodes.set(e.code,k);press(k)}}
 });
-window.addEventListener('keyup',e=>{if(keys[e.code])release(keys[e.code])});
+window.addEventListener('keyup',e=>{
+  const k=pressedCodes.get(e.code);
+  if(k){pressedCodes.delete(e.code);if(![...pressedCodes.values()].includes(k))release(k)}
+});
 window.addEventListener('blur',clearKeys);
 lcd.onclick=e=>{
   if(queue.length)return;
@@ -99,8 +127,9 @@ lcd.onclick=e=>{
     if(y>=39&&y<110)row=Math.floor((x-10)/100);
     if(y>=114&&y<185)row=3+Math.floor((x-10)/100);
   }
+  if(!m[2]&&y>=4&&y<32&&x>=216&&x<311)row=6;
   if(row<0)return;
-  const size=m[2]?4:6,n=(row+size-m[1])%size;
+  const size=m[2]?4:7,n=(row+size-m[1])%size;
   for(let i=0;i<Math.min(n,size-n);i++)queue.push(n>size/2?1:2);
   queue.push(4);
 };
@@ -132,7 +161,7 @@ function refreshProbe(){
 }
 $('#probeMode').onchange=refreshProbe;
 $('#probe').onclick=()=>{
-  clearKeys();$('#probe').blur();$('#probeMode').selectedIndex=m[0]===3?0:mode==='ppu'?(paths.value==='56'?1:0):(paths.value==='p5'?1:2);
+  clearKeys();$('#probe').blur();$('#probeMode').selectedIndex=m[0]===6?2:m[0]===3?0:mode==='ppu'?(paths.value==='56'?1:0):(paths.value==='p5'?1:2);
   refreshProbe();$('#scope').showModal();
 };
 const graph=$('.graph');

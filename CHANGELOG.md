@@ -6,6 +6,16 @@
 
 No user-visible changes recorded yet. 当前没有待发布的用户可见变更。
 
+## [V6.1.0](https://github.com/liduo111/Bitfox8/releases/tag/v6.1.0) · 2026-12-28
+
+- [Ridgeline](guides/ridge.md) adds a sixth cartridge. A 239-word program on the Bitfox 8 CPU runs the race and the default pilot. 《云脊竞速》从第九名出发，40 秒内超越八辆车并冲线。支持方向键、触屏、增压和刹车。
+- The V6 GPU projects road segments, vehicles and trackside objects from a 501-triangle scene ROM. It handles signed screen coordinates, viewport coverage, depth and a dashboard. 赛车使用 V6 单路输出。海湾与远山来自滚动全景图，三维分层视图可冻结当前帧查看顶点和深度。
+- Top-level input grows to six bits. ABI 00060100 adds boost and brake on raw[4] and raw[5]. Board adapters can tie unused pedals low. 新增 24 kHz 单声道引擎、碰撞与超车音效，输出为 audio_pcm 和 audio_valid。尚无实板结果。
+- [Optional INT8 driver](guides/compute.md) runs an 8 → 16 → 4 network on the host, with I/O through simulated AXI and shared memory. 关闭固件自动驾驶后，网络通过按键完成比赛。475 次决策在独立 CPU 测试中重放。神经网络运算仍在主机端执行。
+- [486 race frames](reports/race-regression.log) match across browser simulation modes, including three full video captures and 2,400 PCM samples checked against Verilator. 原五款游戏程序未改，两条历史图形通路各 20 帧游戏画面[逐像素一致](reports/legacy.log)。菜单新增第六张卡带，设置移至上方。
+
+[Play · 试玩](https://liduo111.github.io/Bitfox8/?game=ridge) · [Tests · 验证](guides/verification.md) · [Compare · 变更](https://github.com/liduo111/Bitfox8/compare/v6.0.0...v6.1.0)
+
 ## [V6.0.0](https://github.com/liduo111/Bitfox8/releases/tag/v6.0.0) · 2026-12-28
 
 - An eight-lane GPU runs alongside the original PPU and V5. The same 17 game renders took 168,152 clocks versus 2,175,073 with V5. 三路同帧对比，原色模式下 V6 与 V5 逐像素一致，同频绘制加速约 12.94 倍。

@@ -1,0 +1,3 @@
+4 x 8 x 8 integer dot = 256 fragment B = 0 -> 0 -> 0 -> 0
+4 x 255 x 255 integer dot = 260100 fragment B = 255 -> 255 -> 255 -> 255
+PASS normalized per-product rounding and 8-bit saturation, measured with V6 fragment RTL

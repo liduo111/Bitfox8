@@ -10,8 +10,8 @@
     const grad=g.createLinearGradient(x,y,x,y+h);
     grad.addColorStop(0,c);grad.addColorStop(1,d);block(x,y,w,h,grad);
   }
-  const accent=['#ff9860','#8ae9fa','#e0aaff','#ffcf67','#ff85b8','#78edc9'];
-  const label=['暮色飞驰','月面双打','光轨花园','天空邮差','极光守卫','系统设置'];
+  const accent=['#ff9860','#8ae9fa','#e0aaff','#ffcf67','#ff85b8','#4bf5ed'];
+  const label=['暮色飞驰','月面双打','光轨花园','天空邮差','极光守卫','云脊竞速'];
   const white='#fff5df',sub='#a5b4d2',green='#75efbf',dark='#121831';
   const paths=new DOMParser().parseFromString(fox,'image/svg+xml').querySelectorAll('path');
   function header(tab){
@@ -23,12 +23,14 @@
     g.restore();
     print('BITFOX',43,24,19,white,'Arial Black','900');
     print('8',122,24,19,'#ff8542','Arial Black','900');
-    print(tab?'系统设置':'游戏卡带',239,22,12,sub);
+    if(!tab){
+      block(218,6,91,24,'#283958');print('系统设置',229,22,12,green);
+    }else print('系统设置',239,22,12,sub);
     for(let k=0;k<3;k++)block(292+k*5,18-k*3,3,5+k*3,k===0?'#328374':green);
   }
   header(0);
   const image=g.getImageData(0,0,320,192);
-  for(let i=0;i<5;i++){
+  for(let i=0;i<6;i++){
     const data=atob(covers[i]);
     for(let y=0;y<43;y++)for(let x=0;x<88;x++){
       const row=i<3?Math.floor(y*72/43):y;
@@ -37,15 +39,10 @@
     }
   }
   g.putImageData(image,0,0);
-  band(216,118,88,43,'#304965','#19415a');
-  for(let i=0;i<3;i++){
-    const y=131+i*9;
-    block(240,y,40,2,sub);block(240+[10,27,16][i],y-2,6,6,green);
-  }
   for(let i=0;i<6;i++){
     const x=16+i%3*100,y=i<3?43:118;
     block(x,y+43,88,20,'#283451');block(x,y+42,88,1,accent[i]);
-    print(i===5?'//':'0'+(i+1),x+6,y+57,11,accent[i],'Consolas');
+    print(i===5?'3D':'0'+(i+1),x+6,y+57,11,accent[i],'Consolas');
     print(label[i],x+25,y+57,12,white);
   }
   g.save();g.translate(0,192);header(1);

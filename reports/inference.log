@@ -1,0 +1,12 @@
+PASS 16 NumPy vectors (hidden and logits), signed 8x16x4 with INT32 accumulators
+Shared SRAM, 272 bytes for parameters: 204 host upload clocks, 204 readback clocks
+Manual input 20 P8 HP 3
+Manual input 80 P7 HP 3
+Manual input 140 P6 HP 3
+Manual input 200 P5 HP 3
+Manual input 260 P4 HP 3
+Manual input 320 P3 HP 3
+Manual input 380 P2 HP 3
+Manual input 440 P1 HP 3
+Per decision, host clocks for input / output / software stand-in transfers: 6 12 18
+PASS external software driver, AUTO=0, 476 game updates, 475 inferences, 91200 integer MACs

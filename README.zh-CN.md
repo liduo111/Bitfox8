@@ -4,16 +4,35 @@
 
 **从一条指令到一帧画面，构建一台可以逐层观察的 8 位计算机。**
 
-[**在线玩 V6.0**](https://liduo111.github.io/Bitfox8/?v=6.0.0) · [English](README.md) · [45 秒演示](https://github.com/liduo111/Bitfox8/releases/download/v6.0.0/Bitfox8-V6-demo.mp4) · [离线单文件](https://github.com/liduo111/Bitfox8/releases/download/v6.0.0/Bitfox8-V6.html) · [版本与下载](https://github.com/liduo111/Bitfox8/releases)
+[**在线玩 V6.1**](https://liduo111.github.io/Bitfox8/?v=6.1.0) · [English](README.md) · [18 秒赛车实录](https://github.com/liduo111/Bitfox8/releases/download/v6.1.0/Bitfox8-V6.1-demo.mp4) · [离线单文件](https://github.com/liduo111/Bitfox8/releases/download/v6.1.0/Bitfox8-V6.1.html) · [版本与下载](https://github.com/liduo111/Bitfox8/releases)
 
 [![自动验证](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml/badge.svg)](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml)
-[![V6.0](https://img.shields.io/badge/V6.0-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v6.0.0)
+[![V6.1](https://img.shields.io/badge/V6.1-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v6.1.0)
 
-[![赤狐 8 的 3D 实验台，106 个三角形组成一只赤狐](docs/images/mesh.png)](https://liduo111.github.io/Bitfox8/?lab=3d&mesh=fox&spin=1)
+[![云脊竞速，Bitfox CPU 和 GPU 的仿真输出](docs/images/ridgeline.gif)](https://liduo111.github.io/Bitfox8/?game=ridge)
+
+[**我来开**](https://liduo111.github.io/Bitfox8/?game=ridge&drive=manual) · [看 CPU 自动跑](https://liduo111.github.io/Bitfox8/?game=ridge) · [拆开三角形](https://liduo111.github.io/Bitfox8/?game=ridge&lab=race&slice=wire) · [看 INT8 网络开车](https://liduo111.github.io/Bitfox8/?game=ridge&drive=int8)
 
 </div>
 
+## V6.1 · 云脊竞速
+
+落日照在跨海公路上。你从第 9 名出发，第一辆车就在正前方。先向右错开车身，再按住增压。40 个游戏秒，3 点耐久，超过 8 辆车就能率先冲线。**← →** 转向，**↑** 增压，**↓** 刹车，**R** 重新手动发车。空格暂停，**N** 看下一帧，**Esc** 返回。也支持 WASD 和触屏。点击「引擎声」，可以听到 Verilog 电路随车速、增压和碰撞生成的 24 kHz 声音。
+
+[赛车固件](site/ridge.asm) 占一页 256 条指令中的 239 条。转向、碰撞、增压、超车、胜负和默认的自动驾驶都在 8 位 CPU 上执行。V6 GPU 从 501 个局部三角形中取出可见部分，完成透视投影、屏幕边界处理和深度测试。车身、路面和路牌来自三维模型，海湾和城市来自随镜头移动的全景图。**这款游戏只使用 V6 渲染**，原有五款游戏保留 PPU、V5 与 V6 同帧对比。
+
+[![云脊竞速的游戏画面、实时硬件计数和操作面板](docs/images/ridgeline.png)](https://liduo111.github.io/Bitfox8/?game=ridge)
+
+| [拆开同一帧](https://liduo111.github.io/Bitfox8/?game=ridge&lab=race&slice=wire) | [让小网络开车](https://liduo111.github.io/Bitfox8/?game=ridge&drive=int8) |
+|---|---|
+| ![GPU 输出与顶点提交顺序](docs/images/race-layers.png) | ![8 个输入、16 个隐藏层数值和 4 个输出分数](docs/images/race-ai.png) |
+| 点「查看 3D 分层」，逐个检查三角形，或者让同一帧显示深度、关闭遮挡测试。 | 点「查看 AI」，检查最近一次按键的依据。INT8 网络在**电脑端**计算，参数共 272 字节。 |
+
+默认 CPU 自动驾驶用 **476 次更新**完赛。GPU 累计提交 179,443 个三角形，每帧绘制耗时 40,357 至 56,223 拍。另一次试验关掉固件自动操控，量化网络根据车况连续作出 475 次决策，同样满耐久夺冠。输入和结果经过仿真的 AXI 接口与共享 SRAM。目前网络乘加由主机软件执行。[同时看两场比赛](https://github.com/liduo111/Bitfox8/releases/download/v6.1.0/Bitfox8-V6.1-duel.mp4)。两条路线在 476 次更新中有 275 次横向位置不同，差距在第 6.8 秒首次达到最大值。[游戏与硬件细节](guides/ridge.md) · [神经网络实验与编译器路线](guides/compute.md) · [赛车回归记录](reports/race-regression.log)
+
 ## V6 · 转动一只赤狐，看 GPU 如何决定每个像素的颜色
+
+[![赤狐 8 的 3D 实验台，106 个三角形组成一只赤狐](docs/images/mesh.png)](https://liduo111.github.io/Bitfox8/?lab=3d&mesh=fox&spin=1)
 
 [打开 3D 实验台](https://liduo111.github.io/Bitfox8/?lab=3d&mesh=fox&spin=1)，拖动赤狐，观察耳尖、眼睛和口鼻之间的遮挡。模型由 106 个三角形组成。浏览器把顶点数据和相机参数经 AXI4-Lite 送入电路模型。Verilog 实现的 GPU 负责旋转、透视投影、面光照和逐像素深度判断。也可以换成[芯片模型](https://liduo111.github.io/Bitfox8/?lab=3d&mesh=chip)，点「深度」看远近，或点「导入 OBJ」载入自己的低多边形模型。
 
@@ -26,7 +45,7 @@
 
 ### 速度提高了多少？
 
-[同一段整机回放](reports/native-test.log)包含 17 帧实际游戏绘制。从 SHOW 到最后一组输出，V5 累计 **2,175,073** 拍，V6 用了 **168,152** 拍。按同频计算，V6 的绘制速度约为 V5 的 **12.94 倍**。原色模式下，包含消隐区在内的 35,700,000 个扫描位置全部一致。CPU 指令集、六页程序 ROM 和原有两组参考画面保持不变。
+[同一段整机回放](reports/native-test.log)包含 17 帧实际游戏绘制。从 SHOW 到最后一组输出，V5 累计 **2,175,073** 拍，V6 用了 **168,152** 拍。按同频计算，V6 的绘制速度约为 V5 的 **12.94 倍**。原色模式下，包含消隐区在内的 36,540,000 个扫描位置全部一致。原有五款游戏的程序 ROM 保持不变。与 V6.0 对照，两个旧渲染器各 20 帧游戏画面逐像素一致，菜单布局和设置入口已更新。
 
 这次加速来自两处。八条并行通道一起处理相邻像素。背景命令只用 960 拍清除覆盖标记，等到最终输出时，才把贴图与前景合成 7,680 组像素。《天空邮差》第一帧的 PPU、V5、V6 分别用了 61,441、130,578、10,240 拍。四条着色指令可以在原有流水线中完成，八条需要再跑一遍，耗时增至 17,920 拍。
 
@@ -48,24 +67,25 @@
 
 为此，项目从零定义了一套指令集，围绕它实现了 CPU、两遍汇编器、存储器、输入控制器、二维光栅器、三维几何单元、像素着色器、视频输出电路和六段裸机程序。另一条开发线负责把电路转换成可在浏览器运行的模型，再用独立的整机仿真检验它。
 
-**V6.0 已达到可交互的数字电路仿真阶段。** 目前尚未完成特定 FPGA 的布局布线、时序收敛和实板显示验证。
+**V6.1 已达到可交互的数字电路仿真阶段。** 目前尚未完成特定 FPGA 的布局布线、时序收敛和实板显示验证。
 
 ## 三种体验，三种观察尺度
 
 | 入口 | 推荐实验 |
 |---|---|
-| [V6.0 · 完整游戏机](https://liduo111.github.io/Bitfox8/) | 进入赛车游戏后按方向键接管。在「图形检查器」切换三套显存，再点「查看视频信号」。 |
+| [V6.1 · 完整游戏机](https://liduo111.github.io/Bitfox8/) | 进入《云脊竞速》看 3D 分层，或在原有五款游戏中切换三套显存。 |
 | [V3 · 双屏图形实验台](https://liduo111.github.io/Bitfox8/compare/) | 暂停，选择「滑动对比」，把白线拖过车尾灯。两侧读取同一局游戏的状态，绘制方式各有不同。 |
 | [V1 · CPU 实验台](https://liduo111.github.io/Bitfox8/cpu/) | 打开汇编编辑器，修改程序，逐条执行指令，观察寄存器、总线和逻辑单元。 |
 
 **方向键**选择或接管游戏，**Enter / Z** 确认或暂停，**Esc / X** 结束本局并返回。也可以直接点卡带。「系统设置」能切换自动操控、扫描线与游戏速度，切换卡带会保留偏好，复位恢复默认值。
 
-## 五张卡带怎么玩
+## 六张卡带怎么玩
 
 默认打开自动操控，按一下方向键即可接管。想从第一秒开始手动玩，可以先点「系统设置」关掉「自动操控」。结算后按 **Enter** 重玩，按 **Esc** 回到刚才的卡带。
 
 | 卡带 | 按键 | 获胜条件 |
 |---|---|---|
+| **云脊竞速** | ← → 转向，↑ 增压，↓ 刹车 | 在 40 个游戏秒内超过 8 辆车，保住至少 1 点耐久。 |
 | **天空邮差** | ↑ ↓ 调整高度 | 穿过信标得 1 分，正中得 2 分。累计 12 分获胜，漏掉 3 次结束飞行。 |
 | **极光守卫** | ← → 移动炮台 | 持续瞄准 8 帧自动开火。击落 12 架获胜，漏掉 3 架防线失守。 |
 | 暮色飞驰 | ← → 转向 | 接蓝晶、躲红叉，连续接到第 3 颗加 1 分。漏蓝或碰红扣一格护甲，三格耗尽前拿到 12 分。 |
@@ -102,7 +122,7 @@ flowchart LR
     Host[外部主机] <--> Bus
     Bus <--> SRAM[4 KiB 共享区]
     Bus <--> Device[外设窗口]
-    ROM[六页程序 ROM] --> CPU[赤狐 8 CPU]
+    ROM[七页程序 ROM] --> CPU[赤狐 8 CPU]
     CPU <--> Bus
     Bus <--> RAM[256 字节 RAM]
     Bus -->|场景参数| PPU[图形处理器]
@@ -112,6 +132,9 @@ flowchart LR
     FIFO --> GPU
     Art --> GPU
     FIFO --> Wide[V6 SIMD8]
+    Bus --> Ride[赛道投影]
+    Ride --> Wide
+    Bus --> Audio[24 kHz PCM]
     Bus -->|模型与程序| Wide
     Art --> Wide
     Wide -->|128 bit| Triple[V6 A/B]
@@ -130,7 +153,7 @@ flowchart LR
 
 ![视频探针可以选择像素位置，查看行场同步和三路 TMDS 编码](docs/images/signal.png)
 
-## 六段程序，共用一颗处理器
+## 七段程序，共用一颗处理器
 
 | 程序页 | 固件 | 已用指令 / 页容量 | 值得观察的实现 |
 |---|---|---:|---|
@@ -140,6 +163,7 @@ flowchart LR
 | 3 | [开机菜单](site/menu.asm) | 83 / 256 | 游戏选择、偏好设置和程序页切换 |
 | 4 | [天空邮差](site/sky.asm) | 117 / 256 | 动态信标、气流、邮件与飞机精灵 |
 | 5 | [极光守卫](site/guard.asm) | 134 / 256 | 移动目标、锁定进度、光束与命中效果 |
+| 6 | [云脊竞速](site/ridge.asm) | 239 / 256 | 转向、弯道、增压、碰撞、超车和冲线 |
 
 这里没有操作系统。启动时选中第 3 页，菜单把游戏编号写到 F3，硬件负责切换程序页、清空工作 RAM，并让 CPU 从地址 0 开始运行。偏好寄存器和正在显示的画面独立保留。按返回键时，游戏也通过相同的总线接口回到菜单。
 
@@ -158,16 +182,18 @@ flowchart LR
 
 网页直接输入消抖后的事件。[独立的 Verilator 测试](sim/native.cpp) 则从原始按键、时钟和复位引脚开始，运行完整硬件顶层。这样可以单独检查网页简化过的环节。
 
-| V6.0 已验证范围 | 结果 | 原始记录 |
+| V6.1 已验证范围 | 结果 | 原始记录 |
 |---|---|---|
 | V6 八路光栅器 | 标量逐像素对照，包含背压、翻转和缩放 | [对照日志](reports/wide.log) |
 | 可编程着色 | 103 组 RTL 程序，另有 491,520 次像素对照 | [流水线](reports/shader.log) · [数值参考](reports/shader-check.log) |
 | 三维几何 | 19 组姿态与输入、逐像素深度、顺序反转和 OBJ 导入 | [几何](reports/mesh-check.log) · [深度](reports/depth.log) |
-| AXI4-Lite 与 DMA | 游戏序列 2,646 次读、1,601 次写。另测三路争用和裸机搬运程序 | [总线日志](reports/bus.log) |
-| 整机扫描 | 85 个扫描周期、3,570 万个时钟、10,710 万个 TMDS 码字 | [整机日志](reports/native-test.log) |
-| 浏览器与整机仿真 | 40 对画面、共 24,576,000 个 RGB565 像素，**两路各自与参考输出零差异** | [像素对照](reports/comparison.log) |
+| AXI4-Lite 与 DMA | 游戏序列 2,653 次读、1,604 次写。另测三路争用和裸机搬运程序 | [总线日志](reports/bus.log) |
+| 整机扫描 | 87 个扫描周期、3,654 万个时钟、10,962 万个 TMDS 码字 | [整机日志](reports/native-test.log) |
+| 浏览器与整机仿真 | 41 对画面、共 25,190,400 个 RGB565 像素，**两路各自与参考输出零差异** | [像素对照](reports/comparison.log) |
 | GPU 绘图 | 61,440 个像素，覆盖裁剪、翻转、透明与缩放 | [图形测试](reports/raster.log) |
-| 游戏固件 | 五款游戏分别通关和失败，验证暂停、重玩、退出和光标恢复 | [游戏日志](reports/gameplay.log) |
+| 云脊竞速 | 对照 486 帧赛车画面，独立整机再核对三帧完整视频和 2,400 个声音采样 | [赛车](reports/race-regression.log) · [浏览器](reports/ridge-ui.log) |
+| 主机 INT8 网络 | 16 组数值向量，475 次按键在 CPU 上独立重放 | [推理](reports/inference.log) · [CPU](reports/ridge.log) |
+| 原有游戏固件 | 五款游戏分别通关和失败，验证暂停、重玩、退出和光标恢复 | [游戏日志](reports/gameplay.log) |
 | 按键与显存边界 | 抖动、长按、过晚写入、画面未完成、重复显示 | [边界测试](reports/edges.log) |
 | 独立串行参考电路 | 每通道 1,028 个码字，覆盖 4 种控制码 | [串行验证](reports/serial.log) |
 
@@ -175,7 +201,7 @@ flowchart LR
 
 ## 本地运行与复现
 
-直接下载 [离线 HTML](https://github.com/liduo111/Bitfox8/releases/download/v6.0.0/Bitfox8-V6.html) 就能玩。要核对源码、固件与参考画面，准备 Python 和 Node.js 后执行以下命令。
+直接下载 [离线 HTML](https://github.com/liduo111/Bitfox8/releases/download/v6.1.0/Bitfox8-V6.1.html) 就能玩。要核对源码、固件与参考画面，准备 Python 和 Node.js 后执行以下命令。
 
 ~~~sh
 git clone https://github.com/liduo111/Bitfox8.git
@@ -192,7 +218,7 @@ python reproduce.py --rebuild --rtl --browser
 
 ## 接下来想验证什么？
 
-赤狐 8 的前四个里程碑解决了如何从一颗 CPU 走到一台可交互的仿真游戏机。下一步有两条值得探索的路径。一条让处理器从可写程序存储器加载新卡带，另一条把现在的像素流送到真实显示器。两条路径的候选方案和验收条件都写在 [路线图](ROADMAP.md) 中。
+赛车固件所在的程序页只剩 17 个指令位置。下一步值得尝试在现有汇编器上加一个小型编译器，并用可写程序页加载新程序。同时保留 V6 图形管线，用[主机 INT8 试驾](guides/compute.md)验证未来的计算单元。编译器、计算单元和实板适配目前都处于提案阶段，验收条件在[路线图](ROADMAP.md)中。
 
 [硬件手册](guides/hardware.zh-CN.md) · [版本记录](CHANGELOG.md) · [协作流程](CONTRIBUTING.md) · [项目维护指南](guides/project-management.zh-CN.md)
 

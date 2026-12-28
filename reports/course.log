@@ -1,0 +1,6 @@
+COURSE 0: 43784 clocks 398 triangles, 22 clipped, 49924 writes 1560 rejected checksum 38ae021f
+COURSE 1: 44582 clocks 382 triangles, 26 clipped, 53300 writes 2114 rejected checksum d06f773e
+COURSE 2: 48247 clocks 387 triangles, 30 clipped, 59906 writes 2037 rejected checksum 5c3abb1c
+COURSE 3: 45981 clocks 386 triangles, 22 clipped, 55172 writes 1710 rejected checksum b9ecfcb0
+PASS course, unaligned background, clipped primitives and eight-wide video
+../sim/course.sv:74: $finish called at 365770 (1s)

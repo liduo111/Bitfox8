@@ -1,0 +1,4 @@
+PASS active pixels, auto pass, optional PCM, shader, pause/step, Z, wire, order, packets, video, bus and source inspection
+PASS grid, keyboard takeover, simultaneous steering and boost, brake, R restart, touch pedals, menu and 320-1366 px layouts
+PASS host INT8 closed loop, AUTO=0, 475 decisions, pause/step, manual takeover, restart and both preference states
+PASS manual and diagnostic URLs, guardrail loss, retry, 8 passes, race win, restart from results and console reset

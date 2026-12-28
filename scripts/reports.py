@@ -1,0 +1,37 @@
+"""Publish curated local evidence after reviewing a complete RTL/browser run."""
+from pathlib import Path
+import re
+
+root=Path(__file__).resolve().parents[1]
+src=root/'generated'
+dst=root/'reports'
+names='serial edges bus gameplay raster wide depth shader ridge course motor native-test shader-check mesh-check comparison race-regression ui ridge-ui dot-check inference duel'.split()
+
+def get(name):
+    return (src/name).read_bytes().decode('utf8').replace('\r\r\n','\n').replace('\r\n','\n')
+
+def write(name,text):
+    if re.search(r'[A-Za-z]:[\\/]|/home/|/Users/|/tmp/|github_pat_|ghp_',text):
+        raise ValueError('Review machine-specific lines in '+name)
+    clean='\n'.join(line.rstrip() for line in text.strip().splitlines())+'\n'
+    (dst/name).write_bytes(clean.encode('utf8'))
+
+if __name__=='__main__':
+    reports={n+'.log':get(n+'.log') for n in names}
+    for name,res in reports.items():
+        if 'PASS' not in res or 'FAIL' in res or 'FATAL' in res:raise ValueError(name)
+    if '2400 PCM samples' not in reports['race-regression.log']:raise ValueError('native comparison')
+    if '475 manual decisions' not in reports['ridge.log']:raise ValueError('manual inputs')
+    if '475 inferences' not in reports['inference.log']:raise ValueError('host policy')
+    if 'PASS host INT8 closed loop' not in reports['ridge-ui.log']:raise ValueError('browser pilot')
+    summaries=[]
+    for n in 'bf_ppu bf_gpu bf_fragment bf_gpu6 bf_ride bf_motor6 bf_scan8 bf_scan bf_serial bf_soc bf_tmds bitfox_system'.split():
+        log=get(n+'.log')
+        begin=log.rindex('Executing CHECK pass')
+        end=log.index('Executing JSON backend.',begin)+len('Executing JSON backend.')
+        if 'Found and reported 0 problems.' not in log[begin:end]:raise ValueError(n)
+        summaries.append(n+'\n'+log[begin:end])
+    reports['yosys-summary.txt']='\n\n'.join(summaries)
+    reports['verilator.log']=get('verilator.log')
+    for name,data in reports.items():write(name,data)
+    print('Saved',len(reports),'reference reports. Regenerate optional XC7 and legacy comparisons separately.')

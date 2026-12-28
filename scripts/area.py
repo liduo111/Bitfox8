@@ -8,7 +8,8 @@ ROOT=Path(__file__).resolve().parents[1]
 GEN=ROOT/'generated'
 SOURCES={
     'bf_shader8':'bf_fragment.v bf_shader8.v',
-    'bf_geometry6':'bf_geometry6.v',
+    'bf_geometry6':'bf_course6.v bf_geometry6.v',
+    'bf_dash6':'bf_dash6.v',
     'bf_raster8':'bf_raster8.v',
     'bf_scan8':'bf_scan8.v',
 }

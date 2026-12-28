@@ -1,0 +1,222 @@
+body:not(.racing) .rideOnly,.playing #launchRace,.racing #compareMode,.racing .views,.racing .pathName,.racing #counters{display:none!important}
+#launchRace{padding:9px 12px;border-radius:7px;background:#ff763d;color:#321c16;box-shadow:0 2px 0 #a33f15}
+.racing.playing main{width:min(100%,1220px,max(945px,146svh))}
+.racing .area{display:grid;grid-template-columns:minmax(0,1fr) 262px;gap:20px}
+.racing.playing[data-view=gpu] .screen{width:100%}
+.racing #right{aspect-ratio:5/3;overflow:hidden}
+.racing #accelerated{position:absolute;top:-12.5%;height:125%;cursor:pointer}
+.racing #expand{top:45%;right:1%;opacity:.16;color:white}
+.racing .screen:hover #expand,.racing #expand:focus-visible{opacity:.92}
+.racing #bezel:fullscreen .screen,.racing #bezel:fullscreen #viewbar{width:min(100%,calc((100svh - 70px)*5/3))}
+.racing .overlay{inset:0;height:auto;background:#08172361;font-size:17px;color:#fff;text-shadow:0 2px 4px #0c1525}
+.raceTools,.pedals,.raceHead,.speedLine,.overtakes,.raceFoot{display:flex;align-items:center;gap:10px}
+.raceTools{margin-left:auto}
+.racing #same{color:var(--mint);font-weight:600}
+.trackLabel{font:700 13px var(--mono);letter-spacing:2px;color:#d0d6c9;margin-right:10px}
+.raceTools button{font-size:13px;line-height:1.4;border-radius:6px;padding:6px 12px;background:#404c50;color:#f8f5e8;border:1px solid #566267}
+#driveNow{background:#ff884e;border-color:#ff955f;color:#341e13}
+#driveNow:disabled{opacity:.5;cursor:default}
+#startGrid{display:flex;flex-direction:column;gap:9px;position:absolute;inset:0;color:#fffbe9;background:linear-gradient(90deg,#071526e0,#0d16369e 50%,#1c143200);align-items:start;padding-left:7%;text-align:left;text-shadow:0 2px 3px #0007}
+#startGrid span{font:700 clamp(11px,1vw,15px) var(--mono);letter-spacing:2px;color:#ffb082}
+#startGrid b{font-weight:900;font-style:italic;font-size:clamp(26px,4vw,60px);letter-spacing:1px}
+#startGrid strong{font-size:clamp(12px,1.3vw,18px)}
+#startGrid small{margin-top:10px;padding:10px 16px;border-radius:6px;background:var(--mint);color:#102823;font-size:14px;text-shadow:none}
+.racing .pad{padding:20px 3px 7px;gap:14px;max-width:none}
+.racing .actions{gap:12px}
+.racing .actions button{min-width:82px}
+.racing .rocker button{width:52px}
+.pedals{gap:8px}
+.pedals button{height:47px;width:68px;background:linear-gradient(#565e61,#3c4448);box-shadow:0 0 0 2px #283332,0 4px 0 1px #11191a,inset 0 1px 1px #9eabaa;border-radius:9px;color:#fffbe6;touch-action:none;font-size:14px}
+.pedals button+button{background:linear-gradient(#247461,#185943);color:#bbffda}
+.racing .monitor{display:grid;grid-template-columns:1fr 1.15fr;gap:12px 8px;align-content:start;align-items:stretch;padding:17px}
+.racePanel,.racing #probe{grid-column:1/-1;min-width:0}
+.racing .monitor button{padding:6px;font-size:13px;min-height:38px}
+.racing .monitor #probe{padding-inline:12px}
+.raceHead,.raceFoot{justify-content:space-between}
+.raceHead{font-size:14px;font-weight:bold;letter-spacing:1px}
+#liveChip{font:700 12px var(--mono);letter-spacing:.6px;color:var(--mint);background:#194139;padding:5px 8px;border-radius:4px}
+.speedLine{gap:8px;align-items:baseline;margin-top:10px}
+#km{font:900 italic 58px/1.05 Arial;color:var(--cream);letter-spacing:-3px}
+.speedLine span{font:700 13px var(--mono);color:#9eacb2}
+#place{margin-left:auto;font:900 italic 32px Arial;color:#ff9461;letter-spacing:-1px}
+#rev,#passed{display:flex;gap:3px}
+#rev{margin:8px 1px 17px;transform:skew(-12deg)}
+#rev i,#passed i{flex:1;height:11px;background:#3e4e53;border-radius:1px}
+#rev i.on,#passed i.on{background:var(--mint)}
+#rev i.on:nth-child(n+13){background:#ffcf78}
+#rev i.on:nth-child(n+17){background:#ff7648}
+.overtakes{font-size:13px;color:#c1d2d4}
+.overtakes b{font:700 15px var(--mono);color:#fff9e5}
+#passed{flex:1}
+#passed i{height:7px}
+#raceInfo{margin:10px 0 15px;color:#e5e5dc;font-size:13px;min-height:3.35em;line-height:1.65}
+.siliconHeading{padding-top:14px;border-top:1px solid #435154;color:#a6b3b7;font:700 13px var(--mono);letter-spacing:.9px}
+.raceMeter{display:grid;grid-template-columns:1fr 1fr;gap:12px 8px;margin:15px 0}
+.raceMeter div{color:#b9c8c9;font-size:12px}
+.raceMeter b{display:block;font:600 20px/1.35 var(--mono);color:var(--mint)}
+.raceFoot{font:12px/1.6 var(--mono);color:#b9c8c9;white-space:nowrap;border-top:1px solid #35464b;padding-top:9px}
+#hostRate{color:#ffbe8a}
+#raceLab{width:min(1270px,96vw)}
+.rideCompare{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:12px 0}
+.rideCompare>div{border-radius:9px;overflow:hidden;background:#172326;color:#f6f5df}
+.rideCompare b{display:block;padding:8px 12px;font:600 13px/1.5 var(--mono),"Microsoft YaHei UI",sans-serif}
+#examiner{width:min(100%,490px)}
+#triangleTools{display:flex;align-items:center;margin-top:12px;gap:12px;font-size:13px}
+#triangleTools input{flex:1;min-width:0;accent-color:#d85429}
+#faceId{min-width:9ch;text-align:right}
+#captureInfo{margin:0;padding-top:9px;border-top:1px solid #0002;color:#275549}
+@media(max-width:1100px),(max-height:739px){
+ .trackLabel{display:none}
+ .racing .area{grid-template-columns:minmax(0,1fr) 238px;gap:14px}
+ .racing .monitor{padding:13px;gap:9px 6px}
+ .racing .pad{gap:9px}
+ .racing .hint{font-size:12px}
+ .racing .hint span{font-size:11px}
+ .racing .actions button{min-width:67px;gap:6px}
+ .racing .rocker button{width:44px}
+ .pedals button{width:57px;height:42px;font-size:12px}
+ .raceMeter{gap:7px;margin:9px 0}
+ #raceInfo{margin-bottom:8px}
+ #km{font-size:48px}
+}
+@media(max-width:980px){
+ #launchRace{display:none}
+ .racing .area{display:block}
+ .racing.playing main{width:min(100%,795px)}
+ .racing .monitor{margin-top:16px;grid-template-columns:1fr 1fr 1.45fr;padding:14px;gap:10px}
+ .racePanel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:20px}
+ .racePanel>*{grid-column:1}
+ .siliconHeading,.raceMeter,.raceFoot{grid-column:2}
+ .siliconHeading{grid-row:1;border:0;padding:4px 0}
+ .raceMeter{grid-row:2/5;align-items:center}
+ .raceFoot{grid-row:5;align-self:end}
+ #raceInfo{margin:7px 0 0;min-height:0}
+ #rev{margin-bottom:10px}
+ .racing .monitor #probe{grid-column:3}
+ .racing .monitor #probe span{margin-left:6px}
+}
+@media(max-width:640px){
+ .racing .pad{display:grid;grid-template-columns:auto auto auto;padding:12px 0 2px;gap:13px 5px}
+ .racing .actions{gap:8px}
+ .racing .actions button{min-width:52px;font-size:11px;gap:2px;height:37px;border-radius:8px}
+ .racing .actions b{font-size:15px}
+ .racing .rocker{padding:3px;gap:3px}
+ .racing .rocker button{width:clamp(35px,10vw,49px);height:35px}
+ .pedals{gap:6px}
+ .pedals button{height:36px;width:clamp(43px,12vw,62px);font-size:11px}
+ .racing #viewbar{gap:5px;min-height:41px;padding-block:5px}
+ .raceTools{gap:5px}
+ .raceTools button{font-size:11px;padding:5px 7px}
+ .racing .match b{font-size:13px}
+ .racing .match span{font-size:10px}
+ .racing .match:has(#one:not([hidden])) span{display:none}
+ .racing #one{font-size:11px;padding:4px 6px}
+ .racing .monitor{gap:7px;padding:12px 9px}
+ .racePanel{column-gap:13px}
+ #km{font-size:38px}
+ #place{font-size:22px}
+ #rev{gap:2px}
+ #rev i{height:8px}
+ .speedLine{gap:5px;margin-top:4px}
+ .speedLine span,.overtakes,.raceHead,#liveChip,.siliconHeading,.raceMeter div,.raceFoot,#raceInfo{font-size:11px;letter-spacing:0}
+ .raceHead,#liveChip,.overtakes,.raceFoot{gap:4px}
+ .raceMeter b{font-size:16px}
+ .raceFoot{align-items:end;flex-direction:column;justify-content:end}
+ .overtakes b{font-size:12px}
+ .racing .monitor button,.racing .monitor #probe{padding:5px 3px;min-height:34px;font-size:11px}
+ #startGrid{gap:5px}
+ #startGrid small{font-size:12px;margin-top:4px;padding:7px 10px}
+ .rideCompare{grid-template-columns:1fr;gap:7px;margin:8px 0}
+ .rideCompare b{font-size:11px;padding:5px 10px}
+ #examiner button{font-size:12px;padding:7px}
+}
+@media(max-width:380px){
+ .racing .actions b,.racing .match span,.racing #probe svg{display:none}
+ .racing .actions button{min-width:38px}
+ .racing .hint{font-size:10px}
+ .racing .hint span{font-size:9px}
+ .racing .monitor{padding-inline:6px}
+ #km{font-size:31px}
+ .racePanel{column-gap:8px}
+ .raceMeter b{font-size:14px}
+ .raceMeter{gap:4px}
+ .siliconHeading{font-size:10px}
+ .speedLine span{font-size:9px}
+ .raceTools button{padding-inline:5px}
+}
+
+#aiPilot{background:#1c5149;color:#a3ffda;border-color:#45726a}
+#pilotLab{width:min(96vw,960px)}
+.netFlow{display:grid;grid-template-columns:1.1fr 1.6fr 1fr;align-items:stretch;gap:9px}
+.netFlow section{border-radius:10px;background:#152127;color:#d3ddda;padding:14px 15px;min-width:0}
+.netFlow h3{margin:0 0 12px;font-size:14px;display:flex;align-items:center;justify-content:space-between;color:var(--cream)}
+.netFlow h3 span{font:12px var(--mono);color:#a8bfbe}
+#featureCells{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px 15px}
+#featureCells div,#pilotChoices div{display:flex;align-items:center;justify-content:space-between;gap:4px;font-size:12px;color:#acbdbe;line-height:2.1}
+#featureCells b,#pilotChoices b{font:600 15px var(--mono);color:#f7f3e1}
+#hiddenCells{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:27px 7px;height:127px;margin-top:28px}
+#hiddenCells div{position:relative;background:#34434a;border-radius:2px}
+#hiddenCells b{position:absolute;top:-17px;left:0;right:0;text-align:center;font:11px var(--mono);color:var(--mint)}
+#hiddenCells i{display:block;position:absolute;bottom:0;left:0;right:0;background:#77ecc1;border-radius:2px}
+#pilotChoices{display:grid;gap:7px}
+#pilotChoices div{padding:1px 9px;border-radius:4px}
+#pilotChoices .chosen{background:#ff9e64;color:#20190d;font-weight:bold}
+#pilotChoices .chosen b{color:#20190d}
+.pilotSummary,.pilotActions{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.pilotSummary{margin-top:14px;color:#19574b}
+.pilotSummary strong{font-size:17px}
+.pilotSummary span{font-size:13px}
+.pilotActions{justify-content:end}
+.pilotActions button{padding:11px 15px;background:#cfcebf;border-radius:7px;font-size:13px}
+#runPilot{background:#1b5148;color:#a2ffdf}
+@media(max-width:850px){
+ .netFlow{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .netFlow section:nth-child(2){grid-row:2;grid-column:1/-1}
+ #hiddenCells{grid-template-columns:repeat(16,minmax(0,1fr));height:56px}
+}
+@media(max-width:640px){
+ .racing .match span{display:none}
+ .netFlow{grid-template-columns:1.25fr 1fr;gap:6px}
+ .netFlow section{padding:10px 8px}
+ .netFlow h3{font-size:12px;margin-bottom:6px}
+ .netFlow h3 span{font-size:9px}
+ #featureCells{grid-template-columns:1fr;gap:1px}
+ #featureCells div,#pilotChoices div{font-size:11px;line-height:1.55}
+ #featureCells b,#pilotChoices b{font-size:12px}
+ #pilotChoices{gap:6px}#pilotChoices div{padding:6px}
+ #hiddenCells{grid-template-columns:repeat(8,minmax(0,1fr));height:114px}
+ .pilotSummary strong{font-size:14px}.pilotSummary span{font-size:12px}
+ .pilotActions button{font-size:11px;padding:10px 9px}
+}
+@media(max-width:390px){
+ .raceTools{gap:3px}.raceTools button{padding-inline:4px}
+ .racing .match:has(#one:not([hidden])) b{display:none}
+ .racing #viewbar{gap:3px}
+ .racing .match b{font-size:12px}
+ .racing .trackLabel{display:none}
+}
+#motor{grid-column:1/-1;display:flex;gap:12px;justify-content:space-between;padding-inline:11px;background:#121c22;border:1px solid #445456;border-radius:7px;min-height:45px;color:#cad7d3;box-shadow:inset 0 2px 3px #0004}
+#motor[aria-pressed=true]{color:var(--mint);border-color:#76c8ab}
+#motorTrace{width:48%;image-rendering:auto}
+@media(min-width:981px){
+ .racing .monitor{grid-template-rows:1fr auto auto auto}
+ .racePanel{display:flex;flex-direction:column;justify-content:space-between}
+}
+@media(max-width:980px){
+ .racing .monitor{grid-template-columns:1fr 1fr 1.35fr 1.6fr}
+ .racing .monitor #probe{grid-column:3}
+ #motor{grid-column:4;grid-row:2;min-height:36px;gap:4px;justify-content:center;padding-inline:5px}
+ #motorTrace{width:35%}
+}
+@media(max-width:640px){
+ .racing .monitor{grid-template-columns:1fr 1.08fr 1.48fr 1.2fr}
+ #motor{padding-inline:3px;min-height:34px}
+ #motorTrace,.racing #probe svg,.racing #probe span{display:none}
+ .racing .monitor #probe{font-size:11px}
+ .racing .monitor button{font-size:11px}
+}
+@media(max-width:355px){
+ .racing .monitor{grid-template-columns:1fr 1fr}
+ .racing .monitor #probe{grid-column:1}
+ #motor{grid-column:2;grid-row:3}
+}

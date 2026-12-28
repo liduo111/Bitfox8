@@ -4,9 +4,11 @@
 
 ## One scene, three paths / 同一份场景数据
 
-The CPU updates positions and scores once. During a game, SHOW launches the specialized PPU, the scalar V5 GPU and the new V6 engine. Each stores an independent pair of RGB565 pages. The launcher uses one PPU image mirrored into all three pairs. Select any pair in the browser. A physical integration would sample `v6_select` and `gpu_select` at a raster boundary, with V6 taking priority.
+The CPU updates positions and scores once. For the five original games, SHOW launches the specialized PPU, the scalar V5 GPU and the new V6 engine. Each stores an independent pair of RGB565 pages. The launcher uses one PPU image mirrored into all three pairs. Select any pair in the browser. A physical integration would sample `v6_select` and `gpu_select` at a raster boundary, with V6 taking priority.
 
-每款游戏只有一份汇编程序。选择「V5 对比 V6」和「原色」可以检查两台 GPU 是否计算出相同结果。选「PPU 对比 V6」可以观察专用场景电路和通用绘图命令如何表现同一场景。PPU 与 GPU 使用的图形算法和部分美术资源不同，两者有差异是正常的。三路各自保留显存，只有三路均已交付完整帧才在下一次帧边界一起换页。
+每款游戏只有一份汇编程序。前五款游戏中选择「V5 对比 V6」和「原色」可以检查两台 GPU 是否计算出相同结果。选「PPU 对比 V6」可以观察专用场景电路和通用绘图命令如何表现同一场景。PPU 与 GPU 使用的图形算法和部分美术资源不同，两者有差异是正常的。三路各自保留显存，只有三路均已交付完整帧才在下一次帧边界一起换页。
+
+**V6.1 · [Ridgeline](ridge.md).** Bank 6 has an independent 501-triangle scene ROM, projection stage and dashboard, sharing the V6 setup, rasterizer and pixel stages. The scalar engines remain idle, and the output switches to V6 at the joint page boundary. 原有五款游戏仍可三路对照。《云脊竞速》另有手动驾驶、线框重放、声音和[主机网络实验](compute.md)。
 
 ~~~mermaid
 flowchart LR
@@ -14,6 +16,8 @@ flowchart LR
     Host[AXI4-Lite] --> S[Shader staging and commit]
     Host --> M[Mesh buffer and camera]
     M --> G[Transform and lighting]
+    CPU --> Race[Course camera and scene ROM]
+    Race --> Z
     G --> Z[Depth-plane setup]
     L --> R[SIMD8 rasterizer]
     Z --> R
@@ -39,7 +43,7 @@ Count rising edges from a game's SHOW to its last valid output. The reference ru
 | Sky Courier · 天空邮差 | 61,441 | 130,578 | 10,240 | 12.752× | 3,832 |
 | Aurora Guard · 极光守卫 | 61,441 | 127,138 | 9,335 | 13.619× | 1,488 |
 
-The [native run](../reports/native-test.log) counts 17 actual game renders within 85 video rasters. The identity shader produces the same V5 words, including repeated images and blank intervals. The ratio of totals is 2,175,073 ÷ 168,152 = **12.935×**. See [the second simulation path](../reports/comparison.log) for each game's numbers and comparison with the saved frames.
+The [native run](../reports/native-test.log) counts 17 actual game renders within 87 video rasters of the original five-game test. The identity shader produces the same V5 words, including repeated images and blank intervals. The ratio of totals is 2,175,073 ÷ 168,152 = **12.935×**. See [the second simulation path](../reports/comparison.log) for each game's numbers and comparison with the saved frames.
 
 **为什么八路并行可以超过八倍？** 以《天空邮差》为例，V5 先把背景写满 61,440 个位置，再覆盖前景，最后逐像素读出。V6 只清除有效位，每拍清 64 个位置，960 拍完成。绘图时只写前景，最后按掩码从工作区或贴图中选择颜色，8 个像素一起输出。整帧只需 7,680 组。八路并行和省掉一遍全屏背景写入共同带来加速。斜线仍逐点行进，几何计算和高重叠场景也有额外开销。
 
@@ -49,7 +53,7 @@ The [native run](../reports/native-test.log) counts 17 actual game renders withi
 
 - [bf_list](../rtl/bf_list.v) supplies the same command format to both GPU implementations. Each instance has its own scene copy and eight-entry FIFO. [bf_raster](../rtl/bf_raster.v) remains the scalar reference.
 - [bf_raster8](../rtl/bf_raster8.v) uses aligned horizontal groups. A group address is `40 × y + floor(x / 8)`, and a pixel's lane is `x mod 8`. Color, validity and Z writes have independent enables. Rectangles, triangle edges and sprite coverage operate across the group. General Bresenham lines write a single lane per step. Horizontal spans use all eligible lanes.
-- A CLEAR or IMAGE command invalidates coverage in eight mask banks. This also invalidates stale depth. During resolve, a valid foreground word wins over the background. Four synchronous 32-bit texture banks feed the group. Four additional dual-read ROMs fetch up to two neighboring sprite groups before scaling, mirroring and transparency. Depth is prefetched one group ahead.
+- A CLEAR or IMAGE command invalidates coverage in eight mask banks. This also invalidates stale depth. During resolve, a valid foreground word wins over the background. Four synchronous 32-bit texture banks feed the group. In course mode each also supplies the next group for sub-group camera shifts. Four additional dual-read ROMs fetch up to two neighboring sprite groups before scaling, mirroring and transparency. Depth is prefetched one group ahead.
 - [bf_scan8](../rtl/bf_scan8.v) accepts 128 bits per wide transfer. The lowest 16 bits carry the leftmost pixel. A narrow input supports the launcher. An invalid coordinate or write to a pending page raises a fault. The display scales the 320 × 192 image by two and adds 48 rows of black above and below.
 
 | V6 private store / 存储区 | Logical size / 逻辑容量 | Use |
@@ -57,11 +61,12 @@ The [native run](../reports/native-test.log) counts 17 actual game renders withi
 | Color + Z | 120 + 120 KiB | Eight banks each, 7,680 × 16 bits per bank |
 | Validity | 7.5 KiB | One foreground bit per pixel |
 | Two scanout pages | 240 KiB | One front and one back |
-| Background ROM | 540 KiB | Six half-size textures including the studio, three full-size textures |
+| Background ROM | 668 KiB | Six half-size textures, three full-size textures and a 128 KiB scrolling panorama |
+| Race scene, projection and paint | 8 KiB + 8 KiB + 128 B | Local vertices, materials, lens coefficients and rival colors |
 | Sprite ROM | 32 KiB | 32 slots of 32 × 16 RGB565 |
 | Mesh RAM | 4 KiB allocated | 255 usable four-word triangles, 4,080 accessible bytes |
 
-The table omits display lists, parameter tables, HUD and control storage. It also excludes the retained V5 and PPU hardware. The [block report](../reports/xc7-blocks.txt) lists separate native Yosys mappings using `synth_xilinx -family xc7 -noiopad -noclkbuf`. The four-stage shader uses 96 DSP48E1 blocks and 4,213 FDRE cells in that run. Computing fixed inputs once per lane and forwarding them replaced 64 additional DSP blocks at the cost of 1,536 extra registers compared with the earlier [pipeline revision](https://github.com/liduo111/Bitfox8/tree/e3911ab). These numbers depend on mapping options. They cannot establish fit or maximum frequency on a specific board.
+The table omits display lists, other parameter tables, HUD and control storage. It also excludes the retained V5 and PPU hardware. The [block report](../reports/xc7-blocks.txt) lists separate native Yosys mappings using `synth_xilinx -family xc7 -noiopad -noclkbuf`. The four-stage shader uses 96 DSP48E1 blocks and 4,213 FDRE cells in that run. Computing fixed inputs once per lane and forwarding them replaced 64 additional DSP blocks at the cost of 1,536 extra registers compared with the earlier [pipeline revision](https://github.com/liduo111/Bitfox8/tree/e3911ab). These numbers depend on mapping options. They cannot establish fit or maximum frequency on a specific board.
 
 选板应先核算图像 ROM 和三套双页显存。分模块综合已将颜色、深度和精灵存储推断为块 RAM。报告没有覆盖完整 SoC、板级时钟、引脚、布局布线或实测时序。上板前可以考虑只保留选定的图形路径、共用贴图或接入外部内存。
 

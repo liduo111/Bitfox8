@@ -25,7 +25,7 @@ static inline void decode(int channel,unsigned code,int value,bool de,int ctl){
     require(abs(disp[channel])<=8,"TMDS running disparity");
 }
 int main(){
-    const int seq[]={0,4,0,1,4,0,4,8,2,4,0,8,2,4,2,0,8,2,4,0,1,8,2,4,0,2,8,2,4,4,2,4,2,4,8,2,4,0,4,8};
+    const int seq[]={0,4,0,1,4,0,4,8,2,4,0,8,2,4,2,0,8,2,4,0,1,8,2,4,0,2,8,2,2,4,4,2,4,2,4,8,2,4,0,4,8};
     const int total=sizeof(seq)/sizeof(seq[0]);
     auto top=std::make_unique<Vbitfox_system>();auto& t=*top;
     t.s_axi_awvalid=t.s_axi_wvalid=t.s_axi_arvalid=t.s_axi_bready=t.s_axi_rready=0;
@@ -59,6 +59,7 @@ int main(){
             t.raw=(k<2000&&k%61<27)?15:(send&&k>=8000&&k<176000?want:0);
             t.gpu_select=((scan/3)&1);t.v6_select=(scan%3==2);
             t.clk=0;t.eval();
+            require(!t.audio_valid&&!t.audio_pcm,"motor active outside race");
             require(t.gpu_active==(lastsel&&!lastfast)&&t.v6_active==lastfast,"renderer changed mid-frame");
             if(k==419999){lastsel=t.gpu_select;lastfast=t.v6_select;}
             require(t.rgb==(t.v6_active?t.v6_rgb:t.gpu_active?t.gpu_rgb:t.ppu_rgb),"output mux");
@@ -148,9 +149,9 @@ int main(){
     require(t.cart==3&&t.prefs==6&&!t.paused,"return or preferences");
     printf("PASS %d rasters, %d clocks, %d TMDS symbols, %d commits, %d SHOW, %d swaps, %d active words captured\n",
         scan,scan*420000,scan*1260000,commits,show,swaps,outputs*307200);
-    require(reads==2646 && writes==1601,"unexpected game bus traffic");
+    require(reads==2653 && writes==1604,"unexpected game bus traffic");
     printf("PASS AXI-Lite baseline: %d reads, %d writes, no errors\n",reads,writes);
-    // Separate real-host integration run after all unchanged legacy captures.
+    // Separate real-host integration run after the launcher and five legacy games.
     // Commit the bypass during the first draw. The current frame must finish
     // the long program. The following frame must show the two Z-tested faces.
     t.reset=1;t.raw=0;t.gpu_select=0;t.v6_select=1;
@@ -228,5 +229,86 @@ int main(){
     while(t.sx!=320 || t.sy!=240)advance();
     require(t.rgb==0xf81f,"deferred mesh center");
     printf("PASS 100 overlapping triangles in %u clocks, held all pages through one missed boundary, joint swap and center sample\n",t.v6_cycles);
+    // From power-on, navigate to the 6th tile via the physical switches.
+    // The renderer selection pins stay low throughout the V6-only game.
+    // Check the real front pages, rather than a tap on the geometry unit.
+    t.reset=1;t.raw=0;t.v6_select=t.gpu_select=0;
+    for(int i=0;i<4;i++)edge();
+    t.reset=0;
+    const int raceKeys[]={0,1,1,4,0,0,18,32,4,8};
+    const int keyCount=sizeof(raceKeys)/sizeof(raceKeys[0]);
+    int nextKey=0,frameDue=-1,raceShots=0,seenFrames=0,groupCount=0;
+    bool pulse=true,menuBack=false,sawBoost=false,sawBrake=false;
+    FILE* sound=fopen("../generated/motor.pcm","wb");
+    require(sound!=nullptr,"motor capture");
+    int nAudio=0,lastAudio=-1;
+    const unsigned initialCycles[]={43851,43440,43220};
+    for(scan=0;scan<28&&!menuBack;scan++){
+        const bool grab=scan==frameDue;
+        const int event=nextKey-1;
+        const int want=nextKey<keyCount?raceKeys[nextKey]:0;
+        bool fired=false;
+        FILE* captureRace=nullptr;
+        if(grab&&event>=3&&event<=5){
+            char path[64];snprintf(path,sizeof(path),"../generated/race%d.bin",event-3);
+            captureRace=fopen(path,"wb");
+            require(captureRace!=nullptr,"race capture");
+            require(t.v6_cycles==initialCycles[event-3],"race clock count");
+        }
+        if(grab&&event==8)require(t.paused,"race pause");
+        if(grab&&event==9){
+            require(t.cart==3&&!t.v6_active&&!t.gpu_active&&t.cursor==5,"race return to menu");
+            menuBack=true;
+        }
+        int written=0;
+        for(k=0;k<420000;k++){
+            t.raw=(pulse&&k>=8000&&k<176000)?want:0;
+            t.clk=0;t.eval();
+            require(!t.fault,"race scanner or bus");
+            if(t.fire){
+                require(t.hit==want&&k==419999,"retained race buttons");
+                if(nextKey<keyCount){nextKey++;frameDue=scan+2;fired=true;}
+            }
+            if(t.show&&t.cart==6)raceShots++;
+            if(t.cart==6)require(!t.valid&&!t.gpu_valid,"narrow renderer should be idle");
+            if(t.v6_valid)groupCount++;
+            if(t.tx_valid&&t.cart==6&&t.tx_addr==0x40000000u&&!t.tx_write){
+                if(t.tx_data==6)sawBoost=true;
+                if(t.tx_data==8)sawBrake=true;
+            }
+            if(grab&&event>=3&&event<=8){
+                require(t.v6_active&&!t.gpu_active&&t.rgb==t.v6_rgb,"race video route");
+                require(!t.ppu_rgb&&!t.gpu_rgb,"race stale narrow output");
+            }
+            t.clk=1;t.eval();
+            if(t.audio_valid){
+                require(t.cart==6&&!t.paused&&t.v6_active&&!menuBack,"audio without racing video");
+                const int at=scan*420000+k;
+                if(lastAudio>=0)require(at-lastAudio==1050,"PCM cadence");
+                lastAudio=at;
+                if(nAudio<2400){fputc(t.audio_pcm&255,sound);fputc(t.audio_pcm>>8,sound);}
+                nAudio++;
+            }
+            if(captureRace&&t.de){
+                require(t.sx+640*t.sy==written,"race scan order");
+                fputc(t.rgb&255,captureRace);fputc(t.rgb>>8,captureRace);
+                written++;
+            }
+        }
+        if(captureRace){
+            fclose(captureRace);
+            require(written==307200,"race active area");
+            seenFrames++;
+        }
+        pulse=fired;
+    }
+    fclose(sound);
+    // The pause key takes effect at the fire immediately following the
+    // first displayed brake raster. 4 full updates and one half update.
+    require(nAudio==3600,"audio start, pause or length");
+    printf("PASS 24000 Hz engine sound, %d valid PCM samples, pause and menu silence\n",nAudio);
+    require(menuBack&&sawBoost&&sawBrake&&seenFrames==3&&raceShots==5&&groupCount==5*7680,
+        "race integration coverage");
+    printf("PASS ROM 06 via debounced keys, 3 full race captures, %d V6 groups, pedals, pause, menu restoration\n",groupCount);
     t.final();
 }

@@ -43,6 +43,7 @@ function interleave(name,data){
     fs.writeFileSync('rtl/'+name+'_'+lane+'.mem',pairs.join('\n')+'\n');
   }
 }
+for(const [r,g,b] of require('./horizon.cjs')())words.push(pack(r,g,b));
 interleave('tex6',words);
 const sprites=fs.readFileSync('rtl/sprites.mem','utf8').trim().split(/\s+/);
 if(sprites.length!==16384||sprites.some(v=>!/^[0-9a-fA-F]{4}$/.test(v)))throw Error('sprite data');

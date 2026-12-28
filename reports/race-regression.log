@@ -1,0 +1,10 @@
+Overtake 1 update 20 HP 3 time 0 20
+Overtake 2 update 80 HP 3 time 2 20
+Overtake 3 update 140 HP 3 time 4 20
+Overtake 4 update 200 HP 3 time 6 20
+Overtake 5 update 260 HP 3 time 8 20
+Overtake 6 update 320 HP 3 time 10 20
+Overtake 7 update 380 HP 3 time 12 20
+Overtake 8 update 440 HP 3 time 14 20
+FINISH 476 updates 21096047 clocks range 40357 56223 179443 accepted triangles, max 412
+PASS 486 race frames 29859840 RGB565 pixels plus scanout, RAM, packets, bus, input, depth, shader, menu and V5 return, three complete independent RTL captures and 2400 PCM samples
