@@ -44,7 +44,7 @@ jobs:
       - name: Run the full top-level hardware model
         working-directory: rtl
         run: |
-          verilator --cc --exe --build -j 2 -Wno-WIDTH --top-module bitfox_system --Mdir ../generated/obj *.v "$PWD/../sim/native.cpp"
+          verilator --cc --exe --build -j 2 -Wno-WIDTH --top-module bitfox_system --Mdir ../generated/obj ../sim/verilator.vlt *.v "$PWD/../sim/native.cpp"
           ../generated/obj/Vbitfox_system
       - name: Compare independently generated frames with the browser model
         run: |

@@ -1,0 +1,4 @@
+`verilator_config
+// Each bit of the TMDS prefix chain depends on the preceding bit only.
+// Track these separately on older Verilator versions used by Ubuntu CI.
+split_var -module "bf_tmds" -var "q"
