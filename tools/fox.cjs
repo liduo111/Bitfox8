@@ -42,7 +42,7 @@ function main(){
       build=compile(source,{optimize});
     }else{
       const {words,list}=M.assemble(source,{wide:true});
-      build={words,asm:list.map(r=>r.text).join('\n'),
+      build={words,asm:Array.from(words,M.disassemble).join('\n'),
         listing:list.map((r,i)=>({pc:i,line:r.row,word:words[i],text:r.text}))};
     }
     pkg=P.image(build.words,{target:num('target',6,0,6),entry:num('entry',0,0,4095)});
