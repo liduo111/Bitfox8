@@ -10,7 +10,9 @@ module bf_soc(
     output wire [7:0] pc,a,x,addr,din,dout,
     output wire [15:0] insn,output wire [2:0] cursor,output wire settings,
     output wire [7:0] scene_addr, output reg cpu_fault,
-    input wire [31:0] video_status,
+    input wire [31:0] video_status,output reg [7:0] frame_id,
+    input wire [31:0] v6_cycles,v6_writes,
+    output wire [3:0] shader_length, output wire [31:0] code0,code1,code2,code3,code4,code5,code6,code7,
     input wire [31:0] s_axi_awaddr, input wire [2:0] s_axi_awprot, input wire s_axi_awvalid,
     input wire [31:0] s_axi_wdata, input wire [3:0] s_axi_wstrb, input wire s_axi_wvalid,
     input wire s_axi_bready, input wire [31:0] s_axi_araddr, input wire [2:0] s_axi_arprot,
@@ -81,6 +83,9 @@ module bf_soc(
         .clk(clk),.reset(reset),.cpu_req(active && data_op),.cpu_write(cpu_we || cpu_show),
         .cpu_indirect(indirect),.cpu_addr(cpu_addr),.cpu_data(cpu_data),.cpu_strb(lanes),
         .cpu_done(cpu_done),.cpu_status(cpu_status),.cpu_result(cpu_result),
+        .v6_cycles(v6_cycles),.v6_writes(v6_writes),.shader_length(shader_length),
+        .code0(code0),.code1(code1),.code2(code2),.code3(code3),
+        .code4(code4),.code5(code5),.code6(code6),.code7(code7),
         .local_rd(local_rd),.video_status(video_status),
         .s_axi_awaddr(s_axi_awaddr), .s_axi_awprot(s_axi_awprot), .s_axi_awvalid(s_axi_awvalid),
         .s_axi_wdata(s_axi_wdata), .s_axi_wstrb(s_axi_wstrb), .s_axi_wvalid(s_axi_wvalid),
@@ -107,6 +112,8 @@ module bf_soc(
     wire retry=fire&&!running&&ended&&pressed[2]&&!pressed[3];
     wire toggle_pause=!ended&&pressed[2]&&!pressed[3]&&cart!=3;
     always @(posedge clk)begin
+        if(reset || switch_bank || retry)frame_id<=0;
+        else if(show && cart!=3)frame_id<=frame_id+1'b1;
         if(reset || switch_bank || retry)pointer<=0;
         else if(store)case(addr)
             8'hf8:pointer[7:0]<={dout[7:2],2'd0};

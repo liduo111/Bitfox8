@@ -31,14 +31,17 @@ int main(){
     t.s_axi_awvalid=t.s_axi_wvalid=t.s_axi_arvalid=t.s_axi_bready=t.s_axi_rready=0;
     t.s_axi_awaddr=t.s_axi_araddr=t.s_axi_awprot=t.s_axi_arprot=t.s_axi_wdata=t.s_axi_wstrb=0;
     t.dev_present=t.dev_error=t.dev_ready=t.dev_rdata=0;
-    t.raw=0;t.reset=1;t.gpu_select=0;t.shared_art=0;
+    t.raw=0;t.reset=1;t.gpu_select=0;t.v6_select=0;t.shared_art=0;
     for(int i=0;i<4;i++){t.clk=0;t.eval();t.clk=1;t.eval();}
     t.reset=0;
     int launches=0,outputs=0,due=-1,show=0,swaps=0,valid=0,commits=0,prevfire=-1,spacing=0;
     int reads=0,writes=0;
     int frame[2][640]={};
     int gvalid=0,gframes=0,peak=0;
-    bool lastsel=false;
+    bool lastsel=false,lastfast=false;
+    int vectors=0,vtime=0,vpeak=0,expected=0;
+    int lastGroup=-1,renderStart=-1;
+    int slowCycles=0,fastCycles=0;
     bool send=true;
     FILE* f=fopen("../generated/golden.csv","w");
     FILE* raw=fopen("../generated/screen.bin","wb");
@@ -54,11 +57,33 @@ int main(){
             // Short pulses on all four lines must be rejected. Real presses
             // are released before sampling, so this also tests event retention.
             t.raw=(k<2000&&k%61<27)?15:(send&&k>=8000&&k<176000?want:0);
-            t.gpu_select=((scan/3)&1);
+            t.gpu_select=((scan/3)&1);t.v6_select=(scan%3==2);
             t.clk=0;t.eval();
-            require(t.gpu_active==lastsel,"selected renderer split a frame");
-            if(k==419999)lastsel=t.gpu_select;
-            require(t.rgb==(t.gpu_active?t.gpu_rgb:t.ppu_rgb),"output mux");
+            require(t.gpu_active==(lastsel&&!lastfast)&&t.v6_active==lastfast,"renderer changed mid-frame");
+            if(k==419999){lastsel=t.gpu_select;lastfast=t.v6_select;}
+            require(t.rgb==(t.v6_active?t.v6_rgb:t.gpu_active?t.gpu_rgb:t.ppu_rgb),"output mux");
+            require(t.v6_rgb==t.gpu_rgb,"V6 identity shader / V5 pixel mismatch");
+            if(t.show&&t.cart!=3){
+                renderStart=k;lastGroup=0;vtime=0;
+                require(!t.shader_length,"unexpected shader");
+            }
+            if(t.v6_valid){
+                require(renderStart>=0 && lastGroup<7680,"unexpected vector");
+                vectors++;lastGroup++;
+                if(lastGroup==7680){
+                    vtime=k-renderStart;
+                    if(vtime>vpeak)vpeak=vtime;
+                    require(vtime>7680&&vtime<15000,"V6 frame cycle budget");
+                    fastCycles+=vtime;
+                }
+            }
+            if(t.gpu_valid&&gvalid%61440==61439){
+                require(lastGroup==7680&&vtime>0&&t.v6_cycles==vtime&&t.v6_writes>0,"vector counters");
+                int scalar=k-renderStart;
+                require(scalar>10*vtime,"V6 minimum acceleration");
+                slowCycles+=scalar;expected++;
+                renderStart=-1;
+            }
             if(t.gpu_valid)gvalid++;
             if(t.fifo_depth>peak)peak=t.fifo_depth;
             require(t.fifo_depth<=8,"FIFO overflow");
@@ -115,6 +140,9 @@ int main(){
     }
     fclose(f);fclose(raw);fclose(gpu);
     require(gframes>0&&gvalid==gframes*61440&&peak==8,"GPU stream or FIFO coverage");
+    require(expected==gframes&&vectors==expected*7680,"V6 group count");
+    printf("PASS SIMD8 %d groups, %d full raster samples match V5, max %d clocks, V5 %d / V6 %d clocks (%.3fx)\n",
+        vectors,scan*420000,vpeak,slowCycles,fastCycles,(double)slowCycles/fastCycles);
     printf("PASS %d GPU renders, %d GPU words, FIFO peak %d, boundary-only selector\n",gframes,gvalid,peak);
     require(outputs==total&&valid==show*61440&&swaps==show,"transaction accounting");
     require(t.cart==3&&t.prefs==6&&!t.paused,"return or preferences");

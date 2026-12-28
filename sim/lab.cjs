@@ -7,7 +7,7 @@ const mem=0x10000000,dma=0x40001000,sys=0x40002000;
 function write(a,d,strobe=15,code=0){assert.equal(chip.access_word(a,d,strobe,1),code)}
 function read(a,code=0){assert.equal(chip.access_word(a,0,0,0),code);return s[30]}
 chip.power();
-assert.equal(read(sys+4),0x50500);
+assert.equal(read(sys+4),0x60000);
 write(sys,0,15,2);
 read(0x80000000,3);
 read(mem+1,2);

@@ -7,6 +7,8 @@ module bf_fabric(
     input wire [31:0] cpu_addr,cpu_data, input wire [3:0] cpu_strb,
     output wire cpu_done, output wire [31:0] cpu_result, output wire [1:0] cpu_status,
     input wire [31:0] local_rd, video_status,
+    input wire [31:0] v6_cycles,v6_writes,
+    output wire [3:0] shader_length, output wire [31:0] code0,code1,code2,code3,code4,code5,code6,code7,
     input wire [31:0] s_axi_awaddr, input wire [2:0] s_axi_awprot, input wire s_axi_awvalid,
     input wire [31:0] s_axi_wdata, input wire [3:0] s_axi_wstrb, input wire s_axi_wvalid,
     input wire s_axi_bready, input wire [31:0] s_axi_araddr, input wire [2:0] s_axi_arprot,
@@ -165,6 +167,12 @@ module bf_fabric(
         .req(dma_req),.write(dma_write),.address(dma_addr),.word(dma_data),
         .complete(dma_done),.data(dma_result),.status(dma_status)
     );
+    wire shader_select=(tx_addr & 32'hfffff000)==`BF_SHADER;
+    wire [31:0] shader_rd;
+    wire shader_bad;
+    bf_shader_regs program_bank(
+        clk,reset,tx_valid && shader_select && aligned,tx_write,index,payload,tx_strb,
+        v6_cycles,v6_writes,shader_length,code0,code1,code2,code3,code4,code5,code6,code7,shader_rd,shader_bad);
     localparam [1:0] OKAY=0, SLVERR=2, DECERR=3;
     always @* begin
         result=0; status=OKAY;
@@ -179,12 +187,14 @@ module bf_fabric(
             result={bank3[index],bank2[index],bank1[index],bank0[index]};
         end else if(dma_select)begin
             if(dma_bad)status=SLVERR; else result=dma_rd;
+        end else if(shader_select)begin
+            if(shader_bad)status=SLVERR; else result=shader_rd;
         end else if(monitor)begin
             if(tx_write && |tx_strb)status=SLVERR;
             else case(index)
                 0:result=32'h42463835; // BF85
                 1:result=`BF_VERSION;
-                2:result={28'b0,dev_present,1'b1,1'b1,1'b1};
+                2:result={27'b0,1'b1,dev_present,1'b1,1'b1,1'b1};
                 3:result=transactions;
                 4:result=errors;
                 5:result=waits;

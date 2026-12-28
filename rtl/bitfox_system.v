@@ -1,13 +1,15 @@
-// Board-independent V5.5 top. Provide a 25.2 MHz pixel clock and synchronous
+// Board-independent V6.0 top. Provide a 25.2 MHz pixel clock and synchronous
 // active-high reset. Buttons from MSB to LSB: B/back, A/ok, next, previous.
 module bitfox_system #(parameter integer STABLE=100800)(
-    input wire clk,reset,input wire [3:0] raw,input wire gpu_select,shared_art,
+    input wire clk,reset,input wire [3:0] raw,input wire gpu_select,shared_art,v6_select,
     output wire [15:0] rgb,output wire hs,vs,de,output wire [9:0] sx,sy,
     output wire [9:0] tmds_r,tmds_g,tmds_b,
     output wire [2:0] cart,cursor,output wire settings,paused,auto_mode,
     output wire [2:0] prefs,output wire [3:0] level,hit,
     output wire front,pending,live,fault,fire,commit,show,valid,busy,
     output wire [7:0] pc,output wire [15:0] ppu_rgb,gpu_rgb,
+    output wire [15:0] v6_rgb,output wire v6_valid,v6_active,
+    output wire [31:0] v6_cycles,v6_writes,output wire [3:0] shader_length,
     output wire gpu_valid,gpu_active,output wire [3:0] fifo_depth, output wire cpu_fault,
     input wire [31:0] s_axi_awaddr, input wire [2:0] s_axi_awprot, input wire s_axi_awvalid,
     input wire [31:0] s_axi_wdata, input wire [3:0] s_axi_wstrb, input wire s_axi_wvalid,
@@ -33,14 +35,22 @@ module bitfox_system #(parameter integer STABLE=100800)(
     wire [7:0] scene_addr,gy;
     wire [8:0] gx;
     wire [15:0] gpixel;
-    reg selected;
+    wire f_busy,f_fault,f_front,f_boundary,f_pending,f_live,f_invalid;
+    wire [31:0] fr0,fr1,fr2,fr3;
+    wire [8:0] fx;
+    wire [7:0] fy,frame_id;
+    wire [31:0] code0,code1,code2,code3,code4,code5,code6,code7;
+    reg selected,fast;
     always @(posedge clk)begin
-        if(reset)selected<=0;else if(boundary)selected<=gpu_select;
+        if(reset)begin selected<=0;fast<=0;end
+        else if(boundary)begin selected<=gpu_select;fast<=v6_select;end
     end
-    assign gpu_active=selected;
-    assign rgb=selected?gpu_rgb:ppu_rgb;
-    assign busy=p_busy||g_busy;
-    assign fault=cpu_fault||p_fault||g_fault||r_fault||(g_front!=front)||(g_boundary!=boundary);
+    assign gpu_active=selected && !fast;
+    assign v6_active=fast;
+    assign rgb=fast?v6_rgb:selected?gpu_rgb:ppu_rgb;
+    assign busy=p_busy||g_busy||f_busy;
+    assign fault=cpu_fault||p_fault||g_fault||r_fault||(g_front!=front)||(g_boundary!=boundary)
+        ||f_fault||f_invalid||(f_front!=front)||(f_boundary!=boundary);
     reg [1:0] skip;
     // Exactly one launch slot at the end of a raster, after a possible swap.
     // No new frame can collide with an unfinished render.
@@ -57,7 +67,11 @@ module bitfox_system #(parameter integer STABLE=100800)(
         .ready(ready),.show(show),.commit(commit),.we(we),.pc(pc),.a(a),.x(x),
         .addr(addr),.din(din),.dout(dout),.insn(insn),.cursor(cursor),.settings(settings),
         .scene_addr(scene_addr),.cpu_fault(cpu_fault),
-        .video_status({24'd0,fifo_depth,selected,live,g_busy,p_busy}),
+        .frame_id(frame_id),
+        .v6_cycles(v6_cycles),.v6_writes(v6_writes),.shader_length(shader_length),
+        .code0(code0),.code1(code1),.code2(code2),.code3(code3),
+        .code4(code4),.code5(code5),.code6(code6),.code7(code7),
+        .video_status({22'd0,fast,f_busy,fifo_depth,gpu_active,live,g_busy,p_busy}),
         .s_axi_awaddr(s_axi_awaddr), .s_axi_awprot(s_axi_awprot), .s_axi_awvalid(s_axi_awvalid),
         .s_axi_wdata(s_axi_wdata), .s_axi_wstrb(s_axi_wstrb), .s_axi_wvalid(s_axi_wvalid),
         .s_axi_bready(s_axi_bready), .s_axi_araddr(s_axi_araddr), .s_axi_arprot(s_axi_arprot),
@@ -76,7 +90,23 @@ module bitfox_system #(parameter integer STABLE=100800)(
         .wa(scene_addr),.wd(dout),.cart(cart),.busy(g_busy),.valid(gpu_valid),
         .rgb(gpixel),.out_x(gx),.out_y(gy),.depth(fifo_depth),.fault(r_fault),
         .issue(),.command(),.xy0(),.xy1(),.xy2(),.paint());
-    // Independent double buffers. The launcher is mirrored to both panels.
+    bf_gpu6 vector_gpu(
+        .clk(clk),.reset(!ready),.start(show&&cart!=3),.we(we),.shared_art(shared_art),
+        .wa(scene_addr),.wd(dout),.cart(cart),.stamp(frame_id),.length(shader_length),
+        .code0(code0),.code1(code1),.code2(code2),.code3(code3),.code4(code4),.code5(code5),.code6(code6),.code7(code7),
+        .busy(f_busy),.valid(v6_valid),.rgb0(fr0),.rgb1(fr1),.rgb2(fr2),.rgb3(fr3),
+        .out_x(fx),.out_y(fy),.fault(f_invalid),.last_cycles(v6_cycles),.last_writes(v6_writes),
+        .issue(),.command(),.xy0(),.xy1(),.xy2(),.depth(),.paint(),.phase(),.recycle(),
+        .fetch(),.fx(),.fy(),.overlay(),.raw0(),.raw1(),.raw2(),.raw3()
+    );
+    // Independent double buffers. Only the launcher is mirrored.
+    bf_scan8 third(
+        .clk(clk),.reset(reset),.valid(cart==3?valid:v6_valid),
+        .wx(cart==3?wx:fx),.wy(cart==3?wy:fy),.wide(cart!=3),
+        .rgb0(cart==3?{16'd0,pixel}:fr0),.rgb1(fr1),.rgb2(fr2),.rgb3(fr3),
+        .lines(prefs[1]),.boundary(f_boundary),.front(f_front),.pending(f_pending),
+        .live(f_live),.fault(f_fault),.rgb(v6_rgb),.sx(),.sy(),.hs(),.vs(),.de()
+    );
     bf_scan second(.clk(clk),.reset(reset),.valid(cart==3?valid:gpu_valid),
         .wx(cart==3?wx:gx),.wy(cart==3?wy:gy),.pixel(cart==3?pixel:gpixel),
         .lines(prefs[1]),.boundary(g_boundary),.front(g_front),.pending(g_pending),

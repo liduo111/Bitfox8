@@ -11,7 +11,7 @@ module gameplay;
       .s_axi_awvalid(1'b0),.s_axi_wvalid(1'b0),.s_axi_arvalid(1'b0),
       .s_axi_bready(1'b0),.s_axi_rready(1'b0),.s_axi_awaddr(32'd0),.s_axi_araddr(32'd0),
       .s_axi_awprot(3'd0),.s_axi_arprot(3'd0),.s_axi_wdata(32'd0),.s_axi_wstrb(4'd0),
-      .dev_present(1'b0),.dev_ready(1'b0),.dev_error(1'b0),.dev_rdata(32'd0),.video_status(32'd0));
+      .dev_present(1'b0),.dev_ready(1'b0),.dev_error(1'b0),.dev_rdata(32'd0),.v6_cycles(32'd0),.v6_writes(32'd0),.video_status(32'd0));
     always #1 clk=~clk;
     integer cycles,shots=0;
     always @(posedge clk) if(show)shots=shots+1;
