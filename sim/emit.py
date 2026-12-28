@@ -51,6 +51,7 @@ def emit(top,tag):
         if kind in ops:return f'({a}{ops[kind]}{arg("B")})'
         if kind=='neg':return '(-'+a+')'
         if kind in ('reduce_or','reduce_bool'):return '(!!'+a+')'
+        if kind=='reduce_and':return f'({a}=={mask(len(co["A"]))})'
         if kind=='logic_not':return '(!'+a+')'
         if kind=='not':return '(~'+a+')'
         if kind=='shr':
@@ -124,6 +125,22 @@ def emit(top,tag):
     for array,co,depth in writes:
         a=val(co['WR_ADDR']);data=val(co['WR_DATA']);en=val(co['WR_EN'][:1])
         body.append(f'if({en} && {a}<{depth}u) {array}[{a}]={data};')
+    if tag=='ride':
+        # The same clocked netlist specializes on the current raster state.
+        # The generic evaluator covers reset, register writes and launch.
+        # Constant propagation drops inactive fan-in on long draw/resolve spans.
+        bits=ports['phase']['bits']
+        state=wires[bits[0]][0]
+        assert len(bits)==2 and all(wires[b]==(state,i,2) for i,b in enumerate(bits))
+        defs.append('static inline __attribute__((always_inline)) void ride_eval(void){')
+        defs.extend(body+nexts+['}'])
+        for i in (2,3):
+            defs.append(f'static __attribute__((noinline)) void ride_phase{i}(void){{')
+            defs.append(f'{state}={i};ride.reset=ride.start=ride.we=0;ride_eval();}}')
+        defs.append('static inline void ride_tick(void){')
+        defs.append(f'if(!(ride.reset|ride.we|ride.start)){{if({state}==2){{ride_phase2();return;}}if({state}==3){{ride_phase3();return;}}}}')
+        defs.append('ride_eval();}')
+        return '\n'.join(defs)
     if tag in ('panel','second','third'):
         # Only skip idle scan coordinates. The normal RTL still validates
         # every write, handles the boundary and swaps the page selectors.
@@ -146,5 +163,5 @@ typedef unsigned char u8;
 static inline int sx(u32 n,int w){return (int)(n<<(32-w))>>(32-w);}
 '''
 modules=[('bf_soc','cpu'),('bf_ppu','ppu'),('bf_scan','panel'),('bf_scan','second'),('bf_gpu','gpu'),('bf_tmds','link'),
-         ('bf_fragment','frag'),('bf_gpu6','v6'),('bf_scan8','third')]
+         ('bf_fragment','frag'),('bf_gpu6','v6'),('bf_ride','ride'),('bf_scan8','third')]
 Path('generated/engine.c').write_text(header+'\n'.join(emit(name,tag) for name,tag in modules)+'\n'+Path('sim/bridge.c').read_text(encoding='utf8').replace('/*SIMD*/',Path('sim/vector.c').read_text(encoding='utf8')+'\n'+Path('sim/scan_cache.c').read_text(encoding='utf8')),encoding='utf8')

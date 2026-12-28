@@ -4,13 +4,13 @@
 // omitted. The browser supplies already debounced edges and sampled levels.
 #define EXPORT __attribute__((visibility("default")))
 static u16 output[640*480],gpuout[640*480];
-static u32 gstream[800*525],packets[128*5];
+static u32 gstream[800*525],packets[514*5];
 EXPORT u32 gpu_image(void){return (u32)gpuout;}
 EXPORT u32 gpu_pixels(void){return (u32)gstream;}
 EXPORT u32 gpu_pages(void){return (u32)GPU_PAGES;}
 EXPORT u32 commands(void){return (u32)packets;}
 static u32 stream[800*525];
-static u32 data[32],suppress_trace;
+static u32 data[32],suppress_trace,cached_scan;
 static u32 history[64];
 static u32 linkwords[3];
 EXPORT u32 image(void){return (u32)output;}
@@ -64,6 +64,7 @@ EXPORT void power(void){
     if(cached_scan&&!scan_ready){build_scan_map();cached_scan=scan_ready;}
     vector_reset();
     cpu.s_axi_awvalid=cpu.s_axi_wvalid=cpu.s_axi_arvalid=cpu.s_axi_bready=cpu.s_axi_rready=0;
+    panel.shadow=second.shadow=0;
     gpu.reset=second.reset=cpu.reset=ppu.reset=panel.reset=1;
     gpu.start=gpu.we=second.valid=cpu.fire=ppu.we=ppu.start=panel.valid=cpu.buttons=cpu.pressed=0;
     cpu_tick();ppu_tick();panel_tick();gpu_tick();second_tick();
@@ -97,10 +98,10 @@ EXPORT int step(u32 edges,u32 level,u32 shared_art){
         }
         mirror6();
         ppu.reset=!cpu.ready;ppu.cart=cpu.cart;ppu.wa=cpu.addr;ppu.wd=cpu.dout;
-        ppu.we=cpu.we;ppu.start=cpu.show;
+        ppu.we=cpu.we;ppu.start=cpu.show&&cpu.cart!=6;
         ppu_tick();
         gpu.reset=!cpu.ready;gpu.wa=cpu.scene_addr;gpu.wd=cpu.dout;gpu.we=cpu.we;
-        gpu.cart=cpu.cart;gpu.start=cpu.show&&cpu.cart!=3;gpu_tick();
+        gpu.cart=cpu.cart;gpu.start=cpu.show&&cpu.cart!=3&&cpu.cart!=6;gpu_tick();
         if(++t>16384)return -1;
         if(cpu.show)break;
     }
@@ -116,6 +117,13 @@ EXPORT int step(u32 edges,u32 level,u32 shared_art){
     }else{
         int rc=render6(1,cpu.shader_length);
         if(rc)return rc;
+    }
+    if(cpu.cart==6){
+        panel.shadow=second.shadow=1;
+        panel.valid=second.valid=0;
+        panel_tick();second_tick();
+        panel.shadow=second.shadow=0;
+        words=gwords=61440; // no legacy pixels required for this swap
     }
     // The front buffer is stationary. Skipping the first t clocks here
     // starts the back buffer write earlier within blank/active time but
@@ -179,8 +187,8 @@ EXPORT int step(u32 edges,u32 level,u32 shared_art){
     if(third.front!=panel.front||!third.live||third.fault)return -28;
     if(!cached_scan)fast_page(panel.front);
     u32 base=panel.front*61440;
-    for(u32 j=base;j<base+61440;j++)stats6[10]+=fastpages[j]!=GPU_PAGES[j];
-    for(u32 j=base;j<base+61440;j++)data[21]+=PAGES[j]!=GPU_PAGES[j];
+    if(cpu.cart!=6)for(u32 j=base;j<base+61440;j++)stats6[10]+=fastpages[j]!=GPU_PAGES[j];
+    if(cpu.cart!=6)for(u32 j=base;j<base+61440;j++)data[21]+=PAGES[j]!=GPU_PAGES[j];
     data[14]++;data[15]=count;info();return 1;
 }
 // Re-run the real link encoder from the start of the selected line. Each

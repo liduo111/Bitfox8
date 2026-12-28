@@ -2,7 +2,7 @@
 // once with a tagged index frame through the real scanner, including its
 // porch, active area, replication and sync. Reuse it only after a full page.
 // The default for standalone tests is the full cycle-by-cycle scheduler.
-static u32 transport[800*525],scan_ready,cached_scan;
+static u32 transport[800*525],scan_ready;
 // Set before power().
 EXPORT void scan_mode(u32 quick){cached_scan=!!quick;}
 static void build_scan_map(void){
@@ -36,8 +36,10 @@ static int scan_fast(void){
         if(tag){
             u32 addr=base+tag-1;
             u32 dim=panel.lines&((i/800)&1);
-            a=shade565(PAGES[addr],dim);
-            b=shade565(GPU_PAGES[addr],dim);
+            if(last_cart!=6){
+                a=shade565(PAGES[addr],dim);
+                b=shade565(GPU_PAGES[addr],dim);
+            }
             c=shade565(fastpages[addr],dim);
         }
         stream[i]=ctrl|a;gstream[i]=ctrl|b;fstream[i]=ctrl|c;
