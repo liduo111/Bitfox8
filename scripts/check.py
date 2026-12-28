@@ -15,7 +15,7 @@ def main():
     parser.add_argument('--publish-copy', action='store_true', help='refresh local Pages copy after the tests pass')
     opts=parser.parse_args()
     results=['rtl/cart.mem','rtl/sin.mem','generated/asm.json','generated/dma_test.mem','generated/Bitfox8-V5.5.html']
-    results+=['rtl/'+n+'.mem' for n in ['draw','coord0','coord1','coord2','transform','sprites','backdrops']]
+    results+=['rtl/'+n+'.mem' for n in ['draw','coord0','coord1','coord2','transform','sprites','backdrops','tex6_0','tex6_1','tex6_2','tex6_3']]
     previous={n:(ROOT/n).read_bytes() for n in results}
     run('node','sim/carts.cjs')
     run(sys.executable,'reproduce.py')
