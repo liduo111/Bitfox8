@@ -2,6 +2,11 @@
 ; 20..5F 横坐标  60..9F 纵坐标  01 绕数  02 时间
 LDI 12
 STA $01
+; 0A 目标频比，0B 锁定帧数，0C 已完成，0D 倒计时
+LDI 6
+STA $0A
+LDI 210
+STA $0D
 frame:
 ; B 返回启动器，切换程序页时由硬件复位寄存器并清零工作 RAM
 LDA EVENT
@@ -16,18 +21,22 @@ STA $02
 LDA AUTO
 JZ user
 LDA $02
+ANDI 15
 JNZ start
+LDA $01
+SHR
+SHR
+CMP $0A
+JZ start
+JC minus
 JMP plus
 user:
-LDA KEY
-JZ release
-LDA $04
-JNZ start
-LDI 1
-STA $04
-LDA KEY
+LDA EVENT
 ANDI 1
 JNZ minus
+LDA EVENT
+ANDI 2
+JZ start
 plus:
 LDA $01
 ADDI 4
@@ -42,11 +51,47 @@ JNZ save
 LDI 32
 save:
 STA $01
-JMP start
-release:
-LDI 0
-STA $04
 start:
+LDA $01
+SHR
+SHR
+CMP $0A
+JNZ mismatch
+LDA $0B
+ADDI 1
+STA $0B
+CMPI 24
+JNC tick
+LDA $0C
+ADDI 1
+STA $0C
+CMPI 5
+JNC target
+LDI 1
+STA $0E
+JMP curve
+target:
+LDA $0A
+ADDI 2
+ANDI 7
+ADDI 1
+STA $0A
+LDI 210
+STA $0D
+LDI 0
+STA $0B
+JMP curve
+mismatch:
+LDI 0
+STA $0B
+tick:
+LDA $0D
+SUBI 1
+STA $0D
+JNZ curve
+LDI 2
+STA $0E
+curve:
 LDI 0
 STA $05
 STA $06

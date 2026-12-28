@@ -1,7 +1,7 @@
 // The launcher composites two indexed background textures, setting-value
 // sprites and a moving selection border. Each SHOW takes one scan.
 module bf_menu(
-    input wire clk,input wire [8:0] x,input wire [7:0] y,input wire [1:0] sel,
+    input wire clk,input wire [8:0] x,input wire [7:0] y,input wire [2:0] sel,
     input wire tab,input wire [2:0] prefs,input wire [7:0] phase,output wire [15:0] color
 );
     reg [7:0] atlas[0:127103];
@@ -13,7 +13,7 @@ module bf_menu(
     integer l,t,r,b,row,tile,dy;
     always @* begin
         index=(tab?17'd61440:17'd0)+y*17'd320+x;
-        l=12+sel*100;t=41;r=l+95;b=145;
+        l=12+(sel>=3?sel-3:sel)*100;t=sel>=3?114:39;r=l+95;b=t+70;
         row=0;tile=0;dy=0;
         if(tab)begin
             l=12;r=307;t=41+sel*35;b=t+30;
@@ -25,7 +25,7 @@ module bf_menu(
                 default:tile=prefs[2]?5:4;
             endcase
             if(x>=247&&x<291&&dy>=0&&dy<16)index=122880+tile*704+dy*44+(x-247);
-        end else if(sel==3)begin l=12;r=307;t=153;b=180;end
+        end
         ink=0;
         if(x>=l&&x<=r&&y>=t&&y<=b)begin
             if(x<l+2||x>r-2||y<t+2||y>b-2)ink=16'hfe69;

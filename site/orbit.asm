@@ -1,12 +1,17 @@
 ; 02 月面双打 · 左侧球拍由玩家接管
 ; 00 球横坐标  01 纵坐标  02,03 速度  04,05 球拍
 ; 06,07 得分  08 时钟  09 反弹余辉  0A,0B 追踪误差
+; 0C 回合数，0D 球速，0E 比赛结果，0F 击球位置
 LDI 96
 STA $04
 STA $05
 LDI 2
 STA $02
 serve:
+LDI 0
+STA $0C
+LDI 2
+STA $0D
 LDI 128
 STA $00
 LDI 96
@@ -29,7 +34,8 @@ LDA SIN
 SHR
 SHR
 SHR
-SUBI 16
+SHR
+SUBI 8
 STA $0A
 TXA
 ADDI 117
@@ -38,7 +44,7 @@ LDA SIN
 SHR
 SHR
 SHR
-SUBI 16
+SUBI 13
 STA $0B
 LDA $09
 JZ ai
@@ -63,16 +69,16 @@ JNZ down
 JMP bot
 up:
 LDA $04
-CMPI 34
+CMPI 36
 JNC bot
-SUBI 3
+SUBI 4
 STA $04
 JMP bot
 down:
 LDA $04
 CMPI 159
 JC bot
-ADDI 3
+ADDI 4
 STA $04
 bot:
 LDA $01
@@ -96,15 +102,13 @@ ball:
 LDA $01
 ADD $03
 STA $01
-CMPI 18
-JNC top
-CMPI 176
+CMPI 22
+JNC reflect
+CMPI 174
 JNC horizontal
-LDI 254
-STA $03
-JMP horizontal
-top:
-LDI 2
+reflect:
+LDI 0
+SUB $03
 STA $03
 horizontal:
 LDA $00
@@ -119,17 +123,46 @@ SUB $05
 ADDI 14
 CMPI 29
 JC pointLeft
-LDI 254
+STA $0F
+LDI 0
+SUB $0D
 STA $02
-JMP spark
+JMP angle
 hitLeft:
 LDA $01
 SUB $04
 ADDI 14
 CMPI 29
 JC pointRight
-LDI 2
+STA $0F
+LDA $0D
 STA $02
+angle:
+LDA $0F
+CMPI 8
+JNC slice
+CMPI 21
+JC smash
+JMP rally
+slice:
+LDI 253
+JMP spin
+smash:
+LDI 3
+spin:
+STA $03
+rally:
+LDA $0C
+ADDI 1
+STA $0C
+CMPI 2
+JZ faster
+CMPI 5
+JNZ spark
+faster:
+LDA $0D
+ADDI 1
+STA $0D
 spark:
 LDI 10
 STA $09
@@ -138,6 +171,12 @@ pointLeft:
 LDA $06
 ADDI 1
 STA $06
+CMPI 3
+JNC nextLeft
+LDI 1
+STA $0E
+JMP render
+nextLeft:
 LDI 254
 STA $02
 JMP serve
@@ -145,6 +184,12 @@ pointRight:
 LDA $07
 ADDI 1
 STA $07
+CMPI 3
+JNC nextRight
+LDI 2
+STA $0E
+JMP render
+nextRight:
 LDI 2
 STA $02
 JMP serve
