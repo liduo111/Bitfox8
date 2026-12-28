@@ -27,6 +27,8 @@ module ridge;
     endtask
     integer n,prev,collisions=0;
     reg [7:0] prev_rank;
+    reg [31:0] stimulus[0:474];
+    reg [5:0] demand,held;
     task launch;
         begin
             step(4,0);
@@ -81,6 +83,21 @@ module ridge;
         if(dut.mem[14]!==2||dut.mem[15]!=40||dut.mem[13]!=3)$fatal(1,"time limit");
         step(8,0);
         if(cart!==3||cursor!==5||!auto_mode)$fatal(1,"return to game library");
+        // Independently replay only the button levels from the host INT8
+        // driver. Feed no state back to the game except through the pads.
+        $readmemh("../experiments/driver/driver.mem",stimulus);
+        step(2,0);step(4,0);step(4,0);step(8,0);step(1,0);step(4,0);
+        if(cart!==6||auto_mode!==0)$fatal(1,"manual race setup");
+        held=0;
+        for(n=0;n<475;n=n+1)begin
+            demand=stimulus[n][31:26];
+            step(demand&~held,demand);held=demand;
+            if(auto_mode!==0||cart!==6||
+                {dut.mem[13][1:0],dut.mem[5][3:0],dut.mem[7][3:0],dut.mem[2],dut.mem[3]}!==stimulus[n][25:0])
+                $fatal(1,"manual race divergence at decision %0d",n+1);
+        end
+        if(dut.mem[14]!==1||dut.mem[5]!==8||dut.mem[13]!==3)$fatal(1,"manual race did not finish");
+        $display("PASS independent CPU replay, 475 manual decisions, all positions, gaps, speeds, ranks and HP");
         $display("PASS bank 06 automatic race, pause, ranking, nitro, brake, rival impact, wall loss, retry, timeout and return");
         $finish;
     end
