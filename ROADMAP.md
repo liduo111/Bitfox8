@@ -1,6 +1,6 @@
 # Roadmap · 路线图
 
-[V4 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v4.0.0) · [What shipped · 已发布](CHANGELOG.md)
+[V4.1 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v4.1.0) · [What shipped · 已发布](CHANGELOG.md)
 
 These are candidate experiments. Version numbers and hardware purchases are undecided. 以下为候选实验，暂未确定版本号、开发板或工期。
 

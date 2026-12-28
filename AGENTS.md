@@ -1,6 +1,6 @@
 # Bitfox 8 project context
 
-- Start with git status, the relevant issue or latest request, CHANGELOG.md and the code touched by the task. Preserve unrelated user changes. The main tree is the current V4 engineering project. V1 and combined V2/V3 are historical tags.
+- Start with git status, the relevant issue or latest request, CHANGELOG.md and the code touched by the task. Preserve unrelated user changes. The main tree is the current V4.1 engineering project. V1 and combined V2/V3 are historical tags.
 - Work in small, reviewable changes. For a new feature, state the observable outcome, the existing behavior to preserve and a focused test. The user can work in Chinese. Keep the public README pair consistent when claims, controls, setup or entry points change.
 - Edit firmware in site/*.asm, hardware in rtl/*.v and the browser shell in site/. sim/carts.cjs assembles the ROM. build.py bundles the current precompiled model. Building the HTML alone will not rebuild Verilog.
 - Run python scripts/check.py for a quick replay. Changes to RTL or firmware need the rebuild and independent hardware tests described in guides/verification.md. Explain changed pixels or timing before accepting new reference results. Keep generated logs local and separate reference reports under reports/.

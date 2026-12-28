@@ -6,6 +6,17 @@
 
 No user-visible changes recorded yet. 当前没有待发布的用户可见变更。
 
+## [V4.1.0](https://github.com/liduo111/Bitfox8/releases/tag/v4.1.0) · 2026-12-28
+
+- Fly through delivery gates in Sky Courier and track moving drones in Aurora Guard. Both games run on the original 8-bit instruction set, with a shared Verilog graphics pipeline.
+- Sunset Run adds hazards and streaks. Lunar Court gains angled shots and a first-to-three match. Light Garden now has five timed frequency challenges.
+- Six ROM banks hold a launcher and five games. The new two-row library remembers the last game. A retries after the result and B returns to the library.
+- All five games passed win and loss tests. The full-system and browser simulations matched on 40 captures, totaling 12,288,000 RGB565 pixels. FPGA implementation remains untested.
+
+新增《天空邮差》和《极光守卫》。赛车要吃蓝躲红、维持连击，月面球赛先得三分获胜，光轨花园要限时锁定五次频比。程序 ROM 由四页扩到六页，菜单改为两排。结算后按 A 重玩，按 B 回到刚才的卡带。新增五款游戏胜负回归，整机与浏览器逐像素核对 40 幅画面，均一致。尚未上板。
+
+[Changes since V4.0 · 完整差异](https://github.com/liduo111/Bitfox8/compare/v4.0.0...v4.1.0)
+
 ## [V4.0.0](https://github.com/liduo111/Bitfox8/releases/tag/v4.0.0) · 2026-12-28
 
 - Boot into a 67-instruction launcher and switch between three game banks. Settings persist until reset.

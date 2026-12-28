@@ -24,15 +24,15 @@ python scripts/check.py --publish-copy
 git diff --stat
 ~~~
 
-ROM files are supplied. The optional `python sim/menu-art.py` command uses local Chrome and fonts to rebuild launcher textures. It can change rasterization and reference pixels. The optional `python sim/record.py` command uses Python imageio-ffmpeg and Playwright to record a silent, fixed-step tour. The older V3 module is needed only to resample cartridge art with `sim/covers.cjs`.
+ROM files are supplied. The optional `python sim/menu-art.py` command uses local Chrome and fonts to rebuild launcher textures. It can change rasterization and reference pixels. The optional `python sim/record.py` command uses Python imageio-ffmpeg and Playwright to record a silent, fixed-step tour. To regenerate the new backgrounds and actor sprites run `node sim/arcade-art.cjs` before rebuilding. With the new model in place, `node sim/arcade-covers.cjs` captures the Sky Courier and Aurora Guard tiles. The older V3 module is needed only for the original three tiles in `sim/covers.cjs`. After changing covers, run `python sim/menu-art.py` and repeat the full rebuild.
 
 ## What an automated pass covers
 
-- [Replay](../scripts/check.py) reassembles four cartridges, repackages the included WebAssembly and compares it to 30 raw captures. It checks local Markdown links and the published copy.
-- [CI](../.github/workflows/verify.yml) also builds a fresh Verilator model on Linux. It runs the top level, compares the resulting state and pixels with the shipped model, and checks for changes in the captured files. It runs Icarus against the serializer and the button / display boundary tests.
+- [Replay](../scripts/check.py) reassembles five games and the launcher, repackages the included WebAssembly and compares it to 40 raw captures. It checks local Markdown links and the published copy.
+- [CI](../.github/workflows/verify.yml) also builds a fresh Verilator model on Linux. It runs the top level, compares the resulting state and pixels with the shipped model, and checks for changes in the captured files. It runs [whole-game CPU tests](../sim/gameplay.sv) through a win, retry and loss in each game. Icarus also covers the serializer and the button / display boundary tests.
 - The CI Verilator control file directs older versions to track the bits of a feed-forward TMDS chain separately. See the [Verilator control file reference](https://verilator.org/guide/latest/control.html). Width diagnostics are suppressed in the Verilator builds. A passing run is a functional regression result.
 - [The browser compiler](../sim/emit.py) supports a limited single-clock cell set, treats unknown bits as zero and skips idle clocks in its bridge. Independent RTL runs cover the physical input logic, and Icarus handles four-state checks in the directed benches.
-- The 30 captures include repeated paused frames. The captured file uses little-endian RGB565, 614,400 bytes per 640 × 480 image. Each row of [golden.csv](../generated/golden.csv) records button events, bank, cursor, settings page, preferences, pause, automatic control and front-page index.
-- [Published reports](../reports/) are reference results from the V4 engineering package. New local logs go to generated/. Save the command, environment, first failing location and reason for any intentional change in a pull request.
+- The 40 captures include repeated paused frames. The captured file uses little-endian RGB565, 614,400 bytes per 640 × 480 image. Each row of [golden.csv](../generated/golden.csv) records button events, bank, cursor, settings page, preferences, pause, automatic control and front-page index.
+- [Published reports](../reports/) are reference results from the V4.1 engineering package. New local logs go to generated/. Save the command, environment, first failing location and reason for any intentional change in a pull request.
 
 The [Vivado utility](../tools/vivado-check/README.md) is the historical standalone CPU preflight. It is separate from V4 system verification. Neither simulated raster timing nor functional simulation measures a physical FPGA's maximum clock or link quality.

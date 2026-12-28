@@ -1,4 +1,4 @@
-# Architecture notes · V4
+# Architecture notes · V4.1
 
 [Home](../README.md) · [中文硬件手册](hardware.zh-CN.md) · [Reproduce the tests](verification.md)
 
@@ -20,7 +20,7 @@ Each instruction is a 16-bit word. The opcode is the upper byte. The operand is 
 | 20–24 | Jump, conditional branches on zero and carry |
 | 30, 31 | SHOW and HLT |
 
-The program address concatenates the 2-bit bank number with the 8-bit PC. Each bank is 256 words. The CPU addresses 256 bytes of physical data RAM, with seven addresses intercepted as I/O. Video memory has its own storage.
+The program address concatenates the 3-bit bank number with the 8-bit PC. Each of the six banks holds 256 words. Banks 0–2 are the original games, 3 is the launcher, 4 is Sky Courier and 5 is Aurora Guard. An out-of-range bank write selects the launcher. The 3-bit cursor selects one of six tiles, or one of four settings rows. The CPU addresses 256 bytes of physical data RAM, with seven addresses intercepted as I/O. Video memory has its own storage.
 
 | Hex address | Symbol | Effect |
 |---|---|---|
@@ -37,6 +37,10 @@ On reset, [the SoC](../rtl/bf_soc.v) selects bank 3 and clears RAM over 256 risi
 ## Frame contract
 
 The display is the time base. The [top level](../rtl/bitfox_system.v) starts a game update at a frame boundary when the CPU and PPU are available. The normal cadence leaves one intervening raster idle. Slow mode leaves three. A press of A in a game toggles pause. B can exit even when paused.
+
+The games write a result code to RAM byte 0x0E, with 0 for active play, 1 for a win and 2 for a loss. The [HUD](../rtl/bf_hud.v) renders the final page on SHOW. The SoC holds that frame until A restarts the same bank or B lets the cartridge execute its return path. Restart keeps the three preferences and resets manual takeover.
+
+In [the two new scenes](../rtl/bf_arcade.v), the first bytes are the target coordinates, player position, phase, speed or lock duration, score and flash counter. Byte 0x0D holds remaining lives. The CPU checks heights or horizontal distances and decides when to award points. Each raster cycle fetches background and actor colors, applies moving geometry and passes the pixel to the HUD. The two new background textures occupy 240 KiB before synthesis, with another 3 KiB for sprites. This increases the memory budget for a future board.
 
 The [PPU](../rtl/bf_ppu.v) records writes to scene parameters and vertices. SHOW triggers a raster of 320 × 192 valid RGB565 words in row-major order. There is no downstream backpressure. [Scanout](../rtl/bf_scan.v) validates coordinates, latches an address fault on invalid input and flips only a completed back page. Scanline shading and page selection change together.
 
