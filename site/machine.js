@@ -5,7 +5,7 @@ const noArg=new Set('NOP TAX TXA INX DEX SHL SHR SHOW HLT'.split(' '));
 const hex=(n,k=2)=>n.toString(16).toUpperCase().padStart(k,'0');
 const sinROM=Uint8Array.from({length:256},(_,i)=>Math.round(127.5+127.5*Math.sin(i*Math.PI/128)));
 function assemble(source){
-  const symbols=new Map([['KEY',240],['AUTO',241],['SIN',242],['BANK',243],['PREF',244],['EVENT',245],['LAST',246]]),list=[],rom=new Uint16Array(256);
+  const symbols=new Map([['KEY',240],['AUTO',241],['SIN',242],['BANK',243],['PREF',244],['EVENT',245],['LAST',246],['DRAW',247]]),list=[],rom=new Uint16Array(256);
   const fail=(i,why)=>{throw Error('第 '+i+' 行，'+why)};
   source.split(/\r?\n/).forEach((line,row)=>{
     let s=line.split(';')[0].trim().toUpperCase(); if(!s)return;

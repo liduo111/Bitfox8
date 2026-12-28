@@ -126,5 +126,8 @@ ADD $01
 ADDI 51
 STA $01
 render:
+; 提交 GPU 显示列表。两条渲染路径共用同一次 SHOW。
+LDI 4
+STA DRAW
 SHOW
 JMP frame
