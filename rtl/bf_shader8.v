@@ -65,16 +65,24 @@ module bf_shader8(
         wire [15:0] raw=pixels[16*n+:16];
         wire [23:0] src[0:4],a[0:4],b[0:4];
         wire [23:0] expanded={raw[15:11],raw[15:13],raw[10:5],raw[10:9],raw[4:0],raw[4:2]};
+        wire [47:0] first_params,params[0:4];
+        wire [8:0] input_x=ix+n;
+        bf_inputs6 attr(input_x,iy,time_id,expanded,first_params);
+        assign params[0]=recirculate?params[4]:first_params;
         assign src[0]=recirculate?src[4]:expanded;
         assign a[0]=recirculate?a[4]:expanded;
         assign b[0]=recirculate?b[4]:24'd0;
         for(s=0;s<4;s=s+1)begin: stage
             reg [23:0] original;
-            always @(posedge clk)if(active[s])original<=src[s];
+            reg [47:0] delayed;
+            always @(posedge clk)if(active[s])begin
+                original<=src[s];delayed<=params[s];
+            end
+            assign params[s+1]=delayed;
             assign src[s+1]=original;
-            wire [8:0] pixel_x=x[s]+n;
-            bf_fragment unit(clk,active[s],word[s],pixel_x,y[s],time_id,fg[s][n],
-                src[s],a[s],b[s],a[s+1],b[s+1]);
+            // The resolver aligns x to 8, so the low lane bits are constant.
+            bf_operator6 unit(clk,active[s],word[s],n>=4,y[s][2],y[s][0],time_id,fg[s][n],
+                src[s],params[s],a[s],b[s],a[s+1],b[s+1]);
         end
         assign colors[16*n+:16]={a[4][23:19],a[4][15:10],a[4][7:3]};
     end endgenerate
