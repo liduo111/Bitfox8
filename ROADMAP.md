@@ -1,6 +1,6 @@
 # Roadmap · 路线图
 
-[V4.1 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v4.1.0) · [What shipped · 已发布](CHANGELOG.md)
+[V5.0 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v5.0.0) · [What shipped · 已发布](CHANGELOG.md)
 
 These are candidate experiments. Version numbers and hardware purchases are undecided. 以下为候选实验，暂未确定版本号、开发板或工期。
 
@@ -27,6 +27,14 @@ Choose a target device and video path before writing board constraints. Preserve
 - [ ] Implement the board adapter, build from a command line and review the timing reports. 用脚本构建板级工程并检查时序。
 - [ ] Capture a real boot, game switch and return using physical buttons. 用实物按键完成开机、切换游戏和返回菜单。
 - [ ] Publish measured results separately from simulation results. 将实测结果和仿真结果分开记录。
+
+## C · Programmable pixels
+## 可编程像素实验
+
+- [ ] Keep the V5 [command processor](guides/gpu.md) and both renderers available. 保留现有双屏基线。
+- [ ] Specify shader registers, data widths and arithmetic rules. 定义着色寄存器和定点运算规则。
+- [ ] Compare four lanes with a scalar reference on the same inputs. 对照四路并行与标量参考结果。
+- [ ] Change one shader without editing RTL and measure the cost. 只改着色程序并记录性能变化。
 
 ## Later questions · 长期方向
 

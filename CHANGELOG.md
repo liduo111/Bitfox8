@@ -6,6 +6,17 @@
 
 No user-visible changes recorded yet. 当前没有待发布的用户可见变更。
 
+## [V5.0.0](https://github.com/liduo111/Bitfox8/releases/tag/v5.0.0) · 2026-12-28
+
+- All five games render the same CPU state through the V4.1 PPU and a command-driven 2D GPU. The original 40 PPU captures are byte-identical.
+- Added an eight-entry FIFO, scene-parameter lookup, texture and sprite sampling, rectangles, lines, filled triangles, a working surface and an independent scanout.
+- Compare both screens, wipe, isolate either engine or view a heatmap. Step a paused frame with N and inspect the issued commands, clock counts, memory pages and individual video samples.
+- The two browser outputs matched 24,576,000 RGB565 reference samples in total. The new [raster test](reports/raster.log) checks an additional 61,440 pixels. This remains an RTL simulation with fixed drawing commands.
+
+保留原 PPU，五款游戏共用一份 CPU 状态，同时运行新增的命令式 2D GPU。新增双屏、滑动、单路和差异热图、暂停单帧、命令跟踪、显存与性能检查。月面双打、天空邮差、极光守卫可以共用背景。两条路径分别与独立整机仿真结果相符。暂未实现可编程着色器，尚未上板。
+
+[GPU design and benchmark · 设计与实测](guides/gpu.md) · [Changes since V4.1 · 完整差异](https://github.com/liduo111/Bitfox8/compare/v4.1.0...v5.0.0)
+
 ## [V4.1.0](https://github.com/liduo111/Bitfox8/releases/tag/v4.1.0) · 2026-12-28
 
 - Fly through delivery gates in Sky Courier and track moving drones in Aurora Guard. Both games run on the original 8-bit instruction set, with a shared Verilog graphics pipeline.
