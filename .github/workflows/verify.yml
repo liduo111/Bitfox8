@@ -21,7 +21,7 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Check firmware, 30 snapshots, web builds and local links
+      - name: Check firmware, 40 snapshots, web builds and local links
         run: python3 scripts/check.py
   rtl:
     runs-on: ubuntu-24.04
@@ -34,10 +34,10 @@ jobs:
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends iverilog verilator
-      - name: Exercise button, scanout and serializer logic
+      - name: Exercise gameplay, button, scanout and serializer logic
         working-directory: rtl
         run: |
-          for bench in edges serial; do
+          for bench in edges serial gameplay; do
             iverilog -g2012 -s "$bench" -o "/tmp/$bench.vvp" *.v "../sim/$bench.sv"
             vvp "/tmp/$bench.vvp"
           done

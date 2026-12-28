@@ -14,7 +14,7 @@ def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--publish-copy', action='store_true', help='refresh local Pages copy after the tests pass')
     opts=parser.parse_args()
-    results=['rtl/cart.mem','rtl/sin.mem','generated/asm.json','generated/Bitfox8-V4.html']
+    results=['rtl/cart.mem','rtl/sin.mem','generated/asm.json','generated/Bitfox8-V4.1.html']
     previous={n:(ROOT/n).read_bytes() for n in results}
     run('node','sim/carts.cjs')
     run(sys.executable,'reproduce.py')
@@ -23,7 +23,7 @@ def main():
         raise SystemExit('Firmware changed. Rebuild the model and RTL fixtures before committing. '+str(changed))
     if changed and not opts.publish_copy:
         raise SystemExit('Stale output. Inspect changes to '+str(changed))
-    demo=ROOT/'generated/Bitfox8-V4.html'
+    demo=ROOT/'generated/Bitfox8-V4.1.html'
     public=ROOT/'docs/index.html'
     if opts.publish_copy:
         shutil.copyfile(demo,public)

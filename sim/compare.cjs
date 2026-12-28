@@ -5,9 +5,9 @@ const ram=chip.memory.buffer,info=new Uint32Array(ram,chip.state(),32);
 const pixels=Buffer.from(ram,chip.image(),307200*2);
 const scan=new Uint32Array(ram,chip.pixels(),420000);
 const gold=read('screen.bin'),cases=read('golden.csv').toString().trim().split(/\r?\n/);
-assert.equal(cases.length,30);assert.equal(gold.length,cases.length*pixels.length);
+assert.equal(cases.length,40);assert.equal(gold.length,cases.length*pixels.length);
 chip.power();
-let words=0,commits=0;
+let words=0;
 for(let i=0;i<cases.length;i++){
     const [key,...expected]=cases[i].split(',').map(Number);
     const start=performance.now();
@@ -36,5 +36,5 @@ for(let i=0;i<cases.length;i++){
         }else assert.deepEqual([...link],[0x354,0x354,controls[hs+vs*2]]);
     }
 }
-assert.equal(info[7],5990);assert.equal(info[14],27);
+assert.equal(info[7],6427);assert.equal(info[14],37);
 console.log('PASS',words,'compared RGB565 pixels. Zero mismatches. CPU commits, page switches, flags and TMDS probes correct.');

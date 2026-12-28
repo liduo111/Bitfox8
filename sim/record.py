@@ -2,30 +2,30 @@
 from pathlib import Path
 import subprocess,imageio_ffmpeg
 from playwright.sync_api import sync_playwright
-target=Path('generated/Bitfox8-V4-demo.mp4')
+target=Path('generated/Bitfox8-V4.1-demo.mp4')
 with sync_playwright() as p:
     browser=p.chromium.launch(channel='chrome',headless=True)
     page=browser.new_page(viewport={'width':1280,'height':800})
     page.add_init_script('window.requestAnimationFrame=f=>1')
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
-    page.goto(Path('generated/Bitfox8-V4.html').resolve().as_uri())
+    page.goto(Path('generated/Bitfox8-V4.1.html').resolve().as_uri())
     cmd=[imageio_ffmpeg.get_ffmpeg_exe(),'-hide_banner','-loglevel','error','-y','-f','image2pipe','-framerate','20','-vcodec','mjpeg','-i','pipe:0','-c:v','libx264','-threads','3','-preset','veryfast','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',str(target)]
     encoder=subprocess.Popen(cmd,stdin=subprocess.PIPE)
-    for i in range(400):
+    for i in range(564):
         change=page.evaluate('''i=>{
-            const actions={28:4,95:8,105:2,116:4,173:8,183:2,193:4,247:8,258:2,268:4,285:2,294:4,315:8,325:2,331:4};
+            const actions={28:4,95:8,105:2,116:4,173:8,183:2,193:4,247:8,258:2,268:4,344:8,354:2,364:4,434:8,444:2,454:4,464:2,474:4,485:8,495:2,503:4};
             const k=actions[i]||0;
             if(k){held=k;lights();step(k,k)}
             else if(held&&!(i-1 in actions)&&!(i-2 in actions)){held=0;lights();step()}
-            else if(i===355){$("#probe").click();position(303,145)}
-            else if(i===375)position(680,242);
-            else if(i>=355)return false;
+            else if(i===526){$("#probe").click();position(303,145)}
+            else if(i===546)position(680,242);
+            else if(i>=526)return false;
             else if(m[0]!==3||i%5===0)step();
             else return false;
             return true;
         }''',i)
-        if i in [10,40,190,295,354,380]:
+        if i in [10,40,130,224,295,376,480,550]:
             print('video frame',i,page.evaluate('[...m.slice(0,7)]'),flush=True)
             page.screenshot(path='generated/tour'+str(i)+'.png')
         if change or i==0:data=page.screenshot(type='jpeg',quality=94)

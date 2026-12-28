@@ -4,10 +4,10 @@ os.chdir(Path(__file__).resolve().parent)
 def read(f):return Path(f).read_text(encoding='utf8')
 def pack(x):return json.dumps(x,ensure_ascii=False).replace('<',r'\u003c')
 files={'从开机到游戏.txt':read('site/guide.txt'),'CPU 执行记录.txt':''}
-for f in ['menu.asm','road.asm','orbit.asm','bloom.asm']:files[f]=read('site/'+f)
-for f in ['bitfox_system','bf_soc','bitfox8','bf_buttons','bf_scan','bf_tmds','bf_serial','bf_menu','bf_ppu','bf_hud','bf_road','bf_orbit','bf_garden']:
+for f in ['menu.asm','road.asm','orbit.asm','bloom.asm','sky.asm','guard.asm']:files[f]=read('site/'+f)
+for f in ['bitfox_system','bf_soc','bitfox8','bf_buttons','bf_scan','bf_tmds','bf_serial','bf_menu','bf_ppu','bf_hud','bf_road','bf_orbit','bf_garden','bf_arcade']:
     files[f+'.v']=read('rtl/'+f+'.v')
 wasm=base64.b64encode(Path('generated/bitfox.wasm').read_bytes()).decode()
 app='const B64='+pack(wasm)+',ASM='+pack(json.loads(read('generated/asm.json')))+',files='+pack(files)+';\n'+read('site/app.js')
 out=read('site/index.html').replace('/*CSS*/',read('site/style.css')).replace('<!--ICON-->',read('site/fox.svg')).replace('/*APP*/',app)
-Path('generated/Bitfox8-V4.html').write_bytes(out.encode())
+Path('generated/Bitfox8-V4.1.html').write_bytes(out.encode())

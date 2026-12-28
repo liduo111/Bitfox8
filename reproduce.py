@@ -32,7 +32,7 @@ if args.rebuild:
 run(sys.executable,'build.py')
 if args.rtl:
     sources=[p.name for p in sorted(rtl.glob('*.v'))]
-    for n in ['serial','edges']:
+    for n in ['serial','edges','gameplay']:
         run('iverilog','-g2012','-s',n,'-o',gen/(n+'.vvp'),*sources,'../sim/'+n+'.sv',cwd=rtl)
         run('vvp',gen/(n+'.vvp'),cwd=rtl,log=n+'.log')
     obj=gen/'obj'
@@ -48,4 +48,4 @@ if args.rtl:
     run(exe,'--test',cwd=rtl,log='native-test.log')
 run('node','sim/compare.cjs',log='comparison.log')
 if args.browser:run(sys.executable,'sim/ui.py',log='ui.log')
-print('PASS  generated/Bitfox8-V4.html')
+print('PASS  generated/Bitfox8-V4.1.html')

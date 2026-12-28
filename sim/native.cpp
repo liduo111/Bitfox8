@@ -25,7 +25,7 @@ static inline void decode(int channel,unsigned code,int value,bool de,int ctl){
     require(abs(disp[channel])<=8,"TMDS running disparity");
 }
 int main(){
-    const int seq[]={0,4,0,1,4,0,4,8,2,4,0,8,2,4,2,0,8,2,4,4,2,4,2,4,8,2,4,0,4,8};
+    const int seq[]={0,4,0,1,4,0,4,8,2,4,0,8,2,4,2,0,8,2,4,0,1,8,2,4,0,2,8,2,4,4,2,4,2,4,8,2,4,0,4,8};
     const int total=sizeof(seq)/sizeof(seq[0]);
     auto top=std::make_unique<Vbitfox_system>();auto& t=*top;
     t.raw=0;t.reset=1;
