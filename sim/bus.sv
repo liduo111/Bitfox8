@@ -201,6 +201,15 @@ module bus;
         if(!cpu_fault || dut.running || pc!=2 || commit)$fatal(1,"CPU error retirement");
         rd(SYS+24,32'h80000000,0);
         $display("PASS reset flushed channels, CPU precise fault, external diagnostic read survived");
+        reset=1;tick;reset=0;
+        $readmemh("../generated/dma_test.mem",dut.rom,768,1023);
+        while(!ready)tick;
+        fire=1;tick;fire=0;
+        while(!show && !cpu_fault)tick;
+        if(cpu_fault || dma_irq || dma_busy || dut.mem[2]!==1 || dr!=33 || dw!=33)
+            $fatal(1,"CPU boot DMA test");
+        tick;rd(RAM+64,32'h42463835,0);
+        $display("PASS assembled CPU firmware configured DMA, polled, acknowledged and verified 4 lanes");
         $finish;
     end
 endmodule

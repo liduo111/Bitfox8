@@ -1,5 +1,6 @@
 // Bitfox 8 control plane. 32-bit byte addresses, aligned words, little endian.
 // Ports 0,1,2 are the CPU, copy engine and external AXI4-Lite manager.
+`include "bf_map.vh"
 module bf_fabric(
     input wire clk,reset,
     input wire cpu_req,cpu_write,cpu_indirect,
@@ -124,7 +125,7 @@ module bf_fabric(
     // still succeeds if ready arrives; otherwise the request is withdrawn.
     reg [4:0] age;
     wire aligned=tx_addr[1:0]==0;
-    wire ext=tx_addr[31:16]==16'h5000;
+    wire ext=(tx_addr & 32'hffff0000)==`BF_DEVICE;
     assign dev_valid=valid && ext && aligned && dev_present;
     assign dev_write=tx_write;
     assign dev_addr=tx_addr[15:0];
@@ -145,10 +146,10 @@ module bf_fabric(
         end
     end
 
-    wire scratch=tx_addr[31:12]==20'h10000;
-    wire dma_select=tx_addr[31:12]==20'h40001;
-    wire monitor=tx_addr[31:12]==20'h40002;
-    wire legacy=tx_addr<=32'h000003bc || (tx_addr[31:8]==24'h400000 && tx_addr[7:0]<=8'h24);
+    wire scratch=(tx_addr & 32'hfffff000)==`BF_SHARED;
+    wire dma_select=(tx_addr & 32'hfffff000)==`BF_DMA;
+    wire monitor=(tx_addr & 32'hfffff000)==`BF_MONITOR;
+    wire legacy=tx_addr<=`BF_PRIVATE_END || (tx_addr>=`BF_CONTROL && tx_addr<=`BF_PTR);
     wire [9:0] index=tx_addr[11:2];
     reg [7:0] bank0[0:1023],bank1[0:1023],bank2[0:1023],bank3[0:1023];
     always @(posedge clk)if(tx_valid && scratch && aligned && tx_write)begin
@@ -170,9 +171,9 @@ module bf_fabric(
         if(!aligned)status=SLVERR;
         else if(legacy)begin
             if(owner!=0 || cpu_indirect)status=SLVERR;
-            else if(tx_write && tx_addr[31:8]==24'h400000 &&
+            else if(tx_write && tx_addr>=`BF_CONTROL &&
                     !(index==3 || index==4 || index==7 || index==8 || index==9))status=SLVERR;
-            else if(!tx_write && tx_addr==32'h40000020)status=SLVERR;
+            else if(!tx_write && tx_addr==`BF_SHOW)status=SLVERR;
             else result=local_rd;
         end else if(scratch)begin
             result={bank3[index],bank2[index],bank1[index],bank0[index]};
@@ -182,7 +183,7 @@ module bf_fabric(
             if(tx_write && |tx_strb)status=SLVERR;
             else case(index)
                 0:result=32'h42463835; // BF85
-                1:result=32'h00050500;
+                1:result=`BF_VERSION;
                 2:result={28'b0,dev_present,1'b1,1'b1,1'b1};
                 3:result=transactions;
                 4:result=errors;

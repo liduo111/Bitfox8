@@ -1,5 +1,6 @@
 // Word-copy engine, deliberately confined to the shared 4 KiB scratchpad.
 // All movement (including each read) goes through the arbiter. No side port.
+`include "bf_map.vh"
 module bf_dma(
     input wire clk,reset,
     input wire cs,wr, input wire [9:0] regno,
@@ -17,8 +18,8 @@ module bf_dma(
     wire [31:0] size={19'b0,count[10:0],2'b00};
     wire [31:0] src_end=src+size, dst_end=dst+size;
     wire legal=count!=0 && count<=1024 && src[1:0]==0 && dst[1:0]==0
-            && src[31:12]==20'h10000 && dst[31:12]==20'h10000
-            && src_end<=32'h10001000 && dst_end<=32'h10001000
+            && (src & 32'hfffff000)==`BF_SHARED && (dst & 32'hfffff000)==`BF_SHARED
+            && src_end<=`BF_SHARED_LIMIT && dst_end<=`BF_SHARED_LIMIT
             && (src_end<=dst || dst_end<=src || src==dst);
     assign busy=active;
     assign irq=finished || failed;

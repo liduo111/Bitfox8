@@ -1,5 +1,6 @@
 // The fourth ROM bank is a bare-metal launcher. The CPU changes banks with
 // an ordinary store to F3. Preferences survive a bank switch, not reset.
+`include "bf_map.vh"
 module bf_soc(
     input wire clk, reset, fire,
     input wire [3:0] buttons, pressed,
@@ -60,9 +61,9 @@ module bf_soc(
     wire indirect=addr>=8'hfc && !cpu_show;
     wire [1:0] lane=(!cpu_show && addr>=8'hf8) ? addr[1:0] : 2'd0;
     wire [3:0] lanes=lane==0?4'b0001:lane==1?4'b0010:lane==2?4'b0100:4'b1000;
-    wire [31:0] cpu_addr=cpu_show ? 32'h40000020 :
-        indirect ? pointer : addr>=8'hf8 ? 32'h40000024 :
-        addr>=8'hf0 ? {24'h400000,3'd0,addr[2:0],2'd0} : {22'd0,addr,2'd0};
+    wire [31:0] cpu_addr=cpu_show ? `BF_SHOW :
+        indirect ? pointer : addr>=8'hf8 ? `BF_PTR :
+        addr>=8'hf0 ? (`BF_CONTROL | {27'd0,addr[2:0],2'd0}) : {22'd0,addr,2'd0};
     wire [31:0] cpu_data=cpu_show ? 32'd1 : lane==0 ? {24'd0,dout} :
         lane==1 ? {16'd0,dout,8'd0} : lane==2 ? {8'd0,dout,16'd0} : {dout,24'd0};
     assign din=lane==0 ? cpu_result[7:0] : lane==1 ? cpu_result[15:8] :
@@ -75,7 +76,7 @@ module bf_soc(
                (slot==8'hf4)?{5'd0,prefs}:
                (slot==8'hf5)?{4'd0,events}:
                (slot==8'hf6)?{5'd0,last_cart}:mem[slot];
-    wire [31:0] local_rd=tx_addr==32'h40000024 ? pointer : {24'd0,local_byte};
+    wire [31:0] local_rd=tx_addr==`BF_PTR ? pointer : {24'd0,local_byte};
     bf_fabric fabric(
         .clk(clk),.reset(reset),.cpu_req(active && data_op),.cpu_write(cpu_we || cpu_show),
         .cpu_indirect(indirect),.cpu_addr(cpu_addr),.cpu_data(cpu_data),.cpu_strb(lanes),

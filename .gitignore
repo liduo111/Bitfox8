@@ -21,8 +21,9 @@ Thumbs.db
 tools/vivado-check/runs/
 generated/*
 !generated/asm.json
+!generated/dma_test.mem
 !generated/bitfox.wasm
-!generated/Bitfox8-V5.html
+!generated/Bitfox8-V5.5.html
 !generated/golden.csv
 !generated/screen.bin
 !generated/gpu.bin

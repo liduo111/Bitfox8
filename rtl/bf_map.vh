@@ -1,0 +1,14 @@
+// Bitfox 8 interconnect ABI 5.5. Absolute AXI byte addresses. All word aligned.
+`ifndef BF_MAP_VH
+`define BF_MAP_VH
+`define BF_PRIVATE_END  32'h000003bc
+`define BF_SHARED       32'h10000000
+`define BF_SHARED_LIMIT 32'h10001000
+`define BF_CONTROL      32'h40000000
+`define BF_SHOW         32'h40000020
+`define BF_PTR          32'h40000024
+`define BF_DMA          32'h40001000
+`define BF_MONITOR      32'h40002000
+`define BF_DEVICE       32'h50000000
+`define BF_VERSION      32'h00050500
+`endif

@@ -1,3 +1,4 @@
+require('./lab.cjs');
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const read=f=>fs.readFileSync('generated/'+f);
 const chip=new WebAssembly.Instance(new WebAssembly.Module(read('bitfox.wasm'))).exports;
