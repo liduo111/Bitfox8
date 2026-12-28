@@ -12,6 +12,10 @@ function instance(fast){
     return {w,m,s,r,word,step:(key=0,held=0)=>w.step(key,held,0)};
 }
 const a=instance(true),b=instance(false);
+const motor=n=>Buffer.from(a.w.memory.buffer,a.w.motor_pcm(n),2*n);
+const pcm=native?fs.readFileSync('generated/motor.pcm'):null;
+assert.equal(a.w.motor_pcm(4097),0);
+assert.ok(motor(16).equals(Buffer.alloc(32)));
 let frames=0,checks=0,pixels=0,lo=1e9,hi=0,peak=0,total=0,counts=0,tests=0;
 function same(tag,rc){
     assert.deepEqual([...a.m],[...b.m],'CPU counters '+tag);
@@ -53,6 +57,12 @@ function step(key=0,held=0,label='update',verify=true){
         assert.ok(((rows[0]>>>16)==2&&(rows[0]&255)==9)||(rows[0]>>>16)==1);
         assert.equal(rows.at(-5),0);
         for(let at=5;at<rows.length-5;at+=5)assert.equal(rows[at]>>>16,7);
+        if(frames<3){
+            const sound=motor(800);
+            assert.ok(sound.some(x=>x));
+            if(native)assert.ok(sound.equals(pcm.subarray(frames*1600,frames*1600+1600)),
+                'Verilator signed PCM '+frames);
+        }
         if(native&&frames<3){
             const ref=fs.readFileSync('generated/race'+frames+'.bin');
             assert.equal(ref.length,614400);
@@ -94,6 +104,7 @@ if(all){
     assert.equal(step(),0);step(4,0,'retry');
 }
 assert.equal(step(4),0);assert.equal(a.m[4],1);assert.equal(step(0),0);
+assert.ok(motor(20).equals(Buffer.alloc(40)));
 step(4);
 step(18,18,'steer + boost');assert.equal(a.m[5],0);assert.equal(a.r[11],1);
 step(32,32,'brake');assert.equal(a.r[11],0);
@@ -116,4 +127,4 @@ step(8,0,'return');
 assert.equal(a.m[0],3);assert.equal(a.m[1],5);assert.equal(a.w.course_probe(0),-33);
 step(2);step(4);assert.equal(a.m[2],1);
 step(8);step(2);step(4);assert.equal(a.m[0],0);assert.ok(a.m[17]&&a.m[10]);
-console.log('PASS',checks,'race frames',pixels,'RGB565 pixels plus scanout, RAM, packets, bus, input, depth, shader, menu and V5 return'+(native?', three complete independent RTL captures':''));
+console.log('PASS',checks,'race frames',pixels,'RGB565 pixels plus scanout, RAM, packets, bus, input, depth, shader, menu and V5 return'+(native?', three complete independent RTL captures and 2400 PCM samples':''));

@@ -59,6 +59,7 @@ int main(){
             t.raw=(k<2000&&k%61<27)?15:(send&&k>=8000&&k<176000?want:0);
             t.gpu_select=((scan/3)&1);t.v6_select=(scan%3==2);
             t.clk=0;t.eval();
+            require(!t.audio_valid&&!t.audio_pcm,"motor active outside race");
             require(t.gpu_active==(lastsel&&!lastfast)&&t.v6_active==lastfast,"renderer changed mid-frame");
             if(k==419999){lastsel=t.gpu_select;lastfast=t.v6_select;}
             require(t.rgb==(t.v6_active?t.v6_rgb:t.gpu_active?t.gpu_rgb:t.ppu_rgb),"output mux");
@@ -238,6 +239,9 @@ int main(){
     const int keyCount=sizeof(raceKeys)/sizeof(raceKeys[0]);
     int nextKey=0,frameDue=-1,raceShots=0,seenFrames=0,groupCount=0;
     bool pulse=true,menuBack=false,sawBoost=false,sawBrake=false;
+    FILE* sound=fopen("../generated/motor.pcm","wb");
+    require(sound!=nullptr,"motor capture");
+    int nAudio=0,lastAudio=-1;
     const unsigned initialCycles[]={43851,43440,43220};
     for(scan=0;scan<28&&!menuBack;scan++){
         const bool grab=scan==frameDue;
@@ -277,6 +281,14 @@ int main(){
                 require(!t.ppu_rgb&&!t.gpu_rgb,"race stale narrow output");
             }
             t.clk=1;t.eval();
+            if(t.audio_valid){
+                require(t.cart==6&&!t.paused&&t.v6_active&&!menuBack,"audio without racing video");
+                const int at=scan*420000+k;
+                if(lastAudio>=0)require(at-lastAudio==1050,"PCM cadence");
+                lastAudio=at;
+                if(nAudio<2400){fputc(t.audio_pcm&255,sound);fputc(t.audio_pcm>>8,sound);}
+                nAudio++;
+            }
             if(captureRace&&t.de){
                 require(t.sx+640*t.sy==written,"race scan order");
                 fputc(t.rgb&255,captureRace);fputc(t.rgb>>8,captureRace);
@@ -290,6 +302,11 @@ int main(){
         }
         pulse=fired;
     }
+    fclose(sound);
+    // The pause key takes effect at the fire immediately following the
+    // first displayed brake raster. 4 full updates and one half update.
+    require(nAudio==3600,"audio start, pause or length");
+    printf("PASS 24000 Hz engine sound, %d valid PCM samples, pause and menu silence\n",nAudio);
     require(menuBack&&sawBoost&&sawBrake&&seenFrames==3&&raceShots==5&&groupCount==5*7680,
         "race integration coverage");
     printf("PASS ROM 06 via debounced keys, 3 full race captures, %d V6 groups, pedals, pause, menu restoration\n",groupCount);

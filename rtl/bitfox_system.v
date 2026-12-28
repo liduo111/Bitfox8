@@ -25,7 +25,8 @@ module bitfox_system #(parameter integer STABLE=100800)(
     output wire dma_busy, dma_irq,
     output wire tx_valid, tx_write, output wire [1:0] tx_owner, tx_resp,
     output wire [31:0] tx_addr, tx_data, output wire [3:0] tx_strb,
-    output wire [4:0] tx_wait
+    output wire [4:0] tx_wait,
+    output wire audio_valid,output wire signed [15:0] audio_pcm
 );
     wire [8:0] wx;
     wire [7:0] wy,a,x,addr,din,dout;
@@ -127,6 +128,8 @@ module bitfox_system #(parameter integer STABLE=100800)(
         .live(g_live),.fault(g_fault),.rgb(gpu_rgb),.sx(),.sy(),.hs(),.vs(),.de());
     bf_scan panel(clk,reset,valid,wx,wy,pixel,prefs[1],hold_pages,boundary,front,pending,
         live,p_fault,sx,sy,hs,vs,de,ppu_rgb,shadow);
+    bf_audio6 audio(clk,reset,!ready,boundary&&!hold_pages,solo,paused,we,scene_addr,dout,
+        audio_valid,audio_pcm);
     bf_tmds red(clk,reset,de,{rgb[15:11],rgb[15:13]},2'b00,tmds_r);
     bf_tmds green(clk,reset,de,{rgb[10:5],rgb[10:9]},2'b00,tmds_g);
     bf_tmds blue(clk,reset,de,{rgb[4:0],rgb[4:2]},{vs,hs},tmds_b);

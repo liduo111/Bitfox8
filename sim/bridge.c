@@ -59,10 +59,30 @@ EXPORT int access_word(u32 a,u32 v,u32 s,u32 write){
     }
     return -1;
 }
+// Clock only the sample-enabled edge. No software oscillator or sample ROM.
+// A call advances the audio tap alone. Rendering and game state are untouched.
+static u16 pcm[4096];
+static void motor_reset(void){
+    motor.reset=1;motor.ce=0;motor_tick();motor.reset=0;
+}
+EXPORT u32 motor_pcm(u32 count){
+    if(count>4096)return 0;
+    if(cpu.cart!=6 || cpu.paused || CPU_RAM[14]){
+        motor_reset();
+        for(u32 i=0;i<count;i++)pcm[i]=0;
+    }else{
+        motor.speed=CPU_RAM[7]&15;motor.boost=CPU_RAM[11]&1;
+        motor.impact=CPU_RAM[6]&31;motor.steer=CPU_RAM[8];motor.gap=CPU_RAM[3];
+        motor.ce=1;
+        for(u32 i=0;i<count;i++){motor_tick();pcm[i]=motor.sample;}
+        motor.ce=0;
+    }
+    return (u32)pcm;
+}
 /*SIMD*/
 EXPORT void power(void){
     if(cached_scan&&!scan_ready){build_scan_map();cached_scan=scan_ready;}
-    vector_reset();
+    vector_reset();motor_reset();
     cpu.s_axi_awvalid=cpu.s_axi_wvalid=cpu.s_axi_arvalid=cpu.s_axi_bready=cpu.s_axi_rready=0;
     panel.shadow=second.shadow=0;
     gpu.reset=second.reset=cpu.reset=ppu.reset=panel.reset=1;
@@ -88,7 +108,7 @@ EXPORT int step(u32 edges,u32 level,u32 shared_art){
     for(;;){
         cpu_tick();
         if(cpu.cpu_fault)return -9;
-        if(!cpu.running){info();return 0;}
+        if(!cpu.running){if(cpu.paused)motor_reset();info();return 0;}
         if(!t)begin_trace();
         observe();
         if(cpu.commit){
@@ -112,6 +132,7 @@ EXPORT int step(u32 edges,u32 level,u32 shared_art){
     for(int i=17;i<=21;i++)data[i]=0;
     last_phase=cpu.frame_id;last_cart=cpu.cart;last_art=gpu.shared_art;
     if(menu){
+        motor_reset();
         for(int i=0;i<32;i++)stats6[i]=0;
         third.wide=0;
     }else{
@@ -189,6 +210,7 @@ EXPORT int step(u32 edges,u32 level,u32 shared_art){
     u32 base=panel.front*61440;
     if(cpu.cart!=6)for(u32 j=base;j<base+61440;j++)stats6[10]+=fastpages[j]!=GPU_PAGES[j];
     if(cpu.cart!=6)for(u32 j=base;j<base+61440;j++)data[21]+=PAGES[j]!=GPU_PAGES[j];
+    if(cpu.cart==6 && CPU_RAM[14])motor_reset();
     data[14]++;data[15]=count;info();return 1;
 }
 // Re-run the real link encoder from the start of the selected line. Each
