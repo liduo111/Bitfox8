@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>赤狐 8 · BITFOX 8 / V5.0</title>
+<title>赤狐 8 · BITFOX 8 / V5.5</title>
 <style>/*CSS*/</style>
 </head>
 <body>
@@ -11,8 +11,9 @@
 <i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i>
 <header>
  <div class="brand"><!--ICON--><h1>BITFOX <b>8</b></h1></div>
- <span class="version">V5.0</span><div class="slots"></div>
+ <span class="version">V5.5</span><div class="slots"></div>
  <button class="utility" id="reset"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 1 6M4 5v6h6"/></svg>复位</button>
+ <button class="utility" id="bus"><svg viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h18M7 3v6m9 0v6M9 15v6"/></svg>总线分析</button>
  <button class="utility" id="code"><svg viewBox="0 0 24 24"><path d="M7 6l-6 6 6 6m10-12 6 6-6 6M14 3l-4 18"/></svg>固件与电路</button>
  <div class="power"><i></i>POWER</div>
 </header>
@@ -81,6 +82,29 @@
 </div>
 <div id="problem" role="alert" hidden></div>
 </main>
+<dialog id="fabric" aria-labelledby="busHeading">
+ <div class="title"><h2 id="busHeading">总线分析仪</h2><span>AXI4-LITE　/　32 BIT</span><button data-close aria-label="关闭">×</button></div>
+ <div class="bTools">
+  <div><button data-bus="game">本帧记录</button><button data-bus="dma">DMA 搬运</button><button data-bus="fault">异常应答</button></div>
+  <button id="busSave">导出 CSV ↓</button>
+ </div>
+ <section class="bScope">
+  <div id="busStats"></div>
+  <div class="bScale"><b>完成时钟</b><span><i></i>读　<i></i>写　<i></i>错误</span></div>
+  <div class="bGraph">
+   <div>CPU<br>DMA<br>HOST</div>
+   <canvas id="busChart" aria-label="三个端口的访问完成时刻，点选查看最近一笔"></canvas>
+  </div>
+  <div class="bTicks"></div>
+ </section>
+ <p id="busStory" aria-live="polite"></p>
+ <div class="bRow bHead"><span>时钟</span><span>发起方</span><span>操作</span><span>地址</span><span>数据</span><span>目标</span><span>应答</span></div>
+ <div id="busRows"></div>
+ <div class="bFoot">
+  <button id="busPrev" aria-label="上一笔">‹</button><button id="busNext" aria-label="下一笔">›</button>
+  <span id="busDetail"></span>
+ </div>
+</dialog>
 <dialog id="gpuDialog">
  <div class="title"><h2>图形检查器</h2><button data-close aria-label="关闭">×</button></div>
  <p id="snapInfo"></p>

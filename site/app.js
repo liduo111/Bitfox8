@@ -1,6 +1,7 @@
 const $=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
 window.addEventListener('error',e=>{$('#problem').hidden=false;$('#problem').textContent='仿真中止。请使用支持 WebAssembly 的浏览器打开。 '+e.message});
-const chip=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob(B64),c=>c.charCodeAt(0)))).exports;
+const model=new WebAssembly.Module(Uint8Array.from(atob(B64),c=>c.charCodeAt(0)));
+const chip=new WebAssembly.Instance(model).exports;
 const buf=chip.memory.buffer,m=new Uint32Array(buf,chip.state(),32),out=new Uint16Array(buf,chip.image(),307200);
 const raster=new Uint32Array(buf,chip.pixels(),420000),pages=new Uint16Array(buf,chip.pages(),122880);
 const hist=new Uint32Array(buf,chip.trace(),64);

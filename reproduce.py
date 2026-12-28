@@ -48,4 +48,4 @@ if args.rtl:
     run(exe,'--test',cwd=rtl,log='native-test.log')
 run('node','sim/compare.cjs',log='comparison.log')
 if args.browser:run(sys.executable,'sim/ui.py',log='ui.log')
-print('PASS  generated/Bitfox8-V5.html')
+print('PASS  generated/Bitfox8-V5.5.html')
