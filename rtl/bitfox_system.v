@@ -1,4 +1,4 @@
-// Board-independent V6.1 top. Provide a 25.2 MHz pixel clock and synchronous
+// Board-independent V6.5 top. Provide a 25.2 MHz pixel clock and synchronous
 // active-high reset. Buttons [5:0] brake, boost, B/back, A/ok, next, previous.
 module bitfox_system #(parameter integer STABLE=100800)(
     input wire clk,reset,input wire [5:0] raw,input wire gpu_select,shared_art,v6_select,
@@ -7,7 +7,7 @@ module bitfox_system #(parameter integer STABLE=100800)(
     output wire [2:0] cart,cursor,output wire settings,paused,auto_mode,
     output wire [2:0] prefs,output wire [5:0] level,hit,
     output wire front,pending,live,fault,fire,commit,show,valid,busy,
-    output wire [7:0] pc,output wire [15:0] ppu_rgb,gpu_rgb,
+    output wire [11:0] pc,output wire [15:0] ppu_rgb,gpu_rgb,
     output wire [15:0] v6_rgb,output wire v6_valid,v6_active,
     output wire [31:0] v6_cycles,v6_writes,output wire [3:0] shader_length,
     output wire gpu_valid,gpu_active,output wire [3:0] fifo_depth, output wire cpu_fault,
@@ -77,6 +77,8 @@ module bitfox_system #(parameter integer STABLE=100800)(
         .ready(ready),.show(show),.commit(commit),.we(we),.pc(pc),.a(a),.x(x),
         .addr(addr),.din(din),.dout(dout),.insn(insn),.cursor(cursor),.settings(settings),
         .scene_addr(scene_addr),.cpu_fault(cpu_fault),
+        .extended(),.halted(),.program_mode(),.flags(),.fault_code(),.stack_depth(),
+        .retired(),.exec_clocks(),.private_ops(),.wait_clocks(),
         .mesh_we(mesh_we),.mesh_addr(mesh_addr),.mesh_data(mesh_data),.mesh_control(mesh_control),
         .frame_id(frame_id),
         .v6_cycles(v6_cycles),.v6_writes(v6_writes),.shader_length(shader_length),
