@@ -1,0 +1,12 @@
+pass 1 after 20 updates, player=160 next=168 hp=3 fuel=48
+pass 2 after 80 updates, player=89 next=88 hp=3 fuel=48
+pass 3 after 140 updates, player=164 next=168 hp=3 fuel=48
+pass 4 after 200 updates, player=96 next=128 hp=3 fuel=48
+pass 5 after 260 updates, player=167 next=168 hp=3 fuel=48
+pass 6 after 320 updates, player=88 next=88 hp=3 fuel=48
+pass 7 after 380 updates, player=161 next=168 hp=3 fuel=48
+pass 8 after 440 updates, player=95 next=168 hp=3 fuel=29
+guardrail loss after 70 frames
+PASS independent CPU replay, 475 manual decisions, all positions, gaps, speeds, ranks and HP
+PASS bank 06 automatic race, pause, ranking, nitro, brake, rival impact, wall loss, retry, timeout and return
+../sim/ridge.sv:102: $finish called at 767404 (1s)

@@ -1,2 +1,2 @@
-PASS 122880 pixels, 155 Z rejects, slopes, equality, row prefetch, final bank and stale-depth clear
-../sim/depth.sv:73: $finish called at 34970 (1s)
+PASS 245760 pixels, four-edge clipping, both windings, 155 Z rejects, slopes, equality, row prefetch, final bank and stale-depth clear
+../sim/depth.sv:96: $finish called at 100266 (1s)

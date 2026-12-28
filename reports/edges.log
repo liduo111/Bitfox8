@@ -1,3 +1,4 @@
 PASS switches: bounce, hold, simultaneous events and release before acknowledge
+PASS shadow page blackout, restore and conflicting submissions
 PASS page protocol: incomplete frame, late last word, page barrier, repeated raster, rejected address and reset
-../sim/edges.sv:59: $finish called at 5040471000 (1ps)
+../sim/edges.sv:80: $finish called at 8940546000 (1ps)

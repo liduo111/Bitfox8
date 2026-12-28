@@ -1,0 +1,2 @@
+PASS 16800 signed PCM samples, enable, RPM, reset, boost, impact, skid and overtake
+../sim/motor.sv:50: $finish called at 33802 (1s)

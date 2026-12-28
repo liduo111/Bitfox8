@@ -19,38 +19,56 @@ Estimated logic cells 21535
   MUXF8         16
 
 bf_geometry6
-read_verilog -sv bf_geometry6.v; synth_xilinx -family xc7 -top bf_geometry6 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+read_verilog -sv bf_course6.v bf_geometry6.v; synth_xilinx -family xc7 -top bf_geometry6 -noiopad -noclkbuf; check -assert; stat -tech xilinx
 Yosys 0.72+141 / af1f8ac0d
-Estimated logic cells 906
-  CARRY4        132
-  DSP48E1       20
-  FDRE          366
-  FDSE          1
-  INV           156
-  LUT2          356
-  LUT3          250
-  LUT4          146
-  LUT5          312
-  LUT6          198
-  MUXF7         22
+Estimated logic cells 2247
+  CARRY4        171
+  DSP48E1       25
+  FDRE          481
+  FDSE          9
+  INV           165
+  LUT1          1
+  LUT2          794
+  LUT3          403
+  LUT4          399
+  LUT5          933
+  LUT6          512
+  MUXF7         55
+  MUXF8         11
   RAMB18E1      4
+  RAMB36E1      2
+
+bf_dash6
+read_verilog -sv bf_dash6.v; synth_xilinx -family xc7 -top bf_dash6 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 350
+  CARRY4        18
+  FDRE          35
+  FDSE          48
+  INV           14
+  LUT2          83
+  LUT3          63
+  LUT4          76
+  LUT5          112
+  LUT6          99
+  MUXF7         1
 
 bf_raster8
 read_verilog -sv bf_raster8.v; synth_xilinx -family xc7 -top bf_raster8 -noiopad -noclkbuf; check -assert; stat -tech xilinx
 Yosys 0.72+141 / af1f8ac0d
-Estimated logic cells 3528
-  CARRY4        376
+Estimated logic cells 4754
+  CARRY4        384
   DSP48E1       33
-  FDRE          520
-  FDSE          14
-  INV           53
-  LUT2          1015
-  LUT3          621
-  LUT4          313
-  LUT5          1126
-  LUT6          1427
+  FDRE          537
+  FDSE          15
+  INV           44
+  LUT2          1078
+  LUT3          789
+  LUT4          361
+  LUT5          2393
+  LUT6          1211
   RAM256X1S     256
-  RAMB18E1      244
+  RAMB18E1      300
   RAMB36E1      72
 
 bf_scan8

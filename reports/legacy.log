@@ -1,0 +1,4 @@
+20 non-menu frames [0, 1, 2, 4, 5]
+PASS screen.bin 6144000 old game pixels match v6.0.0
+PASS gpu.bin 6144000 old game pixels match v6.0.0
+PASS all five game banks unchanged
