@@ -1,6 +1,6 @@
 1366 [1366, 768, 969, 969]
 920 [920, 768, 824, 824]
-768 [768, 1024, 670, 670]
+768 [768, 1053, 670, 670]
 390 [390, 844, 350, 350]
 320 [320, 700, 280, 280]
-PASS browser launcher, settings, 5 games, results, retry, pause, back, preferences, reset, probe, assembly trace
+PASS V5 views, single frame, shared art, inspector, GPU probe, launcher, settings, 5 games, results, retry, pause, back, preferences, reset, probe, assembly trace

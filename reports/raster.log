@@ -1,0 +1,2 @@
+PASS 61440 pixels, clear, clipping, lines, triangles, 2x/4x scaling, XY flip, transparency and reset
+../sim/raster.sv:65: $finish called at 267062 (1s)
