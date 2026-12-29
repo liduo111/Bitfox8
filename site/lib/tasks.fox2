@@ -1,0 +1,48 @@
+// Fixed cooperative tasks execute in source order on a single B32 core.
+// A return value of 0 completes a task. N > 0 waits N logical ticks.
+const u32 TASK_COUNT = 1;
+u32 __fx_steps[TASK_COUNT];
+u32 __fx_wait[TASK_COUNT];
+u8 __fx_done[TASK_COUNT];
+u32 __fx_ticks;
+u32 __fx_completed;
+u32 __fx_current = 0xffffffff;
+u32 __fx_running;
+
+u32 ticks() { return __fx_ticks; }
+u32 task_id() { return __fx_current; }
+u32 tasks_left() { return TASK_COUNT - __fx_completed; }
+
+u32 __fx_dispatch(u32 id, u32 step) {
+    // Calls are inserted here.
+    trap();
+}
+
+u32 run_tasks(u32 limit) {
+    if (__fx_running) trap();
+    __fx_running = 1;
+    while (limit && __fx_completed < TASK_COUNT) {
+        for (u32 i = 0; i < TASK_COUNT; i++) {
+            if (__fx_done[i]) continue;
+            if (__fx_wait[i]) {
+                __fx_wait[i]--;
+                continue;
+            }
+            __fx_current = i;
+            u32 delay = __fx_dispatch(i, __fx_steps[i]);
+            __fx_steps[i]++;
+            if (delay) {
+                __fx_wait[i] = delay - 1;
+            } else {
+                __fx_done[i] = 1;
+                __fx_completed++;
+            }
+        }
+        __fx_current = 0xffffffff;
+        __fx_ticks++;
+        limit--;
+        show();
+    }
+    __fx_running = 0;
+    return __fx_completed == TASK_COUNT;
+}

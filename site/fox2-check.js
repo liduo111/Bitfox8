@@ -150,6 +150,7 @@ const Fox2Check=(()=>{
     }
     function place(n){
       const size=n.width,count=n.elements||1,bytes=size*count;
+      const alignment=n.alignment||size;
       let addr=n.fixed;
       if(addr===undefined){
         addr=0;
@@ -157,11 +158,11 @@ const Fox2Check=(()=>{
           let j=addr;
           while(j<addr+bytes&&!used[j])j++;
           if(j===addr+bytes)break;
-          addr=align(j+1,size);
+          addr=align(j+1,alignment);
         }
       }
       if(addr<0||addr+bytes>16384)fail(n.t,'全局对象超过 16 KiB 私有 RAM');
-      if(addr%size)fail(n.t,'地址未按 '+size+' 字节对齐');
+      if(addr%alignment)fail(n.t,'地址未按 '+alignment+' 字节对齐');
       if(used.subarray(addr,addr+bytes).some(Boolean))fail(n.t,'RAM 地址重叠 '+n.name);
       used.fill(1,addr,addr+bytes);n.addr=addr;staticEnd=Math.max(staticEnd,addr+bytes);
       layout.push({name:n.name,addr,type:typeName(n.size),size,count,line:n.t.line});

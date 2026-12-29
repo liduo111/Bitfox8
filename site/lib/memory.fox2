@@ -1,0 +1,259 @@
+// B32 memory library. Block extents are rounded to 16 bytes. Public
+// offsets stay byte based. Slot zero is the sorted list sentinel.
+const u32 HEAP_BYTES = 4096;
+const u32 MEM_SLOTS = 32;
+const u32 MEM_OK = 0;
+const u32 MEM_SIZE = 1;
+const u32 MEM_FULL = 2;
+const u32 MEM_HANDLES = 3;
+const u32 MEM_STALE = 4;
+const u32 MEM_RANGE = 5;
+const u32 MEM_ALIGN = 6;
+const u32 MEM_SHAPE = 7;
+const u32 MEM_ALIAS = 8;
+const u32 MEM_GENERATION = 9;
+
+u32 __fx_heap[HEAP_BYTES / 4];
+u32 __fx_handle[MEM_SLOTS + 1];
+u16 __fx_offset[MEM_SLOTS + 1];
+u16 __fx_len[MEM_SLOTS + 1];
+u8 __fx_next[MEM_SLOTS + 1];
+u8 __fx_prev[MEM_SLOTS + 1];
+u32 __fx_seq;
+u32 __fx_used;
+u32 __fx_peak;
+u32 __fx_live;
+u32 __fx_errors;
+u32 __fx_error;
+u32 __fx_allocs;
+u32 __fx_frees;
+
+u32 __fx_fail(u32 code) {
+    __fx_errors++;
+    __fx_error = code;
+    return 0;
+}
+
+u32 mem_error() { return __fx_error; }
+u32 mem_errors() { return __fx_errors; }
+u32 mem_used() { return __fx_used; }
+u32 mem_free() { return HEAP_BYTES - __fx_used; }
+u32 mem_peak() { return __fx_peak; }
+u32 mem_live() { return __fx_live; }
+
+u32 __fx_round(u32 length) {
+    return (length + 15) & 0xfffffff0;
+}
+
+u32 __fx_slot(u32 handle) {
+    u32 slot = handle & 63;
+    if (!slot || slot > MEM_SLOTS || __fx_handle[slot] != handle)
+        return __fx_fail(MEM_STALE);
+    __fx_error = MEM_OK;
+    return slot;
+}
+
+u32 mem_size(u32 handle) {
+    return __fx_len[__fx_slot(handle)];
+}
+
+// Gaps between live extents are always coalesced. No descriptors or
+// links reside inside the data returned to the user.
+u32 mem_largest() {
+    u32 p = 0;
+    u32 largest = 0;
+    u32 at = __fx_next[0];
+    while (at) {
+        largest = max(largest, __fx_offset[at] - p);
+        p = __fx_offset[at] + __fx_round(__fx_len[at]);
+        at = __fx_next[at];
+    }
+    return max(largest, HEAP_BYTES - p);
+}
+
+u32 alloc(u32 length) {
+    if (!length || length > HEAP_BYTES) return __fx_fail(MEM_SIZE);
+    if (__fx_live >= MEM_SLOTS) return __fx_fail(MEM_HANDLES);
+    if (__fx_seq == 0x03ffffff) return __fx_fail(MEM_GENERATION);
+    u32 span = __fx_round(length);
+    u32 p = 0;
+    u32 prev = 0;
+    u32 next = __fx_next[0];
+    while (next && p + span > __fx_offset[next]) {
+        p = __fx_offset[next] + __fx_round(__fx_len[next]);
+        prev = next;
+        next = __fx_next[next];
+    }
+    if (p + span > HEAP_BYTES) return __fx_fail(MEM_FULL);
+
+    u32 slot = 1;
+    while (__fx_handle[slot]) slot++;
+    __fx_seq++;
+    u32 handle = (__fx_seq << 6) | slot;
+    __fx_handle[slot] = handle;
+    __fx_offset[slot] = p;
+    __fx_len[slot] = length;
+    __fx_next[slot] = next;
+    __fx_prev[slot] = prev;
+    __fx_next[prev] = slot;
+    __fx_prev[next] = slot;
+    __fx_used += span;
+    __fx_peak = max(__fx_peak, __fx_used);
+    __fx_live++;
+    __fx_allocs++;
+    __fx_error = MEM_OK;
+    // Deterministic zero fill, including the padding of a recycled block.
+    u32 word = p >> 2;
+    u32 end = (p + span) >> 2;
+    while (word < end) {
+        __fx_heap[word] = 0;
+        word++;
+    }
+    return handle;
+}
+
+u32 free(u32 handle) {
+    u32 slot = __fx_slot(handle);
+    if (!slot) return 0;
+    u32 prev = __fx_prev[slot];
+    u32 next = __fx_next[slot];
+    __fx_next[prev] = next;
+    __fx_prev[next] = prev;
+    __fx_used -= __fx_round(__fx_len[slot]);
+    __fx_handle[slot] = 0;
+    __fx_len[slot] = 0;
+    __fx_live--;
+    __fx_frees++;
+    return 1;
+}
+
+// Validate the original offset and the remaining length separately.
+// Subtract only after verifying the offset so 32-bit wrap cannot pass.
+u32 __fx_range(u32 h, u32 offset, u32 count) {
+    u32 s = __fx_slot(h);
+    if (!s) return 0;
+    u32 limit = __fx_len[s];
+    if (offset > limit || count > limit - offset) return __fx_fail(MEM_RANGE);
+    return s;
+}
+
+u8 __fx_byte(u32 addr) {
+    return __fx_heap[addr >> 2] >> ((addr & 3) << 3);
+}
+
+void __fx_store(u32 addr, u8 value) {
+    u32 word = addr >> 2;
+    u32 shift = (addr & 3) << 3;
+    __fx_heap[word] = (__fx_heap[word] & ~(255 << shift)) | (value << shift);
+}
+
+u8 load8(u32 h, u32 offset) {
+    u32 s = __fx_range(h, offset, 1);
+    if (!s) return 0;
+    return __fx_byte(__fx_offset[s] + offset);
+}
+
+u32 store8(u32 h, u32 offset, u8 value) {
+    u32 s = __fx_range(h, offset, 1);
+    if (!s) return 0;
+    __fx_store(__fx_offset[s] + offset, value);
+    return 1;
+}
+
+u32 load32(u32 h, u32 offset) {
+    u32 s = __fx_range(h, offset, 4);
+    if (!s) return 0;
+    if (offset & 3) return __fx_fail(MEM_ALIGN);
+    return __fx_heap[(__fx_offset[s] + offset) >> 2];
+}
+
+u32 store32(u32 h, u32 offset, u32 value) {
+    u32 s = __fx_range(h, offset, 4);
+    if (!s) return 0;
+    if (offset & 3) return __fx_fail(MEM_ALIGN);
+    __fx_heap[(__fx_offset[s] + offset) >> 2] = value;
+    return 1;
+}
+
+u32 fill(u32 h, u32 offset, u32 count, u8 value) {
+    u32 s = __fx_range(h, offset, count);
+    if (!s) return 0;
+    u32 p = __fx_offset[s] + offset;
+    u32 end = p + count;
+    while (p < end && (p & 3)) {
+        __fx_store(p, value);
+        p++;
+    }
+    u32 pattern = value * 0x01010101;
+    while (p + 4 <= end) {
+        __fx_heap[p >> 2] = pattern;
+        p += 4;
+    }
+    while (p < end) {
+        __fx_store(p, value);
+        p++;
+    }
+    return 1;
+}
+
+u32 copy(u32 dst, u32 src, u32 count) {
+    u32 d = __fx_range(dst, 0, count);
+    if (!d) return 0;
+    u32 s = __fx_range(src, 0, count);
+    if (!s) return 0;
+    u32 pd = __fx_offset[d];
+    u32 ps = __fx_offset[s];
+    u32 i = 0;
+    while (i + 4 <= count) {
+        __fx_heap[(pd + i) >> 2] = __fx_heap[(ps + i) >> 2];
+        i += 4;
+    }
+    while (i < count) {
+        __fx_store(pd + i, __fx_byte(ps + i));
+        i++;
+    }
+    return 1;
+}
+
+u32 move(u32 h, u32 dst, u32 src, u32 count) {
+    u32 slot = __fx_range(h, dst, count);
+    if (!slot || !__fx_range(h, src, count)) return 0;
+    u32 p = __fx_offset[slot];
+    if (dst > src) {
+        while (count) {
+            count--;
+            __fx_store(p + dst + count, __fx_byte(p + src + count));
+        }
+    } else {
+        u32 i = 0;
+        while (i < count) {
+            __fx_store(p + dst + i, __fx_byte(p + src + i));
+            i++;
+        }
+    }
+    return 1;
+}
+
+// On failure the caller keeps the original allocation. The handle can
+// change on success, so retain the returned handle rather than the old one.
+u32 resize(u32 h, u32 size) {
+    u32 s = __fx_slot(h);
+    if (!s) return 0;
+    if (!size || size > HEAP_BYTES) return __fx_fail(MEM_SIZE);
+    u32 old = __fx_len[s];
+    u32 next = __fx_next[s];
+    u32 end = next ? __fx_offset[next] : HEAP_BYTES;
+    u32 span = __fx_round(size);
+    if (__fx_offset[s] + span <= end) {
+        __fx_len[s] = size;
+        __fx_used += span - __fx_round(old);
+        __fx_peak = max(__fx_peak, __fx_used);
+        if (size > old) fill(h, old, size - old, 0);
+        return h;
+    }
+    u32 other = alloc(size);
+    if (!other) return 0;
+    copy(other, h, old);
+    free(h);
+    return other;
+}

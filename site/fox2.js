@@ -7,6 +7,7 @@ const Fox2=(()=>{
   const C=web?Fox2Check:require('./fox2-check.js');
   const R=web?Fox2Regs:require('./fox2-regs.js');
   const L=web?Fox2Loops:require('./fox2-loops.js');
+  const Lib=web?Fox2Link:require('./fox2-link.js');
   const {fail}=P;
   const loadOp=t=>t===-1?'LB':t===1?'LBU':t===-2?'LH':t===2?'LHU':'LW';
   const storeOp=t=>['','SB','SH','','SW'][Math.abs(t)];
@@ -15,7 +16,7 @@ const Fox2=(()=>{
 
   function compile(source,options={}){
     const optimize=options.optimize!==false,vector=optimize&&options.vector!==false;
-    const tree=P.parse(source,{b32:true}),model=C.check(tree);
+    const tree=P.parse(source,{b32:true}),runtime=Lib.link(tree),model=C.check(tree);
     const compact=!!options.compact;
     const stats={checks:0,proved:0,unrolled:0,reused:0,tiled:0,hoisted:0,inlined:0,reductions:[]};
     const output=[],functions=[],queue=[model.main],needed=new Set(queue);
@@ -451,7 +452,8 @@ const Fox2=(()=>{
     stats.dot8=count('DOT8');stats.mac=count('MAC');
     stats.forwarded=functions.reduce((sum,f)=>sum+f.forwarded,0);
     stats.spillSlots=functions.reduce((sum,f)=>sum+f.spillSlots,0);
-    return {language:'Fox 2.0',target:'B32',optimized:optimize,vector,compact,words:program.words,entry:program.entry,
+    if(runtime)Lib.annotate(runtime,{listing,layout,functions});
+    return {language:'Fox 2.0',target:'B32',...(runtime?{runtime}:{}),optimized:optimize,vector,compact,words:program.words,entry:program.entry,
       asm,listing,functions,layout,staticEnd,ramBytes,stackBytes:functions[0].peak,stats};
   }
   return {compile};
