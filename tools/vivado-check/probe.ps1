@@ -3,7 +3,7 @@
 param(
     [ValidateSet('kv260','pynq-z2')][string]$Board = 'kv260',
     [string]$Vivado,
-    [ValidateSet('auto','current','legacy')][string]$Core = 'auto'
+    [ValidateSet('auto','b32','current','legacy')][string]$Core = 'auto'
 )
 $ErrorActionPreference = 'Stop'
 if (-not $Vivado) {
@@ -26,13 +26,14 @@ try {
     Write-Output "Output: $folder"
     & $tool -mode batch -source $scriptPath -tclargs $Board $Core
     if ($LASTEXITCODE -ne 0) { throw "Vivado batch exited with code $LASTEXITCODE. Check $folder." }
-    foreach ($file in 'utilization.rpt','bitfox8_ooc.dcp','vivado.log') {
+    $top = if ($Core -eq 'b32') { 'bitfox32' } else { 'bitfox8' }
+    foreach ($file in 'utilization.rpt',"${top}_ooc.dcp",'vivado.log') {
         if ((Get-Item -LiteralPath $file).Length -lt 1) { throw "Empty output: $file" }
     }
-    if (-not (Select-String -LiteralPath 'vivado.log' -SimpleMatch 'BITFOX_OOC_OK target=' -Quiet)) {
+    if (-not (Select-String -LiteralPath 'vivado.log' -Pattern "BITFOX_OOC_OK target=\S+ top=$top primitives=[1-9]" -Quiet)) {
         throw 'Vivado did not confirm completion. Check vivado.log.'
     }
-    Write-Output "Verified Vivado out-of-context synthesis: $Board."
+    Write-Output "Verified Vivado out-of-context synthesis: $Board, $top."
 } finally {
     Pop-Location
 }
