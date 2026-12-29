@@ -13,6 +13,7 @@ p.add_argument('--browser',action='store_true',help='local Chrome UI test')
 p.add_argument('--b32-only',action='store_true',help='run the independent B32 top level only, with --rtl')
 p.add_argument('--fabric-only',action='store_true',help='run V6.9 data-plane checks on the current model')
 p.add_argument('--g7-only',action='store_true',help='run G7, B32 comparison and graphics coexistence checks')
+p.add_argument('--cxx-jobs',type=int,metavar='N',help='limit concurrent C++ translation units for native RTL builds')
 args=p.parse_args()
 if args.g7_only:
     if args.fabric_only or args.b32_only:p.error('use --g7-only separately')
@@ -21,6 +22,8 @@ if args.b32_only and not args.rtl:p.error('--b32-only requires --rtl')
 if args.fabric_only:
     if args.b32_only or args.browser:p.error('use --fabric-only separately')
     args.rtl=True
+if args.cxx_jobs is not None and (args.cxx_jobs<1 or not args.rtl):
+    p.error('--cxx-jobs needs a positive count and a native RTL test')
 def run(*cmd,cwd=root,log=None):
     print('>',cmd[0],cmd[1],flush=True)
     if not log:
@@ -81,8 +84,28 @@ if args.rtl:
             inc=Path(os.environ['VERILATOR_ROOT'])/'include'
             run(ver,'--cc',*extra,'-Wno-WIDTHEXPAND','-Wno-WIDTHTRUNC','--top-module',top,'--Mdir','../generated/'+obj.name,'../sim/verilator.vlt',*sources,cwd=rtl,log='verilator'+suffix+'.log')
             exe=gen/('native'+suffix+('.exe' if os.name=='nt' else ''))
-            run('zig','c++','-std=c++20','-O2','-DNDEBUG','-Igenerated/'+obj.name,'-I'+str(inc),'-I'+str(inc/'vltstd'),
-                *sorted(obj.glob('V'+top+'*.cpp')),inc/'verilated.cpp',inc/'verilated_threads.cpp','sim/native'+suffix+'.cpp','-o',exe,log='native'+suffix+'.log')
+            cxx=['zig','c++','-std=c++20','-O2','-DNDEBUG','-Igenerated/'+obj.name,'-I'+str(inc),'-I'+str(inc/'vltstd')]
+            units=[*sorted(obj.glob('V'+top+'*.cpp')),inc/'verilated.cpp',inc/'verilated_threads.cpp',root/'sim'/('native'+suffix+'.cpp')]
+            if args.cxx_jobs:
+                # Zig's C++ driver can launch many compilers at once.
+                # Use a separate output per source inside this build's
+                # private directory and link only after all units pass.
+                from concurrent.futures import ThreadPoolExecutor
+                def compile_one(pair):
+                    i,source=pair
+                    out=obj/f'unit{i}.o'
+                    result=subprocess.run([*cxx,'-c',source,'-o',out],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+                    return out,result
+                print('Compiling',len(units),'units with at most',args.cxx_jobs,'concurrent jobs',flush=True)
+                with ThreadPoolExecutor(max_workers=args.cxx_jobs) as pool:
+                    compiled=list(pool.map(compile_one,enumerate(units)))
+                (gen/('native'+suffix+'-compile.log')).write_bytes(b''.join(r.stdout for _,r in compiled))
+                for _,r in compiled:
+                    if r.returncode:
+                        print(r.stdout.decode('utf8',errors='replace')[-1800:],flush=True)
+                        r.check_returncode()
+                units=[out for out,_ in compiled]
+            run(*cxx,*units,'-o',exe,log='native'+suffix+'.log')
         run(exe,'--test',cwd=rtl,log='native'+suffix+'-test.log')
         if suffix=='32' and (full or args.g7_only):
             run(exe,'--g7',cwd=rtl,log='native32-g7.log')

@@ -30,6 +30,8 @@ The first command uses Python 3 and Node.js. It runs the assembler and rebuilds 
 
 The original toolchain used Python 3.13, Node.js 24, Zig 0.14.1, Verilator 5.054, Icarus Verilog 13, Playwright and Chrome on Windows. Put node, zig, iverilog, vvp and verilator_bin on PATH. Set VERILATOR_ROOT to the Verilator share directory that contains include/verilated.cpp. Install Python Playwright and a local Chrome browser for the UI suite.
 
+On a memory-constrained machine, append `--cxx-jobs 2` to a native RTL run. For example, use `python reproduce.py --g7-only --browser --cxx-jobs 2`. This compiles at most two Verilator C++ files at a time before linking the same model. Use `--cxx-jobs 1` for a serial build. Omitting this flag keeps the compiler's normal scheduling. 如果编译大型整机模型时内存紧张，可按上述方式限制并行数。该选项只改变本机构建方式，仿真任务和检查项保持不变。
+
 ~~~sh
 npm ci --ignore-scripts
 python reproduce.py --rebuild --rtl --browser
