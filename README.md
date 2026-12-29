@@ -2,28 +2,62 @@
 
 # BITFOX 8  ·  赤狐 8
 
-**An 8-bit computer, from its instruction set to the pixels on the wire.**
+**Two CPU designs, one programmable graphics system and a racing car driven by 32-bit assembly.**
 
-一台从指令集、裸机固件到视频信号都能拆开观察的 8 位游戏机。
+一台从自研指令集、编译器到三维图形与神经网络推理都能逐层观察的计算机。
 
-[**Play V6.5**](https://liduo111.github.io/Bitfox8/?v=6.5.0) · [**简体中文**](README.zh-CN.md) · [28-second demo](https://github.com/liduo111/Bitfox8/releases/download/v6.5.0/Bitfox8-V6.5-demo.mp4) · [Offline build](https://github.com/liduo111/Bitfox8/releases/download/v6.5.0/Bitfox8-V6.5.html) · [Releases](https://github.com/liduo111/Bitfox8/releases)
+[**Run B32**](https://liduo111.github.io/Bitfox8/?lab=b32&v=6.6.0) · [**简体中文**](README.zh-CN.md) · [28-second demo](https://github.com/liduo111/Bitfox8/releases/download/v6.6.0/Bitfox8-V6.6-demo.mp4) · [Offline HTML](https://github.com/liduo111/Bitfox8/releases/download/v6.6.0/Bitfox8-V6.6.html) · [Source and cartridges](https://github.com/liduo111/Bitfox8/releases/tag/v6.6.0)
 
 [![Verify](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml/badge.svg)](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml)
-[![V6.5](https://img.shields.io/badge/V6.5-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v6.5.0)
+[![V6.6](https://img.shields.io/badge/V6.6-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v6.6.0)
 
-[![Two Fox builds side by side on the same course](docs/images/fox-tunes.png)](https://github.com/liduo111/Bitfox8/releases/download/v6.5.0/Bitfox8-V6.5-demo.mp4)
+[![B32 computes the four driving scores as the V6 GPU draws the course](docs/images/b32-race.png)](https://github.com/liduo111/Bitfox8/releases/download/v6.6.0/Bitfox8-V6.6-demo.mp4)
 
-[**Open the Fox compiler**](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.5.0) · [**Drive the car**](https://liduo111.github.io/Bitfox8/?game=ridge&drive=manual) · [Watch the CPU drive](https://liduo111.github.io/Bitfox8/?game=ridge) · [Inspect triangles](https://liduo111.github.io/Bitfox8/?game=ridge&lab=race&slice=wire) · [Try the INT8 pilot](https://liduo111.github.io/Bitfox8/?game=ridge&drive=int8)
+[**Stop at decision 30**](https://liduo111.github.io/Bitfox8/?lab=b32&decision=30&v=6.6.0) · [Step through DOT8](https://liduo111.github.io/Bitfox8/?lab=b32&break=dot&v=6.6.0) · [Compare four kernels](https://liduo111.github.io/Bitfox8/?lab=b32&tab=compare&v=6.6.0) · [Play the 8-bit console](https://liduo111.github.io/Bitfox8/?v=6.6.0) · [Open Fox](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.6.0)
 
 </div>
 
+## V6.6 · A 32-bit CPU behind the wheel
+
+On decision 30 the neural driver scores boost at **−32,812**. Truncating to signed 16 bits would turn it into **+32,724** and ask the car to accelerate. Open [the paused workbench](https://liduo111.github.io/Bitfox8/?lab=b32&decision=30&v=6.6.0) to see the full score, then click **继续**. Hold the arrow keys or the touch controls to take the wheel. Release to hand it back. The engine toggle plays audio from the RTL motor.
+
+The [2,176-byte cartridge](generated/ridge32.bfx2) contains an [assembly game](site/ridge.b32), a trained **8 → 16 → 4** network and its weights. On every driving decision the CPU reads the car state, constructs eight inputs, performs 192 signed multiply-accumulates, chooses a controller action and advances the game. It sends scene bytes to the existing GPU and issues SHOW. The video above pairs the resulting RGB565 stream with measured counters and activations.
+
+| Same 475 decisions | Mean CPU clocks per decision | Code bytes |
+|---|---:|---:|
+| 8-bit, shared weights | 6,907.51 | 2,458 |
+| 8-bit, fixed weights | 1,897.87 | 4,524 |
+| B32, scalar MAC | 1,490.73 | 2,164 |
+| **B32, four signed lanes per DOT8** | **550.73** | **2,164** |
+
+All four programs match on the hidden layer, scores, actions and game state. The car takes first place on update 440 and finishes on 476 with 3 HP. On the same B32 core, the scalar routine takes **2.71×** the decision clocks of the packed path. The 8-bit implementations also change how weights are stored. The comparison excludes startup, the rest of the game and graphics. It measures simulated CPU work. Both B32 builds still use 21,084,512 GPU clocks for the race.
+
+### What changed inside the processor?
+
+| | Bitfox 8 · default console | B32 · optional system target |
+|---|---|---|
+| Execution | 8-bit accumulator and index | Two in-order stages, 16 × 32-bit registers, byte PC |
+| Program | Classic ROM or 4,096 × 16-bit words per slot | Two 64 KiB slots, 16,384 × 32-bit words each |
+| Data | 240 private bytes | 16 KiB private SRAM, stack in memory |
+| Computation | 8 × 8 multiply, carry chains | 67 opcodes, full multiply halves, divide, remainder, MAC, DOT8 |
+| Control | Return stack and polling | Register calls, timer and DMA interrupts, precise fault stops |
+| Software | Fox 1.0, assembly, BFX1 | Assembly, disassembly, source maps, BFX2 |
+
+The [system top](rtl/bitfox_system.v) selects a core at build time. Both use the shared 4 KiB scratchpad, DMA and AXI4-Lite fabric. The lab pauses the default console and opens a separate RTL simulation. The old menu and six games still run on Bitfox 8. Fox 1.0 continues to target that CPU. B32 runs bare-metal programs.
+
+1. [Stop before DOT8](https://liduo111.github.io/Bitfox8/?lab=b32&break=dot&v=6.6.0). Press **单周期** to see the wait state and **单指令** to see r3 change from −100 to 16,150 in signed mode.
+2. Try [a recursive call](https://liduo111.github.io/Bitfox8/?lab=b32&example=stack&v=6.6.0), [a timer expiring during division](https://liduo111.github.io/Bitfox8/?lab=b32&example=interrupt&v=6.6.0) or [an interrupt-driven DMA copy](https://liduo111.github.io/Bitfox8/?lab=b32&example=copy&v=6.6.0). Click a line number for a breakpoint. F10 steps, Ctrl + Enter rebuilds.
+3. Download [the cartridge pack](https://github.com/liduo111/Bitfox8/releases/download/v6.6.0/Bitfox8-V6.6-cartridges.zip). Open `.b32` or `.bfx2` in B32 and `.fox` or `.bfx` in Fox. The offline HTML includes both tools.
+
+[B32 architecture, timing and opcode table](guides/b32.md) · [Source of both byte kernels](experiments/b32/byte-kernels.cjs) · [Icarus cross-check](reports/b32-cross.log) · [Four-way replay](reports/b32-video.log) · [Resource estimates](reports/xc7-blocks.txt)
+
 ## V6.5 · Write the game, compile it and race it
 
-Open [the Fox workbench](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.5.0). Change `BOOST_SPEED` on line 4 from 10 to 12, press **Ctrl + Enter**, then click **装载并运行**. Watch the speedometer climb to 360 km/h. The two programs finish first on updates 476 and 426 respectively. At 30 game updates per second, the new rule cuts race time from **15.87 to 14.20 seconds**.
+Open [the Fox workbench](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.6.0). Change `BOOST_SPEED` on line 4 from 10 to 12, press **Ctrl + Enter**, then click **装载并运行**. Watch the speedometer climb to 360 km/h. The two programs finish first on updates 476 and 426 respectively. At 30 game updates per second, the new rule cuts race time from **15.87 to 14.20 seconds**.
 
-[![Ridgeline source beside a running CPU and GPU preview](docs/images/fox-editor.png)](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.5.0)
+[![Ridgeline source beside a running CPU and GPU preview](docs/images/fox-editor.png)](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.6.0)
 
-[300 km/h](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=load&v=6.5.0) · [360 km/h](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=turbo&v=6.5.0) · [Original assembly](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=classic&v=6.5.0) · [Compare CPU clocks](https://liduo111.github.io/Bitfox8/?lab=fox&tab=compare&v=6.5.0) · [Debug a dot product](https://liduo111.github.io/Bitfox8/?lab=fox&example=dot&v=6.5.0)
+[300 km/h](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=load&v=6.6.0) · [360 km/h](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=turbo&v=6.6.0) · [Original assembly](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=classic&v=6.6.0) · [Compare CPU clocks](https://liduo111.github.io/Bitfox8/?lab=fox&tab=compare&v=6.6.0) · [Debug a dot product](https://liduo111.github.io/Bitfox8/?lab=fox&example=dot&v=6.6.0)
 
 The [Fox source](site/ridge.fox) goes through a parser, type checker and optimizer to produce [assembly](generated/ridge65.asm), a [438-byte executable](generated/ridge65.bfx) and a [source map](generated/ridge65.map.json). The host writes the new words into an inactive slot over AXI4-Lite. The circuit checks length and CRC before activating the program. No resynthesis is needed to change a game rule. Open **指令调试** to follow a statement through machine instructions, registers and private RAM.
 
@@ -37,7 +71,7 @@ The CPU retains an 8-bit data path and 16-bit instructions. Executable capacity 
 
 On V6.5 the classic, built-in Fox and uploaded Fox races match for every one of 146,227,200 pixels and 380,800 audio samples per run. Against the v6.1.0 archive, a [dashboard fix](reports/hud-diff.log) changes 014 to 270 on 16 frames. All other pixels and audio match.
 
-[Language and tutorial](guides/fox.md) · [ISA and loader](guides/isa65.md) · [Trace 222 host transfers](https://liduo111.github.io/Bitfox8/?bus=program&v=6.5.0) · [Replay evidence](reports/fox-video.log)
+[Language and tutorial](guides/fox.md) · [ISA and loader](guides/isa65.md) · [Trace 222 host transfers](https://liduo111.github.io/Bitfox8/?bus=program&v=6.6.0) · [Replay evidence](reports/fox-video.log)
 
 ## V6.1 · Ridgeline
 
@@ -89,13 +123,14 @@ Press **Enter** and a red car appears under a striped sun. A small CPU has just 
 
 Bitfox 8 lets you follow that journey in both directions. Start with a line of assembly and see its effect on the road. Start with a pixel and read the video signals that carry it. The project brings together a custom ISA, the Fox compiler, a two-pass assembler, a dual-slot program store, Verilog RTL, six games, a simulation compiler and a test bench that compares two independent execution paths.
 
-**V6.5 is a playable digital prototype.** The CPU, graphics, input and video pipeline have passed simulation. Physical FPGA timing, board wiring and monitor compatibility remain unverified.
+**V6.6 is a playable digital prototype.** The CPU, graphics, input and video pipeline have passed simulation. Physical FPGA timing, board wiring and monitor compatibility remain unverified.
 
 ## Explore the machine
 
 | What to try | What to look for |
 |---|---|
-| [V6.5 · Play the console](https://liduo111.github.io/Bitfox8/) | Select Ridgeline or compare renderers on the other five cartridges. |
+| [B32 · Processor lab](https://liduo111.github.io/Bitfox8/?lab=b32&v=6.6.0) | Watch neural inference, step through assembly and inspect interrupt returns. |
+| [V6.6 · Play the console](https://liduo111.github.io/Bitfox8/) | Select Ridgeline or compare renderers on the other five cartridges. |
 | [V3 · Compare renderers](https://liduo111.github.io/Bitfox8/compare/) | Pause and drag the divider across the tail lights. Canvas and the RGB565 circuit draw the same game state in different ways. |
 | [V1 · Program the CPU](https://liduo111.github.io/Bitfox8/cpu/) | Step through a program, inspect the registers or edit assembly. The original browser peripherals make experiments quick. |
 
@@ -181,7 +216,7 @@ The video design targets a 25.2 MHz pixel clock. Each raster contains 800 × 525
 
 ![Inspecting an individual position on a scanline, including the sync and TMDS words](docs/images/signal.png)
 
-## Seven programs on one processor
+## Seven programs on the default 8-bit console
 
 | Bank | Firmware | Words used | Hardware technique |
 |---|---|---:|---|
@@ -209,9 +244,12 @@ The left column uses the original JavaScript renderer. The right column uses an 
 
 [The netlist compiler](sim/emit.py) translates a supported subset of flattened Yosys netlists into a two-state clock model. Zig compiles that model to WebAssembly. The [bridge](sim/bridge.c) clocks the CPU, three renderers and their scanout units, skips idle periods and evaluates TMDS codes on demand. Interactive mode also reuses a tested scanout map. Add `?scan=full` for the cycle-by-cycle display path. Browser input enters after debounce. A separate [Verilator harness](sim/native.cpp) drives the complete top level through raw button inputs, reset and clock.
 
-| V6.5 reference run | Result | Evidence |
+| V6.6 reference run | Result | Evidence |
 |---|---|---|
-| CPU and loader | 65,536 byte pairs, 16 call levels, 4,096-word upload and failed replacement | [ISA](reports/isa.log) · [Loader](reports/program65.log) |
+| B32 core and tools | 48,000 register results, 67 opcodes, 8 faults, full 64 KiB image | [Stress](reports/b32-stress.log) · [CLI](reports/b32-cli.log) · [Chrome](reports/b32-ui.log) |
+| B32 system | Four-state cycle checks and 476 race checkpoints. Independent Verilator top captures 921,600 pixels and 2,400 samples | [Icarus](reports/b32-cross.log) · [System](reports/b32-capture.log) |
+| B32 race | 29,245,440 pre-scanout pixels and 380,800 motor samples checked per path | [Race](reports/b32-video.log) |
+| 8-bit CPU and loader | 65,536 byte pairs, 16 call levels, 4,096-word upload and failed replacement | [ISA](reports/isa.log) · [Loader](reports/program65.log) |
 | Fox | 11,490 arithmetic and condition checks, cross-page execution, breakpoints and file round trips | [Compiler](reports/fox-check.log) · [CLI](reports/cli-check.log) · [Browser](reports/fox-ui.log) |
 | Ridgeline | 486 race frames checked. Three independent complete captures and 2,400 signed PCM samples | [Race](reports/race-regression.log) · [Controls](reports/ridge-ui.log) |
 | Host INT8 | 475 manual decisions replayed on the CPU, 16 numeric test vectors | [Network](reports/inference.log) · [CPU](reports/ridge.log) |
@@ -230,11 +268,13 @@ These measurements describe the tested scenarios. They do not establish timing c
 
 ## Run and rebuild
 
-Download the [single HTML file](https://github.com/liduo111/Bitfox8/releases/download/v6.5.0/Bitfox8-V6.5.html) and open it locally, or clone the repository. Replaying the saved test vectors takes Python and Node.js. No FPGA tools or npm packages are needed for this check.
+Download the [single HTML file](https://github.com/liduo111/Bitfox8/releases/download/v6.6.0/Bitfox8-V6.6.html) and open it locally, or clone the repository. Replaying the saved test vectors takes Python and Node.js. No FPGA tools or npm packages are needed for this check.
 
 ~~~sh
 git clone https://github.com/liduo111/Bitfox8.git
 cd Bitfox8
+node tools/b32.cjs run site/packed.b32 --trace
+node tools/b32.cjs run site/ridge.b32 --frames 31 --peek 552
 node tools/fox.cjs run site/dot.fox
 node tools/fox.cjs run site/ridge.fox --frames 500
 python scripts/check.py
@@ -249,7 +289,7 @@ python reproduce.py --rebuild --rtl --browser
 
 ## Where the project goes next
 
-Ridgeline now uses 214 program words and 24 private bytes. The [unsigned dot product](site/dot.fox) and [host INT8 experiment](guides/compute.md) give a future signed accelerator test inputs and reference outputs. A physical loading interface, a fragment expression compiler and board integration remain proposals on the [roadmap](ROADMAP.md).
+A [compiler backend for B32](ROADMAP.md) is the next proposed step. The current assembly examples give it concrete references for signed arithmetic, recursion, interrupts and packed inference. A second workload and data-transfer measurements will guide any dedicated accelerator. Physical loading, a board adapter and timing validation remain open.
 
 [Architecture and register map](guides/architecture.md) · [Verification](guides/verification.md) · [Release history](CHANGELOG.md) · [Working on Bitfox](CONTRIBUTING.md)
 

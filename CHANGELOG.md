@@ -6,6 +6,16 @@
 
 No user-visible changes recorded yet. 当前没有待发布的用户可见变更。
 
+## [V6.6.0](https://github.com/liduo111/Bitfox8/releases/tag/v6.6.0) · 2026-12-29
+
+[B32 实验台 / Processor lab](https://liduo111.github.io/Bitfox8/?lab=b32&v=6.6.0) · [Architecture / 架构](guides/b32.md) · [Changes / 变更](https://github.com/liduo111/Bitfox8/compare/v6.5.0...v6.6.0)
+
+- [B32](rtl/bitfox32.v) adds a selectable 32-bit, two-stage CPU with 16 registers, signed and unsigned arithmetic, four-lane DOT8, timer and DMA interrupts and eight precise fault codes. 新核提供 67 条指令、16 KiB 私有 SRAM 和 32 位地址。原 8 位游戏机仍是默认配置。
+- [BFX2](rtl/b32_program.v) adds two 64 KiB program slots, entry and CRC checks, a 32-bit host window and a [Node CLI](tools/b32.cjs). 支持汇编、反汇编、源码定位、AXI 装载和断点调试。Fox 1.0 继续为 8 位核生成 BFX1。
+- [Neural Ridgeline](site/ridge.b32) runs the entire 8 → 16 → 4 network and game on B32. Four implementations agree on all 475 decisions. 同核标量与四路实现每次决策平均消耗 1,490.73 和 550.73 个 CPU 周期。两路各核对 [29,245,440 个像素和 380,800 个引擎声采样](reports/b32-video.log)。
+- [The workbench](site/b32-lab.js) adds live counters, editable examples, source breakpoints, cycle and instruction steps, signed register and memory views, trace CSV, keyboard and touch takeover. 新增[第 30 次决策](https://liduo111.github.io/Bitfox8/?lab=b32&decision=30&v=6.6.0)与[单步 DOT8](https://liduo111.github.io/Bitfox8/?lab=b32&break=dot&v=6.6.0)直达入口。
+- [Icarus cross-checks](reports/b32-cross.log) cover 10,989 active clocks and 476 race updates. A separate [Verilator build](reports/b32-capture.log) captures three complete scanouts. 新增 B32 CI 作业和 Vivado 批处理选源。资源为 [Yosys 分模块估算](reports/xc7-blocks.txt)，尚未进行布局布线或实板验证。
+
 ## [V6.5.0](https://github.com/liduo111/Bitfox8/releases/tag/v6.5.0) · 2026-12-29
 
 - [ISA 6.5](guides/isa65.md) adds 12-bit control flow, 16 hardware return levels, full byte products, carry chains, checked indexing and private loads and stores. 单份程序容量扩至 4,096 个 16 位字。保留经典模式、七页 ROM 和旧卡带参考画面。

@@ -1,6 +1,12 @@
-# Bitfox 8 V6.5 · SoC bus / 总线接口规范
+# Bitfox 8 V6.6 · SoC bus / 总线接口规范
 
 [看游戏记录](https://liduo111.github.io/Bitfox8/?game=road&bus=game) · [Run DMA](https://liduo111.github.io/Bitfox8/?bus=dma) · [Fault injection](https://liduo111.github.io/Bitfox8/?bus=fault) · [RTL map](../rtl/bf_map.vh) · [Tests](../sim/bus.sv) · [Report](../reports/bus.log)
+
+## CPU configurations / 处理器配置
+
+The default 8-bit target keeps its existing local registers and BFX1 window. The [B32 target](b32.md) uses the same AXI adapters, arbitration and shared devices. Its local 0x0000–0x3FFF byte range bypasses the bus for 16 KiB of private SRAM. Only SHOW reaches the old control window. B32 reads keys with IN and publishes scene bytes with OUT. Host loader windows are mutually exclusive. Read the monitor version and loader identity before programming a target.
+
+B32 的程序槽和私有 RAM 各自独立，下面的指针窗口、菜单和页切换只适用于 8 位核。两种配置都能访问共享 SRAM、DMA、监视器、图形程序和外设。请按[装载顺序](b32.md)核对 BFX2 长度、入口和 CRC。
 
 ## 先看一次真实写入
 
@@ -66,7 +72,8 @@ All values below are hexadecimal byte addresses. Retain the distinction between 
 | 40001000–40001010 | CPU window, host | DMA registers below / 搬运控制 |
 | 40002000–4000201C | CPU window, host | Read-only monitor / 状态与诊断 |
 | 40003000–40003038 | CPU window, host | V6 shader, mesh and performance registers / 着色、模型和性能 |
-| 40004000–4000402C | host only | BFX1 program loading, mode, launch and CPU counters / 双槽程序装载与计数 |
+| 40004000–4000402C | host, B8 only | BFX1 program loading, mode, launch and CPU counters / 8 位核双槽装载与计数 |
+| 40005000–4000502C | host, B32 only | BFX2 staging, CRC, launch and counters / 32 位核双槽装载与计数 |
 | 50000000–5000FFFF | CPU window, host | External local target when present / 可插入的外设窗口 |
 
 **Bank 6 input.** On the [racing cartridge](ridge.md), KEY bits 0–3 are left, right, boost and brake. Physical raw bits 4–5 feed the two pedals. EVENT remains the previous, next, A and B edge nibble. Other programs still see only the two directions in KEY. DRAW = 6 in bank 6 selects the course. Mesh-control bits 29 and 30 select the depth and order diagnostics. The host OBJ upload capacity is unchanged.
@@ -97,17 +104,17 @@ LDA DATA2
 | 0C | CTRL / STATUS | Write bit 0 to start. Read bit 0 for BUSY. Bits 1 DONE and 2 ERROR are sticky, write one to clear. |
 | 10 | COPIED | Completed destination writes, read only / 已复制字数 |
 
-Program SRC, DST and COUNT while idle. Write START last. DMA raises `dma_irq` whenever DONE or ERROR is set. The CPU polls status in firmware. There is no interrupt vector in this ISA. A new START clears prior completion flags and validates both aligned ranges before issuing traffic. Zero length, overflow, out-of-range endpoints and partial overlap set ERROR without a transfer. Identical source and destination are allowed. A rejected configuration is a DMA error, distinct from a bus response error. Nonempty configuration writes while busy return SLVERR. Each word takes one bus read and one bus write. No caching, bursts or atomic descriptor snapshot across multiple managers. Use a single configuration owner at a time.
+Program SRC, DST and COUNT while idle. Write START last. DMA raises `dma_irq` whenever DONE or ERROR is set. Bitfox 8 polls status in firmware. B32 can take a DMA interrupt with CAUSE = 2. The [handler example](../site/copy.b32) acknowledges the device before returning. A new START clears prior completion flags and validates both aligned ranges before issuing traffic. Zero length, overflow, out-of-range endpoints and partial overlap set ERROR without a transfer. Identical source and destination are allowed. A rejected configuration is a DMA error, distinct from a bus response error. Nonempty configuration writes while busy return SLVERR. Each word takes one bus read and one bus write. No caching, bursts or atomic descriptor snapshot across multiple managers. Use a single configuration owner at a time.
 
 [裸机自测程序](../site/dma.asm) 在独立验证时装入第 3 页，写入测试字 42463835，再把它从 10000000 复制到 10000040。程序轮询完成位，写 1 清除，检查四个字节，最后把通过标志写到 RAM 02。测试镜像保存在 generated/dma_test.mem，正式卡带 ROM 共有七页。中断线已引出，当前 CPU 用轮询。
 
 ### Monitor / 诊断
 
-Offsets from 40002000 are 00 ID = 42463835, 04 VERSION = 00060500, 08 FEATURES (bits 0–5 for shared RAM, DMA, host, device present, V6 and the program loader), 0C completions, 10 bus errors, 14 extra target wait cycles, 18 last failing address, 1C video status. The latter has PPU busy, V5 busy, display live and selected V5 in bits 0–3, V5 FIFO depth in bits 7–4, V6 busy in bit 8 and selected V6 in bit 9. Counters wrap at 32 bits. Each monitor read sees the count before its own completion. In the browser's isolated experiment the video input is tied to zero. Full video status is wired at the system top.
+Offsets from 40002000 are 00 ID = 42463835, 04 VERSION = 00060500 for Bitfox 8 or 00060600 for B32, 08 FEATURES (bits 0–5 for shared RAM, DMA, host, device present, V6 and the program loader), 0C completions, 10 bus errors, 14 extra target wait cycles, 18 last failing address, 1C video status. The latter has PPU busy, V5 busy, display live and selected V5 in bits 0–3, V5 FIFO depth in bits 7–4, V6 busy in bit 8 and selected V6 in bit 9. Counters wrap at 32 bits. Each monitor read sees the count before its own completion. In the browser's isolated experiment the video input is tied to zero. Full video status is wired at the system top.
 
 ### CPU programs / 程序装载
 
-The [BFX1 interface](isa65.md) is a host-only control window. Staging can overlap execution in the other slot. Commit, mode selection and launch need the launcher idle and ready. In the [upload trace](https://liduo111.github.io/Bitfox8/?bus=program&v=6.5.0), an independent host submits the default 214-word racer and verifies the published header. This takes 222 transactions. The launch command is separate.
+The [BFX1 interface](isa65.md) is a host-only control window. Staging can overlap execution in the other slot. Commit, mode selection and launch need the launcher idle and ready. In the [upload trace](https://liduo111.github.io/Bitfox8/?bus=program&v=6.6.0), an independent host submits the default 214-word racer and verifies the published header. This takes 222 transactions. The launch command is separate.
 
 新版 CPU 可以用私有指令在一拍内操作 00–EF。内存与场景镜像同时更新。经典读写、外设寄存器和 SHOW 仍有总线记录。指令取出、私有访问、像素传输不经过仲裁。计数器可分别读出已执行指令、执行周期、私有操作数和等待周期。完整回放见[对照表](fox.md)。
 
