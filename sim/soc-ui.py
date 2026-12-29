@@ -126,7 +126,7 @@ with sync_playwright() as pw:
     assert download('Output')!=original
     print('PASS 100 real batch scores, serial and prefetch matrix, alternate seed, 65536-byte readback and per-tile export')
 
-    for w in [1920,1360,1080,920,790,610,590,390,320]:
+    for w in [1920,1360,1080,920,890,880,840,790,610,590,390,320]:
         pg.set_viewport_size({'width':w,'height':840})
         for name in ['banks','copy','tickets','digits','matrix']:
             tab(name)
@@ -141,7 +141,7 @@ with sync_playwright() as pw:
     wait("$('#socLab').open")
     pg.keyboard.press('Escape')
     wait("!$('#socLab').open")
-    print('PASS 45 layout checks from 320 to 1920 px and cancellation on close')
+    print('PASS 60 layout checks from 320 to 1920 px and cancellation on close')
 
     pg.set_viewport_size({'width':1360,'height':920})
     go('lab=fox2&example=tiles')
