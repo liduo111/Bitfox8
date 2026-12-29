@@ -22,6 +22,9 @@ tools/vivado-check/runs/
 generated/*
 !generated/asm.json
 !generated/fox-stats.json
+!generated/fox2-stats.json
+!generated/fox2-ridge.bfx2
+!generated/fox2-matrix.bfx2
 !generated/ridge65.bfx
 !generated/ridge65.asm
 !generated/ridge65.map.json
