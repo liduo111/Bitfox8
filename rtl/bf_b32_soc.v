@@ -1,6 +1,8 @@
-// B32 with the legacy control plane, shared data plane and G7.
+// B32 with the legacy control plane, shared data plane G7 and N75.
 `include "bf_map.vh"
-module bf_b32_soc(
+module bf_b32_soc #(parameter integer NPU_LG=4)(
+    output wire npu_busy,npu_irq,npu_quant,
+    output wire [127:0] npu_events,output wire [255:0] npu_hidden,
     output wire g7_busy,g7_irq,g7_mac,g7_vwrite,g7_pack,
     output wire [127:0] g7_events,output wire [2047:0] g7_lanes,
     output wire [511:0] g7_bytes,
@@ -62,7 +64,7 @@ module bf_b32_soc(
     wire [7:0] sine_index;
     initial $readmemh("sin.mem",sine);
     // Wait until every consumer is idle before a host takes ownership.
-    wire idle=!running && !clearing && !fire && !reset && !(|xbusy) && !g7_busy &&
+    wire idle=!running && !clearing && !fire && !reset && !(|xbusy) && !g7_busy && !npu_busy &&
         !video_status[8] && !video_status[1] && !video_status[0];
     assign ready=armed && !clearing && !reset;
     always @(posedge clk)begin
@@ -99,7 +101,9 @@ module bf_b32_soc(
     wire [127:0] local_din,local_dout;
     assign dma_busy=legacy_busy || |xbusy;
     assign dma_irq=legacy_irq || |xirq;
-    bf_xmem fabric128(
+    bf_xmem #(.NPU_LG(NPU_LG)) fabric128(
+        .npu_busy(npu_busy),.npu_irq(npu_irq),.npu_quant(npu_quant),
+        .npu_events(npu_events),.npu_hidden(npu_hidden),
         .g7_busy(g7_busy),.g7_irq(g7_irq),.g7_mac(g7_mac),.g7_vwrite(g7_vwrite),.g7_pack(g7_pack),
         .g7_events(g7_events),.g7_lanes(g7_lanes),.g7_bytes(g7_bytes),
         .clk(clk),.reset(reset),.relaunch(start || disarm),
@@ -138,7 +142,7 @@ module bf_b32_soc(
         .insn(insn),.pc(pc),.valid(valid),.running(running),.halted(halted),.fault(fault),
         .req(req),.wr(wr),.address(address),.wdata(wdata),.lanes(lanes),
         .ack(ack),.error(!private_ram && cpu_status!=0),.rdata(rdata),
-        .dma_irq(dma_irq || g7_irq),.input_data(input_data),.sine(sine[sine_index]),.sine_index(sine_index),
+        .dma_irq(dma_irq || g7_irq || npu_irq),.input_data(input_data),.sine(sine[sine_index]),.sine_index(sine_index),
         .scene_addr(scene_addr),.scene_data(dout),.scene_we(we),
         .commit(commit),.show(show),.reg_we(reg_we),.reg_dst(reg_dst),.reg_data(reg_data),
         .cycles(cycles),.retired(retired),.stalls(stalls),.redirects(redirects),

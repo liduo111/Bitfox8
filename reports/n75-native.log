@@ -1,0 +1,20 @@
+PASS N75 pins job 0, 2141 clocks, 0 hidden bytes and 16384 output words
+PASS N75 pins job 1 streamed, 2560 clocks, 0 hidden bytes and 16384 output words
+PASS N75 pins job 2, 90 clocks, 24 hidden bytes and 12 output words
+PASS N75 pins job 3, 108 clocks, 240 hidden bytes and 120 output words
+PASS N75 pins job 4, 3836 clocks, 48000 hidden bytes and 24000 output words
+PASS N75 pins job 5 streamed, 6500 clocks, 48000 hidden bytes and 24000 output words
+PASS N75 pins job 6, 17 clocks, 0 hidden bytes and 16 output words
+PASS N75 pins job 7, 146 clocks, 245 hidden bytes and 1120 output words
+PASS N75 pins job 8, 776 clocks, 3843 hidden bytes and 1008 output words
+PASS N75 pins job 9, 90 clocks, 24 hidden bytes and 12 output words
+PASS N75 pins job 10, 92 clocks, 48 hidden bytes and 24 output words
+PASS N75 pins job 11, 94 clocks, 72 hidden bytes and 36 output words
+PASS N75 pins job 12, 95 clocks, 96 hidden bytes and 48 output words
+PASS N75 pins job 13, 132 clocks, 408 hidden bytes and 204 output words
+PASS N75 pins job 14, 1682 clocks, 0 hidden bytes and 4224 output words
+PASS N75 pins job 15, 246 clocks, 520 hidden bytes and 2080 output words
+PASS N75 pins job 16, 422 clocks, 1989 hidden bytes and 3120 output words
+PASS N75 pins job 17, 330 clocks, 0 hidden bytes and 2144 output words
+PASS N75 pins job 18, 734 clocks, 2624 hidden bytes and 2624 output words
+PASS Verilator N75, AXI configuration, transfers, clocks, grants, counters, hidden layers and all XMEM outputs

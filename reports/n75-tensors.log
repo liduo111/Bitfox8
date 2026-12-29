@@ -1,0 +1,66 @@
+PASS linear 513 17 0 129 weights -> inputs bytes 369984 -> 337280 windows 29272 -> 27250
+PASS streamed linear 513 17 0 129 summed device windows 27250 -> 22402
+PASS N75 tensor 513 17 0 129 jobs 4 resident W 1 resident A 2 output words 66177 core 5786 sum of cold windows 27250
+PASS linear 541 11 7 127 weights -> inputs bytes 390592 -> 356992 windows 30914 -> 28836
+PASS streamed linear 541 11 7 127 summed device windows 28836 -> 23515
+PASS N75 tensor 541 11 7 127 jobs 4 resident W 1 resident A 2 output words 68707 core 6127 sum of cold windows 28836
+PASS linear 1281 256 64 158 weights -> inputs bytes 1864320 -> 1287808 windows 194308 -> 158452
+PASS streamed linear 1281 256 64 158 summed device windows 158452 -> 109711
+PASS N75 tensor 1281 256 64 158 jobs 9 resident W 2 resident A 6 output words 202398 core 76804 sum of cold windows 158452
+PASS linear 1023 128 0 259 weights -> inputs bytes 1540096 -> 1312896 windows 133835 -> 119688
+PASS streamed linear 1023 128 0 259 summed device windows 119688 -> 87855
+PASS N75 tensor 1023 128 0 259 jobs 9 resident W 2 resident A 6 output words 264957 core 36382 sum of cold windows 119688
+PASS spatial 3x2 56x60x78 bytes 37504 -> 26816 windows 2990 -> 2147
+PASS streamed conv2d 2x11x13x13 summed device windows 2147 -> 1955
+PASS N75 conv2d 2x11x13x13 core 419 logical im2col bytes 7722 largest A panel 3584 output words 3718
+PASS spatial 1x3 27x50x27 bytes 11008 -> 7040 windows 902 -> 589
+PASS streamed conv2d 1x9x9x9 summed device windows 589 -> 574
+PASS N75 conv2d 1x9x9x9 core 110 logical im2col bytes 2430 largest A panel 1728 output words 729
+PASS spatial 1x2 1024x96x128 bytes 794880 -> 672256 windows 62782 -> 55161
+PASS streamed conv2d 2x32x32x64 summed device windows 55161 -> 43722
+PASS N75 conv2d 2x32x32x64 core 12575 logical im2col bytes 147456 largest A panel 47104 output words 131072
+PASS spatial 1x1 1254x60x133 bytes 820736 -> 820736 windows 66190 -> 66190
+PASS streamed conv2d 2x33x19x133 summed device windows 66190 -> 53923
+PASS N75 conv2d 2x33x19x133 core 14091 logical im2col bytes 75240 largest A panel 27648 output words 166782
+PASS spatial 2x8 14x16x16 bytes 25088 -> 2880 windows 2011 -> 278
+PASS streamed conv2d 1x13x15x1 summed device windows 278 -> 313
+PASS N75 conv2d 1x13x15x1 core 60 logical im2col bytes 195 largest A panel 896 output words 195
+PASS spatial 1x7 12x32x14 bytes 10944 -> 2496 windows 898 -> 248
+PASS streamed conv2d 2x6x7x2 summed device windows 248 -> 248
+PASS N75 conv2d 2x6x7x2 core 56 logical im2col bytes 672 largest A panel 768 output words 168
+PASS spatial 5x1 22x99x15 bytes 12928 -> 6208 windows 1055 -> 548
+PASS streamed conv2d 1x9x11x3 summed device windows 548 -> 540
+PASS N75 conv2d 1x9x11x3 core 121 logical im2col bytes 2673 largest A panel 2816 output words 297
+PASS spatial 1x4 32x40x16 bytes 16704 -> 5184 windows 1353 -> 452
+PASS streamed conv2d 2x8x8x4 summed device windows 452 -> 437
+PASS N75 conv2d 2x8x8x4 core 88 logical im2col bytes 2048 largest A panel 2048 output words 512
+PASS spatial 3x2 50x10x30 bytes 36864 -> 11648 windows 2938 -> 951
+PASS streamed conv2d 1x15x19x5 summed device windows 951 -> 888
+PASS N75 conv2d 1x15x19x5 core 182 logical im2col bytes 570 largest A panel 3200 output words 1425
+PASS spatial 1x5 24x60x30 bytes 14272 -> 6656 windows 1160 -> 568
+PASS streamed conv2d 2x6x9x6 summed device windows 568 -> 541
+PASS N75 conv2d 2x6x9x6 core 111 logical im2col bytes 1296 largest A panel 1536 output words 648
+PASS spatial 2x4 50x36x56 bytes 46720 -> 19840 windows 3715 -> 1598
+PASS streamed conv2d 1x19x19x7 summed device windows 1598 -> 1480
+PASS N75 conv2d 1x19x19x7 core 310 logical im2col bytes 3249 largest A panel 3200 output words 2527
+PASS spatial 1x4 36x56x32 bytes 19008 -> 9088 windows 1533 -> 752
+PASS streamed conv2d 2x9x8x8 summed device windows 752 -> 716
+PASS N75 conv2d 2x9x8x8 core 142 logical im2col bytes 4608 largest A panel 2304 output words 1152
+PASS spatial 5x1 69x11x45 bytes 44800 -> 20736 windows 3562 -> 1672
+PASS streamed conv2d 1x15x23x9 summed device windows 1672 -> 1519
+PASS N75 conv2d 1x15x23x9 core 324 logical im2col bytes 1035 largest A panel 4416 output words 3105
+PASS spatial 4x4 18x64x16 bytes 33920 -> 3392 windows 2706 -> 322
+PASS streamed conv2d 2x11x12x1 summed device windows 322 -> 325
+PASS N75 conv2d 2x11x12x1 core 72 logical im2col bytes 1056 largest A panel 1152 output words 264
+PASS spatial 1x6 84x60x12 bytes 56640 -> 11584 windows 4496 -> 947
+PASS streamed conv2d 1x21x21x2 summed device windows 947 -> 890
+PASS N75 conv2d 1x21x21x2 core 181 logical im2col bytes 7938 largest A panel 5376 output words 882
+PASS spatial 1x5 36x192x15 bytes 20992 -> 12160 windows 1690 -> 1057
+PASS streamed conv2d 2x9x9x3 summed device windows 1057 -> 990
+PASS N75 conv2d 2x9x9x3 core 255 logical im2col bytes 7776 largest A panel 6912 output words 486
+PASS spatial 5x3 45x15x60 bytes 86720 -> 18496 windows 6864 -> 1493
+PASS streamed conv2d 1x25x27x4 summed device windows 1493 -> 1385
+PASS N75 conv2d 1x25x27x4 core 289 logical im2col bytes 675 largest A panel 2880 output words 2700
+PASS spatial 6x1 52x28x30 bytes 40320 -> 12032 windows 3211 -> 981
+PASS streamed conv2d 2x12x13x5 summed device windows 981 -> 918
+PASS N75 conv2d 2x12x13x5 core 188 logical im2col bytes 2496 largest A panel 3328 output words 1560

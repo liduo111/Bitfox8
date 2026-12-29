@@ -1,4 +1,4 @@
-# V7.0 · Shared memory and DMA / 共享内存与数据通路
+# V7.5 · Shared memory and DMA / 共享内存与数据通路
 
 [实验台 / Try it](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&pitch=64&v=7.0.0) · [原始数据 / Data kit](https://github.com/liduo111/Bitfox8/releases/download/v7.0.0/Bitfox8-V7.0-fabric.zip) · [记录 / Measurements](../generated/fabric.json) · [RTL](../rtl/bf_xmem.v) · [Fox](../site/lib/fabric.fox2)
 
@@ -21,7 +21,7 @@ Two DMA channels copy disjoint rectangles. All four start addresses are multiple
 
 The [top level](../rtl/bitfox_system.v) selects one CPU at elaboration. The default B8 leaves the new target and sockets inactive. `B32=1` instantiates one [B32 subsystem](../rtl/bf_b32_soc.v). Program storage, private data RAM, the [V5.5 control plane](bus.md) and the V6 renderer are separate. New external pins use the system clock. Tie unused input pins low. Named instantiation is recommended when migrating a board wrapper.
 
-顶层二选一。默认配置仍运行 B8，B32 配置含一颗 32 位核。V6 图形管线继续使用独立显存。原来的 4 KiB 共享区、逐字 DMA、设备插槽、视频寄存器、BFX1 与 BFX2 的装载协议都保留。八个端口描述请求来源，P6 和 P7 分别让 G7 的读写单元和外部请求端轮流使用。当前没有缓存一致性协议、外部 DDR、多核处理器或独立 NPU。
+顶层二选一。默认配置仍运行 B8，B32 配置含一颗 32 位核。V6 图形管线继续使用独立显存。原来的 4 KiB 共享区、逐字 DMA、设备插槽、视频寄存器、BFX1 与 BFX2 的装载协议都保留。八个端口描述请求来源，P6 和 P7 分别让 G7 的读写单元和外部请求端轮流使用。[N75](n75.md) 通过 P1 至 P4 共享 DMA 通路，同一行的四段数据可分多拍完成。当前没有缓存一致性协议、外部 DDR 或多核处理器。
 
 ```mermaid
 flowchart LR
@@ -34,10 +34,13 @@ flowchart LR
   C --> D1["DMA 1 · 4 credits"]
   D0 <--> L
   C <-->|P0| X["4 round-robin arbiters"]
-  D0 <-->|P1 / P2| X
-  D1 <-->|P3 / P4| X
+  C --> T["N75 INT8"]
+  T <--> S["4 DMA / N75 selectors"]
+  D0 <--> S
+  D1 <--> S
+  S <-->|P1 to P4| X
   A["AXI4 · 128 bits"] <-->|P5| X
-  C --> G["G7 integer GPU"]
+  C --> G["G7 compute GPU"]
   G <--> M["Two fair selectors"]
   N["2 native sockets"] <--> M
   M <-->|P6 / P7| X
@@ -57,6 +60,7 @@ Probe `FEATURES[6]` at `0x40002008` before using the extension. Addresses below 
 | `0x22000000..2203FFFF` | Read word | Swap in 1, returning the old word. Unlock through the normal aperture with a zero store. |
 | `0x40006000` | Control | Identification, live status and counters. |
 | `0x40006100` / `0x40006200` | Control | DMA 0 / DMA 1. Same register layout. |
+| `0x40006400..400064FF` | Control | [N75 descriptor, commands and counters](n75.md). Check the N75 ID word. |
 | `0x40006800..40006FFF` | Control | [G7 program, commands, counters and readback](g7.md). Check `FEATURES[7]`. |
 
 The two atomic windows address the same physical words. Each read has a side effect. No speculative reads. Writes, misaligned accesses and B32 subword reads to the atomic windows fail. A scalar aligned AXI4-Lite read is a word request. Bulk AXI4 accepts only the ordinary aperture.
@@ -68,8 +72,8 @@ The two atomic windows address the same physical words. Each read has a side eff
 | Port | Source | Contract |
 |---|---|---|
 | P0 | B32 or AXI4-Lite | A single scalar slot after control arbitration. |
-| P1, P2 | DMA 0 | Shared read, shared write. Local transfers arbitrate at [private SRAM](../rtl/b32_sram.v) separately. |
-| P3, P4 | DMA 1 | Shared read, shared write. |
+| P1, P2 | DMA 0 or N75 stripes 0, 1 | Shared read, shared write. Local transfers arbitrate at [private SRAM](../rtl/b32_sram.v) separately. |
+| P3, P4 | DMA 1 or N75 stripes 2, 3 | Shared read, shared write. |
 | P5 | AXI4 | One shared beat slot for both directions. |
 | P6, P7 | `acc_*` and G7 | External P6 uses the low slice. P6 also accepts G7 reads and atomics. P7 also accepts G7 stores. |
 

@@ -1,0 +1,211 @@
+<dialog id="n75Lab" aria-labelledby="n75Title">
+ <div class="ntop">
+  <div class="nlogo"><!--ICON--><h2 id="n75Title">BITFOX <strong>N75</strong></h2><span>V7.5</span></div>
+  <nav aria-label="实验台页面">
+   <button data-npage="compare" aria-pressed="true">性能对照</button>
+   <button data-npage="vision" aria-pressed="false">赛车视觉</button>
+   <button data-npage="io" aria-pressed="false">传输实验</button>
+   <button data-npage="area" aria-pressed="false">芯片资源</button>
+   <button data-npage="custom" aria-pressed="false">编写任务</button>
+  </nav>
+  <div class="nclose"><small>RTL SIM</small><button id="n75Close" title="关闭实验台" aria-label="关闭 N75 实验台">×</button></div>
+ </div>
+ <div class="nbody">
+  <div id="n75Compare">
+   <div class="nrow ntoolbar">
+    <div class="nseg nworkload" role="group" aria-label="计算任务">
+     <button data-ncase="2000" aria-pressed="true">2,000 张</button>
+     <button data-ncase="10">10 张</button><button data-ncase="1">单张</button>
+     <button data-ncase="draw">手写</button><button data-ncase="matrix">矩阵乘法</button>
+    </div>
+    <div class="nrow ntools">
+     <button id="n75CPU" title="在当前设备完整执行 B32，较大的任务需要数分钟">重测 B32</button>
+     <select id="n75Export" aria-label="导出测量文件"><option value="">导出</option><option value="csv">周期 CSV</option><option value="json">计数器 JSON</option><option value="trace">逐拍轨迹 CSV</option><option value="output">输出 BIN</option><option value="input">输入 BIN</option><option value="hidden">隐藏层 BIN</option></select>
+     <button id="n75Run" class="nprimary">重新运行</button>
+    </div>
+   </div>
+   <div class="nrow ntitle"><h3 id="n75Task">数字识别</h3><span id="n75Shape"></span><span id="n75Status" role="status"></span></div>
+   <div class="ngrid">
+    <section class="ncard nbench">
+     <div class="nrow ncap"><h4>实测周期</h4><div class="nseg" role="group" aria-label="时间范围"><button data-ntime="cycles" aria-pressed="true">核心</button><button data-ntime="total">含传输</button><button data-ntime="cold">冷启动</button></div></div>
+     <div class="nrow nlead">
+      <div><div class="nnum" id="n75GPUgain">—</div><small>N75 相对 G7</small></div>
+      <div><div class="nnum" id="n75CPUgain">—</div><small>N75 相对 B32</small></div>
+     </div>
+     <div id="n75Bars"></div>
+     <div class="nfine" id="n75Mode"></div>
+     <div class="nsource" id="n75Origin"></div>
+    </section>
+    <section class="ncard ndie">
+     <div class="nrow ncap"><h4>乘加阵列</h4><span id="n75State" class="nbadge">N75 · R16</span></div>
+     <canvas id="n75Chip" width="800" height="478" aria-label="逐拍阵列示意图，每个计算单元处理八对有符号整数"></canvas>
+     <div class="nrow nstats">
+      <div title="有乘加指令发射的周期比例"><b id="n75Occ">—</b><small>发射占比</small></div>
+      <div title="有用乘加数除以核心周期与峰值的乘积，不把填充计入有效工作"><b id="n75Useful">—</b><small>有效利用率</small></div>
+      <div title="每个核心周期完成的有效乘加次数"><b id="n75Rate">—</b><small>MAC / 拍</small></div>
+     </div>
+     <div class="nsource" id="n75DieInfo">16 行 × 8 列 · 每单元 8 MAC</div>
+    </section>
+    <section class="ncard nresult">
+     <div class="nrow ncap"><h4 id="n75OutTitle">分类结果</h4><span id="n75Match" class="nbadge"></span></div>
+     <div id="n75Digits">
+      <div class="nrow nsample">
+       <canvas id="n75Image" width="240" height="240" aria-label="八乘八灰度输入"></canvas>
+       <div class="ninfo">
+        <div class="nrow npred"><div><small>预测</small><b id="n75Prediction">—</b></div><span id="n75Truth"></span></div>
+        <small>隐藏层 · 24 通道</small>
+        <canvas id="n75Hidden" width="380" height="64" aria-label="隐藏层量化结果"></canvas>
+       </div>
+      </div>
+      <div class="nrow nscores"><small>10 类分数</small><span id="n75Logit"></span></div>
+      <canvas id="n75Classes" width="680" height="142" aria-label="十个类别的带符号分数"></canvas>
+      <div class="nrow nstep" id="n75Nav">
+       <button id="n75Prev" aria-label="上一张">‹</button>
+       <label><input id="n75Idx" type="number" value="1" min="1" max="2000" aria-label="样本编号"><span id="n75Size"></span></label>
+       <button id="n75Next" aria-label="下一张">›</button>
+       <button id="n75Wrong">看错例</button>
+      </div>
+      <div class="nrow nstep" id="n75Drawing" hidden>
+       <button id="n75Clear">清空</button><span>在格子里画数字</span><button class="nprimary" id="n75Infer">识别</button>
+      </div>
+     </div>
+     <div id="n75Matrix" hidden>
+      <canvas id="n75Heat" width="384" height="384" aria-label="点击选择输出矩阵的行和列"></canvas>
+      <div class="nrow nlegend"><small>负值</small><i></i><small>正值</small></div>
+      <output id="n75Cell"></output>
+     </div>
+    </section>
+   </div>
+   <section class="ncard ntiming">
+    <div class="nrow ncap"><h4>逐拍追踪</h4><div class="nrow ntracehead">
+     <span id="n75Clock"></span>
+     <button id="n75Back" aria-label="退一拍">−1</button>
+     <button id="n75Play" aria-label="播放或暂停">播放</button>
+     <button id="n75Forward" aria-label="进一拍">+1</button>
+    </div></div>
+    <div class="nrow nscope"><div><span>读取</span><span>乘加</span><span>量化</span><span>写回</span></div>
+     <div class="nwaves"><canvas id="n75Trace" width="2400" height="152" aria-label="四条逐时钟信号，点击定位"></canvas><i id="n75Marker"></i>
+      <input type="range" id="n75Seek" min="0" max="1" value="0" aria-label="选择 N75 核心时钟">
+     </div>
+    </div>
+    <div class="nrow nfoot"><span id="n75Event"></span><span id="n75Warm"></span></div>
+   </section>
+   <div class="nrow ndisclose"><span>数值来自 Verilog 仿真，示意图由逐拍信号驱动。时钟周期不代表实物耗时。</span><button id="n75Explain">查看面积与带宽 →</button></div>
+  </div>
+  <div id="n75Vision" hidden>
+   <div class="nrow ncap nvtools">
+    <div class="nrow">
+     <select id="n75VFrame" aria-label="赛车画面"><option value="0">发车 · 第 1 帧</option><option value="12">加速 · 第 13 帧</option><option value="32">追逐 · 第 33 帧</option></select>
+     <div class="nseg"><button data-nres="80" aria-pressed="true">80 × 60</button><button data-nres="128" aria-pressed="false">128 × 96</button></div>
+    </div>
+    <div class="nseg" role="group" aria-label="窗口布局"><button data-nspatial="auto" aria-pressed="true">合并窗口</button><button data-nspatial="single" aria-pressed="false">逐点展开</button></div>
+    <div class="nrow"><button id="n75VSave" disabled>导出 INT32</button><button id="n75VRun" class="nprimary">重新计算</button></div>
+   </div>
+   <div class="nrow ntitle"><h3>赛车画面的八个特征通道</h3><span id="n75VLayout">3 × 3 × RGB　/　INT8</span><span id="n75VStatus" role="status"></span></div>
+   <div class="nvgrid">
+    <section class="ncard">
+     <div class="nrow ncap"><h4>输入画面</h4><span id="n75VSource" class="nbadge">B8 + V6</span></div>
+     <div class="nvmap"><canvas id="n75VImage" width="80" height="60" aria-label="由第六代图形电路绘制的赛车画面，点击取样"></canvas><i></i></div>
+     <div class="nrow ncap nvinfo"><span id="n75VPixel"></span><span id="n75VRgb"></span></div>
+    </section>
+    <section class="ncard">
+     <div class="nrow ncap"><h4 id="n75VTitle">卷积输出</h4><div class="nseg"><button data-nshade="signed" aria-pressed="true">正负</button><button data-nshade="abs" aria-pressed="false">幅值</button></div></div>
+     <div class="nvmap"><canvas id="n75VMap" width="80" height="60" aria-label="NPU 逐像素卷积输出，点击选中像素"></canvas><i></i></div>
+     <div class="nrow ncap nvinfo"><span id="n75VRange"></span><b id="n75VResult"></b></div>
+    </section>
+    <section class="ncard nvside">
+     <div class="nrow ncap"><h4>卷积核</h4><button id="n75VEdit">复制并编辑</button></div>
+     <form id="n75VKernel"><div id="n75VWeights"></div><button class="nprimary" type="submit" hidden>运行自定义通道</button></form>
+     <div class="nfine" id="n75VExplain"></div>
+     <div class="nvterms" id="n75VTerms" aria-label="九个位置的乘积之和"></div>
+     <div id="n75VSum" class="nsource"></div>
+    </section>
+   </div>
+   <div id="n75VChannels" role="group" aria-label="输出通道"></div>
+   <div class="nrow nstats" id="n75VStats"></div>
+   <p class="nfine">B8 运行《云脊竞速》，V6 输出 640 × 480 RGB565。主机缩放、量化和排布，N75 计算八个通道。合并窗口共用像素，额外乘零换取更少传输。设备周期含配置与传输，渲染、预处理和核对另计。点画面查看 27 次乘加。</p>
+  </div>
+  <div id="n75Io" hidden>
+   <div class="nrow ncap niotop">
+    <div class="nseg" aria-label="传输实验任务" role="group"><button data-nio="2000">2,000 张</button><button data-nio="matrix">矩阵乘法</button></div>
+    <div class="nrow"><button id="n75IoCSV" disabled>总线 CSV</button><button id="n75IoRun" class="nprimary">重新运行</button></div>
+   </div>
+   <div class="nrow ntitle"><h3>边计算，边读回</h3><span>同一份输入 · 相同输出长度 · 首次装载</span>
+     <span id="n75IoStatus" role="status"></span>
+   </div>
+   <section class="ncard">
+    <div class="nrow ncap"><h4>主机用时</h4><span id="n75IoSaved" class="nbadge"></span></div>
+    <div id="n75IoBars"></div>
+    <div class="nfine">等全部完成再读时，启动、执行和轮询单独计时。流水读回时，主机看到输出已写完一段就开始读，图中合并计时，重叠区间只算一次。</div>
+   </section>
+   <div class="nareaGrid">
+    <section class="ncard">
+     <div class="nrow ncap"><h4>流水读回时的总线活动</h4><span class="nbadge">XMEM · 16 B</span></div>
+     <div class="nrow niokey"><i></i> N75 写入 <i></i> AXI4 读回</div>
+     <div class="niochart">
+      <canvas id="n75IoChart" width="1800" height="280" aria-label="每拍已获准的写入和读回数量"></canvas>
+      <i id="n75IoMarker"></i>
+     </div>
+     <div class="nrow niostep">
+      <button id="n75IoPrev" aria-label="上一拍">−1</button>
+      <input type="range" min="0" max="1" value="0" id="n75IoSeek" aria-label="读回窗口时钟">
+      <button id="n75IoNext" aria-label="下一拍">+1</button>
+     </div>
+     <div id="n75IoEvent"></div>
+    </section>
+    <section class="ncard">
+     <div class="nrow ncap"><h4>快在哪里</h4><span id="n75IoCount" class="nbadge"></span></div>
+     <div class="nrow nstats" id="n75IoDetails"></div>
+     <p class="nfine" id="n75IoWhy"></p>
+     <p class="nfine">主机通过寄存器 30 查询完整写入的 64 字节行数，等连续可读数据达到 1 KiB 再发起突发读取，末尾不足的部分在完成时收尾。每条读请求都与之前的写入地址逐一核对。</p>
+    </section>
+   </div>
+   <p class="nfine">横轴从主机发送启动命令开始，结束于最后一次读回或完成确认。总时间包含输入上传。波形按像素聚合，滑块和 CSV 保留每一拍。主机在等待和传输期间也会推动电路时钟。</p>
+  </div>
+  <div id="n75Area" hidden>
+   <div class="nrow ntitle"><h3>芯片资源</h3><span>Yosys / ABC9 · Xilinx 7 系列 · 独立综合</span><button id="n75AreaCSV">资源 CSV</button></div>
+   <section class="ncard nresources"><div class="ntable"><table id="n75Table"></table></div>
+    <p class="nfine">各处理器独立综合。最末一行包括 B32、完整 G7、16 行 N75、共享内存和控制器，不能与上方各行相加。LC 是估算逻辑单元，LUT 是 LUT1 至 LUT6 数量之和，RAM32M / RAM64M 单独统计。未测布局布线、频率与功耗。</p>
+   </section>
+   <div class="nareaGrid">
+    <section class="ncard">
+     <div class="nrow ncap"><h4>同一电路，四种规模</h4><div class="nseg"><button data-nscale="2000" aria-pressed="true">2,000 张</button><button data-nscale="matrix">矩阵</button></div></div>
+     <div id="n75Scaling"></div><div class="nfine">选择一行查看带宽限制。柱长与有效 MAC / 拍成正比。</div>
+    </section>
+    <section class="ncard">
+     <div class="nrow ncap"><h4 id="n75Choice">R16</h4><span class="nbadge">Icarus RTL</span></div>
+     <div class="nrow nstats" id="n75Detail"></div>
+     <div id="n75Floor"></div><p id="n75Reason" class="nfine"></p>
+    </section>
+   </div>
+   <p class="nfine">B32 是 CPU 核，G7 包含整数、浮点和混合精度通路，N75 针对 INT8。每拍每 DSP 吞吐按整个模块的 DSP 数量计算，取 128³ 矩阵和 2,000 张图的核心周期。独立模块不含共享 XMEM。</p>
+  </div>
+  <div id="n75Custom" hidden>
+   <div class="nrow ntitle"><h3>编写任务</h3><span>生成有符号 INT8 张量，再用 Fox 2 编译出 B32 主程序</span></div>
+   <div class="nareaGrid">
+    <section class="ncard">
+     <div class="nrow ncap"><h4>张量形状</h4><button id="n75Random">换一组输入</button></div>
+     <form id="n75Form">
+      <label>样本 M<input type="number" required name="m" min="1" max="4096" value="37"></label>
+      <label>输入 K<input type="number" required name="k" min="1" max="256" value="93"></label>
+      <label>隐藏 H<input type="number" required name="h" min="0" max="64" value="24"></label>
+      <label>输出 N<input type="number" required name="n" min="1" max="128" value="10"></label>
+      <label>量化右移<input type="number" required name="shift" min="0" max="30" value="9"></label>
+      <label>种子<input type="number" required name="seed" min="0" max="4294967295" value="75"></label>
+      <label><input type="checkbox" name="bias" checked> 偏置</label>
+      <label><input type="checkbox" name="relu"> 输出 ReLU</label>
+      <button class="nprimary" type="submit">运行并核对</button>
+     </form>
+     <p class="nfine">H 为 0 时执行单层矩阵乘法。H 大于 0 时，隐藏层在片上完成舍入、量化和 ReLU。两层的输出通道分别向上对齐至 8 后，合计最多 128 个。输入、权重和输出共用 256 KiB。</p>
+     <div id="n75CustomStatus" class="nsource" role="status"></div>
+     <div id="n75CustomData" hidden></div>
+    </section>
+    <section class="ncard">
+     <div class="nrow ncap"><h4>B32 调度程序</h4><select id="n75Save" aria-label="导出自定义程序"><option value="">导出</option><option value="fox2">Fox 2 源码</option><option value="bfx2">BFX2 程序</option><option value="input">XMEM 输入</option><option value="output">输出 BIN</option></select></div>
+     <pre id="n75Code"></pre>
+     <p class="nfine">同一组张量先由主机提交，再由 B32 指令提交。两次输出都逐项核对标量参考。输入文件从 XMEM 字节偏移 0 开始装载。</p>
+    </section>
+   </div>
+  </div>
+ </div>
+</dialog>

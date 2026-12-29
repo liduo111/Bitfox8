@@ -1,0 +1,2 @@
+PASS N75 all 16777216 signed INT8 triples, one active K position, 4194304 paired tiles
+PASS N75 all 16777216 signed INT8 triples, eight active K positions, 4194304 paired tiles

@@ -1,0 +1,10 @@
+PASS streamed gemm-128 6706 with I/O, 2560 under contention, 32768 early bytes, 1728 concurrent write and read clocks
+PASS gemm-128 core 2431761 8799 2141 with I/O 2438005 15016 8356 cold 2445247 15538 8383 resident 2109
+PASS 1 images 24 hidden bytes, 10 logits, 1 IDs, 1 correct
+PASS digits-1 core 5112 373 90 with I/O 5254 518 236 cold 10531 1442 263 resident 60
+PASS 10 images 240 hidden bytes, 100 logits, 10 IDs, 10 correct
+PASS digits-10 core 47610 565 108 with I/O 47824 773 317 cold 53101 1697 344 resident 78
+PASS streamed digits-2000 14859 with I/O, 6500 under contention, 94080 early bytes, 2632 concurrent write and read clocks
+PASS 2000 images 48000 hidden bytes, 20000 logits, 2000 IDs, 1984 correct
+PASS digits-2000 core 9444390 30142 3836 with I/O 9460655 44411 18104 cold 9465932 45299 18131 resident 3806
+PASS 19 pin replay packets. B32 long runs replayed

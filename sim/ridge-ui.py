@@ -2,7 +2,7 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 import sys
-target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V7.4.html'
+target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V7.5.html'
 url=target if target.startswith('https://') else Path(target).resolve().as_uri()
 with sync_playwright() as pw:
     browser=pw.chromium.launch(channel='chrome',headless=True,args=['--mute-audio'])
@@ -33,7 +33,7 @@ with sync_playwright() as pw:
         assert pg.evaluate('speed[15]+2===m[18] && speed[0]>40000 && m[17]===0 && m[10]===0')
         assert pg.evaluate('()=>{const d=gpuScreen.g.getImageData(0,48,640,384).data;const c=new Uint32Array(d.buffer);return c.every((v,i)=>v===table[fastOut[30720+i]])}')
     pg.goto(url,timeout=75000)
-    assert pg.inner_text('.version')=='V7.4'
+    assert pg.inner_text('.version')=='V7.5'
     click('#launchRace');wait('m[0]===6&&m[5]&&m[14]>=14')
     first_race_view()
     pg.wait_for_function('bytes[5]>=1')

@@ -1,0 +1,325 @@
+/* The original console keeps its physical controls. Both accelerators
+   share the two-button slot in the console header. */
+header .accelButtons{display:flex;gap:4px;align-items:center}
+header #openN75{background:#145c4e;color:#edfdf3;border-radius:7px;padding:9px 10px;box-shadow:0 2px #093e36}
+@media(max-width:1270px){header,.playing header{gap:7px}header #openN75{font-size:11px;padding-inline:5px}}
+@media(min-width:591px) and (max-width:840px){header,.playing header{gap:3px}header .utility,header #openN75,header #openG7{padding-inline:3px;font-size:10px}header .brand svg{width:20px}}
+@media(max-width:590px){header .accelButtons{grid-row:1;grid-column:2;gap:3px}header #openN75,header #openG7{padding:7px 4px;font-size:11px}}
+@media(max-width:400px){header #openN75,header #openG7{padding-inline:3px;font-size:10px}}
+#n75Lab{
+ --nt:#eef4f6;--nh:#a3b5bd;--na:#72f0c3;--nb:#90baff;--ny:#f9bb73;--ne:#2d3d46;--panel:#16232b;
+ --digits:"Cascadia Mono","SFMono-Regular",Consolas,monospace;
+ padding:0;max-width:100vw;max-height:100dvh;width:min(1480px,97vw);height:min(916px,96dvh);
+ background:#0d171e;color:var(--nt);border:1px solid #3b4c55;border-radius:16px;color-scheme:dark;
+ font:14px/1.45 system-ui,"Microsoft YaHei UI",sans-serif;font-variant-numeric:tabular-nums;
+ text-align:left;overflow:auto;box-shadow:0 26px 80px #02090f91;overscroll-behavior:contain
+}
+#n75Lab::backdrop{background:#050d14da;backdrop-filter:blur(8px)}
+#n75Lab *{box-sizing:border-box}
+#n75Lab :is(h2,h3,h4,p,pre){margin:0;letter-spacing:normal;color:inherit}
+#n75Lab small{font-size:12px;color:var(--nh)}
+#n75Lab :is(button,select,input){font:inherit;background:#20303a;color:var(--nt);border:1px solid #364b57;box-shadow:none;border-radius:7px;
+ min-height:34px;line-height:1.3;padding:7px 12px;margin:0;letter-spacing:0}
+#n75Lab :is(button,select):hover{background:#2e424d;filter:none}
+#n75Lab button:active{transform:translateY(1px)}
+#n75Lab button:disabled,#n75Lab select:disabled{opacity:.42;cursor:default}
+#n75Lab button:focus-visible,#n75Lab input:focus-visible,#n75Lab select:focus-visible{outline:2px solid var(--na);outline-offset:1px}
+#n75Lab .nprimary{background:var(--na);color:#082820;font-weight:700;border-color:transparent}
+#n75Lab .nprimary:hover{background:#9cf7d7}
+#n75Lab .nrow,#n75Lab .ntop,#n75Lab .nlogo,#n75Lab .nclose,#n75Lab .nseg,#n75Lab nav{display:flex;align-items:center;gap:10px}
+#n75Lab .ntop{justify-content:space-between;min-height:65px;background:#101c23;padding:12px clamp(15px,2vw,34px);border-bottom:1px solid var(--ne)}
+#n75Lab .nlogo svg{width:35px;height:32px}
+#n75Lab .nlogo h2{font:800 21px/1.1 system-ui;letter-spacing:-.9px;white-space:nowrap}
+#n75Lab .nlogo h2 strong{color:var(--na)}
+#n75Lab .nlogo span,#n75Lab .nbadge{font:600 12px/1.1 var(--digits);background:#23363e;padding:5px 8px;color:#c3d3db;border-radius:5px}
+#n75Lab .nclose{gap:19px;justify-content:flex-end;min-width:180px}
+#n75Lab .nclose small{letter-spacing:1.2px;font:600 12px var(--digits)}
+#n75Lab .nclose small:before,#n75Lab .nsource:before{content:"";display:inline-block;width:6px;height:6px;background:var(--na);border-radius:50%;margin:0 6px 2px 0}
+#n75Lab #n75Close{font-size:22px;min-width:34px;padding:1px;background:transparent}
+#n75Lab nav{gap:4px}
+#n75Lab nav button{background:none;border:1px solid transparent;color:var(--nh);border-radius:7px;font-weight:600}
+#n75Lab nav button[aria-pressed=true]{background:#263740;color:var(--nt)}
+#n75Lab .nbody{padding:18px clamp(15px,2vw,34px)}
+#n75Lab .ntoolbar,#n75Lab .ncap,#n75Lab .nfoot,#n75Lab .ndisclose,#n75Lab .nstats,#n75Lab .nscores{justify-content:space-between}
+#n75Lab .nseg{padding:3px;background:#0a141a;border-radius:9px;border:1px solid var(--ne);gap:2px;font-size:12px}
+#n75Lab .nseg button{min-height:26px;border:0;border-radius:5px;padding:5px 9px;background:transparent;color:var(--nh)}
+#n75Lab .nseg button[aria-pressed=true]{background:#29433f;color:var(--na);font-weight:650}
+#n75Lab .nseg button:hover{color:var(--nt)}
+#n75Lab .nworkload{font-size:14px}
+#n75Lab .nworkload button{padding:6px 15px}
+#n75Lab .ntools select,#n75Save{width:87px}
+#n75Lab .ntitle{margin:18px 0 14px;gap:16px;flex-wrap:wrap}
+#n75Lab .ntitle h3{font-size:22px;font-weight:690;line-height:1.3}
+#n75Lab .ntitle span{color:var(--nh);font:13px/1.45 var(--digits)}
+#n75Lab #n75Status,#n75Lab #n75AreaCSV{margin-left:auto}
+#n75Lab #n75Status{font:13px/1.45 system-ui;color:var(--na)}
+#n75Lab .nerror,#n75Lab #n75Status.nerror{color:#ffaa99}
+#n75Lab .ngrid{display:grid;grid-template-columns:1.19fr 1.07fr 1fr;gap:14px;align-items:stretch}
+#n75Lab .ncard{min-width:0;border:1px solid var(--ne);border-radius:13px;padding:16px 19px;background:var(--panel);display:flex;flex-direction:column;gap:12px}
+#n75Lab .ncap{min-height:34px;gap:6px}
+#n75Lab .ncap h4{font-size:16px;font-weight:650;white-space:nowrap}
+#n75Lab .nlead{gap:clamp(22px,3.3vw,62px);padding-bottom:13px;border-bottom:1px solid var(--ne)}
+#n75Lab .nnum{font:600 clamp(24px,2.5vw,40px)/1.18 var(--digits);color:var(--na);letter-spacing:-1.6px}
+#n75Lab .nlead div:nth-child(2) .nnum{color:var(--nt)}
+#n75Lab #n75Bars{flex:1;display:flex;flex-direction:column;justify-content:space-evenly;gap:12px}
+#n75Lab .nbar .nrow{justify-content:space-between;font:600 15px var(--digits);margin-bottom:6px}
+#n75Lab .nbar small{font:12px system-ui;color:var(--nh);margin-left:auto}
+#n75Lab .nline{height:8px;border-radius:3px;overflow:hidden;background:#0c181e}
+#n75Lab .nline i{display:block;height:100%;border-radius:inherit;background:var(--na);transition:width .25s ease-out}
+#n75Lab .nfine,#n75Lab .nsource,#n75Lab .nfoot,#n75Lab .ndisclose{font-size:12px;line-height:1.6;color:var(--nh)}
+#n75Lab .nsource{border-top:1px solid var(--ne);padding-top:10px;color:#c1d1d6}
+#n75Lab .ndie{background:linear-gradient(160deg,#17262e,#101e25)}
+#n75Lab canvas{display:block;max-width:100%;border:0;border-radius:0;image-rendering:auto;box-shadow:none;background:none}
+#n75Lab #n75Chip{align-self:center;flex:1;width:100%;height:0;min-height:182px;object-fit:contain}
+#n75Lab .nstats{gap:8px}
+#n75Lab .nstats b{font:600 clamp(17px,1.6vw,25px) var(--digits);letter-spacing:-.6px}
+#n75Lab .nstats small{display:block;margin-top:2px}
+#n75Lab .nbadge{color:var(--na);background:#1e3836;font:12px/1.35 system-ui}
+#n75Lab #n75Digits,#n75Lab #n75Matrix{display:flex;flex-direction:column;gap:12px;flex:1;justify-content:space-evenly}
+#n75Lab .nsample{gap:20px}
+#n75Lab #n75Image{width:36%;max-width:132px;aspect-ratio:1;border-radius:7px;touch-action:none}
+#n75Lab .ninfo{flex:1;min-width:0}
+#n75Lab .npred{justify-content:flex-start;gap:15px;margin-bottom:7px}
+#n75Lab .npred b{display:block;font:650 37px/1 var(--digits);color:var(--na)}
+#n75Lab #n75Truth{font-size:12px;color:#c4d1d7}
+#n75Lab #n75Hidden{width:100%;margin-top:4px}
+#n75Lab .nscores{font:13px var(--digits);color:var(--na)}
+#n75Lab #n75Classes{width:100%;max-height:82px;object-fit:fill;cursor:crosshair}
+#n75Lab .nstep{gap:6px;justify-content:space-between;font-size:12px;margin-top:auto}
+#n75Lab .nstep button{padding:5px 9px;min-width:28px;font-size:13px}
+#n75Lab .nstep label{white-space:nowrap;margin-right:auto}
+#n75Lab #n75Idx{width:65px;text-align:center;padding:4px;font:14px var(--digits)}
+#n75Lab #n75Size{font:13px var(--digits);color:var(--nh);margin-left:5px}
+#n75Lab #n75Heat{width:min(84%,240px);margin:auto;aspect-ratio:1;image-rendering:pixelated;cursor:crosshair;touch-action:none}
+#n75Lab .nlegend{width:min(84%,240px);margin:0 auto}
+#n75Lab .nlegend i{flex:1;height:6px;background:linear-gradient(90deg,var(--nb),#0a151b,var(--ny))}
+#n75Lab #n75Cell{font:14px/1.25 var(--digits);text-align:center;color:var(--na)}
+#n75Lab .ntiming{margin-top:14px;gap:10px;padding-block:12px}
+#n75Lab .ntracehead{gap:6px;font:13px var(--digits)}
+#n75Lab .ntracehead button{min-height:28px;padding:4px 10px}
+#n75Lab #n75Play{color:var(--na);font:13px system-ui}
+#n75Lab #n75Clock{margin-right:10px;color:var(--nh)}
+#n75Lab .nscope>div:first-child{font-size:12px;line-height:19px;display:grid;width:34px;color:var(--nh)}
+#n75Lab .nwaves{flex:1;position:relative;margin-right:5px;min-width:0}
+#n75Lab #n75Trace{width:100%;height:76px;border-radius:4px}
+#n75Lab #n75Marker{position:absolute;top:-4px;height:84px;width:1.5px;background:white;pointer-events:none;box-shadow:0 0 6px #fff8}
+#n75Lab #n75Marker:before{content:"";position:absolute;top:0;left:-4px;width:0;height:0;border:5px solid transparent;border-top-color:white}
+#n75Lab #n75Seek{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:ew-resize;padding:0}
+#n75Lab .nwaves:focus-within{outline:1px solid var(--na)}
+#n75Lab .nfoot{font:13px/1.4 var(--digits);flex-wrap:wrap}
+#n75Lab #n75Warm{color:#c1d1d6}
+#n75Lab .ndisclose{padding:8px 0;gap:12px}
+#n75Lab #n75Explain{background:none;border:none;color:var(--na);font-size:13px;padding-right:0}
+#n75Lab .ntable{overflow:auto}
+#n75Lab table{font:14px/1.4 var(--digits);border-collapse:collapse;width:100%;white-space:nowrap;text-align:right}
+#n75Lab :is(td,th){padding:10px 12px;border:0;border-bottom:1px solid var(--ne);text-align:right}
+#n75Lab :is(td,th):first-child{text-align:left}
+#n75Lab th{color:var(--nh);font-size:12px}
+#n75Lab tr.nsel{color:var(--na);background:#1a3532}
+#n75Lab .nareaGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin:14px 0}
+#n75Lab .nareaGrid .ncard{gap:16px}
+#n75Lab #n75Scaling,#n75Lab #n75Floor{display:grid;gap:7px}
+#n75Lab #n75Scaling button{display:grid;grid-template-columns:45px 1fr 80px 100px;align-items:center;gap:10px;font:14px var(--digits);text-align:right}
+#n75Lab #n75Scaling button[aria-pressed=true]{color:var(--na);border-color:var(--na);background:#19312e}
+#n75Lab #n75Scaling button small{font:12px var(--digits)}
+#n75Lab #n75Floor label{display:flex;justify-content:space-between;font-size:13px}
+#n75Lab #n75Form{display:grid;grid-template-columns:repeat(3,1fr);gap:16px 12px}
+#n75Lab #n75Form label{font-size:13px;color:#b8c9d0;min-width:0}
+#n75Lab #n75Form input[type=number]{display:block;width:100%;margin-top:6px;padding:8px;font:16px var(--digits)}
+#n75Lab #n75Form input[type=checkbox]{min-height:auto;accent-color:var(--na);vertical-align:middle}
+#n75Lab #n75Code,#n75Lab #n75CustomData pre{white-space:pre-wrap;overflow-wrap:anywhere;border-radius:8px;background:#0c171d;color:#b4f6de;padding:20px;font:14px/1.65 var(--digits)}
+#n75Lab #n75CustomData pre{margin-top:14px;color:var(--nt);font-size:12px}
+@media(max-width:1170px){
+ #n75Lab .ncard{padding:13px;gap:10px}#n75Lab .ngrid{gap:9px}
+ #n75Lab .nseg button{padding-inline:7px}
+ #n75Lab .nstep{gap:4px}#n75Lab .nstep button{padding-inline:6px}
+ #n75Lab #n75Idx{width:57px}
+}
+@media(max-width:1030px){
+ #n75Lab .ngrid{grid-template-columns:1fr 1fr}
+ #n75Lab .nresult{grid-column:1/-1}
+ #n75Lab #n75Digits{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:10px 28px}
+ #n75Lab .nsample{grid-row:1/4}#n75Lab .nstep{margin:0}
+ #n75Lab .nareaGrid{grid-template-columns:1fr}
+ #n75Lab .ntitle{gap:6px 14px}#n75Lab #n75Status{font-size:12px}
+ #n75Lab .nclose{min-width:unset}#n75Lab .nclose small{display:none}
+}
+@media(max-width:815px){
+ #n75Lab{width:100%;height:100dvh;border:0;border-radius:0}
+ #n75Lab .ntoolbar{flex-wrap:wrap}#n75Lab .ntools{flex:1;justify-content:flex-end}
+ #n75Lab .nlogo span{display:none}#n75Lab .nlogo h2{font-size:17px}
+ #n75Lab .ntop{gap:6px}#n75Lab nav{font-size:13px}#n75Lab nav button{padding-inline:9px}
+ #n75Lab #n75Status{margin-left:0;flex:1 1 100%}
+}
+@media(max-width:690px){
+ #n75Lab .nbody{padding:12px}
+ #n75Lab .ntop{flex-wrap:wrap;padding:9px 12px}
+ #n75Lab nav{order:3;flex:1 1 100%;display:grid;grid-template-columns:repeat(3,1fr)}
+ #n75Lab .ngrid,#n75Lab #n75Digits{display:flex;flex-direction:column;gap:13px;align-items:stretch}
+ #n75Lab .ntools{justify-content:space-between;font-size:13px;gap:5px}
+ #n75Lab .nworkload{width:100%;font-size:12px;justify-content:space-between}
+ #n75Lab .nworkload button{padding:6px 7px}
+ #n75Lab .ntitle h3{font-size:18px}
+ #n75Lab .ntitle span,#n75Lab .nfoot,#n75Lab .ndisclose{font-size:11px}
+ #n75Lab .ntitle{margin:12px 0}
+ #n75Lab .nnum{font-size:28px}
+ #n75Lab #n75Chip{min-height:205px}
+ #n75Lab #n75Bars{min-height:140px}
+ #n75Lab .ndisclose{align-items:flex-start;flex-direction:column;gap:0}
+ #n75Lab #n75Clock{margin-right:1px;font-size:11px}
+ #n75Lab .ntracehead{gap:4px}#n75Lab .ntracehead button{padding:5px}
+ #n75Lab #n75Scaling button{grid-template-columns:31px 1fr 64px 81px;gap:6px;font-size:12px;padding-inline:8px}
+ #n75Lab #n75Form{grid-template-columns:repeat(2,1fr)}
+ #n75Lab #n75Code{padding:12px;font-size:12px}
+}
+@media(max-width:375px){
+ #n75Lab .nworkload button,#n75Lab .nseg button{padding-inline:4px}
+ #n75Lab .ntools button{padding-inline:8px}
+ #n75Lab .ncap h4{font-size:14px}
+ #n75Lab .nnum{font-size:24px}
+ #n75Lab .nlead{gap:18px}
+}
+
+#n75Lab pre{height:auto;max-height:none;min-height:0;flex:none}
+@media(min-width:950px) and (max-width:1499px),(min-width:950px) and (max-height:900px){
+ header .utility svg,header #openMesh span{display:none}
+}
+@media(min-width:591px) and (max-width:1310px){
+ header,.playing header{gap:4px}
+ header .utility,header #openN75,header #openG7{padding-inline:5px}
+}
+@media(min-width:591px) and (max-width:690px){
+ header .utility,header #openN75,header #openG7,header #openFox2,header #openSoc,header #openB32{padding-inline:2px}
+}
+@media(max-width:352px){
+ header .brand svg{width:14px}
+ header .brand h1{font-size:12px;letter-spacing:-.9px}
+ header .brand{gap:2px}
+}
+@media(min-width:1031px) and (max-height:855px){
+ #n75Lab{height:98dvh}
+ #n75Lab .ntop{min-height:50px;padding-block:7px}
+ #n75Lab .nbody{padding-block:10px}
+ #n75Lab .ntitle{margin:10px 0}
+ #n75Lab .ncard{padding:10px 14px;gap:8px}
+ #n75Lab .nlead{padding-bottom:8px}
+ #n75Lab #n75Bars{gap:9px}
+ #n75Lab .nsource{padding-top:7px}
+ #n75Lab #n75Image{max-width:110px}
+ #n75Lab #n75Heat{max-width:202px}
+ #n75Lab #n75Chip{min-height:160px}
+ #n75Lab .ntiming{margin-top:10px;gap:6px;padding-block:9px}
+ #n75Lab #n75Digits,#n75Lab #n75Matrix{gap:7px}
+ #n75Lab .nscope>div:first-child{line-height:16px}#n75Lab #n75Trace{height:64px}
+ #n75Lab #n75Marker{height:72px}
+ #n75Lab .ndisclose{padding:2px 0}
+ #n75Lab :is(td,th){padding:7px 10px}
+}
+
+/* The overlapped transfer experiment keeps a common linear time axis. */
+#n75Lab #n75IoStatus{margin-left:auto;color:var(--na);font:13px/1.5 system-ui}
+#n75Lab #n75IoStatus.nerror{color:#ffa9a0}
+#n75Lab #n75Io .nareaGrid .ncard{gap:11px}
+#n75Lab #n75IoBars{display:grid;gap:12px;margin:4px 0 2px}
+#n75Lab .niolabel{justify-content:space-between;gap:8px;font:14px var(--digits)}
+#n75Lab .niolabel b{font-size:16px}
+#n75Lab .niobar{display:flex;overflow:hidden;background:#0b161e;border-radius:6px;height:32px;margin-top:6px}
+#n75Lab .niobar span{font:650 13px var(--digits);color:#0d212a;display:flex;align-items:center;justify-content:center;white-space:nowrap;overflow:hidden}
+#n75Lab .niobar span+span{border-left:2px solid #132029}
+#n75Lab .niodesc{font:13px/1.5 var(--digits);color:#b8cad5;margin-top:5px}
+#n75Lab .niokey{color:#bfd0d9;font-size:13px;gap:7px}
+#n75Lab .niokey i{background:var(--na);width:11px;height:11px;border-radius:3px}
+#n75Lab .niokey i+i{background:#90baff;margin-left:14px}
+#n75Lab .niochart{position:relative;background:#0a151c;border-radius:8px;overflow:hidden}
+#n75Lab #n75IoChart{width:100%;height:126px;cursor:crosshair;display:block}
+#n75Lab #n75IoMarker{position:absolute;top:0;bottom:0;border-left:2px solid #fff;pointer-events:none}
+#n75Lab .niostep input{flex:1;min-width:0;height:18px;margin:0;accent-color:var(--na);cursor:pointer}
+#n75Lab .niostep button{font-size:12px;line-height:1;min-height:26px;padding:6px 8px}
+#n75Lab #n75IoEvent{font:13px/1.6 var(--digits);color:#c4d7de;min-height:22px}
+#n75Lab #n75IoWhy{color:#c9dbe4;font-size:14px;line-height:1.8}
+#n75Lab #n75IoDetails b{font-size:clamp(18px,1.8vw,25px)}
+#n75Lab #n75Io .nfine{line-height:1.75}
+@media(max-width:970px){#n75Lab .nclose{min-width:0}#n75Lab .nclose small{display:none}}
+@media(max-width:815px){
+ #n75Lab .nlogo span{display:none}
+ #n75Lab .niotop{flex-wrap:wrap}#n75Lab .niotop .nrow{gap:5px}
+ #n75Lab .niotop button{font-size:12px;padding-inline:7px}
+ #n75Lab #n75IoStatus{width:100%;margin:0;font-size:12px}
+ #n75Lab #n75Io .ntitle{flex-wrap:wrap}
+}
+@media(max-width:690px){
+ #n75Lab nav{grid-template-columns:repeat(4,1fr);gap:2px}
+ #n75Lab nav button{padding-inline:2px;font-size:12px}
+ #n75Lab .niobar{height:24px}#n75Lab .niobar span{font-size:0}
+ #n75Lab .niodesc{font-size:12px}
+ #n75Lab #n75IoDetails b{font-size:17px}
+ #n75Lab #n75IoDetails small{font-size:11px}
+ #n75Lab #n75Io .ncap{flex-wrap:wrap}
+}
+
+/* Every cell is a real pixel. Keep the inspection cursor in pixel space. */
+#n75Lab #n75VStatus{margin-left:auto;color:var(--na);font:13px/1.5 system-ui}
+#n75Lab #n75VStatus.nerror{color:#ffaa99}
+#n75Lab .nvgrid{display:grid;grid-template-columns:1fr 1fr 292px;gap:14px}
+#n75Lab .nvgrid .ncard{gap:9px;padding:12px 15px}
+#n75Lab .nvmap{position:relative;overflow:hidden;border-radius:6px;background:#09151b}
+#n75Lab #n75Vision canvas{image-rendering:pixelated;width:100%;aspect-ratio:4/3;height:auto;display:block}
+#n75Lab .nvmap canvas{cursor:crosshair}
+#n75Lab .nvmap canvas:focus-visible{outline:2px solid var(--na);outline-offset:-2px}
+#n75Lab .nvmap i{position:absolute;border:2px solid white;outline:1px solid #0a1922;box-shadow:0 0 6px #051015;
+ width:13px;height:13px;transform:translate(-50%,-50%);pointer-events:none}
+#n75Lab .nvinfo{min-height:22px;font:13px var(--digits);color:#c8dbe4;flex-wrap:wrap}
+#n75Lab #n75VResult{color:var(--na)}
+#n75Lab #n75VKernel{display:grid;gap:8px}
+#n75Lab #n75VWeights,#n75Lab .nvterms{display:grid;grid-template-columns:repeat(3,1fr);gap:4px}
+#n75Lab #n75VWeights input,#n75Lab .nvterms span{min-width:0;width:100%;text-align:center;font:16px var(--digits);padding:7px 2px}
+#n75Lab #n75VWeights input:read-only{background:#0c1b23;border-color:#293c46;appearance:textfield}
+#n75Lab #n75VWeights input:read-only::-webkit-inner-spin-button{display:none}
+#n75Lab #n75VWeights input:invalid{border-color:#ee8d79}
+#n75Lab .nvterms span{background:#0d1920;color:#849fae;border-radius:4px;font-size:15px}
+#n75Lab #n75VSum{color:#d2e8ef;margin-top:auto}
+#n75Lab #n75VChannels{display:grid;grid-template-columns:repeat(8,1fr);gap:10px;margin:12px 0}
+#n75Lab #n75VChannels button{background:var(--panel);min-width:0;display:grid;gap:6px;padding:6px;border-radius:9px;font-size:13px}
+#n75Lab #n75VChannels canvas{border-radius:4px}
+#n75Lab #n75VChannels button[aria-pressed=true]{color:var(--na);border-color:var(--na);background:#19322f}
+#n75Lab #n75VChannels button:hover{background:#25414a}
+#n75Lab #n75VStats{border-top:1px solid var(--ne);padding:10px 2px 7px;flex-wrap:wrap}
+#n75Lab #n75VStats b{font-size:19px}
+@media(max-width:1170px){
+ #n75Lab .nvgrid{gap:9px;grid-template-columns:1fr 1fr 240px}
+ #n75Lab .nvgrid .ncard{padding:10px}#n75Lab #n75VChannels{gap:6px}
+}
+@media(max-width:1030px){
+ #n75Lab .nvgrid{grid-template-columns:1fr 1fr}
+ #n75Lab .nvside{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;align-items:center}
+ #n75Lab .nvside .ncap,#n75Lab .nvside form{grid-column:1}
+ #n75Lab #n75VExplain{grid-column:2;grid-row:1}#n75Lab #n75VTerms{grid-column:2;grid-row:2}
+ #n75Lab #n75VSum{grid-column:1/-1}
+ #n75Lab #n75VChannels{grid-template-columns:repeat(4,1fr)}
+}
+@media(max-width:900px){
+ #n75Lab .nvtools,#n75Lab .nvtools .nrow{flex-wrap:wrap;gap:7px}
+ #n75Lab #n75VStatus{margin-left:0;width:100%}
+}
+@media(max-width:690px){
+ #n75Lab nav{grid-template-columns:repeat(5,1fr)}
+ #n75Lab .nvgrid{grid-template-columns:1fr}
+ #n75Lab .nvside{display:flex}
+ #n75Lab .nvside>*{width:100%}#n75Lab #n75VStats{display:grid;grid-template-columns:repeat(3,1fr)}
+ #n75Lab #n75VStats b{font-size:16px}#n75Lab #n75VChannels button{font-size:12px;padding:4px}
+}
+@media(max-width:375px){
+ #n75Lab nav button{font-size:11px;padding-inline:0}
+ #n75Lab #n75VStats{grid-template-columns:1fr 1fr}
+ #n75Lab .nvinfo{font-size:12px}
+ #n75Lab #n75VChannels{gap:4px}
+}
+
+#n75Lab #n75Vision .ntitle{margin:11px 0}
+#n75Lab #n75VChannels canvas{margin-inline:auto}
+#n75Lab #n75VChannels button{justify-items:stretch}
+#n75Lab #n75VChannels{margin-block:10px}
+#n75Lab #n75VStats{padding-top:7px}
+@media(min-width:1031px) and (min-height:860px){#n75Lab #n75Vision .ncard{padding-block:10px}}
+@media(max-width:760px){#n75Lab #n75VStats{display:grid;grid-template-columns:repeat(3,1fr)}}
+@media(max-width:400px){#n75Lab #n75VStats{grid-template-columns:repeat(2,1fr)}}

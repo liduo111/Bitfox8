@@ -17,6 +17,7 @@
 `define BF_PROGRAM      32'h40004000
 `define BF_B32_PROGRAM  32'h40005000
 `define BF_XCTRL        32'h40006000
+`define BF_NPU          32'h40006400
 `define BF_COMPUTE      32'h40006800
 `define BF_XVERSION     32'h00060900
 `define BF_B32_VERSION  32'h00060600

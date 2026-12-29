@@ -1,0 +1,6 @@
+PASS N75 vision source, 921600 RGB565 pixels match Verilator
+PASS V6 spatial 80 3x2 bytes 614912 -> 207872 core 17842 -> 6203 device 40099 -> 13389 descriptor MACs 2304000 logical MACs 1036800
+PASS V6 frame 0 N75 80x60x8 1036800 MACs 6203 core 13389 device clocks
+PASS V6 frame 2 N75 80x60x8 38400 outputs 1 submissions 6203 core 13389 device clocks
+PASS V6 spatial 128 4x4 bytes 1573376 -> 507904 core 46019 -> 15028 device 102207 -> 32997 descriptor MACs 10616832 logical MACs 2654208
+PASS V6 frame 12 N75 128x96x8 98304 outputs 2 submissions 15028 core 32997 device clocks

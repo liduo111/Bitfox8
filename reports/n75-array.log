@@ -1,0 +1,2 @@
+PASS packed array 1069056 products, 8706 tiles, signed byte sweep, K=256 and bubbles
+sim/n75_array.sv:71: $finish called at 41884000 (1ps)

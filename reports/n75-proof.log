@@ -1,0 +1,10 @@
+PASS N75 all descriptor byte lengths and wide endpoint sums
+PASS N75 interval intersection, capacity and BXF9 acceptance
+PASS N75 control induction, ownership, holds, deadline, faults, done and IRQ
+PASS reachable witness, load, complete, acknowledge, reuse and IRQ
+PASS N75 arbiter, arbitrary-state transition, four ports, ownership, payload, stalls and alternation
+PASS N75 temporal induction, all masks, grant ordering, cancel, completion and 512-bit read data
+PASS reachable witness, DMA to N75 on four contended ports
+PASS reachable witness, four separate read grants followed by a short write
+PASS negative control found a counterexample, tie never changes owner
+PASS negative control found a counterexample, corrupt a held fragment

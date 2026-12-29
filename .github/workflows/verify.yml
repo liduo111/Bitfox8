@@ -28,6 +28,49 @@ jobs:
           set -o pipefail
           python3 -u scripts/cartridges.py | tee generated/cartridges.log
           diff -u reports/cartridges.log generated/cartridges.log
+  npu:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install RTL tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends iverilog verilator yosys
+      - name: Prove arbitration and fragment capture, including negative controls
+        run: |
+          set -o pipefail
+          python3 scripts/n75_proof.py | tee generated/n75-proof.log
+          diff -u reports/n75-proof.log generated/n75-proof.log
+      - name: Check packed arithmetic, all four N75 sizes and the measurement table
+        run: |
+          verilator --cc --exe --build -j 2 -Wno-WIDTH -GR=1 --top-module bf_n75_array --Mdir generated/objn75 rtl/bf_n75_array.v "$PWD/sim/nativen75.cpp"
+          generated/objn75/Vbf_n75_array
+          iverilog -g2012 -s n75_array -o /tmp/array.vvp rtl/bf_n75_array.v sim/n75_array.sv
+          vvp /tmp/array.vvp
+          python3 scripts/n75_report.py --simulate
+          diff -u reports/n75-scale.csv generated/n75-scale.csv
+          python3 scripts/n75_report.py
+          diff -u reports/n75-devices.csv generated/n75-devices.csv
+      - name: Replay the three processors, adversarial descriptors and concurrent traffic
+        run: |
+          node sim/n75-check.cjs --stress
+          node sim/n75-tensors.cjs --stress
+          node sim/n75-vision.cjs --stress
+          node sim/n75-bench.cjs --stress
+          diff -u reports/n75.csv generated/n75.csv
+          python3 scripts/n75_summary.py
+      - name: Build, unpack and run the N75 SDK
+        run: |
+          set -o pipefail
+          python3 scripts/n75_kit.py | tee generated/n75-kit.log
+          diff -u reports/n75-kit.log generated/n75-kit.log
   compute:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -62,6 +105,8 @@ jobs:
           (cd .. && node tools/fox3.cjs build site/panels.fox3 -o generated/g7-fox3-panels)
           (cd .. && node tools/fox3.cjs build site/digits.fox3 -o generated/g7-fox3-digits)
           ../generated/objg7/Vbf_b32_soc --fox
+          (cd .. && node sim/n75-bench.cjs)
+          ../generated/objg7/Vbf_b32_soc --npu ../generated/n75-native.bin
           (cd .. && node sim/fp-check.cjs --stress)
           ../generated/objg7/Vbf_b32_soc --replay ../generated/fp32-native.bin
           (cd .. && node sim/mixed-check.cjs --stress)
@@ -223,6 +268,7 @@ jobs:
           "$RUNNER_TEMP/fox/bin/python" sim/soc-ui.py
           "$RUNNER_TEMP/fox/bin/python" sim/g7-ui.py
           "$RUNNER_TEMP/fox/bin/python" sim/fox3-ui.py
+          "$RUNNER_TEMP/fox/bin/python" sim/n75-ui.py
   rtl:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

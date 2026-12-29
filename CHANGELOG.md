@@ -2,6 +2,17 @@
 
 [Downloads · 下载](https://github.com/liduo111/Bitfox8/releases) · [Roadmap · 计划](ROADMAP.md)
 
+## V7.5.0 · N75 neural processor / 专用神经网络处理器
+
+- [N75](guides/n75.md) adds a configurable signed INT8 array to the B32 subsystem. Packed DSP pairs, banked weights, streaming panels and two hidden buffers overlap movement, quantization and arithmetic. B32 或主机可提交单层、融合两层任务，复用权重，接收完成中断。N75 与 G7、双路 DMA、原子操作和 AXI4 通过了[并发测试](reports/n75-check.log)。
+- [Yosys SAT checks](reports/n75-proof.log) cover descriptor bounds, control states, DMA and N75 arbitration and the gather protocol. 归纳证明覆盖读数据的完整拼接和任意长度停顿，另有可达性和故意注入错误的反例检查。
+- [Exhaustive Verilator checks](reports/nativen75-test.log) cover every signed byte triple with one and eight active K positions. [Icarus](reports/n75-array.log)另测不同乘积、气泡、标签及最长归约。
+- [First-run comparisons](reports/n75.csv) use the same B32 inputs and the fastest measured G7 schedule for each test. 128³ 矩阵和 2,000 张图分别用 2,141 和 3,836 个核心周期。加上传输是 8,356 和 18,104。独立 [Verilator 回放](reports/n75-native.log)核对结果与时序。
+- [Overlapped AXI4 readback](https://liduo111.github.io/Bitfox8/?lab=npu&tab=io&v=7.5.0) cuts host time to 6,706 and 14,859 clocks on the two large tasks. 主机只读取已完成的输出，依次核对全部写入和读取地址，另保留三种处理器顺序读回的同口径对照。
+- [Four array sizes](reports/n75-scale.csv) and [XC7 estimates](reports/n75-devices.csv) separate throughput, DSP cost and logic cost. 默认 16 行版用 512 个 DSP、8 块 RAMB36。另提供 4、8、32 行版，便于按资源和带宽选型。
+- [The interactive lab](https://liduo111.github.io/Bitfox8/?lab=npu&v=7.5.0) links the clock trace to image predictions and matrix results. 可以手写输入、定位错例、编写任务及导出 B32 程序。[离线工具](tools/n75.cjs)支持自动分块和主机展开的 NHWC 卷积。附[张量测试](reports/n75-tensors.log)与[独立解压验证](reports/n75-kit.log)。
+- [Race vision](https://liduo111.github.io/Bitfox8/?lab=npu&tab=vision&v=7.5.0) connects the B8 game and V6 rasterizer to eight N75 feature maps. [合并窗口](reports/n75-vision.log)将 128 × 96 卷积从 102,207 拍缩短至 32,997 拍，支持改卷积核、取样和导出。大张量自动选择复用输入或权重，1,281 × 256 → 64 → 158 算上传输从 194,308 拍降至 109,711 拍。
+
 ## V7.4.0 · FoxBLAS, FoxNN and full-run profiles / 计算库与全程性能分析
 
 - [FoxBLAS and FoxNN](guides/libraries.md) generate Fox source, G7 kernels and optional B32 hosts for FP32 vectors, batched GEMM, dense layers and two-layer inference. 自定义输入、程序驻留及自动调优支持命令行复现，附[调优候选](reports/library-tuning.csv)和 [B32 时序](reports/library-host.csv)。
