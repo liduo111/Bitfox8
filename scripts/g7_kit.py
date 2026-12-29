@@ -51,6 +51,13 @@ Use new output filenames for each run. The CLI refuses to overwrite an existing 
 g7.json 汇总 3 种分块方案、3 种批量、每种 1..4 个线程组的仿真测量。
 g7-timings.csv is the WebAssembly replay. g7-native.csv is the Verilator replay.
 g7-pipeline.csv records all clocks for the four-wave panels kernel, including idle cycles.
+g7-offload.csv measures a different path. A B32 driver uploads a G7 program once and
+reuses it for three jobs. The two offload-*.fox2 files and BFX2 images accept the matrix
+or the 2,000-digit input layouts above. Use the source checkout's test harness
+    node sim/g7-offload.cjs
+to supply new inputs between SHOWs, read the results and let B32 release the GPU.
+运行 offload 程序时需要主机提供输入。CPU 主动上传内核，三次执行使用原始、替换、原始数据。
+表中的冷启动包含驱动装载和 GPU 程序装载。重复运行只需重新传数据、恢复执行并读回结果。
 Core cycles exclude program upload and host transfers. Total includes input, submission
 and wait, plus readback. Cold also includes program loading. The matrix comparison
 initializes B32's extra ticket on both sides. The standalone CLI omits the ticket.
@@ -65,7 +72,8 @@ def main():
             ROOT/'site/tiles.fox2',ROOT/'site/batch.fox2',ROOT/'site/lib/fabric.fox2',ROOT/'rtl/g7_isa.vh']
     paths+=[GEN/('g7-'+n+'.bin') for n in ['matrix-input','matrix','b32-matrix','examples','batch-input',
         'hidden','b32-hidden','scores','b32-scores','pixels','vector','vector-input']]
-    paths+=[GEN/('g7-'+n+'.csv') for n in ['pipeline','timings','native']]
+    paths+=[GEN/('g7-'+n+'.csv') for n in ['pipeline','timings','native','offload']]
+    paths+=[GEN/('offload-'+n+'.'+ext) for n in ['panels','digits'] for ext in ['fox2','bfx2']]
     if any(not path.is_file() for path in paths):
         raise SystemExit('Run python reproduce.py --g7-only before packaging both hardware measurements.')
     content={p.name:p.read_bytes() for p in paths}

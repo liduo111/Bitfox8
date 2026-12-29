@@ -44,6 +44,7 @@ if full or args.browser:run(sys.executable,'build.py')
 def compute(stress):
     run('node','sim/g7-check.cjs',*(['--stress'] if stress else []),log='g7-stress.log' if stress else 'g7-check.log')
     run('node','sim/g7-cli.cjs',log='g7-cli.log')
+    run('node','sim/g7-offload.cjs',log='g7-offload.log')
     run('node','sim/g7-bench.cjs',*(['--native'] if stress else []),log='g7-bench.log' if stress else 'g7-sample.log')
 if args.rtl:
     sources=[p.name for p in sorted(rtl.glob('*.v'))]

@@ -54,6 +54,7 @@ jobs:
         run: |
           node sim/g7-check.cjs --stress
           node sim/g7-cli.cjs
+          node sim/g7-offload.cjs
           node sim/g7-bench.cjs --native
           python3 scripts/g7_kit.py
   fabric:

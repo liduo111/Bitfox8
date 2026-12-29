@@ -1,0 +1,21 @@
+// sim/g7-offload.cjs inserts the upload function from tools/g7.cjs.
+// Each SHOW lets the host collect the result and replace the input.
+// All G7 commands, including the upload and launches, come from B32.
+use fabric;
+u32 gpu_cycles @ 0;
+u32 uploaded_at;
+u32 jobs;
+
+// INSERT UPLOAD
+
+void main() {
+    upload();
+    uploaded_at = cycles();
+    while (jobs < 3) {
+        gpu_launch();
+        gpu_cycles = gpu_wait();
+        jobs++;
+        show();
+    }
+    gpu_release();
+}

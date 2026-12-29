@@ -5,7 +5,7 @@ const G=require('../site/g7.js'),H=require('../site/g7-host.js'),X=require('../s
 const help=[
   'node tools/g7.cjs assemble source.g7 -o image.bfg7',
   'node tools/g7.cjs disasm image.bfg7 [-o source.g7]',
-  'node tools/g7.cjs fox source.g7|image.bfg7 [-o upload.fox2]',
+  'node tools/g7.cjs fox source.g7|image.bfg7 [--waves N] [--budget B] [-o upload.fox2]',
   'node tools/g7.cjs run source.g7|image.bfg7 [--waves N] [--budget B] [--args a,b,...]',
   '                       [--input bytes.bin] [--range offset,bytes -o result.bin] [--trace events.csv]',
   'Addresses are shared SRAM offsets in bytes. Files use little endian. Output paths must be new.',
@@ -25,7 +25,9 @@ function boundedFile(name,max){
 function main([cmd,file,...args]){
   if(!cmd||cmd==='--help'||cmd==='-h')return console.log(help);
   check(['assemble','disasm','fox','run'].includes(cmd)&&file,help);
-  const cfg={},allowed=cmd==='run'?['-o','--args','--waves','--budget','--input','--range','--trace']:['-o'];
+  const cfg={},allowed=['-o'];
+  if(cmd==='run'||cmd==='fox')allowed.push('--waves','--budget');
+  if(cmd==='run')allowed.push('--args','--input','--range','--trace');
   for(let i=0;i<args.length;i+=2){
     const key=args[i],value=args[i+1];
     check(allowed.includes(key)&&value&&!cfg[key]&&!allowed.includes(value),'invalid option '+key);
@@ -44,9 +46,11 @@ function main([cmd,file,...args]){
     const b=G.pack(image);save(out,b);
     return console.log(JSON.stringify({words:words.length,waves,budget,bytes:b.length}));
   }
+  const opts={waves:cfg['--waves']?integer(cfg['--waves'],1,4):waves,
+              budget:cfg['--budget']?integer(cfg['--budget'],1,16777215):budget};
   if(cmd!=='run'){
     const data=cmd==='fox'?[
-      'void upload() {','    gpu_begin('+waves+', '+budget+');',
+      'void upload() {','    gpu_begin('+opts.waves+', '+opts.budget+');',
       ...Array.from(words,u=>'    gpu_emit('+G.hex(u)+'); // '+G.disassemble(u)),'}'
     ].join('\n'):G.listing(image);
     if(out)save(out,data+'\n');else console.log(data);
@@ -54,8 +58,6 @@ function main([cmd,file,...args]){
   }
   check(!!cfg['--range']===!!out,'--range and -o are used together');
   const runArgs=cfg['--args']?cfg['--args'].split(',').map(s=>integer(s)):[];check(runArgs.length<=8,'eight arguments maximum');
-  const opts={waves:cfg['--waves']?integer(cfg['--waves'],1,4):waves,
-              budget:cfg['--budget']?integer(cfg['--budget'],1,16777215):budget};
   let start=0,length=0;
   if(out){
     const range=cfg['--range'].split(',').map(v=>integer(v,0,262144));

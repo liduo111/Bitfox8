@@ -16,6 +16,9 @@ try{
   assert.deepEqual(fs.readFileSync(tmp('test.bfg7')),fs.readFileSync(image));
   const routine=run(['fox',source]).trim();
   assert.ok(fs.readFileSync('site/dispatch.fox2','utf8').replaceAll('\r','').includes(routine));
+  assert.ok(run(['fox',image,'--waves','2','--budget','321']).includes('gpu_begin(2, 321)'));
+  run(['fox',image,'--waves','0'],false);run(['fox',image,'--budget','16777216'],false);
+  run(['disasm',image,'--waves','3'],false);
   const input=R.pattern(256,41);
   fs.writeFileSync(tmp('in.bin'),Buffer.from(input.buffer));
   const result=JSON.parse(run(['run',image,'--input',tmp('in.bin'),'--range','1024,1024',
