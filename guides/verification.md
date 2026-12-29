@@ -9,7 +9,7 @@
 | Documentation or release packaging | `python scripts/check.py` | Local links, cartridge contents, reference images and the deployed HTML copy |
 | Release cartridge ZIP | `python scripts/cartridges.py` | Build, unpack, reassemble, and execute nine BFX1 and fourteen BFX2 images |
 | Fox 2 compiler and ABI | `node sim/fox2-check.cjs`, `node sim/fox2-cli.cjs`, `node sim/fox2-random.cjs --stress` | Static errors, bounds, pressure, guards, calls, flags and arithmetic |
-| Fox 2 full comparisons | `node sim/fox2-bench.cjs --video`, `python scripts/benchmarks.py` | Seven variants per workload, timers, full output and exported kit |
+| Fox 2 full comparisons | `node sim/fox2-bench.cjs --video`, `python scripts/benchmarks.py` | Seven variants per workload, timers, full output, per-update clocks and 8,192 stores including dynamic buffers |
 | Fox 2 workbench | `python sim/fox2-ui.py` | Offline editing, file round trips, live measurements, breakpoints and touch |
 | Fox libraries and allocator | `node sim/fox2-runtime.cjs --stress`, `node sim/fox2-runtime-replay.cjs` | Independent allocator, Q15, matrix shapes, correct errors and exact counts |
 | Fox input and runtime UI | `node sim/fox2-digits.cjs --stress`, `python sim/runtime-ui.py` | 2,000 B32 input streams, manual ink, heap, tasks, CSV and library breakpoints |

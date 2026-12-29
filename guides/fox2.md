@@ -111,7 +111,13 @@ python scripts/benchmarks.py
 python scripts/cartridges.py
 ```
 
-[性能页](https://liduo111.github.io/Bitfox8/?lab=fox2&tab=compare&v=6.8.0)默认显示版本自带的回归数据。**本机复测** 会重编原始快速版和两份手写 DOT8 对照，核对状态与周期。修改过的源码只影响当前运行。矩阵格子里的分组和用实际输入重新计算，整格结果读取 SRAM。
+[性能页](https://liduo111.github.io/Bitfox8/?lab=fox2&tab=compare&v=6.8.0)默认显示版本自带的回归数据。**本机复测** 会重编原始快速版和两份手写 DOT8 对照，核对状态与周期。矩阵还会重测动态缓冲区。修改过的源码只影响当前运行。矩阵格子里的分组和用实际输入重新计算，整格结果读取 SRAM。
+
+### 时间差在哪里 / Where the clocks go
+
+下载[逐帧表](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-updates.csv)。第一行只初始化。第 31 次更新对应第 30 次决策，增压得分为 −32,812。对比 `fast_decision` 与 `tuned_decision`，这次多 3 拍，475 次全部如此。`fast_update` 与 `tuned_update` 包含决策和本次游戏逻辑，不能把两列再次相加。整场多出的 17,986 拍里，决策占 1,425 拍，其余 16,561 拍用在初始化和决策之外的更新逻辑。
+
+The [store table](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-stores.csv) includes the seven fixed builds and dynamic cartridge 21. Row and column start at zero. Each time is the store retirement clock relative to the first CYCLES read. The first output appears at clock 88 in the old DOT8 loop, 154 in the tuned version, 156 in Fox fast and 520 with buffers. Blocking four columns delays the first result but lets the kernel reuse loads. Compare the final stores at 87,167, 40,030, 40,156 and 43,173. The two tables also ship inside the [kit](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-benchmarks.zip) as `ridge/updates.csv` and `matrix/stores.csv`. [Python](../scripts/benchmarks.py) recomputes the signed actions and products from the extracted data and the original seed.
 
 The [full suite](../sim/fox2-bench.cjs) checks all seven builds against the driver reference, four additional manual-input scripts and an independent matrix reference. The optional video pass checks every GPU frame and PCM block. [Icarus](../sim/b32-cross.svh) independently executes the four compiled examples. The [timeline](../sim/fox2-timeline.cjs) records store retirements for three implementations. Run `python sim/fox2-demo.py` with Pillow, NumPy, imageio-ffmpeg and a Chinese font to encode the 32-second replay. Its three heatmaps share one clock scale, slowed around the last 126 clocks separating the two leaders.
 

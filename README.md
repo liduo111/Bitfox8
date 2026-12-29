@@ -59,6 +59,8 @@ node tools/fox.cjs run site/ridge.fox2 --frames 476 --profile
 node sim/fox2-bench.cjs --video
 ```
 
+The [race log](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-updates.csv) shows a three-clock gap for every one of the 475 decisions. That accounts for 1,425 clocks of the difference, leaving 16,561 in startup and the rest of the update loop. The [matrix log](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-stores.csv) gives the exact time each implementation writes each result, including the dynamic buffer version.
+
 [Language, ABI and measurements](guides/fox2.md) · [14-program benchmark kit](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-benchmarks.zip) · [Raw counts](generated/fox2-stats.json) · [CPU replay](reports/fox2-video.log) · [Verilog checks](reports/fox2-cross.log)
 
 ## V6.6 · A 32-bit CPU behind the wheel
