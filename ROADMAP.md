@@ -1,6 +1,6 @@
 # Roadmap · 路线图
 
-[V6.9 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v6.9.0) · [What shipped · 已发布](CHANGELOG.md)
+[V7.0 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v7.0.0) · [What shipped · 已发布](CHANGELOG.md)
 
 Completed work links to verification. Open items are proposals without a fixed schedule or board. 已完成的任务附验证记录，其余为候选实验。
 
@@ -97,11 +97,11 @@ The [original control path](guides/bus.md) and [V6.9 memory system](guides/fabri
 - [x] Validate [ordered queues and transfers](reports/xmem-stress.log) and [the live display](reports/b32-capture.log) during active traffic. 保留已有游戏的画面和声音，校验两个端口的原子取号。
 - [x] Deliver a [scope and downloadable traces](reports/soc-ui.log). 从总线状态、分块结果和模型分数回溯每次实验。
 
-## K · Proposed compute milestones / 候选计算架构
+## K · Programmable computing / 可编程计算
 
-These are proposals. Each comparison includes launch, synchronization and collection. 下面的版本号用于规划，实际排序取决于测试数据与板卡资源。
+Each comparison includes launch, synchronization and collection. 未完成的版本号用于规划，实际排序取决于测试数据与板卡资源。
 
-- [ ] V7.0 · A programmable vector engine on one native socket. 在保留图形管线的前提下，实现向量访存、掩码、点积和任务完成通知，比较相同矩阵与推理输出。
-- [ ] V7.1 · Fox compute kernels and a host runtime. 定义缓冲区、任务发射、同步与计时，手写和编译版本逐项对照。
-- [ ] V7.5 · Evaluate an INT8 matrix engine on a second socket. 按相同精度、输入和端到端用时，衡量 NPU 的复用收益以及 BRAM、DSP 成本。
+- [x] V7.0 · [Programmable integer GPU](guides/g7.md) with two shared native ports. [24 组测量](reports/g7-timings.csv)覆盖三种矩阵调度和三种推理批量。另有[并发测试](reports/native32-g7.log)和 [Fox 主机调用](site/dispatch.fox2)。
+- [ ] V7.1 · Compile Fox compute kernels for G7. 在现有装载与等待函数之上定义向量类型、缓冲区、掩码和同步，先比较编译生成与手写的向量、分块矩阵和推理内核。
+- [ ] V7.5 · Evaluate a dedicated NPU against G7. G7 已有 INT8 分块乘法，下一步重点测试跨层复用、融合量化、端口竞争、端到端延迟与每个 DSP 的有效吞吐。
 - [ ] V8 · Multiple B32 workers. 先定义每核启动、中断、故障隔离、内存顺序与队列归属，再检验任务分配公平性、共享数据一致性和扩展效率。
