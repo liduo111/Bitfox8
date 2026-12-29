@@ -32,6 +32,8 @@
 
 Computing a full 128-term reduction removes the work of merging four partial sums. This accounts for most of the matrix gain. Prefetch saves another 5,328 clocks in this layout. With 32 × 32 × 32 tiles it **costs** 96 clocks. See [all four runs](generated/fabric.json).
 
+In a [second Verilator test](sim/nativemem.cpp) the same B32 program shares the matrix with two [software clients](sim/peers.hpp). They claim 4 + 2 + 2 stripes from one atomic counter, with no gaps or duplicates. All 16,384 outputs match again. This pass checks the protocol. Only the single-CPU pass contributes to the timing above.
+
 The [top level](rtl/bitfox_system.v) selects one single-core CPU, B8 or B32. B32 gains four banks, two queued 2D DMA engines, a 128-bit AXI4 burst target and two native sockets. The control bus and dedicated V6 graphics memory remain. B32 runs the arithmetic. These are simulated clocks and block-level resource estimates. General GPU compute, an NPU, multiple CPU cores and physical timing are on the [roadmap](ROADMAP.md).
 
 [Interfaces and Fox examples](guides/fabric.md) · [Data kit with Python verifier](https://github.com/liduo111/Bitfox8/releases/download/v6.9.0/Bitfox8-V6.9-fabric.zip) · [DMA stress](reports/xmem-stress.log) · [Graphics under traffic](reports/native32-test.log) · [Resource estimates](reports/xc7-blocks.txt)

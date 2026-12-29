@@ -32,6 +32,8 @@
 
 一次累加 128 项，省去了合并四段部分和的工作。这才是矩阵主要的加速来源。在这个布局里预取又省了 5,328 拍。换成 32 × 32 × 32 分块时，预取反而多用 96 拍。[四组测量](generated/fabric.json)都保留下来供比较。
 
+在[第二轮 Verilator 测试](sim/nativemem.cpp)中，同一份 B32 程序与两个[软件测试端](sim/peers.hpp)共用一个取号器，按 4 + 2 + 2 分完八份矩阵任务，没有重复或遗漏。16,384 个结果再次全部吻合。这一轮只检验协作协议，上表的性能数字来自 B32 单独运行。
+
 [顶层](rtl/bitfox_system.v)在 B8 与 B32 中选择一个单核 CPU。B32 新增四个共享存储体、两条二维 DMA 队列、128 位 AXI4 突发数据接口和两个原生请求端口。原有控制总线和 V6 GPU 显存独立保留。以上计算由 B32 完成，端口为后续扩展预留。当前验证范围是 RTL 仿真和模块资源估算，通用 GPU、NPU、多核以及实板时序仍在[路线图](ROADMAP.md)中。
 
 [接口与 Fox 示例](guides/fabric.md) · [实验包与 Python 校验器](https://github.com/liduo111/Bitfox8/releases/download/v6.9.0/Bitfox8-V6.9-fabric.zip) · [双 DMA 压力测试](reports/xmem-stress.log) · [后台搬运时的整机输出](reports/native32-test.log) · [资源估算](reports/xc7-blocks.txt)

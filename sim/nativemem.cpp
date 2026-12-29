@@ -10,6 +10,7 @@ double sc_time_stamp(){return 0;}
 static void require(bool ok,const char* msg){
     if(!ok){std::fprintf(stderr,"FAIL data test: %s\n",msg);std::exit(1);}
 }
+#include "peers.hpp"
 static uint32_t word(FILE *f){
     uint32_t value=0;
     for(int i=0;i<4;i++){
@@ -111,33 +112,80 @@ int main(){
     require(t.cycles==2431761,"execution clocks differ from the browser model");
     // Read back C with periodic channel stalls and compare with a
     // scalar product recomputed from the original signed bytes.
-    unsigned checked=0;
-    for(unsigned page=0;page<16;page++){
-        t.s_mem_arvalid=1;t.s_mem_araddr=0x20008000+4096*page;
-        t.s_mem_arlen=255;t.s_mem_arid=page;
-        unsigned j=0;
-        for(unsigned i=0;i<600&&j<256;i++){
-            t.s_mem_rready=i%5!=3;
-            low();
-            bool a=t.s_mem_arready;
-            if(t.s_mem_rvalid && t.s_mem_rready){
-                require(t.s_mem_rid==page && !t.s_mem_rresp && t.s_mem_rlast==(j==255),"read framing");
-                for(unsigned k=0;k<4;k++){
-                    unsigned row=checked/128,col=checked%128;
-                    int dot=0;
-                    for(int b=0;b<128;b++)
-                        dot+=data[128*row+b]*data[16384+128*col+b];
-                    require(t.s_mem_rdata[k]==uint32_t(dot),"signed product mismatch");
-                    checked++;
+    auto check_output=[&](){
+        unsigned checked=0;
+        for(unsigned page=0;page<16;page++){
+            t.s_mem_arvalid=1;t.s_mem_araddr=0x20008000+4096*page;
+            t.s_mem_arlen=255;t.s_mem_arid=page;
+            unsigned j=0;
+            for(unsigned i=0;i<600&&j<256;i++){
+                t.s_mem_rready=i%5!=3;
+                low();
+                bool a=t.s_mem_arready;
+                if(t.s_mem_rvalid && t.s_mem_rready){
+                    require(t.s_mem_rid==page && !t.s_mem_rresp && t.s_mem_rlast==(j==255),"read framing");
+                    for(unsigned k=0;k<4;k++){
+                        unsigned row=checked/128,col=checked%128;
+                        int dot=0;
+                        for(int b=0;b<128;b++)
+                            dot+=data[128*row+b]*data[16384+128*col+b];
+                        require(t.s_mem_rdata[k]==uint32_t(dot),"signed product mismatch");
+                        checked++;
+                    }
+                    j++;
                 }
-                j++;
+                high();
+                if(a)t.s_mem_arvalid=0;
             }
-            high();
-            if(a)t.s_mem_arvalid=0;
+            require(j==256,"read timeout");
         }
-        require(j==256,"read timeout");
-    }
+        require(checked==16384,"incomplete matrix");
+        return checked;
+    };
+    const unsigned first_count=check_output();
     std::printf("PASS Verilator B32, 24 AXI4 bursts, %u DOT8, %u private beats, %u INT32 results, %u CPU clocks\n",
-                dots,transfers,checked,t.cycles);
+                dots,transfers,first_count,t.cycles);
+
+    // Repeat with the same unmodified BFX2. Poison the entire output
+    // first so a dropped store cannot accidentally pass the second run.
+    for(unsigned i=0;i<16384;i++)store(0x20008000+4*i,0xdeadbeef);
+    store(0x20018000,0);
+    store(0x40005010,1);
+    for(int i=0;i<4098&&!t.ready;i++)step();
+    require(t.ready && !t.halted,"CPU relaunch");
+    auto peers=std::make_unique<MatrixPeer[]>(2);
+    unsigned claimed=0,cpu_jobs=0,overlap=0,terminal=0,shared_writes=0;
+    shows=dots=0;
+    for(unsigned i=0;i<3200000&&!t.halted;i++){
+        t.fire=!t.running;
+        t.acc_valid=0;t.acc_op=0;t.acc_word=0;t.acc_be=0xffffffff;
+        for(unsigned p=0;p<2;p++)peers[p].drive(t,p);
+        low();
+        require(!t.fault,"CPU exception in mixed replay");
+        if(t.show)shows++;
+        if(t.commit && t.insn>>24==0x34)dots++;
+        if(t.mem_take&4)shared_writes++;
+        if(t.tx_valid && t.tx_owner==0 && !t.tx_write && t.tx_addr==0x21018000){
+            unsigned ticket=t.tx_data;
+            if(ticket==8)terminal++;
+            else{
+                require(ticket<8 && !(claimed&(1u<<ticket)),"duplicate CPU ticket");
+                claimed|=1u<<ticket;
+                cpu_jobs++;
+            }
+        }
+        if((t.mem_take&0xc0) && (t.mem_take&6))overlap++;
+        for(unsigned p=0;p<2;p++)peers[p].sample(t,p,claimed);
+        high();
+    }
+    t.fire=0;t.acc_valid=0;
+    require(t.halted && !t.fault && claimed==255 && terminal==1,"incomplete work partition");
+    require(!t.dma_busy && !t.dma_irq && cpu_jobs==4 && shows==16 && dots==262144 &&
+            shared_writes==2048 && overlap,"CPU half or concurrent DMA missing");
+    for(unsigned p=0;p<2;p++)require(peers[p].phase==MatrixPeer::Finished &&
+        peers[p].jobs==2 && peers[p].reads==2304 && peers[p].writes==1024,"peer half incomplete");
+    const unsigned second_count=check_output();
+    std::printf("PASS 8 unique stripes, B32 4 + software peer ports 2 + 2, %u DMA overlap clocks, %u INT32 results\n",
+                overlap,second_count);
     t.final();
 }

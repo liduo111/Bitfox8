@@ -1,1 +1,2 @@
 PASS Verilator B32, 24 AXI4 bursts, 524288 DOT8, 13312 private beats, 16384 INT32 results, 2431761 CPU clocks
+PASS 8 unique stripes, B32 4 + software peer ports 2 + 2, 640 DMA overlap clocks, 16384 INT32 results

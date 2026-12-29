@@ -186,6 +186,12 @@ The [host driver](../site/xmem.js) splits bursts at 4 KiB boundaries. CLI input 
 - [`tiles.fox2`](../site/tiles.fox2) places signed INT8 A at byte 0 and Bᵀ at 16,384, each row-major 128 × 128. C starts at 32,768 and contains 16,384 little-endian INT32 words. Initialize the counter at 98,304 to zero. One ticket covers sixteen rows and four 16 × 32 output blocks. Each SHOW publishes one block. The 33rd dispatch halts. The two 4 KiB B buffers alternate.
 - [`batch.fox2`](../site/batch.fox2) needs a host. Write little-endian `0x39465842` and a count from 1 to 2,000 at offsets 0 and 4. Place 1,776 signed bytes of weights at 16, 34 INT32 biases at 1,792, and 64 bytes per image at 2,048, values 0–63. At offset 131,072 each output occupies 48 bytes containing ten INT32 scores, prediction and kernel clocks. Class 10 marks a blank. One SHOW per image, then HLT.
 
+### Sharing a task / 多个执行者怎样分工
+
+The [second Verilator pass](../sim/nativemem.cpp) restarts the exact same matrix image after replacing every output word with `0xDEADBEEF`. B32 and [two C++ test clients](../sim/peers.hpp) all atomically increment the word at shared offset 98,304. Each software client accepts two stripes, fetches the rows and weights from its own native socket and returns its products through that socket. B32 stops claiming work on ticket 8. Its 16 SHOWs and 262,144 DOT8 retirements account for the other four stripes. The host checks all eight owners, completion counts and all 16,384 results through AXI4.
+
+第二轮由 B32 和两个软件测试端共同领任务，实际分工为 4 + 2 + 2，每份任务覆盖 16 行。原始输入只能从端口读取。原生端口与 DMA 在同一拍都获准的情况出现了 640 次。整个输出区会预先填入正常点积不可能产生的值，防止漏写被上一轮结果掩盖。测试端的乘法由 C++ 完成，没有建模运算延迟。这一轮只检验分工、端口和数据正确性。下面的性能数字来自 B32 独立运行。
+
 ## Reading the numbers / 如何解读性能
 
 | Experiment | Simulation result |

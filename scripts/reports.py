@@ -43,6 +43,7 @@ if __name__=='__main__':
                          ('xmem-axi','65536 different 16-bit strobes'),
                          ('xmem-stress','2048 seeded'),('xmem-stress','CAUSE 2'),
                          ('nativemem-test','16384 INT32 results, 2431761 CPU clocks'),
+                         ('nativemem-test','8 unique stripes, B32 4 + software peer ports 2 + 2'),
                          ('xmem-workloads','48000 activations, 20000 scores'),
                          ('native32-test','128 KiB DMA overlapped'),('soc-ui','zero page errors')]:
         if needle not in reports[name+'.log']:raise ValueError(name+' coverage')

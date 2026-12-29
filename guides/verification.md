@@ -40,6 +40,8 @@ ROM files are supplied. The main assembler also runs [the display-list builder](
 
 ## V6.9 shared-memory tests
 
+The [independent matrix replay](../sim/nativemem.cpp) runs B32 alone for the timing comparison. It then poisons the output and redistributes the same eight row stripes between B32 and two [untimed software peers](../sim/peers.hpp). Check the second run for task coverage and data, never as an accelerator benchmark.
+
 The [AXI4 data test](../reports/xmem-axi.log) exercises every 16-bit write strobe, then all burst lengths from 1 to 256. It reads one page while writing another. Each enabled byte flips all eight bits, and the independent oracle checks IDs, responses, RLAST and every word held during a stall.
 
 Run `python reproduce.py --rebuild --rtl --browser` after an RTL or bridge change. For a focused check `--fabric-only` selects the two Icarus benches, the Verilator B32 data test and the two Node stress suites. Combine it with `--rebuild` for a changed model. The full command additionally boots the GPU console with 128 KiB of background DMA traffic and two active native clients. Inspect [measurements](../reports/xmem-workloads.log) before considering `node sim/xmem-workloads.cjs --write`. This explicit update replaces the two Fox BFX2 samples and `generated/fabric.json`.
