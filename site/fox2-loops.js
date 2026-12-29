@@ -1,0 +1,82 @@
+// Counted loops, conservative interval analysis and legality of signed
+// reductions. A proof must cover bounds, every lane and every outer index.
+const Fox2Loops=(()=>{
+  const exact=x=>({lo:x,hi:x,stride:0});
+  const gcd=(a,b)=>b?gcd(b,a%b):a;
+  function walk(s,match){
+    if(!s)return false;
+    if(match(s))return true;
+    if(s.kind==='block')return s.body.some(x=>walk(x,match));
+    if(s.kind==='if')return walk(s.yes,match)||walk(s.no,match);
+    if(s.kind==='for'||s.kind==='while')return walk(s.init,match)||walk(s.step,match)||walk(s.body,match);
+    return false;
+  }
+  function counted(s){
+    const v=s.init,end=s.test,inc=s.step;
+    if(s.kind!=='for'||v?.kind!=='var'||v.constant||v.elements||Math.abs(v.size)!==4||
+       v.value?.num!==0||end.op!=='<'||end.left.ref!==v||inc?.kind!=='assign'||
+       inc.left.ref!==v||inc.op!=='+='||inc.right.num!==1)return null;
+    const n=end.right.num;
+    if(!Number.isInteger(n)||n<1||n>16384||walk(s.body,x=>x.kind==='assign'&&x.left.ref===v))return null;
+    return {v,n,range:{lo:0,hi:n-1,stride:n===1?0:1}};
+  }
+  function interval(e,ranges){
+    if(!e)return exact(0);
+    if(e.num!==undefined)return exact(e.num);
+    if(e.kind==='name')return ranges.get(e.ref);
+    if(e.kind!=='binary'||!['+','-','*','<<'].includes(e.op))return;
+    const a=interval(e.left,ranges),b=interval(e.right,ranges);
+    if(!a||!b||a.lo<0||b.lo<0)return;
+    let lo,hi,stride;
+    if(e.op==='+'||e.op==='-'){
+      lo=a.lo+(e.op==='+'?b.lo:-b.hi);
+      hi=a.hi+(e.op==='+'?b.hi:-b.lo);
+      stride=gcd(a.stride,b.stride);
+    }else{
+      if(b.lo!==b.hi||e.op==='<<'&&b.hi>30)return;
+      const m=e.op==='<<'?2**b.lo:b.lo;
+      lo=a.lo*m;hi=a.hi*m;stride=a.stride*m;
+    }
+    if(lo<0||hi>0x7fffffff)return;
+    return {lo,hi,stride};
+  }
+  function reduction(s,ranges,vector){
+    const loop=counted(s);
+    if(!loop||loop.n>64)return;
+    const {v,n}=loop;
+    const body=s.body.kind==='block'?s.body.body:[s.body];
+    if(body.length!==1)return;
+    const stmt=body[0];
+    if(stmt.kind!=='assign'||stmt.op!=='+='||stmt.left.kind!=='name'||
+       stmt.left.ref.global||Math.abs(stmt.left.size)!==4||stmt.right.op!=='*')return;
+    const inputs=[];
+    let aligned=true;
+    for(const e of [stmt.right.left,stmt.right.right]){
+      if(e.kind!=='index'||e.ref.size!==-1)return;
+      const i=e.index;
+      let base;
+      if(i.ref!==v){
+        if(i.op!=='+')return;
+        if(i.right.ref===v)base=i.left;
+        else if(i.left.ref===v)base=i.right;
+        else return;
+      }
+      const r=interval(base,ranges);
+      if(!r||r.lo<0||r.hi+n>e.ref.elements)return;
+      const origin=e.ref.global?e.ref.addr:e.ref.offset;
+      if((origin+r.lo)%4||r.stride%4)aligned=false;
+      inputs.push({base,ref:e.ref,range:r});
+    }
+    return {stmt,inputs,n,lanes:vector&&aligned&&n>=4?4:1,aligned};
+  }
+  function expand(s,loop,ranges,vector){
+    if(!vector||!loop||loop.n>16||s.body.kind!=='block'||s.body.body.length>6)return false;
+    const inner=s.body.body.filter(x=>x.kind==='for');
+    if(inner.length!==1||s.body.body.some(x=>!['assign','var','for'].includes(x.kind)))return false;
+    const r=new Map(ranges);r.set(loop.v,loop.range);
+    const plan=reduction(inner[0],r,true);
+    return plan?.lanes===4&&loop.n*plan.n<=256;
+  }
+  return {counted,interval,reduction,expand,exact};
+})();
+if(typeof module!=='undefined'&&module.exports)module.exports=Fox2Loops;
