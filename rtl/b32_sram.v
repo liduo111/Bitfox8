@@ -27,6 +27,8 @@ module b32_sram(
     always @(posedge clk)begin
         pending<=serve && !wr;
         if(reset || clear || dma_grant)dma_turn<=0;
-        else if(serve)dma_turn<=1;
+        // A DMA request earns priority by actually losing a collision.
+        // A previous uncontended CPU access must not delay a later one.
+        else dma_turn<=serve && dma_req;
     end
 endmodule

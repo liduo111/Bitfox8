@@ -93,12 +93,13 @@ EXPORT int b32_run(u32 start,u32 held,u32 edges,u32 budget,u32 stop,u32 clocks){
         b32.buttons=held&63;b32.pressed=edges&63;
         b32.fire=1;step32();b32.fire=0;
     }
+    b32_stop=stop;
     for(u32 j=0;j<clocks;j++){
-        b32_eval(0);
+        b32_eval(2);
         if(b32.fault)return 6;
         if(!b32.running)return b32.halted?2:0;
         if(b32.valid && !b32.waiting && !b32.irq_take && b32.pc==stop)return 4;
-        step32();
+        observe32();
         if(b32.tx_valid&&b32.tx_owner==0){if(b32.tx_write)bwrites++;else breads++;}
         if(b32.we||b32.mesh_we)b32_video(0);
         if(b32.commit){

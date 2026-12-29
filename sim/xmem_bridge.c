@@ -7,8 +7,7 @@ EXPORT u32 xmem_capture(u32 start){
     if(start)for(int i=0;i<4;i++)xtap[i]=0;
     return (u32)xtap;
 }
-static inline void step32(void){
-    b32_tick();
+static inline void observe32(void){
     if(!record_x)return;
     u32 cycle=xtap[0]++;
     if(!(b32.mem_req|b32.mem_lock|b32.tx_valid|b32.local_take))return;
@@ -21,6 +20,7 @@ static inline void step32(void){
            (b32.tx_resp<<14)|(b32.tx_strb<<16);
     row[7]=b32.tx_addr;row[8]=b32.tx_data;row[9]=b32.pc;
 }
+static inline void step32(void){b32_tick();observe32();}
 static void xmem_idle_inputs(void){
     b32.s_mem_awvalid=b32.s_mem_wvalid=b32.s_mem_arvalid=0;
     b32.s_mem_bready=b32.s_mem_rready=b32.acc_valid=0;

@@ -178,7 +178,13 @@ def emit(top,tag):
             for word,bits in chunks(n,c):body.append(f'{gate}{word}={val(bits)};')
     # The debugger samples architectural outputs between clocks. A peek
     # recomputes only combinational logic, before any memory or DFF updates.
-    if tag in ('cpu','b32'):body.append('if(!advance)return;')
+    if tag=='cpu':body.append('if(!advance)return;')
+    if tag=='b32':
+        # Debugger stop policy runs after the current outputs are visible
+        # but before the edge. Evaluate the hardware once per step.
+        defs.append('static u32 b32_stop;')
+        body.append('if(!advance || (advance==2 && (!b32.running || b32.fault || '
+                    '(b32.valid && !b32.waiting && !b32.irq_take && b32.pc==b32_stop))))return;')
     for name,bits in dff:
         body.append(f'const u32 d{name}={val(bits)};')
         nexts.append(f'{name}=d{name};')
