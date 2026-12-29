@@ -1,7 +1,10 @@
 // Bitfox 8 control plane. 32-bit byte addresses, aligned words, little endian.
 // Ports 0,1,2 are the CPU, copy engine and external AXI4-Lite manager.
 `include "bf_map.vh"
-module bf_fabric(
+module bf_fabric #(
+    parameter [31:0] PROGRAM_BASE=`BF_PROGRAM,
+    parameter [31:0] ABI=`BF_VERSION
+)(
     input wire clk,reset,
     input wire cpu_req,cpu_write,cpu_indirect,
     input wire [31:0] cpu_addr,cpu_data, input wire [3:0] cpu_strb,
@@ -154,7 +157,7 @@ module bf_fabric(
 
     wire scratch=(tx_addr & 32'hfffff000)==`BF_SHARED;
     wire dma_select=(tx_addr & 32'hfffff000)==`BF_DMA;
-    wire program_window=(tx_addr & 32'hfffff000)==`BF_PROGRAM;
+    wire program_window=(tx_addr & 32'hfffff000)==PROGRAM_BASE;
     assign program_cs=tx_valid && aligned && program_window && owner==2;
     assign program_data=payload;
     wire monitor=(tx_addr & 32'hfffff000)==`BF_MONITOR;
@@ -204,7 +207,7 @@ module bf_fabric(
             if(tx_write && |tx_strb)status=SLVERR;
             else case(index)
                 0:result=32'h42463835; // BF85
-                1:result=`BF_VERSION;
+                1:result=ABI;
                 2:result={26'b0,2'b11,dev_present,1'b1,1'b1,1'b1};
                 3:result=transactions;
                 4:result=errors;

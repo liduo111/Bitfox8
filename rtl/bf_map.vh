@@ -11,6 +11,8 @@
 `define BF_MONITOR      32'h40002000
 `define BF_SHADER       32'h40003000
 `define BF_PROGRAM      32'h40004000
+`define BF_B32_PROGRAM  32'h40005000
+`define BF_B32_VERSION  32'h00060600
 `define BF_DEVICE       32'h50000000
 `define BF_VERSION      32'h00060500
 `endif
