@@ -23,9 +23,9 @@ const FPRuns=(()=>{
     if((cap&65536)===0)throw Error('模型缺少 FP32 硬件');
     return {lanes:cap&255,depth:cap>>8&255,beats:g.read(49),writes:g.read(50),fmas:g.read(51),mixed:g.read(52),tiles:g.read(53),overlap:g.read(54)};
   }
-  function run(g,k,name){
+  function run(g,k,name,capture=3){
     const {input,at}=fixture(name);
-    const q=Z.run(g,k,{capture:3,budget:Math.min(k.budget,100000)},input,at,256);
+    const q=Z.run(g,k,{capture,budget:Math.min(k.budget,100000)},input,at,256);
     q.stats.fp=counters(g);
     return q;
   }

@@ -320,6 +320,8 @@ const Fox3=(()=>{
         case 'load64':case 'load8':arity(1);return effect('v',name==='load64'?'VLD':'VLD8',a(0));
         case 'atomic_add':case 'atomic_swap':
           arity(2);return effect('s',name==='atomic_add'?'ATADD':'SWAP',a(0),a(1));
+        case 'row_or_a':case 'row_or_b':
+          arity(1);return effect('v',name==='row_or_a'?'ROA':'ROB',a(0));
         case 'read_a':case 'read_b':
           arity(2);return effect('v',name==='read_a'?'RDA':'RDB',a(0),k(1));
         case 'mm':arity(3);return effect('v','MM',a(0),a(1),k(2));

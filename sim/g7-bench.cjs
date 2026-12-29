@@ -118,6 +118,41 @@ for(const n of [1,10,2000]){
       console.log('PASS 48000 activations, 20000 scores and 2000 predictions, 1984 correct');
     }
     b.gpu.push(s);
+    if(original&&n===2000&&waves===4){
+      // Keep a direct CPU comparison for every classifier generation.
+      // Reuse this CPU result only after validating every hidden byte.
+      const Fox=require('../site/fox3.js'),NN=require('../site/fox-nn.js');
+      const cols=['cycles','input','run','output','total','boot','cold'];
+      const rows=[['implementation','images',...cols,'core_ratio','total_ratio','cold_ratio'].join(',')];
+      function record(name,t){
+        const ratios=['cycles','total','cold'].map(k=>(b.cpu[k]/t[k]).toFixed(4));
+        assert.equal(t.total,t.input+t.run+t.output);assert.equal(t.cold,t.total+t.boot);
+        rows.push([name,n,...cols.map(k=>t[k]),...ratios].join(','));
+      }
+      record('B32_DOT8',b.cpu);record('G7_assembly',s);
+      for(const [name,kernel] of [
+        ['Fox3_V71',Fox.compile(source('digits.fox3')).gpu],
+        ['FoxNN_masked',NN.classifier().kernel],
+        ['FoxNN_reload',NN.classifier({aligned:true,fused:false}).kernel],
+        ['FoxNN_aligned',NN.classifier({aligned:true}).kernel]
+      ]){
+        const result=Z.digits(g,kernel,model,images,{waves,capture:4});
+        assert.deepEqual(result.input,original.input);
+        assert.equal(result.stats.input,b.cpu.input);assert.equal(result.stats.output,b.cpu.output);
+        assert.equal(result.stats.waves,4);
+        for(const [i,d] of result.list.entries()){
+          assert.deepEqual([...d.hidden],original.list[i].hidden);
+          assert.deepEqual([...d.scores],original.list[i].scores);
+          assert.equal(d.prediction,original.list[i].prediction);
+        }
+        record(name,result.stats);
+      }
+      const timing=rows.join('\n')+'\n';
+      fs.writeFileSync('generated/classifier.csv',timing);
+      if(write)fs.writeFileSync('reports/classifier.csv',timing);
+      else assert.equal(fs.readFileSync('reports/classifier.csv','utf8').replaceAll('\r',''),timing);
+      console.log('PASS six classifier paths, same B32 inputs, 48000 activations, 20000 logits and 2000 classes');
+    }
   }
 }
 const v=Z.vector(g,programs.vector);Z.verifyTrace(v);report.vector=v.stats;

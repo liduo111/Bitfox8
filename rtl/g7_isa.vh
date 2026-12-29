@@ -89,4 +89,6 @@
 `define G7_HMMA     8'h69  // mixed precision
 `define G7_BMM      8'h6a  // mixed precision
 `define G7_BMMA     8'h6b  // mixed precision
+`define G7_ROA      8'h38  // row byte OR, tile A
+`define G7_ROB      8'h39  // row byte OR, tile B
 `endif

@@ -8,7 +8,7 @@ import subprocess
 from playwright.sync_api import sync_playwright
 
 GEN=Path(__file__).resolve().parents[1]/'generated'
-URL=(GEN/'Bitfox8-V7.3.html').as_uri()+'?lab=g7&mode=matrix'
+URL=(GEN/'Bitfox8-V7.4.html').as_uri()+'?lab=g7&mode=matrix'
 FPS=24
 CSS="""
 #g7Lab[open]{display:grid;width:100vw;height:100vh;max-width:100vw;max-height:100vh;
@@ -55,7 +55,7 @@ def record(page,pipe):
        const root=$('#g7Lab'),shell=document.createElement('div'),intro=document.createElement('aside');
        shell.id='g7Shell';
        while(root.firstChild)shell.appendChild(root.firstChild);
-       intro.innerHTML='<div id="vBrand">BITFOX 8 <b>V7.3</b></div><div id="vType">G7 / COMPUTE GPU</div>'+
+       intro.innerHTML='<div id="vBrand">BITFOX 8 <b>V7.4</b></div><div id="vType">G7 / COMPUTE GPU</div>'+
         '<div id="vStep"></div><div id="vHead"></div><div id="vValue"></div><div id="vUnit"></div>'+
         '<div id="vText"></div><div id="vCode">64 SIMD LANES · INT8 / INT32<br>RTL SIMULATION · SAME CLOCK</div><div id="vBar"></div>';
        root.append(intro,shell);
@@ -174,7 +174,7 @@ def record(page,pipe):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--still', action='store_true')
-    movie=GEN/'Bitfox8-V7.3-demo.mp4'
+    movie=GEN/'Bitfox8-V7.4-demo.mp4'
     errors=[]
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel='chrome', headless=True, args=['--mute-audio'])

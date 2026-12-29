@@ -52,6 +52,8 @@ VANDI 34 vd va bits
 VXORI 35 vd va bits
 VDOT 36 vd va vb
 VRELU 37 vd va
+ROA 38 vd sa
+ROB 39 vd sa
 LD 40 sd sa
 ST 41 sd sa
 ATADD 42 sd sa sb

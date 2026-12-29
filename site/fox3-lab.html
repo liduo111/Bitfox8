@@ -3,6 +3,12 @@
   <div class="fcId"><!--ICON--><h2 id="fcTitle">FOX <strong>COMPUTE</strong></h2><small>Fox 3 · G7</small></div>
   <div class="fcTools">
    <select id="fcPreset" aria-label="实验">
+    <optgroup label="FoxNN · 融合对照">
+     <option value="classify">数字识别 · 层间复用</option>
+     <option value="dense">全连接 · 矩阵 + 激活</option>
+     <option value="mlp">两层网络 · 可调精度</option>
+    </optgroup>
+    <optgroup label="Fox 3 · 计算内核">
     <option value="mixed">FP16 → FP32 · 128³</option>
     <option value="bfloat">BF16 → FP32 · 128³</option>
     <option value="float">FP32 · 融合乘加</option>
@@ -12,6 +18,7 @@
     <option value="fractal">Julia 分形 · Q12</option>
     <option value="vector">向量运算 · 256</option>
     <option value="dispatch">B32 + G7 · 两次调用</option>
+    </optgroup>
    </select>
    <select id="fcWaves" aria-label="驻留组"><option value="4">4 组 × 64</option><option value="3">3 组 × 64</option><option value="2">2 组 × 64</option><option value="1">1 组 × 64</option></select>
    <button id="fcRun" title="Ctrl + Enter">▶ 编译运行</button>
@@ -21,15 +28,26 @@
  <div class="fcBody">
   <section class="fcEditor">
    <div class="fcHead"><b id="fcName"></b>
+    <button id="fcHost" hidden title="用 B32 调度同一个内核两次，核对所有输出">B32 联跑</button>
     <button id="fcReset">还原</button>
     <label class="fcPick">打开<input type="file" id="fcFile" accept=".fox3,.txt" hidden></label>
     <select id="fcExport" aria-label="导出">
      <option value="">导出 ↓</option><option value="fox3">Fox 源码</option>
      <option value="g7">G7 汇编</option><option value="bfg7">GPU 程序</option>
      <option value="bfx2">CPU 程序</option><option value="bin">结果字节</option>
-     <option value="json">计时和源码映射</option>
+     <option value="json">计时、热点和源码映射</option>
+     <option value="csv">完整性能时间线</option>
     </select>
    </div>
+   <form id="fcOptions" hidden>
+    <label>精度<select id="fcPrecision"><option value="fp16">FP16</option><option value="bf16">BF16</option><option value="i8">INT8</option></select></label>
+    <label>样本<input id="fcM" type="number" min="1" max="256" required></label>
+    <label>输入<input id="fcK" type="number" min="1" max="256" required></label>
+    <label id="fcHidden">隐藏<input id="fcH" type="number" min="1" max="64" required></label>
+    <label>输出<input id="fcN" type="number" min="1" max="128" required></label>
+    <button type="submit">生成内核</button>
+    <button type="submit" id="fcTune" title="在相同输入上实测标准内核，按含数据搬运的周期选择">实测调优</button>
+   </form>
    <div class="fcEdit"><pre id="fcNums" aria-hidden="true"></pre><textarea id="fcSource" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Fox 3 源程序" wrap="off"></textarea></div>
    <div class="fcFoot"><span id="fcCursor"></span><span>Ctrl + Enter　运行</span></div>
   </section>
@@ -41,6 +59,11 @@
      <div class="fcPlot"><canvas id="fcPlot" width="256" height="160" aria-label="共享内存读回的计算结果"></canvas></div>
      <div class="fcReadout"><div class="fcLegend"><h3 id="fcCaption"></h3><button id="fcDiff" aria-pressed="false" hidden>显示误差</button></div>
       <output id="fcValue"></output>
+      <div id="fcScores" hidden>
+       <canvas id="fcDigit" width="8" height="8" aria-label="当前输入图片"></canvas>
+       <div id="fcLogits" aria-label="十个原始类别分数"></div>
+       <button id="fcWrong" type="button">下一处误判</button>
+      </div>
       <input id="fcIndex" type="range" value="0" min="0" max="255" aria-label="选择输出元素">
       <p id="fcNotes"></p>
      </div>

@@ -1,9 +1,10 @@
-PASS 66 opcodes match RTL, six binary and source round trips, symbols, bounds and CRC
+PASS 89 opcodes match RTL, six binary and source round trips, symbols, bounds and CRC
 PASS append-only 256-word loader, nine faults, zero stray beats, exact deadline, abort, ACK and release
 PASS VDOT immediate wave tags and delayed 64-lane writebacks across four waves
 PASS SIMD ALU, predicate selection, wrapping INT32, signed INT16, 4xINT8 dot, shifts and lane exchange
 PASS scalar ALU, signed branches, atomic tickets and swap, two barriers, masks, 2D gaps and clean relaunch
-PASS all 66 ISA operations observed, PACK, unsigned unpack, MM/MMA, tail zeroing and K dimensions
+PASS row OR on both operands, replacement, tails, illegal fields and PACK appends
+PASS all 89 ISA operations observed, PACK, unsigned unpack, MM/MMA, tail zeroing and K dimensions
 PASS owner isolation, CPU cause 2 handler, ACK, return, restart and retained host program
 PASS all four 256x160 Q12 fractals, atomic ticket counts, RGB and iterations, full-range matrix seeds
 PASS dense and partial batches, tied classes, blanks, extreme pixels, invalid lengths

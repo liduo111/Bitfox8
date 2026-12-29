@@ -66,9 +66,13 @@ jobs:
           ../generated/objg7/Vbf_b32_soc --replay ../generated/fp32-native.bin
           (cd .. && node sim/mixed-check.cjs --stress)
           ../generated/objg7/Vbf_b32_soc --replay ../generated/mixed-native.bin
+          (cd .. && node sim/library-check.cjs --stress)
+          ../generated/objg7/Vbf_b32_soc --replay ../generated/libraries-native.bin
       - name: Check Fox Compute compilation, dispatch and 16 independent native measurements
         run: |
           node sim/fox3-check.cjs --stress
+          node sim/foxlab-cli.cjs
+          node sim/library-host.cjs
           node sim/fox3-bench.cjs --native
           python3 scripts/fox3_kit.py
       - name: Check ISA coverage, equal work, exact counters, exported data and CLI

@@ -24,5 +24,6 @@ PASS digits 2000 W2 core 9444390 / 44722 211.18x transfer included 9460655 / 589
 PASS digits 2000 W3 core 9444390 / 39193 240.97x transfer included 9460655 / 53462 176.96x cold 9465932 / 54470
 PASS digits 2000 W4 core 9444390 / 37555 251.48x transfer included 9460655 / 51824 182.55x cold 9465932 / 52832
 PASS 48000 activations, 20000 scores and 2000 predictions, 1984 correct
+PASS six classifier paths, same B32 inputs, 48000 activations, 20000 logits and 2000 classes
 PASS 24 native Verilator rows, 13 counters each including AXI transfer stages
 PASS G7 benchmarks, six BFG7 kernels, BFX2 dispatch, vector, Julia RGB and iteration counts

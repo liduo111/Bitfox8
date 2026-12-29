@@ -71,7 +71,7 @@ def render(folder,face,mono,still):
             for off in (26,70):draw.line((i,off,i,off+7),fill=MINT,width=3)
         label(108,53,'BITFOX 8',34,INK,True)
         cell(280,34,84,36,'#372a24',7)
-        label(322,52,'V7.3',23,AMBER,True,'m')
+        label(322,52,'V7.4',23,AMBER,True,'m')
         label(406,52,scene,23,SOFT,True)
         label(505,52,title,30)
         label(1552,52,hint,22,MINT,True,'r')
@@ -218,7 +218,7 @@ def render(folder,face,mono,still):
     samples=(folder/'motor.s16').read_bytes()+bytes((total-COUNT)*800*2)
     audio=OUT/'fox2-demo.s16'
     audio.write_bytes(samples)
-    movie=OUT/'Bitfox8-V7.3-fox2.mp4'
+    movie=OUT/'Bitfox8-V7.4-fox2.mp4'
     cmd=[imageio_ffmpeg.get_ffmpeg_exe(),'-hide_banner','-loglevel','error','-y',
          '-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','pipe:0',
          '-f','s16le','-ar',str(RATE),'-ac','1','-i',str(audio),

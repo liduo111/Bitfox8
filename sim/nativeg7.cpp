@@ -37,7 +37,29 @@ static int octet(const Words& a,unsigned i){
 }
 struct Device{
     Vbf_b32_soc t;
-    bool fox=false;
+    bool fox=false,checkingPacket=false;
+    Words activationTrace,observed;
+    // This host knows the final window size from the expected duration.
+    // It checks the web observer's rolling merges with direct binning.
+    void traceEvent(unsigned flags){
+        const unsigned clock=t.g7_events[0],ext=t.g7_events[3];
+        const unsigned wave=(flags>>26)&3,pc=(ext>>4)&255,ready=(ext>>20)&15;
+        const bool issue=flags&2,math=flags&0x10000004u,access=flags&0x30u;
+        if(t.g7_pack){
+            activationTrace.push_back(clock);activationTrace.push_back(flags);
+            for(unsigned j=0;j<16;j++)activationTrace.push_back(t.g7_bytes[j]);
+        }
+        if(observed.empty())return;
+        unsigned index=2+2*(wave*256+pc);
+        if(issue)observed.at(index)++;
+        else if((ready>>wave)&1)observed.at(index+1)++;
+        const unsigned bin=2050+(clock/observed[1])*12;
+        const bool values[]={true,issue,bool(flags&4),bool(flags&(1u<<28)),bool(flags&(1u<<30)),
+            bool(flags&16),bool(flags&32),bool(flags&512),!ready,!issue&&ready,
+            math&&access,!math&&!access&&!issue};
+        for(unsigned j=0;j<12;j++)observed.at(bin+j)+=values[j];
+        observed[0]++;
+    }
     static constexpr uint32_t M=0x20000000,G=0x40006800;
     unsigned clock=0,events=0,beats=0,load=0,store=0,loadOverlap=0,storeOverlap=0;
     unsigned waveCount=0;
@@ -51,6 +73,7 @@ struct Device{
         beats+=t.g7_mac;
         if(flags&16){load++;loadOverlap+=t.g7_mac;}
         if(flags&32){store++;storeOverlap+=t.g7_mac;}
+        if(checkingPacket){traceEvent(flags);return;}
         if(t.g7_pack){
             unsigned id=flags>>26&3,part=flags>>22&15;
             unsigned first=(id+chunk[id]/3*waveCount)*8;
@@ -188,7 +211,7 @@ struct Device{
     // stream on public pins. Compare the exact full-width results.
     void replay(const std::string& path){
         const Words packet=file(path);
-        check(packet.at(0)==0x31584346 && packet.at(1)>0,"invalid compute fixture");
+        check(packet.at(0)==0x32584346 && packet.at(1)>0,"invalid compute fixture");
         size_t cursor=2;
         auto take=[&](unsigned count){
             check(cursor+count<=packet.size(),"short compute packet");
@@ -198,8 +221,15 @@ struct Device{
         };
         unsigned checked=0;
         for(unsigned job=0;job<packet[1];job++){
-            const auto h=take(15),image=take(h[0]),args=take(h[1]);
+            const auto h=take(17),image=take(h[0]),args=take(h[1]);
             auto input=take(h[2]),expected=take(h[4]);
+            const auto trace=take(h[15]),profile=take(h[16]);
+            checkingPacket=true;activationTrace.clear();observed.assign(profile.size(),0);
+            if(!profile.empty()){
+                unsigned width=1;
+                while(128*width<h[5])width*=2;
+                observed.at(1)=width;
+            }
             Words result(expected.size()+4,0xdecafbad);
             reset();loadImage(image,(image.at(1)>>16)&255);
             transfer(h[3],result,true);transfer(0,input,true);
@@ -219,6 +249,8 @@ struct Device{
                     check(false,"compute result or guard");
                 }
             }
+            check(activationTrace==trace,"packed activation stream");
+            check(observed==profile,"full-run profiler counters");
             checked+=unsigned(expected.size());
         }
         check(cursor==packet.size(),"unused fixture bytes");

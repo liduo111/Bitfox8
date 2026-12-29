@@ -5,14 +5,21 @@ const Fox3Lab=(()=>{
   const fmt=n=>n.toLocaleString('en-US');
   const make=(tag,text='',cls='')=>{const q=document.createElement(tag);q.textContent=text;q.className=cls;return q};
   const drafts=new Map(),extras=['fox-parse','b32','b32-host','fox2-check','fox2-regs','fox2-loops',
-    'fox2-link','fox2','xmem','fabric-runs','g7','g7-host','g7-runs','fox3-ir','fox3','fox-compute','fp-runs','half','mixed-runs','fox3-worker'];
+    'fox2-link','fox2','xmem','fabric-runs','g7','g7-host','g7-runs','fox3-ir','fox3','fox-compute','fp-runs','half','mixed-runs','fox-profile','fox-blas','fox-nn','fox-gallery','fox-offload','fox3-worker'];
   const libs=Object.fromEntries(Object.entries(files).filter(([k])=>k.startsWith('lib/')));
   let url,active,data,trace,name,tab='asm',lane=0,timeout;
   const tabs=all('[data-fc]');
   const isFP=()=>['float','polynomial'].includes(name);
   const mixed=()=>name==='mixed'||name==='bfloat';
-  const floating=()=>isFP()||mixed();
-  const defaults={mixed:'FP16 输入 · FP32 累加',bfloat:'BF16 输入 · FP32 累加',float:'FP32 · 乘加后取正值',polynomial:'FP32 · 五次多项式',panels:'矩阵 · 点击热图查看元素',digits:'数字分类 · 每格一张图片',
+  const library=()=>Object.hasOwn(FoxGallery.presets,name);
+  const configurable=()=>name==='dense'||name==='mlp';
+  const classifier=()=>name==='digits'||name==='classify';
+  const floating=()=>isFP()||mixed()||!!data?.floatOutput;
+  const shapes=new Map();
+  let shape,digitPixels;
+  const draftKey=()=>configurable()?[name,shape.type,shape.m,shape.n,shape.k,shape.h,shape.algorithm].join('/'):name;
+  const defaults={dense:'全连接 · 偏置与 ReLU',mlp:'第二层 · 输出分数',classify:'2,000 张合成图片 · 每格一张',
+    mixed:'FP16 输入 · FP32 累加',bfloat:'BF16 输入 · FP32 累加',float:'FP32 · 乘加后取正值',polynomial:'FP32 · 五次多项式',panels:'矩阵 · 点击热图查看元素',digits:'数字分类 · 每格一张图片',
     vector:'向量 · 256 个输出值',fractal:'Julia · 点击查看像素',dispatch:'第二次 DMA 读回'};
   function state(text,kind='ok'){
     txt('State',text);el('State').dataset.kind=kind;
@@ -77,10 +84,11 @@ const Fox3Lab=(()=>{
       row.append(make('span',title),make('b',fmt(value)+' 拍'));node.append(row);
       const b=make('i');b.style.width=100*value/Math.max(1,max)+'%';if(other)b.style.background='var(--accent)';node.append(b);
     }
+    if(data.profile)FoxScope.render(node,data,line);
     if(c){
       for(const [k,title] of [['cycles','核心执行'],['total','含输入与读回'],['cold','含程序装载']]){
         const peak=Math.max(c[k],s[k]);
-        bar((isFP()?'当前 · ':'Fox · ')+title,s[k],peak);bar((isFP()?'分开乘加 · ':'汇编 · ')+title,c[k],peak,true);
+        bar((library()||isFP()?'当前 · ':'Fox · ')+title,s[k],peak);bar((library()?'写回再读 · ':isFP()?'分开乘加 · ':'汇编 · ')+title,c[k],peak,true);
       }
     }
     if(mixed()){
@@ -100,7 +108,7 @@ const Fox3Lab=(()=>{
   }
   function plot(diff=false,selected=0){
     const {raw,width,height}=data,canvas=el('Plot'),ctx=canvas.getContext('2d');
-    const vector=isFP()||['vector','dispatch'].includes(name),digits=name==='digits';
+    const vector=isFP()||['vector','dispatch'].includes(name),digits=classifier();
     const w=width||(digits?50:256),h=height||(digits?40:144);
     canvas.width=w;canvas.height=h;const img=ctx.createImageData(w,h),pixels=new Uint32Array(img.data.buffer);
     const color=(r,g,b)=>r|(g<<8)|(b<<16)|0xff000000;
@@ -128,10 +136,16 @@ const Fox3Lab=(()=>{
       pixels[i]=diff?(v<0?color(30+83*t,22+102*t,39+197*t):color(30+220*t,22+157*t,39+46*t)):name==='fractal'?v|0xff000000:v<0?color(12+163*t,21+120*t,36+219*t):color(12+63*t,21+224*t,36+171*t);
     });
     ctx.putImageData(img,0,0);
+    el('Scores').hidden=!digits;
     txt('Caption',diff?'误差 · 橙色偏高，蓝色偏低':defaults[name]);el('Index').max=(digits?2000:raw.length)-1;
     el('Index').value=vector&&!isFP()?27:selected;
     function read(){
       const i=+el('Index').value,v=raw[i];
+      if(configurable()){
+        const cast=x=>data.floatOutput?FPRuns.number(x).toPrecision(7):fmt(x);
+        txt('Value','Y['+Math.floor(i/w)+', '+i%w+'] = '+cast(v)+'\n写回再读 '+cast(data.reference[i])+'\n'+G7.hex(v));
+        return;
+      }
       if(mixed()){
         const cpu=data.reference[i],gpu=FPRuns.number(v),delta=gpu-cpu;
         txt('Value','C['+Math.floor(i/w)+', '+i%w+'] = '+gpu.toPrecision(8)+'\n参考 '+cpu.toPrecision(8)+'\n差值 '+(delta>=0?'+':'')+delta.toPrecision(5)+' · '+G7.hex(v));
@@ -142,7 +156,34 @@ const Fox3Lab=(()=>{
         txt('Value','y['+i+'] = '+FPRuns.number(v).toPrecision(8)+' · '+G7.hex(v)+'\n分开乘加 '+FPRuns.number(before).toPrecision(8)+' · '+G7.hex(before)+'\nS '+(v>>>31)+'  E '+exp+'  M '+G7.hex(v&0x7fffff).slice(-6));
         return;
       }
-      txt('Value',digits?'样本 '+(i+1)+'　预测 '+raw[12*i+10]+'　T'+fmt(raw[12*i+11]):
+      if(digits){
+        const actual=Math.floor(i/200),pred=raw[12*i+10];
+        txt('Value','第 '+fmt(i+1)+' 张 · 标签 '+actual+' · 预测 '+pred+' · T'+fmt(raw[12*i+11]));
+        const ctx=el('Digit').getContext('2d');
+        for(let j=0;j<64;j++){
+          const v=digitPixels[64*i+j]/63;
+          ctx.fillStyle='rgb('+Math.floor(11+205*v)+','+Math.floor(25+224*v)+','+Math.floor(37+212*v)+')';
+          ctx.fillRect(j%8,j>>3,1,1);
+        }
+        const scores=Array.from(raw.slice(12*i,12*i+10)),max=Math.max(...scores),min=Math.min(...scores);
+        el('Logits').replaceChildren(...scores.map((v,j)=>{
+          const q=make('span',j);q.title='类别 '+j+' · 原始分数 '+v;
+          q.setAttribute('aria-label',q.title);
+          q.style.setProperty('--score',Math.round((v-min)/Math.max(1,max-min)*27)+'px');
+          if(j===pred)q.className=j===actual?'good':'miss';
+          else if(j===actual)q.className='target';
+          return q;
+        }));
+        let next=i;
+        for(let j=1;j<2000;j++){
+          const candidate=(i+j)%2000;
+          if(raw[candidate*12+10]!==Math.floor(candidate/200)){next=candidate;break}
+        }
+        el('Wrong').disabled=next===i;
+        el('Wrong').onclick=()=>{el('Index').value=next;read()};
+        return;
+      }
+      txt('Value',
         name==='fractal'?'('+i%w+', '+Math.floor(i/w)+')　RGB '+(v&255)+' / '+(v>>8&255)+' / '+(v>>16&255)+'　迭代 '+(v>>>24):
         vector?'y['+i+'] = '+v:'C['+Math.floor(i/w)+', '+i%w+'] = '+fmt(v));
     }
@@ -157,7 +198,7 @@ const Fox3Lab=(()=>{
   function render(){
     const {stats:s,control:c,k,errors,compared,extra}=data;
     trace=G7Host.view(data.record);
-    const items=mixed()?[['核心周期',fmt(s.cycles)],['含数据搬运',fmt(s.total)],['矩阵单元利用率',(100*s.fp.mixed/s.cycles).toFixed(2)+'%']]:c?[[isFP()?'当前核心周期':'Fox 核心周期',fmt(s.cycles)],[isFP()?'分开乘加周期':'汇编核心周期',fmt(c.cycles)],['相对吞吐',(100*c.cycles/s.cycles).toFixed(2)+'%']]:
+    const items=library()?[['当前核心周期',fmt(s.cycles)],['写回再读周期',fmt(c.cycles)],['核心加速比',(c.cycles/s.cycles).toFixed(3)+'×']]:mixed()?[['核心周期',fmt(s.cycles)],['含数据搬运',fmt(s.total)],['矩阵单元利用率',(100*s.fp.mixed/s.cycles).toFixed(2)+'%']]:c?[[isFP()?'当前核心周期':'Fox 核心周期',fmt(s.cycles)],[isFP()?'分开乘加周期':'汇编核心周期',fmt(c.cycles)],['相对吞吐',(100*c.cycles/s.cycles).toFixed(2)+'%']]:
       [['G7 执行周期',fmt(s.cycles)],['B32 程序',fmt(data.cpu.length)+' B'],['输出数',fmt(compared)]];
     el('Metrics').replaceChildren(...items.map(([key,v])=>{
       const node=make('div');node.append(make('span',key),make('b',v));return node;
@@ -182,9 +223,10 @@ const Fox3Lab=(()=>{
     stop();data=trace=null;el('Data').hidden=true;
     state('源码已修改，请重新编译。','pending');
   }
-  function start(){
+  function start(tune=false,hostRun=false){
+    tune=tune===true;
     reset();txt('Run','■ 停止');
-    state('正在编译 Fox 并在独立电路实例上运行…','pending');
+    state(hostRun?'B32 正在上传并连续调度两次，核对每个输出…':tune?'正在对标准内核逐组实测，选择含传输周期最少的配置…':'正在编译 Fox 并在独立电路实例上运行…','pending');
     if(!url)url=URL.createObjectURL(new Blob([extras.map(k=>files[k+'.js']).join('\n')],{type:'text/javascript'}));
     const w=active=new Worker(url);
     const error=(message,i)=>{
@@ -194,27 +236,69 @@ const Fox3Lab=(()=>{
     w.onmessage=e=>{
       if(w!==active)return;
       if(e.data.error)return error(e.data.error,e.data.line);
+      if(e.data.trial){
+        const {trial:t,index}=e.data;
+        state('已测 '+index+' 组配置 · '+t.waves+' 个驻留组 · 含搬运 '+fmt(t.total)+' 拍','pending');
+        return;
+      }
+      if(e.data.tuning){
+        shape=e.data.tuning.shape;shapes.set(name,shape);setInputs();
+        el('Waves').value=e.data.k.waves;
+        src.value=e.data.tuning.source;src.scrollTop=0;src.setSelectionRange(0,0);update();
+        tab='profile';
+      }
+      if(e.data.host)tab='profile';
       stop();data=e.data;render();
     };
-    timeout=setTimeout(()=>error('运行超时，请检查循环与同步'),120000);
-    const test=name==='digits'?Uint8Array.from(atob(DIGIT_TEST),c=>c.charCodeAt(0)):null;
-    w.postMessage({libs,chip:model,source:src.value,name,hand:files[name+(isFP()?'.fox3':'.g7')],waves:+el('Waves').value,
-       test,model:name==='digits'?JSON.parse(files['model.json']):null});
+    timeout=setTimeout(()=>error('运行超时，请检查循环与同步'),tune?480000:120000);
+    const test=classifier()?Uint8Array.from(atob(DIGIT_TEST),c=>c.charCodeAt(0)):null;
+    digitPixels=test;
+    w.postMessage({libs,chip:model,tune,hostRun,source:src.value,name,hand:files[name+(isFP()?'.fox3':'.g7')],waves:+el('Waves').value,
+       shape,test,model:classifier()?JSON.parse(files['model.json']):null});
   }
   function update(){
     txt('Nums',src.value.split('\n').map((_,i)=>i+1).join('\n'));
-    cursor();drafts.set(name,src.value);src.onscroll();
+    cursor();drafts.set(draftKey(),src.value);src.onscroll();
   }
-  function choose(fresh=false){
+  function setInputs(){
+    el('Host').hidden=!library();
+    el('Options').hidden=!configurable();
+    if(!configurable())return;
+    el('Hidden').hidden=name!=='mlp';
+    el('H').disabled=name!=='mlp';
+    for(const key of ['M','N','K','H'])el(key).value=shape[key.toLowerCase()]??8;
+    el('Precision').value=shape.type;limits();
+  }
+  function limits(){
+    const mlp=name==='mlp';
+    el('K').max=mlp?(el('Precision').value==='i8'?128:64):256;
+    el('N').max=mlp?128-Math.ceil(+el('H').value/8)*8:128;
+  }
+  function choose(fresh=false,apply=false){
     name=preset.value;txt('Name',name+'.fox3');
-    src.value=(!fresh&&drafts.has(name))?drafts.get(name):files[name+'.fox3'];
-    src.setSelectionRange(0,0);src.scrollTop=src.scrollLeft=0;update();
+    shape=library()?{...(shapes.get(name)||FoxGallery.presets[name])}:null;
+    setInputs();
     el('Waves').disabled=isFP()||['vector','dispatch'].includes(name);
-    if(el('Waves').disabled||fresh||!initialWaves)el('Waves').value=mixed()?3:4;
-    else el('Waves').value=initialWaves;
+    if(!apply)el('Waves').value=el('Waves').disabled?4:initialWaves|| (mixed()?3:4);
     initialWaves=null;
+    const key=draftKey();
+    src.value=!fresh&&drafts.has(key)?drafts.get(key):library()?
+      FoxGallery.build(name,{...shape,waves:+el('Waves').value}).source:files[name+'.fox3'];
+    src.setSelectionRange(0,0);src.scrollTop=src.scrollLeft=0;update();
     start();
   }
+  el('Precision').onchange=limits;el('H').oninput=limits;
+  el('Options').onsubmit=e=>{
+    e.preventDefault();
+    const next={m:+el('M').value,n:+el('N').value,k:+el('K').value,type:el('Precision').value};
+    if(name==='mlp')next.h=+el('H').value;
+    try{FoxGallery.build(name,{...next,waves:+el('Waves').value})}
+    catch(error){reset();state(error.message,'error');return}
+    shapes.set(name,next);
+    if(e.submitter?.id==='fcTune'){
+      shape=next;start(true);
+    }else choose(false,true);
+  };
   function open(){
     clearKeys();box.showModal();box.scrollTop=0;choose();
   }
@@ -223,6 +307,7 @@ const Fox3Lab=(()=>{
   src.onkeydown=e=>{
     if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();start()}
   };
+  el('Host').onclick=()=>start(false,true);
   el('Run').onclick=()=>{
     if(active){stop();state('已停止','pending')}else start();
   };
@@ -242,8 +327,8 @@ const Fox3Lab=(()=>{
   el('Export').onchange=e=>{
     const ext=e.target.value;e.target.value='';
     if(!ext)return;
-    const value=ext==='fox3'?src.value:data&&({g7:data.k.asm,bfg7:G7.pack(data.k),bfx2:data.cpu,bin:data.raw,
-      json:JSON.stringify({stats:data.stats,control:data.control,sourceMap:data.k.map},null,2)})[ext];
+    const value=ext==='fox3'?src.value:data&&({g7:data.k.asm,bfg7:G7.pack(data.k),bfx2:data.cpu,bin:data.raw,csv:FoxProfile.csv(data.profile),
+      json:JSON.stringify({stats:data.stats,control:data.control,shape,sourceMap:data.k.map,profile:data.profile,tuning:data.tuning,host:data.host},null,2)})[ext];
     if(!value){state(ext==='bfx2'?'当前程序没有 host 块':'请先成功编译','pending');return}
     const a=make('a'),link=URL.createObjectURL(new Blob([value],{type:'application/octet-stream'}));
     a.download=name+'.'+ext;a.href=link;a.click();setTimeout(()=>URL.revokeObjectURL(link),1500);
@@ -256,6 +341,7 @@ const Fox3Lab=(()=>{
     if(Object.hasOwn(defaults,n))preset.value=n;
     if(['1','2','3','4'].includes(query.get('waves')))initialWaves=query.get('waves');
     if(tabs.some(t=>t.dataset.fc===query.get('tab')))tab=query.get('tab');
+    else if(Object.hasOwn(FoxGallery.presets,preset.value))tab='profile';
     open();
   }
   return {open};
