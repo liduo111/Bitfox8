@@ -4,15 +4,20 @@ const fs=require('node:fs');
 const {B,F,host,start,read,assert}=require('./fox2-helper.cjs');
 const hex=(...words)=>words.map(v=>(v>>>0).toString(16)).join(' ');
 const rows=[];
-const cases=['ridge','matrix','stack','dot'];
+const runtime=process.argv.includes('--runtime');
+const stops={heap:10,buffers:6,signal:129,digits:65};
+const cases=runtime?Object.keys(stops):['ridge','matrix','stack','dot'];
 for(const name of cases){
   const f=F.compile(read('site/'+name+'.fox2'));
-  if(['ridge','matrix'].includes(name))assert.deepEqual(Buffer.from(B.pack(f)),fs.readFileSync('generated/fox2-'+name+'.bfx2'));
+  if(runtime||['ridge','matrix'].includes(name))assert.deepEqual(Buffer.from(B.pack(f)),fs.readFileSync('generated/fox2-'+name+'.bfx2'));
   const {d,pkg}=start(host(),f);
-  const race=name==='ridge',n=race?476:1;
-  rows.push(hex(race?1:2,pkg.header,n),hex(...pkg.words));
+  const race=name==='ridge',n=runtime?stops[name]+1:race?476:1;
+  const inputs=name==='digits'?[32,...require('../experiments/digits/model.json').examples[3]]:[];
+  rows.push(hex(runtime?3:race?1:2,pkg.header,n),hex(...pkg.words));
   for(let frame=0;frame<n;frame++){
-    const s=d.run();assert.equal(s.rc,race?1:2);
+    const edges=inputs[frame]||0;
+    if(runtime)rows.push(hex(edges));
+    const s=d.run({edges});assert.equal(s.rc,race||frame+1<n?1:2);
     const ctl=s.valid | s.running<<1 | s.halted<<2 | s.waiting<<3 | s.req<<4 | s.taking<<5 |
               s.fault<<6 | s.irq<<10 | s.cause<<14 | s.frame<<16;
     const v=[s.cycles,s.pc,ctl,s.retired,s.stalls,s.redirects,s.timer,s.vector,s.epc,...d.regs];
@@ -30,8 +35,10 @@ for(const name of cases){
     rows.push(hex(...v));
   }
   if(name==='dot')assert.equal(d.peek(0),16108);
+  if(name==='digits')assert.equal(d.peek(f.layout.find(x=>x.name==='prediction').addr),3);
   if(name==='stack'){assert.equal(d.peek(0),3628800);assert.equal(d.peek(4),10)}
   console.log(name,pkg.words.length,'words,',d.status().cycles,'clocks, CRC',B.hex(pkg.crc,4));
 }
-fs.writeFileSync('generated/fox2-cross.txt',hex(cases.length)+'\n'+rows.join('\n')+'\n');
-console.log('PASS Fox 2 program vectors, 476 game updates and full SRAM for each halted program');
+fs.writeFileSync('generated/'+(runtime?'runtime':'fox2')+'-cross.txt',hex(cases.length)+'\n'+rows.join('\n')+'\n');
+console.log(runtime?'PASS Fox runtime program vectors, 210 SHOWs and 4 halts with full SRAM':
+  'PASS Fox 2 program vectors, 476 game updates and full SRAM for each halted program');
