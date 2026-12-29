@@ -32,12 +32,14 @@ const FoxParse=(()=>{
     tokens.push({s:'<EOF>',line,col});
     return tokens;
   }
-  function parse(source,{b32=false,lineOffset=0}={}){
+  function parse(source,{b32=false,lineOffset=0,gpu=false}={}){
     const tokens=lex(source.replace(/\r\n?/g,'\n'));
     if(lineOffset)for(const token of tokens)token.line+=lineOffset;
     // Width in bytes. A negative width is signed. The default vocabulary,
     // including names such as "i32" in a Fox 1 program, is unchanged.
     const types=b32?{u8:1,u16:2,u32:4,i8:-1,i16:-2,i32:-4}:{u8:1,u16:2};
+    // Kernel types never reserve names in Fox 1 or Fox 2 programs.
+    if(gpu)Object.assign(types,{v32:'v',buffer:'buffer'});
     const isType=s=>Object.hasOwn(types,s);
     let i=0,depth=0;
     const peek=()=>tokens[i],take=()=>tokens[i++];
@@ -176,7 +178,8 @@ const FoxParse=(()=>{
       }
     }
     while(peek().s!=='<EOF>'){
-      const t=peek(),constant=!!eat('const'),size=type(!constant),name=identifier();
+      const t=peek(),kernel=gpu&&!!eat('kernel'),constant=!!eat('const'),size=type(!constant),name=identifier();
+      if(kernel&&(constant||size||peek().s!=='('))fail(t,'需要 kernel void 名称(参数)');
       if(!constant&&eat('(')){
         const params=[];
         if(!eat(')')){
@@ -186,7 +189,15 @@ const FoxParse=(()=>{
           }while(eat(','));
           need(')');
         }
-        functions.push({t,size,name,params,body:block()});
+        const attrs={};
+        if(kernel){
+          attrs.kernel=true;
+          if(eat('@')){
+            attrs.waves=expression();
+            if(eat(','))attrs.budget=expression();
+          }
+        }
+        functions.push({t,size,name,params,...attrs,body:block()});
       }else{
         if(!size)fail(t,'变量不能声明为 void');
         vars.push(binding(t,name,size,true,constant));need(';');
@@ -194,6 +205,6 @@ const FoxParse=(()=>{
     }
     return {functions,vars,eof:peek(),imports};
   }
-  return {parse,fail};
+  return {parse,fail,lex};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=FoxParse;

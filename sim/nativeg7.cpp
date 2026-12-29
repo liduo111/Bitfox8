@@ -37,6 +37,7 @@ static int octet(const Words& a,unsigned i){
 }
 struct Device{
     Vbf_b32_soc t;
+    bool fox=false;
     static constexpr uint32_t M=0x20000000,G=0x40006800;
     unsigned clock=0,events=0,beats=0,load=0,store=0,loadOverlap=0,storeOverlap=0;
     unsigned waveCount=0;
@@ -133,7 +134,7 @@ struct Device{
         }
     }
     void program(const std::string& name,unsigned waves){
-        auto image=file("../generated/g7-"+name+".bfg7");
+        auto image=file("../generated/g7-"+(fox?"fox3-"+name:name)+".bfg7");
         check(image.size()>=5&&image[0]==0x37474642&&(image[1]>>24)==1,"bad BFG7");
         unsigned n=image[1]&65535;
         check(n<=256&&image.size()==4+n,"BFG7 size");
@@ -196,6 +197,14 @@ struct Device{
         const Row tests[]={{"matmul",{13597,10297,10312,10327}},
                            {"stream",{12185,9534,9551,9374}},
                            {"panels",{12308,9425,9113,8802}}};
+        const Row kernel={"panels",{12328,9486,9208,8799}};
+        if(fox){
+            for(unsigned waves=1;waves<=4;waves++){
+                auto result=run(log,kernel.name,waves,input,32768,16384,kernel.clocks[waves-1],true);
+                check(result==reference,"Fox matrix result");
+            }
+            return;
+        }
         for(const auto& test:tests)for(unsigned waves=1;waves<=4;waves++){
             auto result=run(log,test.name,waves,input,32768,16384,test.clocks[waves-1],true);
             check(result==reference,"matrix result");
@@ -209,13 +218,14 @@ struct Device{
         check(examples.size()==672&&examples[0]==0x39465842&&examples[1]==10&&held.size()==32000,
               "digit fixture");
         const unsigned clocks[3][4]={{397,418,440,463},{620,593,615,638},{54955,44722,39193,37555}};
+        const unsigned compiled[3][4]={{400,428,457,487},{622,602,631,661},{54709,44484,38553,36346}};
         const unsigned sizes[]={1,10,2000};
         for(unsigned k=0;k<3;k++)for(unsigned waves=1;waves<=4;waves++){
             unsigned n=sizes[k],correct=0;
             Words input(examples.begin(),examples.begin()+512);
             input[1]=n;
             for(unsigned j=0;j<16*n;j++)input.push_back(k==2?held[j]:examples[512+j]);
-            auto result=run(log,"digits",waves,input,131072,12*n,clocks[k][waves-1],false);
+            auto result=run(log,"digits",waves,input,131072,12*n,(fox?compiled:clocks)[k][waves-1],false);
             for(unsigned i=0;i<n;i++){
                 int hidden[24],best=0;
                 for(unsigned r=0;r<24;r++){
@@ -240,14 +250,16 @@ struct Device{
         }
     }
 };
-int main(){
+int main(int argc,char **argv){
     auto model=std::make_unique<Device>();
-    FILE* log=std::fopen("../generated/g7-native.csv","wb");
+    model->fox=argc>1&&std::string(argv[1])=="--fox";
+    FILE* log=std::fopen(model->fox?"../generated/fox3-native.csv":"../generated/g7-native.csv","wb");
     check(log!=nullptr,"open timing table");
     std::fprintf(log,"program,size,waves,boot,input,run,output,total,cycles,issued,beats,reads,writes,wait,prefetch,overlap\n");
     model->matrix(log);
     model->digits(log);
     model->t.final();
     std::fclose(log);
-    std::puts("PASS Verilator G7, 24 independent AXI executions with exact cycle and output checks");
+    std::puts(model->fox?"PASS Verilator Fox Compute, 16 independent AXI executions with exact cycle and output checks":
+              "PASS Verilator G7, 24 independent AXI executions with exact cycle and output checks");
 }

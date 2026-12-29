@@ -1,0 +1,13 @@
+PASS 1 images x1, 400 clocks, 24 activations, 10 scores, 1 correct
+PASS 1 images x2, 428 clocks, 24 activations, 10 scores, 1 correct
+PASS 1 images x3, 457 clocks, 24 activations, 10 scores, 1 correct
+PASS 1 images x4, 487 clocks, 24 activations, 10 scores, 1 correct
+PASS 10 images x1, 622 clocks, 240 activations, 100 scores, 10 correct
+PASS 10 images x2, 602 clocks, 240 activations, 100 scores, 10 correct
+PASS 10 images x3, 631 clocks, 240 activations, 100 scores, 10 correct
+PASS 10 images x4, 661 clocks, 240 activations, 100 scores, 10 correct
+PASS 2000 images x1, 54709 clocks, 48000 activations, 20000 scores, 1984 correct
+PASS 2000 images x2, 44484 clocks, 48000 activations, 20000 scores, 1984 correct
+PASS 2000 images x3, 38553 clocks, 48000 activations, 20000 scores, 1984 correct
+PASS 2000 images x4, 36346 clocks, 48000 activations, 20000 scores, 1984 correct
+PASS Verilator Fox Compute, 16 independent AXI executions with exact cycle and output checks

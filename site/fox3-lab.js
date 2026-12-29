@@ -1,0 +1,227 @@
+// Fox Compute workbench. The canvases below visualize AXI readback only.
+const Fox3Lab=(()=>{
+  const el=id=>$('#fc'+id),box=el('Lab'),src=el('Source'),preset=el('Preset');
+  const txt=(id,text)=>{el(id).textContent=text};
+  const fmt=n=>n.toLocaleString('en-US');
+  const make=(tag,text='',cls='')=>{const q=document.createElement(tag);q.textContent=text;q.className=cls;return q};
+  const drafts=new Map(),extras=['fox-parse','b32','b32-host','fox2-check','fox2-regs','fox2-loops',
+    'fox2-link','fox2','xmem','fabric-runs','g7','g7-host','g7-runs','fox3-ir','fox3','fox-compute','fox3-worker'];
+  const libs=Object.fromEntries(Object.entries(files).filter(([k])=>k.startsWith('lib/')));
+  let url,active,data,trace,name,tab='asm',lane=0,timeout;
+  const tabs=all('[data-fc]');
+  const defaults={panels:'矩阵 · 点击热图查看元素',digits:'数字分类 · 每格一张图片',
+    vector:'向量 · 256 个输出值',fractal:'Julia · 点击查看像素',dispatch:'第二次 DMA 读回'};
+  function state(text,kind='ok'){
+    txt('State',text);el('State').dataset.kind=kind;
+    box.dataset.ready=kind==='ok'?'true':'false';
+  }
+  function line(i){
+    const lines=src.value.split('\n'),a=lines.slice(0,i-1).reduce((n,s)=>n+s.length+1,0);
+    src.focus({preventScroll:true});src.setSelectionRange(a,a+(lines[i-1]?.length||0));
+    src.scrollTop=Math.max(0,(i-4)*21);src.scrollLeft=0;cursor();
+  }
+  function cursor(){
+    const q=src.value.slice(0,src.selectionStart).split('\n');
+    txt('Cursor','行 '+q.length+' · 列 '+(q.at(-1).length+1));
+    if(data&&tab==='asm'){
+      const rows=el('Asm').children;
+      for(let i=0;i<rows.length;i++)rows[i].setAttribute('aria-pressed',data.k.map[i].line===q.length?'true':'false');
+    }
+  }
+  function inspect(mode){
+    tab=mode;
+    for(const t of tabs){
+      const on=t.dataset.fc===tab;t.setAttribute('aria-pressed',on);
+      el(t.dataset.fc[0].toUpperCase()+t.dataset.fc.slice(1)).hidden=!on;
+    }
+    if(!data)return;
+    const {k,record:r,stats:s}=data;
+    txt('Badge',mode==='asm'?k.words.length+' / 256 字 · S'+k.pressure.s+' V'+k.pressure.v:
+      mode==='lanes'?r.count+' 次写回'+(r.missed?' · 节选':''):fmt(s.issued)+' 次发射');
+    cursor();
+  }
+  function listing(){
+    const {k}=data;
+    el('Asm').replaceChildren(...k.records.map((r,i)=>{
+      const button=make('button','','fcInsn'),start=k.map[i].line;
+      for(const v of [String(i).padStart(3,'0'),G7.hex(k.words[i]).slice(2),r.text,'L'+start])button.append(make('span',v));
+      button.title='定位源码第 '+start+' 行';button.onclick=()=>line(start);return button;
+    }));
+    el('Asm').scrollTop=0;
+  }
+  function lanes(){
+    const index=+el('Write').value,words=trace.data.subarray(index*65+1,index*65+65);
+    const clock=trace.data[index*65],e=clock<trace.length?trace.at(clock):null;
+    const max=Math.max(1,...Array.from(words,Math.abs));
+    el('Grid').replaceChildren(...Array.from(words,(v,i)=>{
+      const b=make('button',String(v));
+      b.title='Lane '+i+' · '+v+' · '+G7.hex(v);
+      b.onclick=()=>{lane=i;lanes()};
+      b.setAttribute('aria-pressed',lane===i);
+      const t=.16+.51*Math.sqrt(Math.abs(v)/max);
+      b.style.backgroundColor=(v<0?'rgba(142,108,242,':'rgba(28,166,144,')+t+')';return b;
+    }));
+    el('Prev').disabled=!index;el('Next').disabled=index===trace.count-1;
+    txt('Lane',words.length?'T'+fmt(clock)+(e?'　W'+e.writeWave+' / v'+e.vd:'')+'　Lane '+lane+' = '+words[lane]+'　'+G7.hex(words[lane]):'本次没有向量写回');
+  }
+  function profile(){
+    const {stats:s,control:c}=data,node=el('Profile');node.replaceChildren();
+    function bar(title,value,max,other){
+      if(!Number.isFinite(value))return;
+      const row=make('div','','fcRow');
+      row.append(make('span',title),make('b',fmt(value)+' 拍'));node.append(row);
+      const b=make('i');b.style.width=100*value/Math.max(1,max)+'%';if(other)b.style.background='var(--accent)';node.append(b);
+    }
+    if(c){
+      for(const [k,title] of [['cycles','核心执行'],['total','含输入与读回'],['cold','含程序装载']]){
+        const peak=Math.max(c[k],s[k]);
+        bar('Fox · '+title,s[k],peak);bar('汇编 · '+title,c[k],peak,true);
+      }
+    }
+    bar('指令发射',s.issued,s.cycles);bar('空闲与等待',s.stalls,s.cycles,true);
+    bar('INT8 乘加',s.beats,s.cycles);
+    node.append(make('p','乘加、读写和发射可以重叠。计数来自同一时钟模型，未测量 FPGA 时钟频率。'));
+    node.scrollTop=0;
+  }
+  function plot(){
+    const {raw,width,height}=data,canvas=el('Plot'),ctx=canvas.getContext('2d');
+    const vector=['vector','dispatch'].includes(name),digits=name==='digits';
+    const w=width||(digits?50:256),h=height||(digits?40:144);
+    canvas.width=w;canvas.height=h;const img=ctx.createImageData(w,h),pixels=new Uint32Array(img.data.buffer);
+    const color=(r,g,b)=>r|(g<<8)|(b<<16)|0xff000000;
+    const peak=raw.reduce((m,v)=>Math.max(m,Math.abs(v)),1);
+    if(vector){
+      pixels.fill(color(10,23,36));
+      raw.forEach((x,i)=>{
+        const level=Math.round(Math.abs(x)*(h-5)/peak);
+        for(let j=0;j<=level;j++)pixels[(h-1-j)*w+i]=x<0?color(159,133,250):color(53,212,179);
+      });
+    }else if(digits){
+      for(let i=0;i<2000;i++){
+        const c=raw[i*12+10],t=c*2*Math.PI/10;
+        pixels[i]=color(123+84*Math.cos(t),145+79*Math.cos(t+2.1),164+74*Math.cos(t+4.2));
+      }
+    }else raw.forEach((v,i)=>{
+      const t=Math.sqrt(Math.abs(v)/peak);
+      pixels[i]=name==='fractal'?v|0xff000000:v<0?color(12+163*t,21+120*t,36+219*t):color(12+63*t,21+224*t,36+171*t);
+    });
+    ctx.putImageData(img,0,0);
+    txt('Caption',defaults[name]);el('Index').max=(digits?2000:raw.length)-1;
+    el('Index').value=vector?27:0;
+    function read(){
+      const i=+el('Index').value,v=raw[i];
+      txt('Value',digits?'样本 '+(i+1)+'　预测 '+raw[12*i+10]+'　T'+fmt(raw[12*i+11]):
+        name==='fractal'?'('+i%w+', '+Math.floor(i/w)+')　RGB '+(v&255)+' / '+(v>>8&255)+' / '+(v>>16&255)+'　迭代 '+(v>>>24):
+        vector?'y['+i+'] = '+v:'C['+Math.floor(i/w)+', '+i%w+'] = '+fmt(v));
+    }
+    canvas.onclick=e=>{
+      const r=canvas.getBoundingClientRect(),scale=Math.min(r.width/w,r.height/h);
+      const x=Math.floor((e.clientX-r.left-r.width/2)/scale+w/2),y=Math.floor((e.clientY-r.top-r.height/2)/scale+h/2);
+      if(x<0||x>=w||y<0||y>=h)return;
+      el('Index').value=vector?x:y*w+x;read();
+    };
+    el('Index').oninput=read;read();
+  }
+  function render(){
+    const {stats:s,control:c,k,errors,compared,extra}=data;
+    trace=G7Host.view(data.record);
+    const items=c?[['Fox 核心周期',fmt(s.cycles)],['汇编核心周期',fmt(c.cycles)],['相对吞吐',(100*c.cycles/s.cycles).toFixed(2)+'%']]:
+      [['G7 执行周期',fmt(s.cycles)],['B32 程序',fmt(data.cpu.length)+' B'],['输出数',fmt(compared)]];
+    el('Metrics').replaceChildren(...items.map(([key,v])=>{
+      const node=make('div');node.append(make('span',key),make('b',v));return node;
+    }));
+    el('Data').hidden=false;
+    txt('Notes',extra||(name==='panels'?'绿色为正值，紫色为负值。点击机器码定位对应的 Fox 源码。':
+      '核心计时不含装载和传输。可在性能分析中查看完整开销。'));
+    const bad=errors||extra.includes('超出');
+    state(errors?fmt(errors)+' / '+fmt(compared)+' 个值与基准不同，已显示实际输出':bad?extra:
+      '✓ '+fmt(compared)+' 个输出与基准一致　·　'+k.waves+' 组 × 64 路',bad?'pending':'ok');
+    box.dataset.ready='true';
+    el('Write').max=Math.max(0,trace.count-1);el('Write').value=el('Write').max;
+    el('Write').disabled=!trace.count;
+    listing();lanes();profile();plot();inspect(tab);
+  }
+  function stop(){
+    clearTimeout(timeout);
+    if(active)active.terminate();
+    active=null;txt('Run','▶ 编译运行');
+  }
+  function reset(){
+    stop();data=trace=null;el('Data').hidden=true;
+    state('源码已修改，请重新编译。','pending');
+  }
+  function start(){
+    reset();txt('Run','■ 停止');
+    state('正在编译 Fox 并在独立电路实例上运行…','pending');
+    if(!url)url=URL.createObjectURL(new Blob([extras.map(k=>files[k+'.js']).join('\n')],{type:'text/javascript'}));
+    const w=active=new Worker(url);
+    const error=(message,i)=>{
+      if(w!==active)return;stop();state(message,'error');if(i)line(i);
+    };
+    w.onerror=e=>{e.preventDefault();error(e.message||'无法启动运行线程')};
+    w.onmessage=e=>{
+      if(w!==active)return;
+      if(e.data.error)return error(e.data.error,e.data.line);
+      stop();data=e.data;render();
+    };
+    timeout=setTimeout(()=>error('运行超时，请检查循环与同步'),120000);
+    const test=name==='digits'?Uint8Array.from(atob(DIGIT_TEST),c=>c.charCodeAt(0)):null;
+    w.postMessage({libs,chip:model,source:src.value,name,hand:files[name+'.g7'],waves:+el('Waves').value,
+       test,model:name==='digits'?JSON.parse(files['model.json']):null});
+  }
+  function update(){
+    txt('Nums',src.value.split('\n').map((_,i)=>i+1).join('\n'));
+    cursor();drafts.set(name,src.value);src.onscroll();
+  }
+  function choose(fresh=false){
+    name=preset.value;txt('Name',name+'.fox3');
+    src.value=(!fresh&&drafts.has(name))?drafts.get(name):files[name+'.fox3'];
+    src.setSelectionRange(0,0);src.scrollTop=src.scrollLeft=0;update();
+    el('Waves').disabled=['vector','dispatch'].includes(name);
+    if(el('Waves').disabled)el('Waves').value=4;
+    start();
+  }
+  function open(){
+    clearKeys();box.showModal();box.scrollTop=0;choose();
+  }
+  src.onscroll=()=>el('Nums').scrollTop=src.scrollTop;
+  src.oninput=()=>{reset();update()};src.onselect=src.onclick=src.onkeyup=cursor;
+  src.onkeydown=e=>{
+    if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();start()}
+  };
+  el('Run').onclick=()=>{
+    if(active){stop();state('已停止','pending')}else start();
+  };
+  el('Reset').onclick=()=>choose(true);preset.onchange=()=>choose();el('Waves').onchange=start;
+  el('Write').oninput=lanes;
+  el('Prev').onclick=()=>{el('Write').stepDown();lanes()};
+  el('Next').onclick=()=>{el('Write').stepUp();lanes()};
+  tabs.forEach(t=>t.onclick=()=>inspect(t.dataset.fc));
+  el('File').onchange=async e=>{
+    const f=e.target.files?.[0],old=name;e.target.value='';
+    if(!f)return;
+    if(f.size>262144){state('文件超过 256 KiB','error');return}
+    const text=await f.text();
+    if(!box.open||old!==name)return;
+    src.value=text;update();start();
+  };
+  el('Export').onchange=e=>{
+    const ext=e.target.value;e.target.value='';
+    if(!ext)return;
+    const value=ext==='fox3'?src.value:data&&({g7:data.k.asm,bfg7:G7.pack(data.k),bfx2:data.cpu,bin:data.raw,
+      json:JSON.stringify({stats:data.stats,control:data.control,sourceMap:data.k.map},null,2)})[ext];
+    if(!value){state(ext==='bfx2'?'当前程序没有 host 块':'请先成功编译','pending');return}
+    const a=make('a'),link=URL.createObjectURL(new Blob([value],{type:'application/octet-stream'}));
+    a.download=name+'.'+ext;a.href=link;a.click();setTimeout(()=>URL.revokeObjectURL(link),1500);
+  };
+  box.addEventListener('close',()=>{stop();if(url)URL.revokeObjectURL(url);url=null});
+  $('#g7Fox').onclick=open;
+  if(query.get('lab')==='compute'&&!$('dialog[open]')){
+    const n=query.get('kernel');
+    if(Object.hasOwn(defaults,n))preset.value=n;
+    if(['1','2','3','4'].includes(query.get('waves')))el('Waves').value=query.get('waves');
+    if(tabs.some(t=>t.dataset.fc===query.get('tab')))tab=query.get('tab');
+    open();
+  }
+  return {open};
+})();

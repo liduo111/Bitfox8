@@ -35,7 +35,7 @@ def workbench():
         errors=[]
         p.on('pageerror',lambda e:errors.append(str(e)))
         def go(path):
-            p.goto((OUT/'Bitfox8-V7.0.html').as_uri()+'?lab=b32&'+path)
+            p.goto((OUT/'Bitfox8-V7.1.html').as_uri()+'?lab=b32&'+path)
         def click(s):p.locator(s).click()
         def capture(s):
             p.mouse.move(1,1)
@@ -100,7 +100,7 @@ def render(folder,face,mono,still):
             for off in (30,74):draw.line((i,off,i,off+7),fill=MINT,width=3)
         label(108,57,'BITFOX 8',35,INK,True)
         cell(280,38,84,36,'#372a24',7)
-        label(322,56,'V7.0',23,AMBER,True,'m')
+        label(322,56,'V7.1',23,AMBER,True,'m')
     base=Image.new('RGB',(W,H),BG)
     draw=ImageDraw.Draw(base)
     stamp()
@@ -197,7 +197,7 @@ def render(folder,face,mono,still):
     samples=(folder/'motor.s16').read_bytes()+bytes(tail*800*2)
     audio=OUT/'b32-demo.s16'
     audio.write_bytes(samples)
-    movie=OUT/'Bitfox8-V7.0-b32.mp4'
+    movie=OUT/'Bitfox8-V7.1-b32.mp4'
     cmd=[imageio_ffmpeg.get_ffmpeg_exe(),'-hide_banner','-loglevel','error','-y',
          '-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','pipe:0',
          '-f','s16le','-ar',str(RATE),'-ac','1','-i',str(audio),

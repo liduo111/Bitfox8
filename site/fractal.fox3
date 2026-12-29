@@ -1,0 +1,51 @@
+// Q12 Mandelbrot and Julia. The atomic queue assigns one 64-pixel row segment.
+v32 channel(v32 phase, i32 offset, i32 amplitude, i32 black) {
+    v32 ramp = ((phase + offset) & 255) - 128;
+    v32 value = 128 - max(ramp, -ramp);
+    return black + shr(mul16(mul16(value, value), amplitude), 14);
+}
+
+kernel void fractal(i32 count, i32 width, i32 ox, i32 oy, i32 dx,
+                    i32 limit, i32 jx, i32 jy) @ 4, 1500000 {
+    v32 xoff = mul16(lane_id(), dx);
+    v32 radius = 67108864;
+    v32 inside = 0x1c0e08;
+    i32 julia = jx | jy;
+    while (true) {
+        i32 ticket = atomic_add(0, 1);
+        if (ticket >= count) break;
+        i32 row = ticket >> 1;
+        i32 col = ticket & 1;
+        if (width != 128) {
+            row = ticket >> 2;
+            col = ticket & 3;
+        }
+        v32 cx = (ox + (col << 6) * dx) + xoff;
+        v32 cy = oy + row * dx;
+        v32 x = 0;
+        v32 y = 0;
+        if (julia) {
+            x = cx;
+            y = cy;
+            cx = jx;
+            cy = jy;
+        }
+        v32 n = 0;
+        v32 active = 1;
+        for (i32 left = limit; left > 0; left--) {
+            v32 xx = mul16(x, x);
+            v32 yy = mul16(y, y);
+            active = xx + yy <= radius ? active : 0;
+            if (!any(active)) break;
+            n += active;
+            y = cy + (mul16(x, y) >> 11);
+            x = cx + ((xx - yy) >> 12);
+        }
+        v32 p = mul16(n, 13);
+        v32 red = channel(p, -13, 240, 9);
+        v32 green = channel(p, 23, 220, 17);
+        v32 blue = channel(p, 55, 211, 34);
+        v32 rgb = n == limit ? inside : red | (green << 8) | (blue << 16);
+        store64(16384 + ticket * 256, rgb | (n << 24));
+    }
+}

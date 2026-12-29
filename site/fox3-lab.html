@@ -1,0 +1,56 @@
+<dialog id="fcLab" aria-labelledby="fcTitle">
+ <div class="fcBar">
+  <div class="fcId"><!--ICON--><h2 id="fcTitle">FOX <strong>COMPUTE</strong></h2><small>3.0</small></div>
+  <div class="fcTools">
+   <select id="fcPreset" aria-label="实验">
+    <option value="panels">矩阵乘法 · 128³</option>
+    <option value="digits">数字识别 · 2,000 张</option>
+    <option value="fractal">Julia 分形 · Q12</option>
+    <option value="vector">向量运算 · 256</option>
+    <option value="dispatch">B32 + G7 · 两次调用</option>
+   </select>
+   <select id="fcWaves" aria-label="驻留组"><option value="4">4 组 × 64</option><option value="3">3 组 × 64</option><option value="2">2 组 × 64</option><option value="1">1 组 × 64</option></select>
+   <button id="fcRun" title="Ctrl + Enter">▶ 编译运行</button>
+  </div>
+  <button id="fcClose" data-close aria-label="关闭 Fox Compute">×</button>
+ </div>
+ <div class="fcBody">
+  <section class="fcEditor">
+   <div class="fcHead"><b id="fcName"></b>
+    <button id="fcReset">还原</button>
+    <label class="fcPick">打开<input type="file" id="fcFile" accept=".fox3,.txt" hidden></label>
+    <select id="fcExport" aria-label="导出">
+     <option value="">导出 ↓</option><option value="fox3">Fox 源码</option>
+     <option value="g7">G7 汇编</option><option value="bfg7">GPU 程序</option>
+     <option value="bfx2">CPU 程序</option><option value="bin">结果字节</option>
+     <option value="json">计时和源码映射</option>
+    </select>
+   </div>
+   <div class="fcEdit"><pre id="fcNums" aria-hidden="true"></pre><textarea id="fcSource" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Fox 3 源程序" wrap="off"></textarea></div>
+   <div class="fcFoot"><span id="fcCursor"></span><span>Ctrl + Enter　运行</span></div>
+  </section>
+  <div class="fcResults">
+   <div class="fcState" id="fcState" role="status"></div>
+   <div id="fcData" hidden>
+    <div class="fcMetrics" id="fcMetrics"></div>
+    <section class="fcOutput">
+     <div class="fcPlot"><canvas id="fcPlot" width="256" height="160" aria-label="共享内存读回的计算结果"></canvas></div>
+     <div class="fcReadout"><h3 id="fcCaption"></h3>
+      <output id="fcValue"></output>
+      <input id="fcIndex" type="range" value="0" min="0" max="255" aria-label="选择输出元素">
+      <p id="fcNotes"></p>
+     </div>
+    </section>
+    <section class="fcInspect">
+     <div class="fcHead"><button data-fc="asm">机器码</button><button data-fc="lanes">64 路写回</button><button data-fc="profile">性能分析</button><span id="fcBadge"></span></div>
+     <div id="fcAsm" class="fcArea" aria-label="点选指令定位源码"></div>
+     <div id="fcLanes" class="fcArea" hidden>
+      <div class="fcStep"><button id="fcPrev" aria-label="上一次写回">‹</button><input id="fcWrite" type="range" value="0" min="0" max="0" aria-label="写回记录"><button id="fcNext" aria-label="下一次写回">›</button></div>
+      <div id="fcGrid"></div><output id="fcLane"></output>
+     </div>
+     <div id="fcProfile" class="fcArea" hidden></div>
+    </section>
+   </div>
+  </div>
+ </div>
+</dialog>

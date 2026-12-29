@@ -1,0 +1,83 @@
+#fcLab{--edge:#293b50;--pane:#112032;--mint:#64efd0;--hint:#9cacc3;--accent:#b7a2ff;
+ color:#ecf3fd;background:#0b1523;border:1px solid #384d65;border-radius:16px;padding:0;width:min(1560px,97vw);height:min(990px,95dvh);max-height:97dvh;max-width:99vw;overflow:auto;font:14px/1.45 system-ui,"Microsoft Yahei",sans-serif;color-scheme:dark}
+#fcLab[open]{display:flex;flex-direction:column}
+#fcLab *{box-sizing:border-box}
+#fcLab [hidden]{display:none!important}
+#fcLab button,#fcLab select,.fcPick{font:inherit;background:#192d43;color:inherit;border:1px solid #31475d;box-shadow:none;cursor:pointer;border-radius:7px;padding:6px 10px;white-space:nowrap;letter-spacing:0}
+#fcLab :is(button,select,.fcPick):hover{background:#263e57;border-color:#69839c;transform:none}
+#fcLab :focus-visible{outline:2px solid var(--mint);outline-offset:1px}
+#fcLab button:disabled,#fcLab select:disabled{opacity:.5;cursor:default}
+.fcBar,.fcId,.fcTools,.fcHead,.fcFoot,.fcStep{display:flex;align-items:center;gap:9px}
+.fcBar{padding:14px 18px;border-bottom:1px solid var(--edge);background:var(--pane)}
+.fcId{margin-right:auto;gap:10px}.fcId svg{width:33px;height:33px}
+#fcTitle{font:800 19px/1.1 system-ui;letter-spacing:.6px;margin:0;color:#f8fbff}
+#fcTitle strong{color:var(--mint)}.fcId small{font:600 12px var(--mono);color:var(--hint)}
+#fcLab #fcRun{background:var(--mint);color:#062f32;font-weight:750;min-width:100px}
+#fcLab #fcRun:hover{background:#b4ffeb}
+#fcLab #fcClose{font-size:22px;line-height:20px;width:35px;padding:6px}
+.fcBody{flex:1;display:grid;grid-template-columns:minmax(0,1.08fr) minmax(0,1fr);gap:16px;min-height:0;padding:16px}
+#fcLab section,.fcState,.fcMetrics{min-width:0;background:var(--pane);border:1px solid var(--edge);border-radius:11px;overflow:hidden}
+.fcEditor,.fcInspect,.fcResults,#fcData{display:flex;flex-direction:column;min-height:0;min-width:0}
+.fcHead{padding:10px 12px;border-bottom:1px solid var(--edge);flex-wrap:wrap;font-size:13px;gap:6px}
+.fcHead b{font:600 14px var(--mono);margin-right:auto;color:#d9e3ff}
+#fcLab .fcHead :is(button,select,.fcPick){padding:4px 8px;font-size:12px}
+#fcLab .fcHead button[aria-pressed="true"]{color:var(--mint);background:#134047;border-color:#236961}
+.fcEdit{flex:1;display:flex;min-height:0;background:#0b1421}
+#fcNums,#fcSource{font:13px/21px var(--mono);padding:12px 10px;margin:0;border:0;border-radius:0;white-space:pre;tab-size:4;color:#d4e6f7}
+#fcNums{color:#69819d;background:#101d2e;text-align:right;user-select:none;overflow:hidden;min-width:42px}
+#fcSource{width:100%;min-width:0;resize:none;background:none;outline:none!important;box-shadow:none;flex:1}
+#fcSource:focus{background:#0c1727}#fcSource::selection{background:#275b78}
+.fcFoot{justify-content:space-between;border-top:1px solid var(--edge);padding:9px 14px;font-size:12px;color:var(--hint)}
+.fcResults,#fcData{gap:12px}#fcData{flex:1}
+.fcState{color:var(--mint);background:#112e33;border-color:#1d514e;padding:10px 14px;overflow-wrap:anywhere}
+.fcState[data-kind=error]{color:#ffa789;background:#391f29;border-color:#602e3b}
+.fcState[data-kind=pending]{color:#fac985;background:#312b24;border-color:#655032}
+.fcMetrics{display:grid;grid-template-columns:repeat(3,1fr);flex-shrink:0}
+.fcMetrics div{padding:12px 14px;min-width:0}.fcMetrics div+div{border-left:1px solid var(--edge)}
+.fcMetrics b{display:block;color:var(--mint);font:700 clamp(18px,2vw,28px)/1.35 var(--mono);letter-spacing:-1px}
+.fcMetrics div:nth-child(2) b{color:var(--accent)}.fcMetrics div:last-child b{color:#fff}
+.fcMetrics span,#fcBadge,#fcNotes{color:var(--hint);font-size:12px}
+.fcOutput{display:grid;grid-template-columns:minmax(120px,.95fr) minmax(0,1.2fr);gap:14px;align-items:center;padding:14px;flex-shrink:0}
+.fcPlot{display:grid;place-items:center;border:1px solid var(--edge);border-radius:7px;background:#09131e;overflow:hidden;height:clamp(120px,20vh,225px)}
+#fcPlot{display:block;max-width:100%;width:auto;height:100%;max-height:clamp(120px,20vh,225px);object-fit:contain;image-rendering:pixelated;cursor:crosshair;touch-action:manipulation}
+#fcCaption{font-size:14px;margin:0 0 7px;color:#e0edfa}
+#fcValue,#fcLane{font:600 13px/1.5 var(--mono);color:var(--mint);overflow-wrap:anywhere}
+#fcLab input[type=range]{width:100%;min-width:0;accent-color:var(--mint);margin:9px 0 5px}
+#fcNotes{margin:1px 0 0;line-height:1.55}#fcBadge{margin-left:auto;font-family:var(--mono)}
+.fcInspect{flex:1}
+.fcArea{overflow:auto;flex:1;min-height:0;padding:7px 12px;font:12px/1.7 var(--mono);scrollbar-color:#405977 transparent}
+#fcLab .fcInsn{display:grid;grid-template-columns:3em 6.4em 1fr 3.5em;text-align:left;align-items:center;font:13px/1.9 var(--mono);letter-spacing:0;background:none;padding:1px 6px;border:0;border-radius:4px;width:100%;min-width:320px}
+#fcLab .fcInsn:nth-child(odd){background:#0e1b2c}
+#fcLab .fcInsn:hover,#fcLab .fcInsn[aria-pressed=true]{background:#224053}
+.fcInsn span:first-child,.fcInsn span:last-child{color:#829bb8}.fcInsn span:nth-child(2){color:var(--accent)}.fcInsn span:last-child{text-align:right}
+#fcGrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px;margin:8px 0}
+#fcLab #fcGrid button{font:11px/1.5 var(--mono);padding:3px 1px;overflow:hidden;text-overflow:ellipsis;border-radius:4px;border:1px solid transparent}
+#fcLab #fcGrid button[aria-pressed=true]{border-color:#fff}
+#fcProfile{padding:12px 15px;color:var(--hint)}
+#fcProfile .fcRow{display:flex;justify-content:space-between;gap:12px;margin:8px 0 3px}
+#fcProfile b{color:#dceaf9}#fcProfile i{display:block;height:5px;background:var(--mint);border-radius:3px}
+#fcProfile p{margin:12px 0;font:12px/1.6 system-ui}
+#fcLab .fcStep button{font-size:18px;padding:1px 12px}
+#fcLab::backdrop{background:#030a13bc}
+#g7Fox{color:var(--gSea,#66efd3)!important}
+@media(max-width:1120px){.fcBody{gap:10px;padding:10px;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr)}
+.fcBar{padding:11px 12px}.fcMetrics div{padding:9px}.fcResults,#fcData{gap:9px}#fcBadge{font-size:11px}.fcOutput{padding:11px;gap:10px}}
+@media(max-width:880px),(max-height:630px){
+ #fcLab{height:97dvh;border-radius:10px}
+ .fcBar{flex-wrap:wrap;gap:8px}.fcTools{order:3;width:100%;flex-wrap:wrap;gap:6px}
+ .fcBody{display:flex;flex-direction:column;flex:none;min-height:auto}.fcEditor{height:clamp(270px,42dvh,540px)}
+ .fcInspect{flex:none;height:390px}.fcResults,#fcData{flex:none;overflow:visible}.fcPlot{height:185px}
+ .fcTools #fcPreset{flex:1;max-width:100%;min-width:90px}.fcTools #fcRun{margin-left:auto}
+ #fcLab .fcHead :is(button,select,.fcPick){padding:4px 6px}.fcHead{padding:8px}.fcHead b{font-size:12px}
+ #fcLab #fcRun,#fcLab .fcTools select{font-size:12px;min-width:0;padding:7px 5px}#fcTitle{font-size:17px}
+ #fcNums,#fcSource{padding:9px 6px;font-size:12px}#fcNums{min-width:31px}
+}
+@media(max-width:500px){
+ .fcOutput{grid-template-columns:1fr}.fcPlot{height:165px}.fcMetrics span{font-size:11px}
+ .fcMetrics div{padding:9px 7px}.fcMetrics b{font-size:16px}.fcHead #fcBadge{width:100%}
+ .fcBody{padding:8px}.fcFoot{padding:6px 8px}
+ #fcLab .fcHead #fcExport{width:72px}#fcLab .fcTools{display:grid;grid-template-columns:minmax(0,1fr) auto auto}
+ #fcLab .fcArea{padding:6px}#fcLab .fcInsn{font-size:11px;min-width:267px}
+ #fcLab #fcGrid button{font-size:10px}.fcId svg{width:25px;height:25px}
+ #g7Lab .g7Actions{gap:4px}#g7Lab #g7Fox{padding:5px}
+}

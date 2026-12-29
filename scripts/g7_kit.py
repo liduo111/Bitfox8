@@ -8,10 +8,10 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
 GEN=ROOT/'generated'
-NAME='Bitfox8-V7.0-compute'
-README="""BITFOX 8    /    V7.0    /    G7 COMPUTE
-https://liduo111.github.io/Bitfox8/?lab=g7&v=7.0.0
-https://github.com/liduo111/Bitfox8/blob/v7.0.0/guides/g7.md
+NAME='Bitfox8-V7.1-compute'
+README="""BITFOX 8    /    V7.1    /    G7 COMPUTE
+https://liduo111.github.io/Bitfox8/?lab=g7&v=7.1.0
+https://github.com/liduo111/Bitfox8/blob/v7.1.0/guides/g7.md
 
 在解压目录运行下方命令。只需 Python 3 标准库。
 From the extracted folder, recompute the complete result set with the Python standard library.
