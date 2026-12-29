@@ -1,0 +1,54 @@
+<div id="xRuntime" hidden>
+ <div class="xSub"><strong id="xRTTitle"></strong><span id="xRTSub"></span><button id="xRTLib">看库源码 ↗</button></div>
+ <section id="xDigits" hidden>
+  <div class="xDigitWork">
+   <div>
+    <canvas id="xPad" width="448" height="448" tabindex="0" aria-label="8 乘 8 灰度画板，拖动书写，方向键移动，空格点亮，删除键擦除"></canvas>
+    <div class="xPen">
+     <button id="xPadClear">清空</button><button id="xPadUndo">撤销</button><button id="xPredict">识别</button>
+    </div>
+   </div>
+   <div>
+    <div id="xAnswer"><b id="xDigit" aria-live="polite"></b><span id="xReceived"></span></div>
+    <div id="xLogits" aria-label="十个分类的原始整数分数"></div>
+   </div>
+  </div>
+  <div class="xSub"><b>例图</b><div id="xExamples"></div><button id="xKeyFile" title="保存 65 字节按键流">↓ 输入</button></div>
+  <div id="xActivations" aria-label="24 个隐藏层激活"></div>
+  <div class="xSub"><span id="xDigitHint"></span><span>ReLU · 0 – 127</span></div>
+ </section>
+ <div id="xSeek">
+  <button id="xPrev" aria-label="上一个输出">‹</button>
+  <input id="xMoment" type="range" min="1" aria-label="回看指定输出">
+  <button id="xNext" aria-label="下一个输出">›</button>
+  <b id="xMomentLabel"></b>
+ </div>
+ <section id="xRTSignal" hidden>
+  <div class="xSub"><b id="xSamples"></b><span class="xRaw">● 输入</span><span class="xFiltered">● Q15 输出</span></div>
+  <canvas id="xWave" width="1120" height="330" aria-label="输入与定点低通滤波波形"></canvas>
+ </section>
+ <section id="xRTHeap" hidden>
+  <div id="xHeapHeadline"></div>
+  <div id="xHeapStats" class="xMetrics"></div>
+  <div class="xSub"><b id="xHeapTitle"></b><span id="xHeapRange"></span></div>
+  <div id="xBlocks"></div>
+  <div id="xHeapLegend"></div>
+  <div id="xHeapInspect">
+   <div class="xSub"><span id="xBlockTitle"></span><button id="xBackHeat" hidden>返回热图</button><button id="xBlockGo">定位 SRAM ↗</button></div>
+   <pre id="xBlock"></pre>
+  </div>
+  <div id="xBufferResult" hidden>
+   <canvas id="xBufHeat" width="384" height="384" tabindex="0" aria-label="动态矩阵结果，点击或用方向键选择"></canvas>
+   <div>
+    <b id="xBufferTitle"></b><strong id="xBufferValue"></strong>
+    <p id="xBufferNote"></p><button id="xBufferCsv">↓ 结果 CSV</button>
+   </div>
+  </div>
+ </section>
+ <div id="xTaskBox" hidden>
+  <div class="xSub"><b id="xTaskTitle"></b><span id="xTick"></span></div>
+  <div id="xTasks"></div>
+ </div>
+ <div class="xMetrics" id="xRTStats"></div>
+ <p id="xRTFoot"></p>
+</div>

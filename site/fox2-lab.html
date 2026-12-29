@@ -16,6 +16,12 @@
     <select id="xExample" aria-label="示例程序">
      <option value="ridge">云脊竞速 · 神经网络</option>
      <option value="matrix">矩阵乘法 · 32 × 32</option>
+     <optgroup label="V6.8 · 标准库与任务">
+      <option value="digits">手写数字 · INT8</option>
+      <option value="heap">内存分配 · 碎片</option>
+      <option value="buffers">动态矩阵 · 32 × 32</option>
+      <option value="signal">信号滤波 · 三任务</option>
+     </optgroup>
      <option value="dot">五元素点积</option>
      <option value="stack">递归与栈</option>
      <option value="blank">空白程序</option>
@@ -45,8 +51,9 @@
    <section class="xLeft">
     <div class="xLine">
      <button id="xSrc" aria-pressed="true">源码</button>
+     <button id="xLib" aria-pressed="false" hidden title="查看参与编译的标准库和实际文件行号">标准库</button>
      <button id="xAsm" aria-pressed="false">生成汇编</button>
-     <span id="xFilename"></span><button id="xOriginal">还原</button>
+     <span id="xFilename"></span><select id="xModule" aria-label="标准库文件" hidden></select><button id="xOriginal">还原</button>
     </div>
     <div class="xEdit">
      <div id="xGutter" aria-hidden="true"></div>
@@ -72,6 +79,7 @@
      <button data-x-tab="guide">用法</button>
     </nav>
     <div id="xLive" data-x-pane="live" class="xPane">
+     <!--RUNTIME-->
      <div id="xRace">
       <div class="xScreen"><canvas id="xScreen" width="320" height="192" aria-label="GPU 光栅输出"></canvas><span id="xCover">等待 B32 提交画面</span></div>
       <div class="xSub"><b id="xRaceFrame"></b><span id="xDrive"></span><button id="xSound" aria-pressed="false">引擎声 关</button><button id="xThirty">第 30 次决策</button></div>
@@ -146,6 +154,11 @@
      <p>选择「五元素点积」，按「看 DOT8」。光标会停在乘加循环。切到「生成汇编」查看这条指令，再按「单指令」观察四组有符号乘法如何写回一个 32 位数。</p>
      <h3>编译方式</h3>
      <p>快速模式会尝试展开小循环，四列共用一个输入，自动合并对齐的有符号字节乘加。紧凑模式保留外层循环。标量模式关闭自动 DOT8。关闭优化保留常量折叠和寄存器分配。手写对照程序与 Fox 源码各自保存编辑内容。</p>
+     <h3>手写数字</h3>
+     <p>在 8 × 8 画板上写一个数字，按「识别」。B32 的 KEY 每次接收一个 6 位灰度值。点「↓ 输入」可将同一份输入交给命令行的 --keys。训练和测试使用自制合成笔画，日常手写可能认错。分数保留原始整数，不能当作概率。</p>
+     <h3>运行库与回看</h3>
+     <p>在文件开头写 use memory(1024); 分出 1 KiB 堆。use math; 提供 Q15 运算，use tensor; 提供有符号向量与矩阵运算。use tasks; 按源码顺序调度 task_ 函数，返回 0 退出任务，返回 N 表示 N 个逻辑时钟后再调用。每轮包含一次 show()。</p>
+     <p>点「标准库」查看链接的 Fox 源码，也能在库内部设断点。回看滑杆会复位并从头执行到选定的 SHOW。内存图从芯片的 SRAM 读取，点色块可查看内容。自定义程序请用「内存」查看各变量。</p>
      <h3>语法与接口</h3>
      <p>使用 void main() 作为入口。支持 i8、u8、i16、u16、i32、u32，固定长度数组，if、for、while、break、continue、递归与最多四个参数。@ 指定按字节寻址的全局变量位置。窄类型计算提升至 32 位，赋值保留低位。数组越界会停止程序。</p>
      <p>读取 KEY、EVENT、FRAME、HELD。用 out(槽号, 值) 写场景，show() 提交并等待下一帧。cycles()、retired()、stalls() 和 redirects() 读取硬件计数器。乘加使用 mac() 或 dot8()，还可调用 min、max、clz、sin8、ror、mulhi。</p>

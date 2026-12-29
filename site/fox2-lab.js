@@ -8,6 +8,7 @@ const Fox2Lab=(()=>{
   const hex=n=>B32.hex(n,4);
   const con=surface(el('Screen')),picker=el('Example'),modes=el('Mode');
   const defaults={ridge:files['ridge.fox2'],matrix:files['matrix.fox2'],
+    heap:files['heap.fox2'],buffers:files['buffers.fox2'],signal:files['signal.fox2'],digits:files['digits.fox2'],
     dot:files['dot.fox2'],stack:files['stack.fox2'],blank:'i32 result @ 0;\n\nvoid main() {\n    result = 10 + 5;\n}\n'};
   const originals=new Map(),drafts=new Map(),fileNames=new Map();
   const isHand=m=>['hand','handScalar','tuned'].includes(m);
@@ -20,6 +21,11 @@ const Fox2Lab=(()=>{
   let signed=true,addr=0,importName='',importASM=false;
   const edit=fox2Editor(changed,row=>safely(()=>breakRow(row)));
   const views=fox2Views({el,set,node,fmt,download,choose:(name,m)=>safely(()=>select(name,m))});
+  const runtime=fox2RuntimeUI({el,set,node,fmt,metrics:views.metrics,hex,download,
+    start:()=>safely(start),rewind:n=>safely(()=>rewind(n)),stop:pause,
+    locate:a=>{addr=a&~3;tab('memory')},library:()=>safely(openLibrary)});
+  const libraryFile=el('Module'),examples=['heap','buffers','signal','digits'];
+  const recovery=new Map();
   const keys={ArrowLeft:1,ArrowRight:2,ArrowDown:32,ArrowUp:16},touches=new Map();
   let held=0,pressed=0,manual=false,context,gain,sound=false,audioTime=0;
   const sounds=new Set();
@@ -76,6 +82,10 @@ const Fox2Lab=(()=>{
     el('Assembly').hidden=fileASM;
     el('Src').setAttribute('aria-pressed',String(which==='source'));
     el('Asm').setAttribute('aria-pressed',String(which==='asm'));
+    el('Lib').hidden=fileASM||!unit?.runtime;
+    el('Lib').setAttribute('aria-pressed',String(which==='library'));
+    el('Original').hidden=which==='library';
+    libraryFile.hidden=which!=='library';el('Filename').hidden=which==='library';
     set('Image',unit&&!dirty?'BFX2   '+fmt(unit.words.byteLength)+' B   /   CRC '+hex(unit.crc):'B32   /   64 KiB');
   }
   function safely(fn){
@@ -116,7 +126,7 @@ const Fox2Lab=(()=>{
     set('Loc','未编译');el('Cover').hidden=false;
     if(['live','debug','memory'].includes(page)){
       if(page!=='live')tab('live');
-      el('Race').hidden=el('Mat').hidden=true;el('Result').hidden=false;
+      el('Race').hidden=el('Mat').hidden=el('Runtime').hidden=true;el('Result').hidden=false;
       const desc=node('p','修改后按 Ctrl + Enter 重新编译，或点击「编译运行」。');
       el('Result').replaceChildren(node('h3','源码已修改'),desc);
     }
@@ -140,6 +150,18 @@ const Fox2Lab=(()=>{
         }
       }
     }
+    if(selected==='file'&&fileASM&&!result.matrixMode){
+      // Reattach only a byte-identical program, including its entry PC.
+      // Keep the assembly listing and PC mapping of the imported file.
+      for(const name of examples){
+        if(!recovery.has(name))recovery.set(name,Fox2.compile(defaults[name]));
+        const ref=recovery.get(name);
+        if(result.entry!==ref.entry||result.words.length!==ref.words.length||
+           !result.words.every((w,i)=>w===ref.words[i]))continue;
+        const {runtime,layout,staticEnd}=ref;
+        Object.assign(result,{runtime,layout,staticEnd,recovered:name});break;
+      }
+    }
     return result;
   }
   function boot(){
@@ -147,6 +169,18 @@ const Fox2Lab=(()=>{
     if(!d)d=B32Host.attach(new WebAssembly.Instance(model).exports);
     unit=compile();
     d.power();d.load(unit);state=d.launch();
+    const exact=unit.recovered||examples.find(k=>defaults[k].trim()===drafts.get(fileKey).trim());
+    const digit=selected==='digits'&&unit.runtime?.tasks.includes('task_scan')&&
+      ['received','prediction','elapsed','scores','hidden'].every(n=>unit.layout.some(x=>x.name===n));
+    runtime.bind(d,unit,exact||(digit?'digits':null),!!exact);
+    const prevFile=libraryFile.value;
+    libraryFile.replaceChildren();
+    if(unit.runtime&&!fileASM){
+      for(const m of unit.runtime.modules){
+        const option=node('option',m.name+'.fox2');option.value=m.file;libraryFile.append(option);
+      }
+      if(unit.runtime.modules.some(m=>m.file===prevFile))libraryFile.value=prevFile;
+    }
     profile=Fox2Profile.open(d,unit);
     dirty=atBreak=manual=false;frames=prev=frameCost=stallBudget=0;
     oldRegs.set(d.regs);el('Cover').hidden=false;el('Address').value=hex(addr);
@@ -154,26 +188,41 @@ const Fox2Lab=(()=>{
     showCode(which);position(false);status();
     note('编译完成 · '+fmt(unit.words.length)+' 个指令字 · AXI 装载成功');
   }
-  function showCode(kind){
-    which=kind==='asm'&&!fileASM?'asm':'source';
-    if(which==='asm'&&dirty)boot();
-    const assembly=which==='asm';
-    const src=assembly?unit.asm:drafts.get(fileKey);
-    edit.display(src,assembly||fileASM,assembly);
-    set('Filename',assembly?fileNames.get(fileKey).replace(/\.(?:fox2|fox)$/i,'.b32'):fileNames.get(fileKey));
-    codeLines=unit?(assembly?unit.rows:unit.listing.map(x=>x.line)):[];
-    status();position(true);
+  function openLibrary(){
+    pause();
+    if(mobile())tab('source');
+    const file=unit.listing[state.pc>>>2]?.file;
+    if(file)libraryFile.value=file;
+    showCode('library');
   }
-  function position(follow,pc=state?.pc){
+  function showCode(kind,highlight=true){
+    which=kind==='asm'&&!fileASM?'asm':kind==='library'&&unit?.runtime&&!fileASM?'library':'source';
+    if(which==='asm'&&dirty)boot();
+    const assembly=which==='asm',lib=which==='library';
+    const src=assembly?unit.asm:lib?unit.runtime.modules.find(x=>x.file===libraryFile.value).content:drafts.get(fileKey);
+    edit.display(src,assembly||fileASM,assembly||lib);
+    set('Filename',assembly?fileNames.get(fileKey).replace(/\.(?:fox2|fox)$/i,'.b32'):fileNames.get(fileKey));
+    codeLines=unit?(assembly?unit.rows:unit.listing.map(x=>
+      lib?(x.file===libraryFile.value?x.fileLine:0):x.file?0:x.line)):[];
+    status();if(highlight)position(true,state?.pc,false);
+  }
+  function position(follow,pc=state?.pc,switchFile=true){
     if(!unit||dirty)return;
-    const slot=pc>>>2,line=codeLines[slot]||0;
+    const slot=pc>>>2,row=unit.listing[slot];
+    if(switchFile&&follow&&row&&which!=='asm'&&!fileASM){
+      if(row.file&&(which!=='library'||libraryFile.value!==row.file)){
+        libraryFile.value=row.file;showCode('library',false);
+      }else if(!row.file&&which==='library')showCode('source',false);
+    }
+    const line=codeLines[slot]||0;
     edit.mark(breakAt<0?0:codeLines[breakAt>>>2]);
     edit.point(line,follow,!!state?.fault);
-    set('Loc',breakAt>=0?'断点 '+hex(breakAt):line?'第 '+line+' 行 · '+hex(pc):'PC '+hex(pc));
+    const loc=row?.file?row.file.slice(4)+' · '+row.fileLine+' 行':line?'第 '+line+' 行':'PC';
+    set('Loc',breakAt>=0?'断点 '+hex(breakAt):loc+' · '+hex(pc));
   }
   function revealKernel(){
-    if(which!=='source'||fileASM||!pair(selected)||originals.get(fileKey)!==drafts.get(fileKey))return;
-    const start=selected==='ridge'?'i32 predict()':'u32 start = cycles()';
+    if(which!=='source'||fileASM||!(pair(selected)||selected==='digits')||originals.get(fileKey)!==drafts.get(fileKey))return;
+    const start=selected==='ridge'?'i32 predict()':selected==='digits'?'u32 classify()':'u32 start = cycles()';
     edit.reveal(edit.area.value.split('\n').findIndex(s=>s.includes(start)));
   }
   function breakRow(row){
@@ -226,7 +275,7 @@ const Fox2Lab=(()=>{
   }
   function result(){
     const target=el('Result');target.replaceChildren();
-    const values=unit.layout?.map(v=>Fox2Profile.read(d,v))||[];
+    const values=unit.layout?.filter(v=>!v.file).map(v=>Fox2Profile.read(d,v))||[];
     const head=values.find(v=>v.name==='result')||values[0];
     const top=node('div',head?head.type+'　'+head.name:'RAM　0x0000','xResultHero');
     top.append(node('b',fmt(head?head.data[0]:d.peek(0)|0)));
@@ -250,6 +299,9 @@ const Fox2Lab=(()=>{
   function render(){
     if(!unit||dirty||!state)return;
     const live=frames&&d.scene[247]===6||selected==='ridge'&&!state.halted;
+    const panel=!live&&runtime.render(state,profile.profile,frames);
+    el('Runtime').hidden=!panel;
+    if(panel){el('Race').hidden=el('Mat').hidden=el('Result').hidden=true;return}
     const elapsed=unit.layout?.find(v=>v.name==='elapsed');
     const matrix=!live&&state.halted&&(unit.matrixMode||fileASM&&selected==='matrix'||
       elapsed&&['a','c','bt'].every(k=>unit.layout.some(x=>x.name===k)));
@@ -263,7 +315,7 @@ const Fox2Lab=(()=>{
   function debug(){
     if(!state||dirty)return;
     const index=state.pc>>>2,row=unit.listing[index],h=el('Current');
-    const line=row?' · '+(row.fn||'B32')+' · 第 '+row.line+' 行':'';
+    const line=row?' · '+(row.fn||'B32')+' · '+(row.file||'')+' 第 '+(row.fileLine||row.line)+' 行':'';
     h.textContent=hex(state.pc)+'　'+(!state.valid&&!state.halted&&!state.fault?'等待取指':row?.text||'—')+line;
     views.metrics('DebugScores',[['周期',fmt(state.cycles)],['提交',fmt(state.retired)],['等待',fmt(state.stalls)]]);
     const w=row?.word,isDot=(w>>>24)===B32.ops.DOT8;
@@ -314,20 +366,21 @@ const Fox2Lab=(()=>{
       const row=node('button'),values=Fox2Profile.read(d,{...v,count:Math.min(8,v.count)}).data;
       const tags=[hex(v.addr),v.name,v.type+(v.count===1?'':'['+v.count+']'),values.join(', ')+(v.count>8?' …':'')];
       for(const tag of tags)row.append(node('span',tag));
-      row.title=tags.join('　');row.onclick=()=>{addr=v.addr&~3;memory()};vars.append(row);
+      row.title=(v.file?v.file+'　':'')+tags.join('　');
+      row.onclick=()=>{addr=v.addr&~3;memory()};vars.append(row);
     }
   }
   function dispatch(steps=16384,stop=breakAt){
     const hit=atBreak&&state.pc===stop;
     atBreak=false;oldRegs.set(d.regs);
-    const heldNow=pad()|pressed;pressed=0;
+    const key=runtime.pins(frames),heldNow=key===null?pad()|pressed:0,edges=key||0;pressed=0;
     if(!state.running)manual=!!heldNow;
     let next;
     if(hit){
-      next=profile.run({held:heldNow,budget:1});
+      next=profile.run({held:heldNow,edges,budget:1});
       steps--;
     }
-    if(steps&&(!next||next.rc===3))next=profile.run({held:heldNow,budget:steps,stop});
+    if(steps&&(!next||next.rc===3))next=profile.run({held:heldNow,edges,budget:steps,stop});
     state=next;
     if(state.rc===1){
       frameCost=state.cycles-prev;prev=state.cycles;frames++;stallBudget=0;
@@ -342,7 +395,11 @@ const Fox2Lab=(()=>{
   }
   function runChunk(kind){
     const step=kind==='step';
-    const rc=dispatch(step?1:kind==='frame'?262144:16384,step?-1:breakAt);
+    let rc=dispatch(step?1:kind==='frame'?262144:16384,step?-1:breakAt);
+    if(kind==='run'&&runtime.streaming()){
+      const start=state.cycles;
+      for(let i=0;i<7&&rc===1&&state.cycles-start<16384;i++)rc=dispatch();
+    }
     if(rc===1)draw();
     if(rc===1&&finished()){
       pause();note((d.scene[14]===1?'完赛':'挑战结束')+' · '+fmt(state.cycles)+' 个 CPU 周期 · '+fmt(frames)+' 次更新');
@@ -360,13 +417,13 @@ const Fox2Lab=(()=>{
     if(page==='live'&&(rc!==3||!active))render();
     if(!active){
       position(true);status();
-      if(rc===2&&page==='live'&&selected==='matrix')revealKernel();
+      if(rc===2&&page==='live'&&['matrix','digits'].includes(selected))revealKernel();
       if(page==='debug')debug();if(page==='memory')memory();
     }
   }
   function tick(now){
     if(!active||!box.open)return;
-    if(!frames||now-lastTick>=32||state.rc===3){
+    if(!frames||now-lastTick>=runtime.delay()||state.rc===3){
       lastTick=now;safely(()=>runChunk('run'));
     }
     if(active){motor();timer=requestAnimationFrame(tick)}
@@ -378,6 +435,14 @@ const Fox2Lab=(()=>{
     timer=requestAnimationFrame(tick);
   }
   function start(){boot();play();revealKernel()}
+  function rewind(n){
+    boot();
+    const total=runtime.limit();
+    if(!total||!Number.isInteger(n)||n<1||n>total){play();return}
+    for(let i=0;i<n;i++)if(dispatch(262144,-1)!==1)throw Error('程序没有到达指定的 SHOW');
+    tab('live');position(true);status();
+    note('已从入口重新执行 · 第 '+n+' 次 SHOW · '+fmt(state.cycles)+' 个 CPU 周期');
+  }
   function step(kind){
     pause();
     if(dirty||!state||state.halted||state.fault)boot();
@@ -385,16 +450,27 @@ const Fox2Lab=(()=>{
   }
   function seekDot(){
     boot();
-    const row=unit.listing.find(x=>x.word>>>24===B32.ops.DOT8);
-    if(!row){note('这份程序没有 DOT8 指令。');return}
-    breakAt=row.pc;
-    for(let i=0;i<512&&state.cycles<4194304;i++){
-      const rc=dispatch(262144);
+    const isDot=x=>x.word>>>24===B32.ops.DOT8;
+    if(!unit.listing.some(isDot)){note('这份程序没有 DOT8 指令。');return}
+    // Library functions and conditional paths can put an unused DOT8 at
+    // a lower address. Probe real retirement batches, then replay with a
+    // PC breakpoint so the chosen instruction has not yet executed.
+    let first;
+    while(frames<512&&state.cycles<4194304){
+      const rc=dispatch(64,-1);
+      if(profile.profile.dot8){first=d.trace(64).find(isDot);break}
+      if(rc!==3&&(rc!==1||finished()))break;
+    }
+    if(!first){tab('debug');status();note('当前输入在搜索预算内没有执行 DOT8。');return}
+    breakAt=first.pc;
+    boot();
+    while(frames<512&&state.cycles<4194304){
+      const rc=dispatch(16384);
       if(rc===4){
         atBreak=true;tab('debug');position(true);status();
         note('已停在第一条 DOT8 之前 · 按「单指令」查看累加结果。');return;
       }
-      if(rc!==1||finished())break;
+      if(rc!==3&&(rc!==1||finished()))break;
     }
     tab('debug');status();note('执行路径未命中第一条 DOT8。');
   }
@@ -413,9 +489,11 @@ const Fox2Lab=(()=>{
       const name=args.get('example')||(dot?'dot':'ridge'),m=args.get('mode')||'fast';
       safely(()=>{
         setExample(name,m);
+        if(name==='digits'&&args.has('sample'))runtime.choose(Number(args.get('sample')),false);
         const pane=args.get('tab');
         if(dot)seekDot();
         else if(name==='ridge'&&args.get('decision')==='30')thirty();
+        else if(examples.includes(name)&&args.has('phase'))rewind(Number(args.get('phase')));
         else if(['compare','debug','memory','guide','source'].includes(pane)){
           boot();tab(pane==='source'&&!mobile()?'debug':pane);
           if(pane==='compare')revealKernel();
@@ -452,6 +530,8 @@ const Fox2Lab=(()=>{
   el('Step').onclick=safe(()=>step('step'));
   el('Frame').onclick=safe(()=>step('frame'));
   el('Src').onclick=safe(()=>showCode('source'));
+  el('Lib').onclick=safe(openLibrary);
+  libraryFile.onchange=safe(()=>showCode('library'));
   el('Asm').onclick=safe(()=>{pause();showCode('asm')});
   el('PC').onclick=()=>{pause();position(true)};
   el('Dot').onclick=safe(seekDot);

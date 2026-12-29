@@ -3,7 +3,7 @@
 function fox2Editor(onEdit,onBreak){
   const area=$('#xEditor'),gutter=$('#xGutter'),ink=$('#xPaint');
   const names=new Set(['i8','u8','i16','u16','i32','u32','if','else','for','while','void',
-    'const','return','continue','break','true','false']);
+    'use','const','return','continue','break','true','false']);
   const opcodes=new Set([...Object.keys(B32.ops),'LI','MOV','J','CALL','RET']);
   const token=/\/\/.*|0x[\da-f]+|0b[01]+|\d+|[a-z_]\w*|[@+*=<>!%-]/ig;
   const asmToken=/;.*|#.*|\/\/.*|0x[\da-f]+|[-+]?\d+|\.?[a-z_]\w*:?/ig;
@@ -55,7 +55,7 @@ function fox2Editor(onEdit,onBreak){
     asm=assembly;here=broken=wrong=0;
     area.readOnly=lock;
     area.value=str;area.scrollTop=area.scrollLeft=0;
-    area.setAttribute('aria-label',lock?'编译生成的 B32 汇编':asm?'B32 汇编源码':'Fox 2.0 源码');
+    area.setAttribute('aria-label',lock?(asm?'编译生成的 B32 汇编':'Fox 标准库只读源码'):asm?'B32 汇编源码':'Fox 2.0 源码');
     src=area.value.split('\n');paint();
   }
   area.oninput=()=>{
