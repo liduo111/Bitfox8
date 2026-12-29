@@ -1,0 +1,28 @@
+PASS Fox dispatch, 9042 B32 clocks, 124 G7 clocks, 256 values checked
+PASS matmul 128 W1 core 2431761 / 13597 178.85x transfer included 2438005 / 19813 123.05x cold 2445247 / 19963
+PASS matmul 128 W2 core 2431761 / 10297 236.16x transfer included 2438005 / 16513 147.64x cold 2445247 / 16663
+PASS matmul 128 W3 core 2431761 / 10312 235.82x transfer included 2438005 / 16528 147.51x cold 2445247 / 16678
+PASS matmul 128 W4 core 2431761 / 10327 235.48x transfer included 2438005 / 16543 147.37x cold 2445247 / 16693
+PASS stream 128 W1 core 2431761 / 12185 199.57x transfer included 2438005 / 18400 132.50x cold 2445247 / 18556
+PASS stream 128 W2 core 2431761 / 9534 255.06x transfer included 2438005 / 15751 154.78x cold 2445247 / 15907
+PASS stream 128 W3 core 2431761 / 9551 254.61x transfer included 2438005 / 15766 154.64x cold 2445247 / 15922
+PASS stream 128 W4 core 2431761 / 9374 259.42x transfer included 2438005 / 15589 156.39x cold 2445247 / 15745
+PASS panels 128 W1 core 2431761 / 12308 197.58x transfer included 2438005 / 18523 131.62x cold 2445247 / 18757
+PASS panels 128 W2 core 2431761 / 9425 258.01x transfer included 2438005 / 15640 155.88x cold 2445247 / 15874
+PASS panels 128 W3 core 2431761 / 9113 266.85x transfer included 2438005 / 15328 159.06x cold 2445247 / 15562
+PASS panels 128 W4 core 2431761 / 8802 276.27x transfer included 2438005 / 15019 162.33x cold 2445247 / 15253
+PASS digits 1 W1 core 5112 / 397 12.88x transfer included 5254 / 542 9.69x cold 10531 / 1550
+PASS digits 1 W2 core 5112 / 418 12.23x transfer included 5254 / 563 9.33x cold 10531 / 1571
+PASS digits 1 W3 core 5112 / 440 11.62x transfer included 5254 / 584 9.00x cold 10531 / 1592
+PASS digits 1 W4 core 5112 / 463 11.04x transfer included 5254 / 608 8.64x cold 10531 / 1616
+PASS digits 10 W1 core 47610 / 620 76.79x transfer included 47824 / 827 57.83x cold 53101 / 1835
+PASS digits 10 W2 core 47610 / 593 80.29x transfer included 47824 / 800 59.78x cold 53101 / 1808
+PASS digits 10 W3 core 47610 / 615 77.41x transfer included 47824 / 824 58.04x cold 53101 / 1832
+PASS digits 10 W4 core 47610 / 638 74.62x transfer included 47824 / 845 56.60x cold 53101 / 1853
+PASS digits 2000 W1 core 9444390 / 54955 171.86x transfer included 9460655 / 69224 136.67x cold 9465932 / 70232
+PASS digits 2000 W2 core 9444390 / 44722 211.18x transfer included 9460655 / 58991 160.37x cold 9465932 / 59999
+PASS digits 2000 W3 core 9444390 / 39193 240.97x transfer included 9460655 / 53462 176.96x cold 9465932 / 54470
+PASS digits 2000 W4 core 9444390 / 37555 251.48x transfer included 9460655 / 51824 182.55x cold 9465932 / 52832
+PASS 48000 activations, 20000 scores and 2000 predictions, 1984 correct
+PASS 24 native Verilator rows, 13 counters each including AXI transfer stages
+PASS G7 benchmarks, six BFG7 kernels, BFX2 dispatch, vector, Julia RGB and iteration counts

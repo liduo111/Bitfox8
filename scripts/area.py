@@ -6,13 +6,15 @@ import subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
 GEN=ROOT/'generated'
-XMEM='bf_xmem.v bf_xdma.v bf_axi128.v bf_banks.v bf_line_ram.v bf_fifo4.v'
+G7='bf_g7.v bf_g7_core.v bf_g7_lanes.v bf_g7_lsu.v bf_g7_tile.v'
+XMEM='bf_xmem.v bf_xdma.v bf_axi128.v bf_banks.v bf_line_ram.v bf_fifo4.v bf_g7_ports.v '+G7
 SOURCES={
     'bitfox8':'bitfox8.v',
     'bitfox32':'bitfox32.v b32_math.v',
     'b32_program':'b32_program.v',
     'b32_sram':'b32_sram.v bf_line_ram.v',
     'bf_banks':'bf_banks.v bf_line_ram.v',
+    'bf_g7':G7,
     'bf_xmem':XMEM,
     'bf_b32_soc':'bf_b32_soc.v bitfox32.v b32_math.v b32_program.v b32_sram.v bf_fabric.v bf_axil.v bf_dma.v bf_shader_regs.v '+XMEM,
     'bf_program':'bf_program.v',
@@ -58,7 +60,7 @@ if __name__=='__main__':
     blocks=[measure(n,s,args.yosys,args.from_logs) for n,s in SOURCES.items()]
     report=['Xilinx 7-series, individual modules synthesized out of context.',
             'No part selection, package I/O, clock tree, placement, routing or timing.',
-            'These counts do not include the entire GPU or console.',
+            'bf_xmem includes G7. bf_b32_soc also includes bf_xmem. The V6 renderer and scanout are separate.',
             '']
     text='\n'.join(report)+'\n'+'\n\n'.join(blocks)+'\n'
     (GEN/'xc7-blocks.txt').write_bytes(text.encode())

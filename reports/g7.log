@@ -1,0 +1,7 @@
+PASS G7 four waves, 256 distinct threads, store drain, barrier and IRQ
+PASS G7 VDOT 64 lanes, signed overflow boundary and dependent accumulation
+PASS G7 VDOT trace tags on eight interleaved issues from four waves
+PASS G7 dense 24-byte rows, two tile dots and all 64 signed results
+PASS G7 back-to-back single-beat tiles, wave tags and dependent adds
+PASS G7 rejects stale tile after relaunch, exact deadline, owner release
+../sim/b32.sv:184: $finish called at 7358 (1s)

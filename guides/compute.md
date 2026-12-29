@@ -1,12 +1,12 @@
 # From a racing policy to a compute unit · 从赛车到计算单元
 
-V6.9 · [Shared memory measurements / 共享内存实测](fabric.md) cover DMA setup, 128³ DOT8, bulk INT8 input and readback. B32 still executes the matrix and the model. The V6 GPU remains a graphics engine.
+[V7.0 · G7 general compute / 通用计算](g7.md) runs a programmable integer GPU beside the independent V6 rasterizer. The [comparison](../reports/g7-bench.log) uses the 128³ matrix and the 64 → 24 → 10 digit model. This page documents the earlier host-side 8 → 16 → 4 racing policy. The [B32 racing program](b32.md) still runs its neural controller on the CPU.
 
 V6.8 · [Fox libraries](runtime.md) add INT8 tensor operations, dynamic storage and cooperative tasks to B32. [Dynamic matrix](../reports/runtime-replay.log) uses 43,219 CPU clocks in the timed kernel and 61,032 from entry to halt. [Digits](../reports/runtime-digits.log) streams 2,000 held-out synthetic images through the same CPU. 这些是 CPU 上的基线。独立加速器还要另外核算传输、队列、同步和回读的开销。
 
 V6.7 · [Fox 2.0](fox2.md) compiles the full neural racer and a 32 × 32 matrix product for B32. [Seven builds](../reports/fox2-video.log) exercise both workloads. 原始的主机端实验保留作参考，编译版由 B32 完成全部推理。
 
-**V6.6 update / 新进展**　The [B32 racer](https://liduo111.github.io/Bitfox8/?lab=b32&v=6.9.0) now runs this entire trained network on the simulated CPU. The [four-way comparison](b32.md) checks 475 decisions from each path. A signed four-lane DOT8 instruction reduces the B32 average from 1,490.73 to 550.73 clocks. 开启主机端 AI 的入口仍用于复现早期实验。下文的八路设备和运行时是独立候选方案，当前已实现的是 B32 CPU 内部的四路乘加。
+**V6.6 update / 新进展**　The [B32 racer](https://liduo111.github.io/Bitfox8/?lab=b32&v=7.0.0) now runs this entire trained network on the simulated CPU. The [four-way comparison](b32.md) checks 475 decisions from each path. A signed four-lane DOT8 instruction reduces the B32 average from 1,490.73 to 550.73 clocks. 开启主机端 AI 的入口仍用于复现早期实验。下文的八路设备和运行时是独立候选方案，当前已实现的是 B32 CPU 内部的四路乘加。
 
 [AI 试驾 / Drive with the model](https://liduo111.github.io/Bitfox8/?game=ridge&drive=int8) · [Train](../experiments/driver/train.py) · [Weights](../experiments/driver/driver.json) · [Host runtime](../site/driver.js) · [Replay](../experiments/driver/check.cjs) · [Results](../reports/inference.log)
 
@@ -67,7 +67,7 @@ The software reference additionally reads the input and writes the results throu
 
 ## What to build next · 后续设计提案
 
-V6.5 adds a [typed CPU compiler](fox.md) and [writable program slots](isa65.md). The following accelerator and runtime interfaces are **proposals**. The CPU does unsigned 8×8 multiplication. A hardware tensor engine, general-purpose GPU kernels and CUDA compatibility remain outside this release.
+V6.5 adds a [typed CPU compiler](fox.md) and [writable program slots](isa65.md). The table below records the original accelerator proposals. V7 implements a separate 64-lane machine, shared memory and [Fox dispatch calls](../site/lib/fabric.fox2). A high-level G7 compiler, NPU and CUDA compatibility remain outside this release.
 
 | 顺序 | 设计目标 | 第一项验收 |
 |---|---|---|
@@ -79,7 +79,7 @@ V6.5 adds a [typed CPU compiler](fox.md) and [writable program slots](isa65.md).
 
 **First compiler target.** [Fox](../site/fox.js) emits CPU assembly and loads code over the existing bus. The extended PC covers 4,096 words. Static frames, explicit I/O and 16 return levels keep the cost visible. The 214-word racing program uses 24 RAM bytes. The [dot product](../site/dot.fox) gives 1,756 in 166 retired instructions. Eight unsigned products in this example fit a 16-bit sum. Eight maximal products need 19 bits. The signed INT8 host network still needs different sign, accumulator width and rounding rules. See the [test results](../reports/fox-check.log).
 
-**另外两个编译目标。** CPU 侧已由 Fox 实现。GPU 侧可先把像素表达式分配到 A/B，受 8 个指令槽约束，给出超限诊断。张量侧可从带形状、类型和量化参数的算子开始，生成缓冲区布局与调度命令。先保留可读的中间结果，用同一输入比较软件和 RTL，等指令语义稳定再定通用计算机器码。现有 sim/emit.py 编译的是电路仿真模型。
+**编译目标。** Fox 2 编译 B32 程序。[G7 汇编器](../tools/g7.cjs)已经支持可装载的 BFG7 机器码。后续可将向量表达式映射到 G7，记录每次寄存器分配、访存和同步带来的开销，与手写内核逐项对照。现有 sim/emit.py 编译的是电路仿真模型。
 
 **How much of a CUDA-like platform?** The useful starting point is the sequence of host buffer management, kernel dispatch and completion described in the [CUDA programming model](https://docs.nvidia.com/cuda/archive/13.3.0/cuda-programming-guide/01-introduction/programming-model.html). Bitfox can start with a short list of operations, static scratchpad allocation and one queue. A toolchain for arbitrary device functions and thread blocks would require a much larger hardware contract. No NVIDIA binaries or drivers are involved.
 

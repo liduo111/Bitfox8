@@ -1,6 +1,8 @@
-# V6.9 · Shared memory and DMA / 共享内存与数据通路
+# V7.0 · Shared memory and DMA / 共享内存与数据通路
 
-[实验台 / Try it](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&pitch=64&v=6.9.0) · [原始数据 / Data kit](https://github.com/liduo111/Bitfox8/releases/download/v6.9.0/Bitfox8-V6.9-fabric.zip) · [记录 / Measurements](../generated/fabric.json) · [RTL](../rtl/bf_xmem.v) · [Fox](../site/lib/fabric.fox2)
+[实验台 / Try it](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&pitch=64&v=7.0.0) · [原始数据 / Data kit](https://github.com/liduo111/Bitfox8/releases/download/v7.0.0/Bitfox8-V7.0-fabric.zip) · [记录 / Measurements](../generated/fabric.json) · [RTL](../rtl/bf_xmem.v) · [Fox](../site/lib/fabric.fox2)
+
+[G7 reference / 通用计算](g7.md) · The shared-memory interface keeps revision `0x60900`. The CPU-only workloads in `fabric.json` retain their V6.9 schema and cycle baselines. See [G7 counters](../generated/g7.json) for the compute workloads and [stress logs](../reports/g7-stress.log) for concurrent traffic.
 
 ## 先看四个存储体 / Start with four banks
 
@@ -10,16 +12,16 @@ Two DMA channels copy disjoint rectangles. All four start addresses are multiple
 
 | Row pitch | Payload | Grants per bank | Lost grants | Both submits through final poll |
 |---|---:|---|---:|---:|
-| [64 B](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&pitch=64&v=6.9.0) | 4 KiB | 512 / 0 / 0 / 0 | 1,514 | 519 clocks |
-| [80 B](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&v=6.9.0) | 4 KiB | 128 / 128 / 128 / 128 | 0 | 138 clocks |
+| [64 B](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&pitch=64&v=7.0.0) | 4 KiB | 512 / 0 / 0 / 0 | 1,514 | 519 clocks |
+| [80 B](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&v=7.0.0) | 4 KiB | 128 / 128 / 128 / 128 | 0 | 138 clocks |
 
-[![Four banks serving four ports in the same cycle / 同一拍的四笔读写](../docs/images/soc-banks.png)](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&v=6.9.0)
+[![Four banks serving four ports in the same cycle / 同一拍的四笔读写](../docs/images/soc-banks.png)](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&v=7.0.0)
 
 ## Integration / 如何连接
 
 The [top level](../rtl/bitfox_system.v) selects one CPU at elaboration. The default B8 leaves the new target and sockets inactive. `B32=1` instantiates one [B32 subsystem](../rtl/bf_b32_soc.v). Program storage, private data RAM, the [V5.5 control plane](bus.md) and the V6 renderer are separate. New external pins use the system clock. Tie unused input pins low. Named instantiation is recommended when migrating a board wrapper.
 
-顶层二选一。默认配置仍运行 B8，B32 配置含一颗 32 位核。V6 图形管线继续使用独立显存。原来的 4 KiB 共享区、逐字 DMA、设备插槽、视频寄存器、BFX1 与 BFX2 的装载协议都保留。八个端口描述请求来源，现阶段 P6 和 P7 接入的是测试发起端。这里没有缓存一致性协议、外部 DDR、多核处理器或在运行的通用 GPU / NPU。
+顶层二选一。默认配置仍运行 B8，B32 配置含一颗 32 位核。V6 图形管线继续使用独立显存。原来的 4 KiB 共享区、逐字 DMA、设备插槽、视频寄存器、BFX1 与 BFX2 的装载协议都保留。八个端口描述请求来源，P6 和 P7 分别让 G7 的读写单元和外部请求端轮流使用。当前没有缓存一致性协议、外部 DDR、多核处理器或独立 NPU。
 
 ```mermaid
 flowchart LR
@@ -35,7 +37,10 @@ flowchart LR
   D0 <-->|P1 / P2| X
   D1 <-->|P3 / P4| X
   A["AXI4 · 128 bits"] <-->|P5| X
-  N["2 native sockets"] <-->|P6 / P7| X
+  C --> G["G7 integer GPU"]
+  G <--> M["Two fair selectors"]
+  N["2 native sockets"] <--> M
+  M <-->|P6 / P7| X
   X <--> S["4 × 64 KiB SRAM"]
 ```
 
@@ -52,6 +57,7 @@ Probe `FEATURES[6]` at `0x40002008` before using the extension. Addresses below 
 | `0x22000000..2203FFFF` | Read word | Swap in 1, returning the old word. Unlock through the normal aperture with a zero store. |
 | `0x40006000` | Control | Identification, live status and counters. |
 | `0x40006100` / `0x40006200` | Control | DMA 0 / DMA 1. Same register layout. |
+| `0x40006800..40006FFF` | Control | [G7 program, commands, counters and readback](g7.md). Check `FEATURES[7]`. |
 
 The two atomic windows address the same physical words. Each read has a side effect. No speculative reads. Writes, misaligned accesses and B32 subword reads to the atomic windows fail. A scalar aligned AXI4-Lite read is a word request. Bulk AXI4 accepts only the ordinary aperture.
 
@@ -65,14 +71,14 @@ The two atomic windows address the same physical words. Each read has a side eff
 | P1, P2 | DMA 0 | Shared read, shared write. Local transfers arbitrate at [private SRAM](../rtl/b32_sram.v) separately. |
 | P3, P4 | DMA 1 | Shared read, shared write. |
 | P5 | AXI4 | One shared beat slot for both directions. |
-| P6, P7 | `acc_*` | Independent sockets. P6 uses the low slice of each packed vector. |
+| P6, P7 | `acc_*` and G7 | External P6 uses the low slice. P6 also accepts G7 reads and atomics. P7 also accepts G7 stores. |
 
 Each [bank](../rtl/bf_banks.v) has 4,096 synchronous 16-byte lines. The byte address uses row bits 17 through 6 and bank bits 5 and 4. The 16-bit `acc_word` per client is a **word index** from the start of the shared aperture. Its bottom two bits select the atomic word. Ordinary line operations ignore those two bits.
 
 1. Hold `acc_valid` and the payload stable through the edge with `acc_ready` high. Ready depends on a request being present. Each port can win at most one bank per clock.
 2. `acc_op` values 0 / 1 / 2 / 3 select line read, masked line write, fetch-add or swap. Bit 0 of `acc_be` enables the lowest byte of a normal write. An atomic takes its 32-bit operand from the bottom of the client's `acc_din` slice. It writes only the selected word.
 3. A normal write completes at the grant. A read or atomic presents the old 128-bit line on `acc_dout` with `acc_rvalid` one clock after acceptance. Reserve space **before** asserting a request. There is no response stall input.
-4. An atomic reserves its bank for the next clock's writeback. Requests to other banks continue. A rotating priority mask advances after each grant. Under continuous same-bank contention the [test](../reports/banks.log) observed at most 15 waiting clocks, including writebacks. This bound concerns bank requests only. An external peer may stall AXI or software indefinitely.
+4. An atomic reserves its bank for the next clock's writeback. Requests to other banks continue. A rotating priority mask advances after each grant. Under continuous same-bank contention the [test](../reports/banks.log) observed at most 15 waiting clocks, including writebacks. This bound concerns bank requests only. An external peer may stall AXI or software indefinitely. The [socket selector](../rtl/bf_g7_ports.v) rotates supplier after acceptance. Each normal read or atomic response is tagged back to the chosen supplier. P6 and P7 fabric counters include both sources. G7-specific counters cover only G7 traffic.
 
 普通读写以 16 字节为单位，低位字节对应低地址。读返回没有反压，接入模块必须先预留接收空间。原子操作会多占用该存储体一拍，其他存储体仍可继续服务。四个存储体可以在一拍内各接收一次独立的普通访问，理论合计 64 B/拍。复制 16 字节通常需要一次读和一次写，不能把这个上限直接当作应用复制速度。
 
@@ -161,6 +167,7 @@ This writes `[12,7,7,7]` at shared offset 64. In a program with more workers, in
 | `dma_load(array,offset,tag)`, `dma_store(array,offset,tag)` | Channel 0 copies an entire 16-byte-aligned static global array. Up to 65,535 for the tag. |
 | `dma_gather(array,offset,tag,width,pitch)`, `dma_scatter(...)` | Channel 0 copies rows. Tag, row width and shared pitch must be compile-time constants. Width divides the array byte length and both strides are multiples of 16 below 65,536. The local side is packed. |
 | `dma_copy(ch,src,dst,bytes)`, `dma_fill(ch,dst,bytes,word)` | Shared offsets only. Both channels. Tag 0. |
+| `gpu_begin`, `gpu_emit`, `gpu_arg`, `gpu_launch`, `gpu_done`, `gpu_wait`, `gpu_release` | [G7 program upload, launch and completion](g7.md) on the CPU. |
 | `dma_ready(ch)`, `dma_wait(ch)` | Check for a result, or wait for and pop the oldest result. Returns its tag. Empty wait, host ownership, invalid transfer or exhausted submit credits trap. |
 
 DMA 函数发出命令后返回，复用数组前需要 `dma_wait`。提交不会隐式等待另一个通道。取号用于领任务，完成记录用于确认结果可用。Fox 不会把栈对象或任意裸指针交给 DMA。使用 CPU 和主机共同管理队列时要先协商通道归属，库中的状态检查不能代替两方之间的互斥协议。
@@ -196,21 +203,21 @@ The [second Verilator pass](../sim/nativemem.cpp) restarts the exact same matrix
 
 | Experiment | Simulation result |
 |---|---|
-| [Copy 1 KiB](https://liduo111.github.io/Bitfox8/?lab=soc&mode=copy&v=6.9.0) | Setup through final poll 1,551 → 93 clocks, 16.68×. New engine alone 66. |
+| [Copy 1 KiB](https://liduo111.github.io/Bitfox8/?lab=soc&mode=copy&v=7.0.0) | Setup through final poll 1,551 → 93 clocks, 16.68×. New engine alone 66. |
 | Same round trip | Legacy 768 + 1,551 + 6 + 768 = 3,093. New 66 + 93 + 21 + 67 = 247 clocks, 12.52×. |
-| [Tickets](https://liduo111.github.io/Bitfox8/?lab=soc&mode=tickets&v=6.9.0) | 64 operations in 128 clocks on one counter, 64 clocks on two independent counters. Only the first produces globally unique tickets. |
-| [Matrix](https://liduo111.github.io/Bitfox8/?lab=soc&mode=matrix&v=6.9.0) | CPU clocks for 32 × 32 × 32, serial 3,277,717 and prefetch 3,277,813. For 16 × 32 × 128, serial 2,437,089 and prefetch 2,431,761. |
+| [Tickets](https://liduo111.github.io/Bitfox8/?lab=soc&mode=tickets&v=7.0.0) | 64 operations in 128 clocks on one counter, 64 clocks on two independent counters. Only the first produces globally unique tickets. |
+| [Matrix](https://liduo111.github.io/Bitfox8/?lab=soc&mode=matrix&v=7.0.0) | CPU clocks for 32 × 32 × 32, serial 3,277,717 and prefetch 3,277,813. For 16 × 32 × 128, serial 2,437,089 and prefetch 2,431,761. |
 | Best matrix | 2,067 input + 2,431,794 running (33 dispatch edges) + 4,144 readback = 2,438,005. Separate load and launch 7,242. |
-| [Digit batch](https://liduo111.github.io/Bitfox8/?lab=soc&mode=digits&v=6.9.0) | 10 images, 170 + 47,621 + 33 = 47,824. Separate boot 5,277. For 2,000 synthetic inputs, 9,460,655 total excluding boot. |
+| [Digit batch](https://liduo111.github.io/Bitfox8/?lab=soc&mode=digits&v=7.0.0) | 10 images, 170 + 47,621 + 33 = 47,824. Separate boot 5,277. For 2,000 synthetic inputs, 9,460,655 total excluding boot. |
 
 The first copy compares classic B32 DMA over its 4 KiB scratchpad to the new path under identical host-driven payloads. The end-to-end comparison also changes the host transport from word accesses to bursts. The timestamp window excludes reset, instrumentation, rendering and human pauses. It says nothing about wall-clock throughput on a board.
 
-[![完成 32 个分块 / completed matrix](../docs/images/soc-matrix.png)](https://liduo111.github.io/Bitfox8/?lab=soc&mode=matrix&v=6.9.0)
+[![完成 32 个分块 / completed matrix](../docs/images/soc-matrix.png)](https://liduo111.github.io/Bitfox8/?lab=soc&mode=matrix&v=7.0.0)
 
 矩阵计算的主要收益来自改变分块形状。把 128 项一次累加完，省去四段部分和的合并。虽然输入读取从 8,192 个块增加到 9,216 个，指令数却显著下降。新布局里预取只省下 5,328 个 CPU 周期，旧布局反而多用 96 个周期。DMA 和 CPU 争抢本地内存时，盲目预取可能拖慢任务。批量识别仍由 B32 做点积，真实的计算内核没有因为总线升级而自动提速。
 
 [Verilator](../reports/nativemem-test.log) loaded BFX2 over AXI4-Lite and checked all 16,384 products through the burst interface. The [full console test](../reports/native32-test.log) overlapped a 128 KiB transfer with graphics and active scan, while two native clients obtained 1,677,628 ordered tickets. The [display comparison](../reports/b32-capture.log) checks 921,600 pixels and 2,400 PCM samples. A [separate oracle](../experiments/fabric/verify.py) in the downloadable kit checks the actual traces and binary results.
 
-[7-series out-of-context mapping](../reports/xc7-blocks.txt) estimates 7,307 logic cells, 64 RAMB36E1 and 4 DSP48E1 for XMEM. The B32 subsystem **including XMEM** uses an estimated 10,619 logic cells, 100 RAMB36E1 and 12 DSP48E1. Do not add the two counts. Graphics, pins, placement, routing, clock closure and board measurements remain separate.
+[7-series out-of-context mapping](../reports/xc7-blocks.txt) estimates 72,166 logic cells, 96 RAMB36E1 and 328 DSP48E1 for XMEM including G7. The B32 subsystem **including XMEM** uses an estimated 75,515 logic cells, 132 RAMB36E1 and 336 DSP48E1. These nested counts overlap. V6 graphics, pins, placement, routing, timing and board measurements remain separate.
 
-后续接通用 GPU / NPU 时可以先复用 P6 / P7，逐任务核对结果和输入输出成本。接入第二个 CPU 前还需要定义独立启动与故障隔离、每核中断、任务通知、内存顺序、队列所有权与缓存策略。当前无缓存、单时钟、可信请求源的约束必须在扩展时重新评估。
+G7 已接入 P6 / P7。接入更多加速器需要复核端口竞争、响应归属与任务隔离。接入第二个 CPU 前还需要定义独立启动与故障隔离、每核中断、任务通知、内存顺序、队列所有权与缓存策略。当前无缓存、单时钟、可信请求源的约束必须在扩展时重新评估。

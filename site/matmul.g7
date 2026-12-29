@@ -1,0 +1,31 @@
+; G7   C = A x B    128 rows x 128 columns x 128 signed bytes
+; Identical A, B transpose and C byte offsets to V6.9 tiles.fox2.
+; The two resident panels are shared by all waves.
+.waves 4
+.budget 100000
+WID s1
+NWAVE s2
+LI s3, 128
+LI s4, 16384
+LI s5, 512
+LI s6, 256
+LI s7, 32768
+BNZ s1, ready
+LDA s0, s3, s0, 128
+LDB s4, s3, s0, 128
+ready:
+BAR
+; Each wave walks interleaved 8 x 8 output tiles. s1 is a tile ID.
+tile:
+SHR s8, s1, 4
+SHL s9, s8, 4
+SUB s9, s1, s9
+SHL s10, s8, 12
+SHL s11, s9, 5
+ADD s10, s10, s11
+ADD s10, s10, s7
+MM v1, s8, s9, 128
+STV v1, s10, s5
+ADD s1, s1, s2
+BLT s1, s6, tile
+END

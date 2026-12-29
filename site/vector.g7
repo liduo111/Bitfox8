@@ -1,0 +1,17 @@
+; 256 independent INT32 values. Run four resident waves.
+; y = (x * 3 + 7) XOR lane, then replace negative results with zero.
+; VMUL uses signed low halves. All adds and shifts below are 32-bit.
+.waves 4
+.budget 10000
+WID s1
+SHL s2, s1, 8
+ADDI s3, s2, 1024
+VLD v1, s2
+VID v2
+VSHL v3, v1, 1
+VADD v4, v3, v1
+VADDI v4, v4, 7
+VXOR v5, v4, v2
+VMAX v6, v5, v0
+STV v6, s3, s0
+END

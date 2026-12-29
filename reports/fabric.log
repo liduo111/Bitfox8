@@ -2,4 +2,4 @@ PASS AXI4 128-bit, W before AW, concurrent 256-beat bursts, IDs, LAST, backpress
 PASS rejected private access, size, overlap, extent, stride, queue credits, ordered tagged completions, IRQ and POP
 PASS 8-way contention, 88 clocks with all ports requesting, 58 four-bank grants, 256 concurrent atomics, both copies verified
 PASS reset under backpressure, no stale response, completed writes retained
-../sim/b32.sv:183: $finish called at 9112 (1s)
+../sim/b32.sv:188: $finish called at 9112 (1s)

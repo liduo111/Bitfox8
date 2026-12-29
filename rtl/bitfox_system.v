@@ -1,4 +1,4 @@
-// Board-independent V6.9 top. Provide a 25.2 MHz pixel clock and synchronous
+// Board-independent V7 top. Provide a 25.2 MHz pixel clock and synchronous
 // active-high reset. Buttons [5:0] brake, boost, B/back, A/ok, next, previous.
 module bitfox_system #(parameter integer STABLE=100800, B32=0)(
     // B32 only. Tie unused request inputs low. Native port 0 occupies
@@ -38,6 +38,7 @@ module bitfox_system #(parameter integer STABLE=100800, B32=0)(
     output wire dev_valid, dev_write, output wire [15:0] dev_addr,
     output wire [31:0] dev_wdata, output wire [3:0] dev_strb, output wire [2:0] dev_prot,
     output wire dma_busy, dma_irq,
+    output wire g7_busy,g7_irq,g7_mac,
     output wire tx_valid, tx_write, output wire [1:0] tx_owner, tx_resp,
     output wire [31:0] tx_addr, tx_data, output wire [3:0] tx_strb,
     output wire [4:0] tx_wait,
@@ -105,6 +106,8 @@ module bitfox_system #(parameter integer STABLE=100800, B32=0)(
         assign insn=0;
         assign din=0;
         bf_b32_soc cpu(
+            .g7_busy(g7_busy),.g7_irq(g7_irq),.g7_mac(g7_mac),.g7_vwrite(),.g7_pack(),
+            .g7_lanes(),.g7_bytes(),.g7_events(),
             .s_mem_awid(s_mem_awid), .s_mem_awaddr(s_mem_awaddr), .s_mem_awlen(s_mem_awlen),
             .s_mem_awsize(s_mem_awsize), .s_mem_awburst(s_mem_awburst), .s_mem_awlock(s_mem_awlock),
             .s_mem_awvalid(s_mem_awvalid), .s_mem_awready(s_mem_awready), .s_mem_wdata(s_mem_wdata),
@@ -150,6 +153,7 @@ module bitfox_system #(parameter integer STABLE=100800, B32=0)(
         assign s_mem_bvalid=0; assign s_mem_arready=0; assign s_mem_rid=0; assign s_mem_rdata=0;
         assign s_mem_rresp=0; assign s_mem_rlast=0; assign s_mem_rvalid=0; assign acc_ready=0;
         assign acc_rvalid=0; assign acc_dout=0;
+        assign g7_busy=0;assign g7_irq=0;assign g7_mac=0;
         bf_soc cpu(
             .clk(clk),.reset(reset),.fire(fire),.buttons(level),.pressed(hit),
             .cart(cart),.prefs(prefs),.paused(paused),.auto_mode(auto_mode),.running(running),

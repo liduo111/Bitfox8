@@ -7,7 +7,7 @@ const Fox2Lab=(()=>{
   };
   const hex=n=>B32.hex(n,4);
   const con=surface(el('Screen')),picker=el('Example'),modes=el('Mode');
-  const defaults={tiles:files['tiles.fox2'],ridge:files['ridge.fox2'],matrix:files['matrix.fox2'],
+  const defaults={dispatch:files['dispatch.fox2'],tiles:files['tiles.fox2'],ridge:files['ridge.fox2'],matrix:files['matrix.fox2'],
     heap:files['heap.fox2'],buffers:files['buffers.fox2'],signal:files['signal.fox2'],digits:files['digits.fox2'],
     dot:files['dot.fox2'],stack:files['stack.fox2'],blank:'i32 result @ 0;\n\nvoid main() {\n    result = 10 + 5;\n}\n'};
   const originals=new Map(),drafts=new Map(),fileNames=new Map();

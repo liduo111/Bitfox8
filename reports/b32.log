@@ -1,3 +1,3 @@
 PASS B32 hardware AXI, split AW/W, backpressure, wait states, DOT8, MULH/U, DIV, SRAM, timer IRQ, SHOW and publication
 PASS B32 precise alignment/bus faults and entry at 0xfffc after a 16,384-word AXI upload
-../sim/b32.sv:277: $finish called at 140012 (1s)
+../sim/b32.sv:282: $finish called at 140012 (1s)

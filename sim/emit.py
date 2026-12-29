@@ -6,6 +6,7 @@ disjoint write enables and asynchronous reads. DFF and memory
 updates are committed together. Unknown don't-care bits map to 0. Reject
 unexpected cells and clocks. This translator contains no artwork or shaders.
 """
+import hashlib
 import json
 from pathlib import Path
 from collections import defaultdict
@@ -167,6 +168,9 @@ def emit(top,tag):
     # transfer when its RTL valid strobe is asserted. Every clock and
     # architectural register, including the strobe itself, is evaluated.
     gates={}
+    if tag=='b32':
+        for n,strobe in [('g7_lanes','g7_vwrite'),('g7_bytes','g7_pack'),('g7_events','g7_busy')]:
+            gates[n]=val(ports[strobe]['bits'])
     if tag=='ride':
         for strobe,names in [('issue','command xy0 xy1 xy2 guard_bits'),
                              ('valid','rgb0 rgb1 rgb2 rgb3 out_x out_y'),
@@ -243,8 +247,16 @@ def emit(top,tag):
         defs.append('#define B32_REGS '+dict(mems)['core.regs'])
         lanes=[dict(mems)[f'ram.store.lane[{i}].words'] for i in range(4)]
         defs.append('static const u32 *const B32_RAM[4]={'+','.join(lanes)+'};')
-        return '\n'.join(defs+['static inline void b32_eval(int advance){']+body+nexts+
-                         ['}', 'static inline void b32_tick(void){b32_eval(1);}'])
+        # Specialize the idle case using only the real G7 busy DFF. The
+        # command registers still decode every clock including START.
+        busy,offset,width=wires[ports['g7_busy']['bits'][0]]
+        assert offset==0 and width==1
+        return '\n'.join(defs+['static inline __attribute__((always_inline)) void b32_logic(int advance){']+
+            body+nexts+['}',
+            'static __attribute__((noinline)) void b32_idle(int a){'+busy+'=0;b32_logic(a);}',
+            'static __attribute__((noinline)) void b32_compute(int a){b32_logic(a);}',
+            'static inline void b32_eval(int a){if('+busy+')b32_compute(a);else b32_idle(a);}',
+            'static inline void b32_tick(void){b32_eval(1);}'])
     if tag=='cpu':
         defs.append('#define CPU_RAM '+dict(mems)['mem'])
         return '\n'.join(defs+['static inline void cpu_eval(int advance){']+body+nexts+
@@ -260,6 +272,12 @@ typedef unsigned short u16;
 typedef unsigned char u8;
 static inline int sx(u32 n,int w){return (int)(n<<(32-w))>>(32-w);}
 '''
+# Include the bridge revision in the translation unit itself. A cached
+# wasm compile must not retain the previous trace ABI after a nested
+# include changes while an earlier build is still in progress.
+bridge_files=sorted(p for p in Path('sim').iterdir() if p.suffix in ('.c','.h'))
+stamp=hashlib.sha256(b''.join(p.name.encode()+b'\0'+p.read_bytes() for p in bridge_files)).hexdigest()
+header='// Bridge sources '+stamp+'\n'+header
 modules=[('bf_soc','cpu'),('bf_b32_soc','b32'),('bf_ppu','ppu'),('bf_scan','panel'),('bf_scan','second'),('bf_gpu','gpu'),('bf_tmds','link'),
          ('bf_fragment','frag'),('bf_gpu6','v6'),('bf_ride','ride'),('bf_motor6','motor'),('bf_scan8','third')]
 Path('generated/engine.c').write_text(header+'\n'.join(emit(name,tag) for name,tag in modules)+'\n'+Path('sim/bridge.c').read_text(encoding='utf8').replace('/*SIMD*/',Path('sim/vector.c').read_text(encoding='utf8')+'\n'+Path('sim/scan_cache.c').read_text(encoding='utf8')),encoding='utf8')

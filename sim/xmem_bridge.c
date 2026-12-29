@@ -3,13 +3,16 @@
 #define XROWS 32768u
 static u32 xtap[4+10*XROWS],record_x,pins[64];
 EXPORT u32 xmem_capture(u32 start){
-    record_x=!!start;
+    record_x=start;
     if(start)for(int i=0;i<4;i++)xtap[i]=0;
     return (u32)xtap;
 }
+#include "g7_bridge.c"
 static inline void observe32(void){
+    if(record_g7 && b32.g7_busy)observe_g7();
     if(!record_x)return;
     u32 cycle=xtap[0]++;
+    if(record_x==2)return;
     if(!(b32.mem_req|b32.mem_lock|b32.tx_valid|b32.local_take))return;
     if(xtap[1]>=XROWS){xtap[2]++;return;}
     u32 *row=xtap+4+10*xtap[1]++;

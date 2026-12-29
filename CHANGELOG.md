@@ -6,6 +6,16 @@
 
 No user-visible changes recorded yet. 当前没有待发布的用户可见变更。
 
+## [V7.0.0](https://github.com/liduo111/Bitfox8/releases/tag/v7.0.0) · 2026-12-29
+
+[G7 实验台 / Compute lab](https://liduo111.github.io/Bitfox8/?lab=g7&mode=matrix&v=7.0.0) · [指令与接口 / Contract](guides/g7.md) · [24 组计时 / Timings](reports/g7-timings.csv) · [实验包 / Experiment kit](https://github.com/liduo111/Bitfox8/releases/download/v7.0.0/Bitfox8-V7.0-compute.zip)
+
+- The B32 build adds [G7](rtl/bf_g7.v), a programmable 64-lane integer GPU with four resident waves, 32 KiB of banked operands, predicates, atomics and 256 signed INT8 products per active dot beat. CPU 配置仍是 B8 或 B32 二选一。原有 PPU、V5 和 V6 图形路径继续保留，G7 与外部请求端共享 P6 和 P7。
+- [Six kernels](site/panels.g7) run through the [assembler, image loader](site/g7.js) and [CLI](tools/g7.cjs). The [26th cartridge](site/dispatch.fox2) launches one from Fox 2. 运行时可替换程序，网页支持编辑汇编、逐拍查看 64 路写回、导出结果和重跑 B32。
+- The 128³ product takes 15,019 clocks with transfers versus 2,438,005 on B32. A batch of 2,000 digits takes 51,824 versus 9,460,655. 两个任务的同频仿真加速比分别为 162.33×、182.55×，程序装载单列。48,000 个隐藏层值、20,000 个分数和 2,000 个类别逐项一致。模型识别正确 1,984 张。
+- [B32-controlled submissions](reports/g7-offload.csv) also measure the cost of loading and reusing G7 programs. 一次装入，换数据连续执行三次。实验包附带四组线程的矩阵和推理驱动源码及 BFX2 文件。
+- [Independent execution](reports/nativeg7-test.log) checks all 24 configurations. [Concurrency tests](reports/native32-g7.log) preserve 921,600 graphics pixels and 2,400 audio samples with active compute, DMA and atomic clients. [第八项 CI](.github/workflows/verify.yml)执行 G7 指令、RTL 和原始数据复验。板上频率和功耗尚未测量。
+
 ## [V6.9.0](https://github.com/liduo111/Bitfox8/releases/tag/v6.9.0) · 2026-12-29
 
 [SoC 实验台 / Memory scope](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&v=6.9.0) · [接口 / Contract](guides/fabric.md) · [Measurements / 计时](generated/fabric.json)

@@ -1,14 +1,16 @@
-# Architecture notes · V6.9
+# Architecture notes · V7.0
 
-The [V6.9 data plane](fabric.md) has four interleaved 64 KiB banks. Two command queues move rectangles, one of them also serving private B32 SRAM. An external AXI4 target and two native request ports expose the same bytes. The graphics engine retains dedicated video memory. The [interactive scope](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&v=6.9.0) samples the B32 hardware model.
+The B32 variant combines one CPU, the [G7 compute unit](g7.md) and the original V6 graphics path. G7 executes an independent 66-opcode program uploaded over the control fabric. Its two coalesced ports share the external sockets. V6 retains dedicated display memory. A [concurrency test](../reports/native32-g7.log) runs both while two clients issue atomics and a 128 KiB DMA is in progress.
+
+The [V6.9 data plane](fabric.md) has four interleaved 64 KiB banks. Two command queues move rectangles, one of them also serving private B32 SRAM. An external AXI4 target and two native request ports expose the same bytes. The graphics engine retains dedicated video memory. The [interactive scope](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&v=7.0.0) samples the B32 hardware model.
 
 [Home](../README.md) · [中文硬件手册](hardware.zh-CN.md) · [Reproduce the tests](verification.md)
 
-The [Fox 2 compiler](fox2.md) targets B32 and keeps the BFX1 toolchain for the 8-bit machine. V6.9 preserves the V6.6 loader ABI and existing monitor versions. Bit 6 of FEATURES indicates the additional memory system. Its [runtime](runtime.md) links selected Fox functions into the BFX2 image. A checked heap, library metadata and ordinary globals live below the descending stack in 16 KiB of local SRAM. One scheduler calls short, returning task functions. The [digit example](../site/digits.fox2) receives 64 samples through KEY, then computes the hidden layer and output scores on B32.
+The [Fox 2 compiler](fox2.md) targets B32 and keeps the BFX1 toolchain for the 8-bit machine. V7.0 preserves the V6.6 loader ABI and existing monitor versions. Bit 6 of FEATURES indicates the additional memory system. Bit 7 indicates G7. The Fox [runtime](runtime.md) links selected Fox functions into the BFX2 image. A checked heap, library metadata and ordinary globals live below the descending stack in 16 KiB of local SRAM. One scheduler calls short, returning task functions. The [digit example](../site/digits.fox2) receives 64 samples through KEY, then computes the hidden layer and output scores on B32.
 
 ## Two processor targets
 
-The [system top](../rtl/bitfox_system.v) chooses the CPU at elaboration. `B32=0` keeps the menu, BFX1 programs and the 8-bit memory map below. `B32=1` selects the [32-bit core and BFX2 loader](b32.md). It boots over host AXI, uses 16 KiB of byte-addressed private RAM and exposes the existing racing scene. Each uses a single core, the shared memory fabric, DMA, rendering and audio. Their executable formats and loader addresses are distinct. The [cross-check](../reports/b32-cross.log) and [pin comparison](../reports/b32-capture.log) cover the new target.
+The [system top](../rtl/bitfox_system.v) chooses the CPU at elaboration. `B32=0` keeps the menu, BFX1 programs and the 8-bit memory map below. `B32=1` selects the [32-bit core and BFX2 loader](b32.md). It boots over host AXI, uses 16 KiB of byte-addressed private RAM and exposes the existing racing scene. Each has one CPU core, the legacy bus, DMA, rendering and audio. The wider shared-memory system and G7 are enabled on B32 only. Their executable formats and loader addresses are distinct. The [cross-check](../reports/b32-cross.log) and [pin comparison](../reports/b32-capture.log) cover the new target.
 
 ## Default 8-bit processor and memory
 

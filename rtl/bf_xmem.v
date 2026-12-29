@@ -1,8 +1,11 @@
-// V6.9 data subsystem, B32 build. The control-plane requester makes only
+// V7 data subsystem, B32 build. The control-plane requester makes only
 // one ordered scalar access at a time. Ports 1..4 move lines. Port 5
-// terminates AXI4 bursts. Ports 6,7 are native accelerator/core sockets.
+// terminates AXI4 bursts. G7 shares P6/P7 with the native sockets.
 `include "bf_map.vh"
 module bf_xmem(
+    output wire g7_busy,g7_irq,g7_mac,g7_vwrite,g7_pack,
+    output wire [127:0] g7_events,output wire [2047:0] g7_lanes,
+    output wire [511:0] g7_bytes,
     input wire clk,reset,relaunch,cs,wr,host,whole,input wire [31:0] addr,payload,
     input wire [3:0] lanes,output wire ready,output wire [31:0] result,output wire bad,
     input wire [3:0] s_mem_awid, input wire [31:0] s_mem_awaddr, input wire [7:0] s_mem_awlen,
@@ -83,19 +86,42 @@ module bf_xmem(
         .req(axi_req),.wr(axi_wr),.line(axi_line),.din(axi_data),.be(axi_be),
         .grant(mem_take[5]),.dout(values[5*128+:128])
     );
-    assign mem_req={acc_valid,axi_req,wq[1] && !wl[1],rq[1] && !rl[1],
+    wire [1:0] gpu_req,gpu_op,gpu_grant,shared_req;
+    wire gpu_reply,gpu_bad;
+    wire [31:0] gpu_addr,operand,shared_addr,shared_be,gpu_result;
+    wire [15:0] gpu_be;
+    wire [127:0] gpu_data;
+    wire [3:0] shared_op;
+    wire [255:0] shared_data;
+    wire compute=(addr & 32'hfffff800)==`BF_COMPUTE;
+    bf_g7 compute_gpu(
+        .clk(clk),.reset(reset),.relaunch(relaunch),.cs(cs && compute),
+        .wr(wr),.host(host),.regno(addr[10:2]),.payload(payload),.lanes(lanes),
+        .result(gpu_result),.bad(gpu_bad),.busy(g7_busy),.irq(g7_irq),
+        .request(gpu_req),.read_op(gpu_op),.word_addr(gpu_addr),.enables(gpu_be),
+        .operand(operand),.store_data(gpu_data),.grant(gpu_grant),.reply(gpu_reply),
+        .line(values[895:768]),.event_bus(g7_events),.wb_data(g7_lanes),
+        .packed_bytes(g7_bytes),.vector_we(g7_vwrite),.pack_we(g7_pack),.mac_beat(g7_mac)
+    );
+    bf_g7_ports sockets(
+        .clk(clk),.reset(reset),.ext_req(acc_valid),.ext_op(acc_op),.ext_addr(acc_word),
+        .ext_be(acc_be),.ext_data(acc_din),.ext_grant(acc_ready),.ext_reply(acc_rvalid),
+        .gpu_req(gpu_req),.gpu_op(gpu_op),.gpu_addr(gpu_addr),.gpu_be(gpu_be),
+        .operand(operand),.gpu_data(gpu_data),.gpu_grant(gpu_grant),.gpu_reply(gpu_reply),
+        .valid(shared_req),.op(shared_op),.word_addr(shared_addr),.be(shared_be),
+        .data(shared_data),.accepted(mem_take[7:6]),.returned(returned[7:6])
+    );
+    assign mem_req={shared_req,axi_req,wq[1] && !wl[1],rq[1] && !rl[1],
                     wq[0] && !wl[0],rq[0] && !rl[0],scalar};
-    assign mem_op={acc_op,1'b0,axi_wr,2'd1,2'd0,2'd1,2'd0,scalar_op};
-    assign mem_addr={acc_word,axi_line,2'd0,wa[1],2'd0,ra[1],2'd0,
+    assign mem_op={shared_op,1'b0,axi_wr,2'd1,2'd0,2'd1,2'd0,scalar_op};
+    assign mem_addr={shared_addr,axi_line,2'd0,wa[1],2'd0,ra[1],2'd0,
                      wa[0],2'd0,ra[0],2'd0,addr[17:2]};
     bf_banks memory(
         .clk(clk),.reset(reset),.valid(mem_req),.op(mem_op),.word_addr(mem_addr),
-        .be({acc_be,axi_be,be[1],16'd0,be[0],16'd0,scalar_be}),
-        .din({acc_din,axi_data,data[1],128'd0,data[0],128'd0,scalar_data}),
+        .be({shared_be,axi_be,be[1],16'd0,be[0],16'd0,scalar_be}),
+        .din({shared_data,axi_data,data[1],128'd0,data[0],128'd0,scalar_data}),
         .grant(mem_take),.reply(returned),.dout(values),.used(used),.locked(mem_lock)
     );
-    assign acc_ready=mem_take[7:6];
-    assign acc_rvalid=returned[7:6];
     assign acc_dout=values[1023:768];
 
     // Start, freeze or clear a common measurement interval. These counters
@@ -182,8 +208,8 @@ module bf_xmem(
             default:error=1;
         endcase
     end
-    assign bad=!regs ? illegal : addr[11:8]==0 ? error :
+    assign bad=compute ? gpu_bad : !regs ? illegal : addr[11:8]==0 ? error :
                addr[11:8]==1 ? invalid[0] : addr[11:8]==2 ? invalid[1] : 1'b1;
-    assign result=!regs ? word_out : addr[11:8]==0 ? monitor :
+    assign result=compute ? gpu_result : !regs ? word_out : addr[11:8]==0 ? monitor :
                   addr[11:8]==1 ? status[0] : status[1];
 endmodule

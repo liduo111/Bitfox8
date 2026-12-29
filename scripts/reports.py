@@ -11,6 +11,7 @@ names.extend('b32 b32-stress b32-video b32-cli b32-capture native32-test b32-ui 
 names.extend('fox2-check fox2-cli fox2-stress fox2-video fox2-vectors fox2-cross fox2-ui'.split())
 names.extend('runtime-stress runtime-replay runtime-digits runtime-vectors runtime-cross runtime-ui'.split())
 names.extend('banks fabric xmem-axi xmem-stress xmem-workloads nativemem-test soc-ui'.split())
+names.extend('g7 g7-stress g7-cli g7-bench g7-offload nativeg7-test native32-g7 b32-g7 g7-ui'.split())
 
 def get(name):
     return (src/name).read_bytes().decode('utf8').replace('\r\r\n','\n').replace('\r\n','\n')
@@ -45,7 +46,11 @@ if __name__=='__main__':
                          ('nativemem-test','16384 INT32 results, 2431761 CPU clocks'),
                          ('nativemem-test','8 unique stripes, B32 4 + software peer ports 2 + 2'),
                          ('xmem-workloads','48000 activations, 20000 scores'),
-                         ('native32-test','128 KiB DMA overlapped'),('soc-ui','zero page errors')]:
+                         ('native32-test','128 KiB DMA overlapped'),('soc-ui','zero page errors'),
+                         ('g7-stress','all 66 ISA operations observed'),('g7-ui','zero page errors'),
+                         ('nativeg7-test','24 independent AXI executions'),('g7-bench','24 native Verilator rows'),
+                         ('g7-offload','twelve B32-owned jobs'),
+                         ('native32-g7','131072 MAC beats'),('b32-g7','921600 pixels and 2400 samples')]:
         if needle not in reports[name+'.log']:raise ValueError(name+' coverage')
     summaries=[]
     for n in 'bf_ppu bf_gpu bf_fragment bf_gpu6 bf_ride bf_motor6 bf_scan8 bf_scan bf_serial bf_soc bf_b32_soc bf_tmds bitfox_system bitfox_system_b32'.split():
@@ -56,5 +61,8 @@ if __name__=='__main__':
         summaries.append(n+'\n'+log[begin:end])
     reports['yosys-summary.txt']='\n\n'.join(summaries)
     reports['verilator.log']=get('verilator.log')
+    if get('g7-timings.csv')!=get('g7-native.csv'):raise ValueError('G7 counter mismatch')
+    reports['g7-timings.csv']=get('g7-timings.csv')
+    reports['g7-offload.csv']=get('g7-offload.csv')
     for name,data in reports.items():write(name,data)
     print('Saved',len(reports),'reference reports. Regenerate optional XC7 and legacy comparisons separately.')
