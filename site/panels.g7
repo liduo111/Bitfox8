@@ -1,0 +1,49 @@
+; G7 GEMM. Stage one B panel as other waves consume its predecessor.
+; First pass uses barriers between panels. B remains resident for all
+; subsequent stripes. Set 1..4 waves without changing the instructions.
+.waves 4
+.budget 100000
+WID s1
+NWAVE s2
+LI s3, 128
+LI s4, 16384
+LI s5, 512
+LI s6, 16
+LI s7, 32768
+LI s8, 8
+; s12 marks the end of the current 32-column panel.
+LI s12, 4
+LI s13, 32
+LI s15, 4096
+BNZ s1, sync
+LDB s4, s13, s0, 128
+sync:
+BAR
+stripe:
+SHL s11, s1, 10
+LDA s11, s8, s1, 128
+SHL s10, s1, 12
+ADD s10, s10, s7
+LI s9, 0
+; On the first stripe only, wave 0 prefetches for the other waves.
+BGE s1, s2, tile
+JMP schedule
+panel:
+BAR
+schedule:
+BGE s12, s6, tile
+BNZ s1, tile
+ADD s4, s4, s15
+LDB s4, s13, s12, 128
+tile:
+MM v1, s1, s9, 128
+STV v1, s10, s5
+ADDI s10, s10, 32
+ADDI s9, s9, 1
+BLT s9, s12, tile
+ADDI s12, s12, 4
+BLT s9, s6, panel
+LI s12, 16
+ADD s1, s1, s2
+BLT s1, s6, stripe
+END

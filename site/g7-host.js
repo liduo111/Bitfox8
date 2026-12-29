@@ -32,7 +32,8 @@ const G7Host=(()=>{
       const [n,m,k,lost,missed,truncated]=meta;
       const timeline=new Uint32Array(memory,p+32,n*4).slice();
       const data=new Int32Array(memory,w.g7_vectors(),m*65).slice();
-      const saved=new Uint8Array(memory,w.g7_packed(),k*68).slice();
+      const saved=new Uint8Array(memory,w.g7_packed(),k*72).slice();
+      const chunks=new DataView(saved.buffer);
       const writes=new Int32Array(n);writes.fill(-1);
       for(let j=0;j<m;j++)if(data[j*65]<n)writes[data[j*65]]=j;
       function at(cycle){
@@ -48,7 +49,9 @@ const G7Host=(()=>{
       }
       function packed(j){
         if(!Number.isInteger(j)||j<0||j>=k)throw RangeError('没有此分块');
-        return saved.subarray(j*68+4,j*68+68);
+        const bits=chunks.getUint32(j*72+4,true);
+        return {clock:chunks.getUint32(j*72,true),wave:bits>>>26&3,part:bits>>>22&15,
+                op:bits>>>12&255,bytes:saved.subarray(j*72+8,j*72+72)};
       }
       return {length:n,count:m,packs:k,lost,missed,truncated,at,packed,timeline,data,saved};
     }
@@ -57,7 +60,7 @@ const G7Host=(()=>{
       const [cycles,issued,vectors,beats,reads,writes,wait,overlap,barriers,dots,stalls,pc,...perWave]=
         Array.from({length:16},(_,i)=>read(12+i));
       check(cycles===issued+stalls&&issued===perWave.reduce((a,b)=>a+b,0),'G7 调度计数不符');
-      return {state,busy:!!(state&1),done:!!(state&2),irq:!!(state&4),
+      return {state,busy:!!(state&1),done:!!(state&2),irq:!!(state&4),prefetch:read(29),
               fault:(state>>>8)&15,faultPC:state>>>16&255,faultWave:(state>>>24)&3,
               cycles,issued,vectors,beats,reads,writes,wait,overlap,barriers,dots,stalls,pc,perWave};
     }

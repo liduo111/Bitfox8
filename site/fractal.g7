@@ -1,0 +1,131 @@
+; Four waves share a dynamic work queue. Each ticket renders 64 pixels.
+; Arguments = tickets, width, origin X, origin Y, step, limit, Julia X/Y.
+; Q12 signed coordinates. Output bytes = R, G, B, iterations, starting
+; at offset 16384. No texture or palette input, all colors run on G7.
+.waves 4
+.budget 1500000
+ARG s1, 0
+ARG s2, 1
+ARG s3, 2
+ARG s4, 3
+ARG s5, 4
+ARG s6, 5
+ARG s7, 6
+ARG s8, 7
+LI s9, 1
+LI s10, 16384
+LI s11, 262144
+SHL s11, s11, 8
+SPLAT v11, s11
+VID v1
+SPLAT v12, s5
+VMUL v1, v1, v12
+LI s14, 128
+SUB s14, s2, s14
+OR s2, s7, s8
+work:
+ATADD s11, s0, s9
+BGE s11, s1, done
+BZ s14, small
+SHR s13, s11, 2
+SHL s12, s13, 2
+JMP coords
+small:
+SHR s13, s11, 1
+SHL s12, s13, 1
+coords:
+SUB s12, s11, s12
+SHL s12, s12, 6
+MUL s12, s12, s5
+MUL s13, s13, s5
+ADD s12, s12, s3
+ADD s13, s13, s4
+SPLAT v2, s12
+VADD v2, v2, v1
+SPLAT v3, s13
+VADD v4, v0, v0
+VADD v5, v0, v0
+BZ s2, begin
+VADD v4, v2, v0
+VADD v5, v3, v0
+SPLAT v2, s7
+SPLAT v3, s8
+begin:
+VADD v7, v0, v0
+VADDI v8, v0, 1
+ADD s15, s6, s0
+iterate:
+VMUL v9, v4, v4
+VMUL v10, v5, v5
+VADD v12, v9, v10
+PLE v12, v11
+VSEL v8, v8, v0
+PNE v8, v0
+ANY s12
+BZ s12, color
+VADD v7, v7, v8
+VMUL v13, v4, v5
+VSUB v9, v9, v10
+VSAR v13, v13, 11
+VSAR v9, v9, 12
+VADD v4, v2, v9
+VADD v5, v3, v13
+ADDI s15, s15, -1
+BNZ s15, iterate
+color:
+; Phase-shifted quadratic ramps. Keep the iteration count in byte 3.
+VADDI v12, v0, 13
+VMUL v6, v7, v12
+VADDI v15, v0, 128
+VADDI v12, v6, -13
+VANDI v12, v12, 255
+VSUB v13, v15, v12
+VSUB v14, v12, v15
+VMAX v13, v13, v14
+VSUB v13, v15, v13
+VMUL v13, v13, v13
+VADDI v14, v0, 240
+VMUL v13, v13, v14
+VSHR v13, v13, 14
+VADDI v8, v13, 9
+VADDI v12, v6, 23
+VANDI v12, v12, 255
+VSUB v13, v15, v12
+VSUB v14, v12, v15
+VMAX v13, v13, v14
+VSUB v13, v15, v13
+VMUL v13, v13, v13
+VADDI v14, v0, 220
+VMUL v13, v13, v14
+VSHR v13, v13, 14
+VADDI v9, v13, 17
+VADDI v12, v6, 55
+VANDI v12, v12, 255
+VSUB v13, v15, v12
+VSUB v14, v12, v15
+VMAX v13, v13, v14
+VSUB v13, v15, v13
+VMUL v13, v13, v13
+VADDI v14, v0, 211
+VMUL v13, v13, v14
+VSHR v13, v13, 14
+VADDI v10, v13, 34
+VSHL v9, v9, 8
+VSHL v10, v10, 16
+VOR v8, v8, v9
+VOR v8, v8, v10
+SPLAT v12, s6
+PEQ v7, v12
+LI s12, 0x1c0e
+SHL s12, s12, 8
+ADDI s12, s12, 8
+SPLAT v12, s12
+VSEL v8, v12, v8
+VSHL v7, v7, 24
+VOR v8, v8, v7
+SHL s13, s11, 8
+ADD s13, s13, s10
+STV v8, s13, s0
+JMP work
+done:
+END

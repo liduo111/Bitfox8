@@ -1,0 +1,31 @@
+; Keep the transposed B panel resident. Each wave streams eight rows
+; of A at a time while other waves multiply and store earlier tiles.
+.waves 4
+.budget 100000
+WID s1
+NWAVE s2
+LI s3, 128
+LI s4, 16384
+LI s5, 512
+LI s6, 16
+LI s7, 32768
+LI s8, 8
+BNZ s1, ready
+LDB s4, s3, s0, 128
+ready:
+BAR
+stripe:
+SHL s11, s1, 10
+LDA s11, s8, s1, 128
+SHL s10, s1, 12
+ADD s10, s10, s7
+LI s9, 0
+tile:
+MM v1, s1, s9, 128
+STV v1, s10, s5
+ADDI s10, s10, 32
+ADDI s9, s9, 1
+BLT s9, s6, tile
+ADD s1, s1, s2
+BLT s1, s6, stripe
+END

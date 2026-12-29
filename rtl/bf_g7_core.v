@@ -19,13 +19,15 @@ module bf_g7_core(
 );
     reg [3:0] active,blocked,rotation;
     reg [8:0] pc[0:3];
-    wire reading,writing,finish_read,scalar_result,vector_result;
+    wire reading,writing,finish_read,scalar_result,vector_result,loading,loading_b;
+    wire [3:0] fill_lo,fill_hi;
     wire [1:0] reader;
     wire [3:0] target;
     reg unpacking;
     reg [3:0] pending,queued_mm;
     reg [5:0] math_reg,mul_reg,add_reg;
     reg [5:0] remaining;
+    reg [3:0] a_group,b_group;
     wire math_busy=|pending;
     wire dot_wb;
     wire [3:0] waiting_ld=reading ? 4'b1<<reader : 4'b0;
@@ -75,11 +77,22 @@ module bf_g7_core(
     wire need_read=op==`G7_LD || atomic || load_vec || fill;
     wire need_store=op==`G7_ST || store_vec;
     wire tile_op=fill || insert || unpack || mm;
-    wire reserved=finish_read || (dot_wb && op!=`G7_MM) || unpacking;
+    wire reserved=(finish_read && !loading) || (dot_wb && op!=`G7_MM) || unpacking;
     wire try_wave=live && |eligible && !reserved;
+    // Independent read and write ports in tile RAM enable a wave to
+    // bring in the next panel during another wave's dot. Reserve every
+    // group of the incoming rectangle until its last beat returns.
+    wire [3:0] selected_group=mm && loading_b ? b[3:0] : a[3:0];
+    wire collision=selected_group>=fill_lo && selected_group<=fill_hi;
+    wire hits_fill=(mm && collision) || (unpack && (loading_b==(op==`G7_RDB)) && collision) ||
+                   (insert && (loading_b==(op==`G7_PACKB)));
+    wire [3:0] in_use=op==`G7_LDA ? a_group : b_group;
+    wire [7:0] last_row=b[7:0]-8'd1;
+    wire overlap_fill=fill && (remaining==0 || in_use<d[3:0] ||
+                      {1'b0,in_use}>={1'b0,d[3:0]}+last_row[7:3]+5'd1);
     // Stores use captured operands. FENCE waits for visibility at SRAM.
-    wire structural=(reading && (need_read || tile_op || dot)) ||
-                    (math_busy && (need_read || tile_op || dot) && !(op==`G7_MM && remaining==0)) ||
+    wire structural=(reading && (need_read || ((tile_op || dot) && (!loading || hits_fill)))) ||
+                    (math_busy && (need_read || tile_op || dot) && !overlap_fill && !(op==`G7_MM && remaining==0)) ||
                     (need_store && writing) || (op==`G7_FENCE && (reading || writing));
 
     wire [4:0] ca,cb;
@@ -200,6 +213,7 @@ module bf_g7_core(
         .issue_store(issued && need_store),.op(op),.wave(wave),.dest(id),
         .a(a),.b(b),.d(d),.width8(width8),.lines(parts[11:1]),
         .predicate(pred),.vector_data(snapshot),.reading(reading),.writing(writing),
+        .loading(loading),.loading_b(loading_b),.fill_lo(fill_lo),.fill_hi(fill_hi),
         .reader(reader),.target(target),.finish_read(finish_read),
         .scalar_result(scalar_result),.vector_result(vector_result),
         .scalar(scalar_load),.vector_out(vector_load),
@@ -211,7 +225,6 @@ module bf_g7_core(
 
     // The register to receive a dot remains reserved until its last sum.
     // Both VDOT and MM use the exact same multiply / reduce / add pipe.
-    reg [3:0] a_group,b_group;
     reg [4:0] cursor;
     reg from_b,fetch_valid,fetch_last,mul_valid,mul_last,add_valid,add_last;
     reg fetch_zero,mul_zero,add_zero;

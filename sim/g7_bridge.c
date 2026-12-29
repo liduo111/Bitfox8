@@ -3,7 +3,7 @@
 #define GROWS 32768u
 #define GWRITES 4096u
 #define GPACKS 1024u
-static u32 gtrace[8+4*GROWS],glanes[65*GWRITES],gpacks[17*GPACKS],record_g7;
+static u32 gtrace[8+4*GROWS],glanes[65*GWRITES],gpacks[18*GPACKS],record_g7;
 EXPORT u32 g7_capture(u32 mode){
     record_g7=mode;
     if(mode)for(int i=0;i<8;i++)gtrace[i]=0;
@@ -29,9 +29,10 @@ static void observe_g7(void){
     }
     if((record_g7&4)&&b32.g7_pack){
         if(gtrace[2]<GPACKS){
-            u32 *p=gpacks+17*gtrace[2]++;
+            u32 *p=gpacks+18*gtrace[2]++;
             p[0]=clock;
-            for(int i=0;i<16;i++)p[i+1]=b32.g7_bytes[i];
+            p[1]=b32.g7_events[2];
+            for(int i=0;i<16;i++)p[i+2]=b32.g7_bytes[i];
         }else gtrace[5]++;
     }
 }

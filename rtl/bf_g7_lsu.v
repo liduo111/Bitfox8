@@ -9,6 +9,7 @@ module bf_g7_lsu(
     input wire [31:0] a,b,d,input wire [4:0] width8,input wire [10:0] lines,
     input wire [63:0] predicate,input wire [2047:0] vector_data,
     output reg reading,writing,output reg [1:0] reader,
+    output wire loading,loading_b,output reg [3:0] fill_lo,fill_hi,
     output reg [3:0] target,output wire finish_read,scalar_result,vector_result,
     output wire [31:0] scalar,output wire [2047:0] vector_out,
     output wire fill_a,fill_b,seal,output reg [4:0] row_width,
@@ -29,6 +30,9 @@ module bf_g7_lsu(
     reg deliver;
     reg [127:0] buffer[0:15];
     wire is_tile=kind==`G7_LDA || kind==`G7_LDB;
+    wire [7:0] final_row=b[7:0]-8'd1;
+    assign loading=reading && is_tile;
+    assign loading_b=kind==`G7_LDB;
     wire is_vector=kind==`G7_VLD || kind==`G7_VLD8;
     assign request[0]=live && reading && left!=0;
     assign read_op=kind==`G7_ATADD ? 2'd2 : kind==`G7_SWAP ? 2'd3 : 2'd0;
@@ -58,6 +62,7 @@ module bf_g7_lsu(
             reading<=0;returning<=0;deliver<=0;kind<=0;reader<=0;
         end else if(issue_read)begin
             reading<=1;kind<=op;source<=a[17:2];arg<=b;
+            fill_lo<=d[3:0];fill_hi<=d[3:0]+final_row[6:3];
             reader<=wave;target<=dest;portion<=0;
             cursor_row<={d[3:0],3'd0};cursor_part<=0;row_width<=width8;
             left<=op==`G7_LDA || op==`G7_LDB ? lines :

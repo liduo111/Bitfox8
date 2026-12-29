@@ -6,6 +6,7 @@ disjoint write enables and asynchronous reads. DFF and memory
 updates are committed together. Unknown don't-care bits map to 0. Reject
 unexpected cells and clocks. This translator contains no artwork or shaders.
 """
+import hashlib
 import json
 from pathlib import Path
 from collections import defaultdict
@@ -271,6 +272,12 @@ typedef unsigned short u16;
 typedef unsigned char u8;
 static inline int sx(u32 n,int w){return (int)(n<<(32-w))>>(32-w);}
 '''
+# Include the bridge revision in the translation unit itself. A cached
+# wasm compile must not retain the previous trace ABI after a nested
+# include changes while an earlier build is still in progress.
+bridge_files=sorted(p for p in Path('sim').iterdir() if p.suffix in ('.c','.h'))
+stamp=hashlib.sha256(b''.join(p.name.encode()+b'\0'+p.read_bytes() for p in bridge_files)).hexdigest()
+header='// Bridge sources '+stamp+'\n'+header
 modules=[('bf_soc','cpu'),('bf_b32_soc','b32'),('bf_ppu','ppu'),('bf_scan','panel'),('bf_scan','second'),('bf_gpu','gpu'),('bf_tmds','link'),
          ('bf_fragment','frag'),('bf_gpu6','v6'),('bf_ride','ride'),('bf_motor6','motor'),('bf_scan8','third')]
 Path('generated/engine.c').write_text(header+'\n'.join(emit(name,tag) for name,tag in modules)+'\n'+Path('sim/bridge.c').read_text(encoding='utf8').replace('/*SIMD*/',Path('sim/vector.c').read_text(encoding='utf8')+'\n'+Path('sim/scan_cache.c').read_text(encoding='utf8')),encoding='utf8')

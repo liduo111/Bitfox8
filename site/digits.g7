@@ -1,0 +1,184 @@
+; BXF9 digit batch. Same dense weights, biases, inputs and 48-byte
+; result records as site/batch.fox2. The last INT32 is a G7 timestamp.
+; 8 independent images in a wave, one row of 8 lanes per image.
+.waves 2
+.budget 400000
+WID s15
+LD s1, s0
+LI s2, 0x39465
+SHL s2, s2, 12
+LI s3, 0x842
+OR s2, s2, s3
+SUB s1, s1, s2
+BNZ s1, invalid
+LI s4, 4
+LD s1, s4
+LI s2, 1
+BLT s1, s2, invalid
+LI s2, 2000
+BLT s2, s1, invalid
+; Cache 24 x 64 and 10 x 24 weight matrices. No CPU-side re-packing.
+BNZ s15, ready
+LI s2, 16
+LI s3, 24
+LDB s2, s3, s0, 64
+LI s2, 1552
+LI s3, 10
+LI s9, 3
+LDB s2, s3, s9, 24
+ready:
+BAR
+SHL s13, s15, 3
+SUB s1, s1, s13
+BGE s0, s1, done
+NWAVE s14
+SHL s14, s14, 3
+LI s9, 3
+LI s2, 1792
+VLD8 v1, s2
+ADDI s2, s2, 32
+VLD8 v2, s2
+ADDI s2, s2, 32
+VLD8 v3, s2
+ADDI s2, s2, 32
+VLD8 v4, s2
+ADDI s2, s2, 32
+VLD8 v5, s2
+LI s2, 2048
+LI s3, 131072
+LI s4, 48
+LI s5, 8
+LI s6, 15
+SUB s6, s6, s15
+SHL s12, s13, 6
+ADD s2, s2, s12
+MUL s12, s13, s4
+ADD s3, s3, s12
+MUL s13, s14, s4
+LI s7, 1
+LI s8, 2
+LI s10, 4
+VID v6
+VSHR v7, v6, 3
+VANDI v6, v6, 7
+batch:
+ADD s11, s5, s0
+BGE s1, s5, full
+ADD s11, s1, s0
+full:
+LDA s2, s11, s15, 64
+; Reject pixels outside 0..63 and identify blank rows.
+RDA v8, s15, 0
+RDA v9, s15, 1
+VOR v8, v8, v9
+RDA v9, s15, 2
+VOR v8, v8, v9
+RDA v9, s15, 3
+VOR v8, v8, v9
+RDA v9, s15, 4
+VOR v8, v8, v9
+RDA v9, s15, 5
+VOR v8, v8, v9
+RDA v9, s15, 6
+VOR v8, v8, v9
+RDA v9, s15, 7
+VOR v8, v8, v9
+VSHX v9, v8, 1
+VOR v8, v8, v9
+VSHX v9, v8, 2
+VOR v8, v8, v9
+VSHX v9, v8, 4
+VOR v8, v8, v9
+VSHR v9, v8, 6
+PNE v9, v0
+ANY s12
+BNZ s12, invalid
+PEQ v8, v0
+; Add the signed bias, round by 2^8, shift and saturate. Assemble
+; three consecutive 8-byte blocks in operand A group (15 - wave ID).
+MM v9, s15, s0, 64
+VADD v9, v9, v1
+VADDI v9, v9, 256
+VSAR v9, v9, 9
+VRELU v9, v9
+VSEL v9, v0, v9
+PACKA v9, s6, 0
+MM v9, s15, s7, 64
+VADD v9, v9, v2
+VADDI v9, v9, 256
+VSAR v9, v9, 9
+VRELU v9, v9
+VSEL v9, v0, v9
+PACKA v9, s6, 1
+MM v9, s15, s8, 64
+VADD v9, v9, v3
+VADDI v9, v9, 256
+VSAR v9, v9, 9
+VRELU v9, v9
+VSEL v9, v0, v9
+PACKA v9, s6, 2
+MM v11, s6, s9, 24
+VADD v11, v11, v4
+VSEL v11, v0, v11
+MM v12, s6, s10, 24
+VADD v12, v12, v5
+VSEL v12, v0, v12
+; Store eight scores for every valid row.
+SPLAT v9, s11
+PLT v7, v9
+STP v11, s3, s4
+; Reduce the signed maximum across all ten classes. Inactive tail
+; lanes get INT32_MIN. A second reduction picks the lowest tied ID.
+VADDI v14, v0, -1
+VSHL v14, v14, 31
+VADDI v9, v0, 2
+PLT v6, v9
+VSEL v10, v12, v14
+VMAX v9, v10, v11
+VSHX v13, v9, 1
+VMAX v9, v9, v13
+VSHX v13, v9, 2
+VMAX v9, v9, v13
+VSHX v13, v9, 4
+VMAX v9, v9, v13
+VADDI v14, v0, 15
+VADDI v13, v6, 8
+PEQ v10, v9
+VSEL v13, v13, v14
+PEQ v11, v9
+VSEL v13, v6, v13
+VSHX v14, v13, 1
+VMIN v13, v13, v14
+VSHX v14, v13, 2
+VMIN v13, v13, v14
+VSHX v14, v13, 4
+VMIN v13, v13, v14
+VADDI v14, v0, 10
+PEQ v8, v0
+VSEL v13, v14, v13
+CLOCK s12
+SPLAT v15, s12
+VSEL v15, v0, v15
+; Tail record = score 8, score 9, predicted class, timestamp.
+VADDI v10, v0, 2
+PEQ v6, v10
+VSEL v12, v13, v12
+VADDI v10, v0, 3
+PEQ v6, v10
+VSEL v12, v15, v12
+SPLAT v9, s11
+PLT v7, v9
+VADDI v10, v0, 4
+VSEL v10, v10, v0
+PLT v6, v10
+ADDI s12, s3, 32
+STP v12, s12, s4
+SHL s12, s14, 6
+ADD s2, s2, s12
+ADD s3, s3, s13
+SUB s1, s1, s14
+BLT s0, s1, batch
+done:
+END
+invalid:
+TRAP

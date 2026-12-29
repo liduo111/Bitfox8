@@ -21,7 +21,7 @@ module bf_g7(
     reg [31:0] program_store[0:255],arguments[0:7];
     reg [7:0] args_valid;
     reg [23:0] budget;
-    reg [31:0] clocks,ops,vectors,beats,reads,writes,misses,overlap,barriers,dots,stalls;
+    reg [31:0] clocks,ops,vectors,beats,reads,writes,misses,overlap,barriers,dots,stalls,prefetch;
     wire [31:0] wave_ops[0:3];
     reg [3:0] fault;
     reg [7:0] cause_pc;
@@ -97,10 +97,11 @@ module bf_g7(
             20:result=barriers;
             21:result=dots;
             22:result=stalls;
-            23:result=pc_set;
+            23:result=busy || done ? pc_set : 32'd0;
             24:result=wave_ops[0];25:result=wave_ops[1];
             26:result=wave_ops[2];27:result=wave_ops[3];
-            28:result={28'd0,eligible};
+            28:result=busy ? {28'd0,eligible} : 32'd0;
+            29:result=prefetch;
             default:bad=1;
         endcase
     end
@@ -132,7 +133,7 @@ module bf_g7(
     always @(posedge clk)begin
         if(launch || flush || begin_load || release_code)begin
             clocks<=0;ops<=0;vectors<=0;beats<=0;reads<=0;writes<=0;
-            misses<=0;overlap<=0;barriers<=0;dots<=0;stalls<=0;
+            misses<=0;overlap<=0;barriers<=0;dots<=0;stalls<=0;prefetch<=0;
         end else if(live)begin
             clocks<=clocks+1;
             if(issued)ops<=ops+1;
@@ -142,6 +143,7 @@ module bf_g7(
             if(grant[0])reads<=reads+1;
             if(grant[1])writes<=writes+1;
             if(mac_beat && grant[1])overlap<=overlap+1;
+            if(mac_beat && grant[0])prefetch<=prefetch+1;
             if(bar_release)barriers<=barriers+1;
             if(issued && (issue_op==`G7_VDOT || issue_op==`G7_MM || issue_op==`G7_MMA))dots<=dots+1;
             misses<=misses+{31'd0,wait_bits[0]}+{31'd0,wait_bits[1]};
