@@ -122,7 +122,7 @@ const G7Lab=(()=>{
     const misses=list.map((v,i)=>v.prediction===actual(i)?-1:i).filter(i=>i!==-1);
     set('ResultTitle','数字分类');set('Check','✓ 分数全匹配 · 识别正确 '+fmt(n-misses.length)+' / '+fmt(n));
     el('Picture').innerHTML='<div class="g7Inference"><div><canvas id="g7Digit" aria-label="8 × 8 合成数字"></canvas><div id="g7Guess"></div>'+
-      '<canvas id="g7Hidden" aria-label="24 个隐藏层激活，越亮表示越大"></canvas><small>24 个隐藏层值</small></div>'+
+      '<canvas id="g7Hidden" aria-label="24 个隐藏层激活，越亮表示越大，点击查看数值"></canvas><small id="g7HiddenValue"></small></div>'+
       '<div id="g7Scores"></div></div><div class="g7Samples"><button id="g7Earlier" aria-label="上一张">‹</button>'+
       '<input type="range" min="0" max="'+(n-1)+'" id="g7Sample" aria-label="输入图片"><button id="g7Later" aria-label="下一张">›</button>'+
       '<output id="g7Index" for="g7Sample"></output><button id="g7Miss">看错例</button></div>';
@@ -135,6 +135,11 @@ const G7Lab=(()=>{
       set('Index',fmt(idx+1)+' / '+fmt(n));
       rawCanvas=picture(el('Digit'),8,8,j=>heat(images[idx][j],63));
       picture(el('Hidden'),12,2,j=>heat(t.hidden[j],127));
+      set('HiddenValue','24 个激活值 · 点击查看');
+      el('Hidden').onpointermove=el('Hidden').onclick=e=>{
+        const [col,row]=point(e,el('Hidden'),12,2),i=row*12+col;
+        set('HiddenValue','H['+i+'] = '+t.hidden[i]);
+      };
       const hit=t.prediction===actual(idx);
       set('Guess','真值 '+actual(idx)+'　预测 '+t.prediction);
       el('Guess').style.color=hit?sea:gold;

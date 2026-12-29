@@ -100,7 +100,7 @@ header #openG7 span,header #openG7 svg{display:none}
 #g7Scores div:after{content:'';position:absolute;top:-2px;bottom:-2px;width:1px;left:50%;background:#9baabd}
 #g7Scores i{position:absolute;top:0;bottom:0;border-radius:2px}
 #g7Digit,#g7Hidden{max-width:144px;margin:auto;border-radius:4px}
-#g7Hidden{margin-bottom:5px}
+#g7Hidden{margin-bottom:5px;cursor:crosshair}
 .g7Samples{font:12px var(--mono);margin-top:12px;gap:8px}
 .g7Samples output{white-space:nowrap}
 #g7Lab[data-mode=fractal] #g7Top{grid-template-columns:1.4fr 1fr}

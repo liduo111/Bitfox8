@@ -15,7 +15,7 @@ ref=json.loads(Path('generated/g7.json').read_text())
 widths=[1920,1360,1110,1071,1024,951,920,891,890,840,736,701,679,612,591,590,525,414,390,360,320]
 with sync_playwright() as pw:
     browser=pw.chromium.launch(channel='chrome',headless=True,args=['--mute-audio'])
-    pg=browser.new_page(viewport={'width':1360,'height':910},offline=offline,has_touch=True)
+    pg=browser.new_page(viewport={'width':1360,'height':1030},offline=offline,has_touch=True)
     pg.set_default_timeout(30000)
     errors=[]
     pg.on('pageerror',lambda e:errors.append(str(e)))
@@ -64,7 +64,7 @@ with sync_playwright() as pw:
              .filter(e=>e.clientWidth&&e.scrollWidth>e.clientWidth+1)
              .map(e=>[e.id||e.className||e.tagName,e.scrollWidth,e.clientWidth])""")
             assert not issues,(name,width,issues)
-        pg.set_viewport_size({'width':1360,'height':910})
+        pg.set_viewport_size({'width':1360,'height':1030})
     go('lab=g7&mode=matrix')
     done()
     mat=ref['matrix']
@@ -116,6 +116,8 @@ with sync_playwright() as pw:
     match(b[1]['gpu'][1]);assert '预测 7' in text('Guess')
     assert [int(r['prediction']) for r in rows('csv')]==list(range(10))
     snap('digits')
+    pg.locator('#g7Hidden').click(position={'x':2,'y':2})
+    assert text('HiddenValue')=='H[0] = '+rows('csv')[7]['h0']
     rerun()
     click('Later');assert '预测 8' in text('Guess')
     click('Earlier')
