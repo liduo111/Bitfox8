@@ -33,27 +33,7 @@ const G7Host=(()=>{
       const timeline=new Uint32Array(memory,p+32,n*4).slice();
       const data=new Int32Array(memory,w.g7_vectors(),m*65).slice();
       const saved=new Uint8Array(memory,w.g7_packed(),k*72).slice();
-      const chunks=new DataView(saved.buffer);
-      const writes=new Int32Array(n);writes.fill(-1);
-      for(let j=0;j<m;j++)if(data[j*65]<n)writes[data[j*65]]=j;
-      function at(cycle){
-        if(cycle<0||cycle>=n||!Number.isInteger(cycle))throw RangeError('轨迹下标越界');
-        const i=cycle*4,bits=timeline[i+2],extra=timeline[i+3],j=writes[cycle];
-        return {clock:timeline[i],word:timeline[i+1],issue:!!(bits&2),mac:!!(bits&4),dot:!!(bits&8),
-            read:!!(bits&16),store:!!(bits&32),reader:!!(bits&64),writer:!!(bits&128),
-            stalled:!!(bits&256),write:!!(bits&512),pack:!!(bits&1024),bar:!!(bits&2048),
-            op:bits>>>12&255,wave:bits>>>26&3,pc:extra>>>4&255,vd:extra>>>12&15,
-            writeWave:extra>>>16&3,mathWave:extra>>>18&3,ready:extra>>>20&15,
-            barrier:extra>>>24&15,active:extra>>>28,exception:extra&15,
-            lanes:j<0?null:data.subarray(j*65+1,j*65+65)};
-      }
-      function packed(j){
-        if(!Number.isInteger(j)||j<0||j>=k)throw RangeError('没有此分块');
-        const bits=chunks.getUint32(j*72+4,true);
-        return {clock:chunks.getUint32(j*72,true),wave:bits>>>26&3,part:bits>>>22&15,
-                op:bits>>>12&255,bytes:saved.subarray(j*72+8,j*72+72)};
-      }
-      return {length:n,count:m,packs:k,lost,missed,truncated,at,packed,timeline,data,saved};
+      return view({length:n,count:m,packs:k,lost,missed,truncated,timeline,data,saved});
     }
     function counters(){
       const state=read(4);
@@ -98,6 +78,29 @@ const G7Host=(()=>{
     }
     return {w,x,read,write,command,program,power,counters,execute,trace};
   }
-  return {attach};
+  function view({length:n,count:m,packs:k,lost,missed,truncated,timeline,data,saved}){
+    const chunks=new DataView(saved.buffer);
+    const writes=new Int32Array(n);writes.fill(-1);
+    for(let j=0;j<m;j++)if(data[j*65]<n)writes[data[j*65]]=j;
+    function at(cycle){
+      if(cycle<0||cycle>=n||!Number.isInteger(cycle))throw RangeError('轨迹下标越界');
+      const i=cycle*4,bits=timeline[i+2],extra=timeline[i+3],j=writes[cycle];
+      return {clock:timeline[i],word:timeline[i+1],issue:!!(bits&2),mac:!!(bits&4),dot:!!(bits&8),
+          read:!!(bits&16),store:!!(bits&32),reader:!!(bits&64),writer:!!(bits&128),
+          stalled:!!(bits&256),write:!!(bits&512),pack:!!(bits&1024),bar:!!(bits&2048),
+          op:bits>>>12&255,wave:bits>>>26&3,pc:extra>>>4&255,vd:extra>>>12&15,
+          writeWave:extra>>>16&3,mathWave:extra>>>18&3,ready:extra>>>20&15,
+          barrier:extra>>>24&15,active:extra>>>28,exception:extra&15,
+          lanes:j<0?null:data.subarray(j*65+1,j*65+65)};
+    }
+    function packed(j){
+      if(!Number.isInteger(j)||j<0||j>=k)throw RangeError('没有此分块');
+      const bits=chunks.getUint32(j*72+4,true);
+      return {clock:chunks.getUint32(j*72,true),wave:bits>>>26&3,part:bits>>>22&15,
+              op:bits>>>12&255,bytes:saved.subarray(j*72+8,j*72+72)};
+    }
+    return {length:n,count:m,packs:k,lost,missed,truncated,at,packed,timeline,data,saved};
+  }
+  return {attach,view};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=G7Host;

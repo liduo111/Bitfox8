@@ -223,7 +223,7 @@ const FabricRuns=(()=>{
     const scores=Array.from({length:10},(_,i)=>dot(hidden,1536+24*i,model.bias[24+i]));
     return {hidden,scores,prediction:scores.indexOf(Math.max(...scores))};
   }
-  function batch(x,source,model,images){
+  function batch(x,source,model,images,onImage){
     x.power();
     const {d}=x,f=F.compile(source),input=batchInput(model,images);
     const addr=f.layout.find(v=>v.name==='hidden').addr;
@@ -240,6 +240,7 @@ const FabricRuns=(()=>{
       const hidden=Array.from({length:24},(_,i)=>d.peek(addr+4*(i>>2))<<(24-8*(i%4))>>24);
       same(hidden,ref.hidden);
       list.push({clocks:part.cycles,hidden,ref});
+      if(onImage)onImage(list.length);
     }
     const last=x.measure(()=>d.run());run+=last.cycles;
     check(last.value.rc===2,'批次未停机');x.write(V+20,0);

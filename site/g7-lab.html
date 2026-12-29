@@ -1,0 +1,102 @@
+<dialog id="g7Lab" aria-labelledby="g7Title">
+ <div class="g7Head">
+  <div class="g7Brand"><!--ICON--><h2 id="g7Title">BITFOX <b>G7</b></h2><span>V7.0</span></div>
+  <div class="g7Chips"><i></i> Verilog 仿真 <span>64 路 SIMD　·　4 个驻留组　·　双 128 位端口</span></div>
+  <div class="g7Actions">
+   <button id="g7Edit" title="把当前内核送入编辑器">〈 / 〉源码</button>
+   <select id="g7Export" aria-label="导出本次结果或程序">
+    <option value="">↓ 导出</option>
+    <option value="csv">结果 CSV</option>
+    <option value="bin">输出 BIN</option>
+    <option value="stats">计时 JSON</option>
+    <option value="trace">轨迹 CSV</option>
+    <option value="source">源码 G7</option>
+    <option value="image">程序 BFG7</option>
+    <option value="png">图像 PNG</option>
+   </select>
+   <button id="g7Close" data-close aria-label="关闭 G7 实验台">×</button>
+  </div>
+ </div>
+ <div class="g7Tabs" role="group" aria-label="计算实验">
+  <button data-g7="matrix"><svg viewBox="0 0 24 24"><path d="M6 3H3v18h3M18 3h3v18h-3M8 7h2m4 0h2M8 12h2m4 0h2M8 17h2m4 0h2"/></svg>矩阵乘法</button>
+  <button data-g7="digits"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2.5"/><circle cx="18" cy="5" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M7 11l9-5M7 13l9 5M18 8v8"/></svg>神经网络</button>
+  <button data-g7="fractal"><svg viewBox="0 0 24 24"><path d="M12 12c0-4 6-3 6 1a6 6 0 0 1-12 0 8 8 0 0 1 16-2M22 11a10 10 0 1 1-14-9"/></svg>分形渲染</button>
+  <button data-g7="code"><svg viewBox="0 0 24 24"><path d="m8 7-6 5 6 5m8-10 6 5-6 5M14 3l-4 18"/></svg>内核编辑器</button>
+ </div>
+ <div class="g7Body">
+  <div class="g7Intro">
+   <div><h3 id="g7Name"></h3><div id="g7Note"></div></div>
+   <div class="g7Controls">
+    <select id="g7Strategy" aria-label="矩阵调度方式">
+     <option value="panels">分段预取</option><option value="stream">逐条带载入</option><option value="matmul">全部预装</option>
+    </select>
+    <select id="g7Batch" aria-label="数字图片数量">
+     <option value="1">单张图片</option><option value="10" selected>10 张示例</option><option value="2000">2,000 张测试集</option>
+    </select>
+    <select id="g7View" aria-label="分形位置">
+     <option value="julia">Julia · 星云</option><option value="coast">Mandelbrot · 全景</option>
+     <option value="spiral">Mandelbrot · 漩涡</option><option value="islands">Julia · 群岛</option>
+    </select>
+    <select id="g7Size" aria-label="图像大小"><option value="128">128 × 80</option><option value="256">256 × 160</option></select>
+    <select id="g7Example" aria-label="内核示例与输入布局">
+     <option value="vector">向量 · vector.g7</option><option value="panels">矩阵 · panels.g7</option>
+     <option value="stream">矩阵 · stream.g7</option><option value="matmul">矩阵 · matmul.g7</option>
+     <option value="digits">数字 · digits.g7</option><option value="fractal">分形 · fractal.g7</option>
+    </select>
+    <div id="g7Groups" role="group" aria-label="驻留线程组数量"><span>线程组</span><button>1</button><button>2</button><button>3</button><button>4</button></div>
+    <button id="g7Run" class="g7Mint">▶ 运行 G7</button>
+   </div>
+  </div>
+  <div id="g7Error" role="alert" hidden></div>
+  <div id="g7Work" role="status" hidden><i></i><span id="g7Task"></span><progress id="g7Progress"></progress><button id="g7Cancel">取消</button></div>
+  <div class="g7Row" id="g7Top">
+   <section class="g7Card" id="g7Bench">
+    <div class="g7Between">
+     <h4>同频周期对比</h4>
+     <div class="g7Segment" aria-label="比较口径" role="group">
+      <button data-gtime="cycles">仅执行</button><button data-gtime="total">含传输</button><button data-gtime="cold">含装载</button>
+     </div>
+    </div>
+    <div class="g7Between g7Hero"><b id="g7Speed"></b><div id="g7Scope"></div></div>
+    <div id="g7Bars"></div>
+    <div id="g7Table"></div>
+    <div class="g7Between g7Foot"><span id="g7Base"></span><button id="g7Cpu">↻ 重跑 B32</button></div>
+   </section>
+   <section class="g7Card" id="g7Result">
+    <div class="g7Between"><h4 id="g7ResultTitle"></h4><span class="g7Verified" id="g7Check"></span></div>
+    <div id="g7Picture"></div>
+   </section>
+  </div>
+  <div class="g7Row" id="g7CodeRow" hidden>
+   <section class="g7Card">
+    <div class="g7Between"><h4>G7 汇编</h4><div class="g7Btns"><button id="g7Load">打开文件</button>
+     <input type="file" id="g7File" accept=".g7,.bfg7" hidden><button id="g7Reset">恢复示例</button></div></div>
+    <div id="g7Editor"><pre id="g7Nums" aria-hidden="true"></pre><textarea id="g7Source" rows="14" wrap="off" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="G7 汇编代码" maxlength="65536"></textarea></div>
+    <div id="g7CodeNote"></div>
+   </section>
+   <section class="g7Card" id="g7Values">
+    <div class="g7Between"><h4>共享内存读回</h4><span id="g7Words"></span></div>
+    <div id="g7Output"></div>
+   </section>
+  </div>
+  <div class="g7Row" id="g7Detail">
+   <section class="g7Card" id="g7Trace">
+    <div class="g7Between"><h4>逐拍轨迹 <small id="g7Span"></small></h4>
+     <div class="g7Segment"><button id="g7Full">全程</button><button id="g7Near">局部</button></div></div>
+    <canvas id="g7Events" height="120" aria-label="逐拍采样的发射、读取、乘加和写入，点击选中周期"></canvas>
+    <div class="g7Scrub"><button id="g7Play" aria-label="播放或暂停轨迹">▶</button>
+     <button id="g7Prev" aria-label="前一拍">‹</button><input id="g7Cursor" aria-label="选中时钟" type="range" min="0" step="1">
+     <button id="g7Next" aria-label="后一拍">›</button><output for="g7Cursor" id="g7Tick"></output></div>
+    <div id="g7Issue"></div>
+   </section>
+   <section class="g7Card" id="g7Vector">
+    <div class="g7Between"><h4>64 路写回 <small id="g7Reg"></small></h4>
+     <div class="g7Btns"><button id="g7Back" aria-label="上一次写回">‹</button><button id="g7Forward" aria-label="下一次写回">›</button></div></div>
+    <canvas id="g7Lanes" height="148" aria-label="最近一次向量写回的八行八列有符号整数，点击查看单个值"></canvas>
+    <div id="g7Lane"></div>
+   </section>
+  </div>
+  <div id="g7Counters"></div>
+  <div id="g7Footnote"></div>
+ </div>
+</dialog>
