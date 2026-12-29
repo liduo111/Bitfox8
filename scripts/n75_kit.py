@@ -28,6 +28,8 @@ def main():
               'site/panels.g7', 'site/batch.fox2', 'site/tiles.fox2', 'scripts/n75_summary.py',
               'reports/n75-array.log', 'reports/nativen75-test.log', 'reports/n75-native.log',
               'reports/n75-tensors.log', 'reports/n75-vision.log',
+              'sim/n75_scope.sv', 'sim/n75-events.cjs', 'reports/n75-waves.json', 'reports/n75-waves.log',
+              'scripts/n75_waves.py', 'scripts/n75_report.py', 'scripts/n75-waves.md',
               'sim/n75_formal.sv', 'scripts/n75_proof.py', 'reports/n75-proof.log',
               'reports/n75-check.log', 'reports/n75-bench.log']
     paths += sorted(p.relative_to(ROOT).as_posix() for pattern in
@@ -56,6 +58,10 @@ Tensor jobs include all per-launch counters. CPU-side packing is outside
 the simulated clocks. The last command replays all three processors.
 Omit --stress to use recorded B32 counts on long workloads.
 With native Yosys installed, run python scripts/n75_proof.py for formal checks.
+To capture every array size with Icarus and compare R16 against the web model, run
+python scripts/n75_report.py --simulate --waves --jobs 2
+node sim/n75-events.cjs
+python scripts/n75_waves.py --pack
 For the complete SoC and CI, see the source tree.
 https://github.com/liduo111/Bitfox8
 """.encode()

@@ -1,5 +1,6 @@
 """Rebuild N75 scale and area data from independent test logs."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import csv
 import io
 import json
@@ -13,13 +14,15 @@ REPORTS = ROOT / 'reports'
 SHAPES = {'128x128x0x128': ('matrix', 2097152), '2000x64x24x10': ('2000', 3552000)}
 
 
-def run(lg):
+def run(lg, waves=False):
     binary = GEN / f'n75-r{lg}.vvp'
     files = sorted((ROOT / 'rtl').glob('bf_n75*.v'))
-    subprocess.run(['iverilog', '-g2012', '-s', 'n75', f'-Pn75.LG={lg}', '-o', binary,
+    scope = ['-s', 'capture', 'sim/n75_scope.sv'] if waves else []
+    extra = [f'+waves=generated/waves/R{1 << lg}.vcd'] if waves else []
+    subprocess.run(['iverilog', '-g2012', '-s', 'n75', f'-Pn75.LG={lg}', '-o', binary, *scope,
                     *files, 'sim/n75.sv'], cwd=ROOT, check=True)
     with (GEN / f'n75-r{lg}.log').open('wb') as log:
-        subprocess.run(['vvp', binary], cwd=ROOT, check=True, stdout=log)
+        subprocess.run(['vvp', binary, *extra], cwd=ROOT, check=True, stdout=log)
 
 
 def scale():
@@ -118,11 +121,21 @@ if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--simulate', action='store_true', help='regenerate four Icarus logs')
     parser.add_argument('--from-logs', action='store_true', help='use generated/n75-r{2..5}.log')
+    parser.add_argument('--waves', action='store_true', help='record final matrix and inference windows during --simulate')
+    parser.add_argument('--jobs', type=int, choices=range(1, 5), default=1, help='independent Icarus jobs')
     args = parser.parse_args()
+    if args.waves and not args.simulate:
+        parser.error('--waves requires --simulate')
+    if args.waves:
+        (GEN / 'waves').mkdir(parents=True, exist_ok=True)
     if args.simulate:
         subprocess.run(['node', 'sim/n75-vectors.cjs'], check=True, cwd=ROOT)
-        for index in range(2, 6):
-            run(index)
+        # Every build has its own VVP, log and optional VCD. Only the
+        # input vector file is shared, and it is read-only after generation.
+        with ThreadPoolExecutor(max_workers=args.jobs) as pool:
+            jobs = [pool.submit(run, i, args.waves) for i in (5, 4, 3, 2)]
+            for job in jobs:
+                job.result()
     if args.simulate or args.from_logs:
         summary = scale()
         (GEN / 'n75-scale.csv').write_bytes(summary.encode())

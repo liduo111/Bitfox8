@@ -42,6 +42,8 @@
 
 [切换四种硬件规模](https://liduo111.github.io/Bitfox8/?lab=npu&tab=area&v=7.5.0)。默认 R16 在两个任务上每千估算逻辑单元的有效吞吐都最高。它每拍最多做 **1,024 次有符号 INT8 乘加**。矩阵达到峰值的 95.66%，大批推理达到 90.43%，单张只有 1.93%。R32 的矩阵耗时已经碰到当前读写量的带宽下限 1,536 拍。含 R16、G7、DMA 和存储器的完整 B32 子系统合计 880 个 DSP 和 140 块 RAMB36。以上是综合估算，实板布局布线、频率和功耗尚待验证。
 
+[在同一时间轴上比较四档波形](https://liduo111.github.io/Bitfox8/?lab=npu&tab=waves&v=7.5.0)，也可[下载 VCD 原始波形](https://github.com/liduo111/Bitfox8/releases/download/v7.5.0/Bitfox8-V7.5-waves.zip)。在 2,000 张图的 3,578 拍里，R32 用了 3,531 拍传输数据。所以相较 R16，DSP 翻倍只让这组任务的吞吐提高 7.2%。
+
 [自定义网络](https://liduo111.github.io/Bitfox8/?lab=npu&tab=custom&v=7.5.0) · [N75 设计与用法](guides/n75.md) · [离线 NPU SDK](https://github.com/liduo111/Bitfox8/releases/download/v7.5.0/Bitfox8-V7.5-npu.zip) · [B32 驱动](site/n75.fox2) · [卷积示例](examples/n75-conv.json) · [资源效率](reports/n75-devices.csv) · [规模对照](reports/n75-scale.csv) · [原始综合报告](reports/xc7-npu.txt)
 
 ### 把自己做的赛车交给 NPU

@@ -9,6 +9,7 @@
 | Documentation or release packaging | `python scripts/check.py` | Local links, cartridge contents, reference images and the deployed HTML copy |
 | [N75](n75.md) | `node sim/n75-check.cjs --stress`, `node sim/n75-bench.cjs --stress`, `node sim/n75-tensors.cjs --stress` | [Adversarial cases](../reports/n75-check.log), [three compute engines](../reports/n75.csv), [tensor plans](../reports/n75-tensors.log) |
 | Race frames, spatial tiling | `node sim/n75-vision.cjs --stress`, append `--native` after a full RTL run | [Original RGB565 frames and eight integer feature maps](../reports/n75-vision.log) |
+| N75 traces | `python scripts/n75_report.py --simulate --waves --jobs 2`, `node sim/n75-events.cjs`, `python scripts/n75_waves.py --pack` | [91,748 sampled clocks](../reports/n75-waves.json) and [trace summary](../reports/n75-waves.log) |
 | N75 control, address ranges, arbiter and gather | `python scripts/n75_proof.py` | [Induction, reachable witnesses and two negative controls](../reports/n75-proof.log) |
 | Packed product | `python reproduce.py --g7-only --browser` | [Every signed input triple twice](../reports/nativen75-test.log) and [Icarus pipeline stress](../reports/n75-array.log) |
 | N75 RTL and lab | `python scripts/n75_report.py --simulate`, `python reproduce.py --g7-only --browser`, `python sim/n75-ui.py` | [Four sizes](../reports/n75-scale.csv), [19 native packets](../reports/n75-native.log), [browser](../reports/n75-ui.log) |
@@ -139,14 +140,15 @@ The [Vivado utility](../tools/vivado-check/README.md) selects the current 8-bit 
 
 ### Release archive checks / 发布包校验
 
-Each packaging job compares its complete unbuffered standard output against a reviewed report. The job fails if the packer fails, the archive name changes or any result differs. A version bump can change the last line even when every program is identical. Review the name, counts and measured results together. The firmware and browser bundle are independent of these text reports.
+The SDK and cartridge jobs below compare their output against reviewed reports. The waveform job compares every decoded signal byte with the reviewed trace file. The job fails if the packer fails, the archive name changes or any result differs. A version bump can change the last line even when every program is identical. Review the name, counts and measured results together. The firmware and browser bundle are independent of these text reports.
 
 | Archive / 发布包 | Command after the corresponding tests | Checked results / 验证记录 |
 |---|---|---|
 | CPU | `python -u scripts/cartridges.py` | [26 programs](../reports/cartridges.log) |
 | Fox 2 | `python -u scripts/benchmarks.py` | [14 controls](../reports/benchmarks.log) |
 | Shared memory | `python -u scripts/fabric_kit.py` | [20 files](../reports/fabric-kit.log) |
+| N75 VCD | `python scripts/n75_waves.py --pack` | [Window and event checks](../reports/n75-waves.log) |
 | N75 | `python scripts/n75_kit.py` | [Run the extracted SDK](../reports/n75-kit.log) |
 | G7 | `python -u scripts/g7_kit.py` | [44 files](../reports/g7-kit.log) |
 
-四份记录由各自的打包步骤产生。发布时逐项核对解压后的实际运行结果、新版本文件名和数量。本地试跑的日志保留在 `generated/`，核对过差异后再更新 `reports/`。
+这些记录由各自的打包步骤产生。发布时逐项核对解压后的实际运行结果、新版本文件名和数量。本地试跑的日志保留在 `generated/`，核对过差异后再更新 `reports/`。

@@ -30,7 +30,7 @@ jobs:
           diff -u reports/cartridges.log generated/cartridges.log
   npu:
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -54,7 +54,14 @@ jobs:
           generated/objn75/Vbf_n75_array
           iverilog -g2012 -s n75_array -o /tmp/array.vvp rtl/bf_n75_array.v sim/n75_array.sv
           vvp /tmp/array.vvp
-          python3 scripts/n75_report.py --simulate
+          # Each elaboration has a private VCD, executable and log.
+          python3 scripts/n75_report.py --simulate --waves --jobs 4 || {
+            tail -n 8 generated/n75-r{2,3,4,5}.log
+            exit 1
+          }
+          node sim/n75-events.cjs
+          python3 scripts/n75_waves.py --pack
+          diff -u reports/n75-waves.json generated/n75-waves.json
           diff -u reports/n75-scale.csv generated/n75-scale.csv
           python3 scripts/n75_report.py
           diff -u reports/n75-devices.csv generated/n75-devices.csv

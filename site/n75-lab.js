@@ -581,11 +581,139 @@ const N75Lab=(()=>{
     for(let i=0;i<a.reads.length;i++)rows.push([i,16*a.writes[i],16*a.reads[i]].join(','));
     download('io-'+ioName,rows.join('\n')+'\n','csv');
   };
+  // Four independent Icarus elaborations. Each byte is the eight original
+  // digital samples for ONE live clock, extracted from the VCD. Never stretch
+  // the shorter captures to the longest one when placing the cursor.
+  let waveTask='2000',waveReuse='0',waveZoom=0,waveT=0,waveLeft=0,waveLength=0;
+  let waveData=null,waveRows=[];
+  function wavePoint(t){
+    const limit=waveRows[0].events.length;
+    waveT=Math.max(0,Math.min(limit-1,Math.trunc(t)));
+    el('WaveSeek').value=waveT;el('WavePrev').disabled=!waveT;el('WaveNext').disabled=waveT===limit-1;
+    text('WaveTime','T '+fmt(waveT));
+    if(waveT<waveLeft||waveT>=waveLeft+waveLength)waveDraw();
+    for(const r of waveRows){
+      const v=r.events[waveT],b=r.labels;
+      r.marker.style.left=(waveT-waveLeft+.5)*100/waveLength+'%';
+      b.replaceChildren();
+      if(v===undefined){b.append(make('small','已完成'));continue}
+      const issue=v&1?(waveTask==='matrix'?'矩阵乘加':v&16?'输出层':'隐藏层'):
+                  v&32?'写回背压':v&64?'等待操作数':'未发射';
+      const lane=make('span',issue);lane.style.color=(v&1)?mint:'#b1c2ce';
+      const bus=make('span',v&2?'读 64 B':v&4?'写 64 B':'总线空闲');
+      bus.style.color=v&2?blue:v&4?gold:'#90a7b4';
+      b.append(lane,bus);
+      if(v&8)b.append(make('span','量化','nwquant'));
+    }
+  }
+  function waveDraw(center=waveT){
+    const full=waveRows[0].events.length;
+    waveLength=waveZoom?Math.min(waveZoom,full):full;
+    waveLeft=Math.max(0,Math.min(full-waveLength,center-Math.floor(waveLength/2)));
+    const axis=el('WaveAxis');axis.replaceChildren();
+    for(let i=0;i<=4;i++)axis.append(make('span',fmt(waveLeft+Math.round((waveLength-1)*i/4))));
+    for(const {canvas,events:a} of waveRows){
+      const w=canvas.width,c=canvas.getContext('2d'),cols=Math.min(w,waveLength);
+      c.fillStyle='#0b141a';c.fillRect(0,0,w,canvas.height);
+      const span=Math.min(waveLength,Math.max(0,a.length-waveLeft));
+      const end=w*span/waveLength;
+      c.fillStyle='#24323b';c.fillRect(0,0,end,canvas.height);
+      for(let j=0;j<4;j++){
+        const y=33*j;
+        c.fillStyle='#12222c';c.fillRect(0,y,end,30);
+        c.fillStyle=[mint,blue,gold,lilac][j];
+        for(let i=0;i<cols;i++){
+          const start=waveLeft+Math.floor(waveLength*i/cols);
+          if(start>=a.length)break;
+          const stop=Math.min(a.length,waveLeft+Math.floor(waveLength*(i+1)/cols));
+          let on=0;
+          for(let t=start;t<stop;t++)on+=(a[t]>>j)&1;
+          if(!on)continue;
+          c.globalAlpha=on/(stop-start);
+          const x=Math.floor(i*w/cols);
+          c.fillRect(x,y,Math.min(end-x,Math.floor((i+1)*w/cols)-x),30);
+        }
+        c.globalAlpha=1;
+      }
+      c.fillStyle='#08131a55';
+      const grids=waveLength<=128?waveLength:16;
+      for(let i=1;i<grids;i++)c.fillRect(Math.round(w*i/grids),0,1.5,canvas.height);
+      if(end>0&&end<w){c.fillStyle='#84969d';c.fillRect(end-1,0,2,canvas.height)}
+    }
+  }
+  function waveGap(after){
+    // A live R32 clock without an issue, but with a real memory transfer.
+    // Filter out startup by requiring a preceding issue in both variants.
+    const q=waveRows[3],p=waveRows[2],n=q.events.length;
+    const start=Math.max(p.events.findIndex(e=>e&1),q.events.findIndex(e=>e&1))+1;
+    for(let i=0;i<n;i++){
+      const t=(i+after)%n,v=q.events[t];
+      if(t>=start&&!(v&1)&&(v&6)&&(p.events[t]&1))return t;
+    }
+    return 0;
+  }
+  function openWaves(){
+    if(!waveData)waveData=JSON.parse(files['n75-waves.json']);
+    mark('nwave',waveTask);mark('nreuse',waveReuse);mark('nzoom',String(waveZoom));
+    const root=el('WaveBands'),stats=el('WaveStats');
+    root.replaceChildren();stats.replaceChildren();
+    const macs=ref.jobs[waveTask].macs;
+    waveRows=[4,8,16,32].map(rows=>{
+      const key=[waveTask,waveReuse,rows].join('-');
+      const events=Uint8Array.from(atob(waveData[key]),s=>s.charCodeAt(0));
+      let fired=0,traffic=0;
+      for(const v of events){fired+=v&1;traffic+=!!(v&6)}
+      const data=area['bf_n75-r'+rows],rate=macs/events.length;
+      const title=append(make('div','','nwtitle'),make('b','R'+rows),make('strong',fmt(events.length)+' 拍'),
+                         make('small',fmt(data.dsp)+' DSP · '+rate.toFixed(1)+' MAC/拍'));
+      const canvas=make('canvas'),marker=make('i');
+      canvas.width=2048;canvas.height=129;
+      canvas.setAttribute('aria-label','R'+rows+' 乘加发射、读取、写出和量化记录');
+      canvas.onclick=e=>wavePoint(waveLeft+ratio(e,'x')*waveLength);
+      const plot=append(make('div','','nwplot'),canvas,marker),labels=make('div','','nwlabels');
+      root.append(append(make('div','','nwband'),title,plot,labels));
+      return {canvas,marker,labels,events,rows,traffic,fired};
+    });
+    const p=waveRows[2],q=waveRows[3],base=p.events.length,end=q.events.length;
+    const total=waveRows.reduce((n,q)=>n+q.events.length,0);
+    text('WaveMeta','本组 '+fmt(total)+' 拍 · 4 路独立记录');
+    for(const [k,v] of [['R16 发射占比',pct(p.fired/base)],['R32 发射占比',pct(q.fired/end)],
+                       ['R16 总线占用',pct(p.traffic/base)],['R32 总线占用',pct(q.traffic/end)],
+                       ['R32 吞吐提升','+'+pct(base/end-1)]])
+      stats.append(append(make('div'),make('b',v),make('small',k)));
+    text('WaveNote','从 16 行加到 32 行，DSP 翻倍，节省 '+fmt(base-end)+' 拍。R32 在 '+fmt(end)+
+         ' 拍中有 '+fmt(q.traffic)+' 拍正在访问共享内存，'+(end===q.traffic?'已达到这份数据的传输下限。':
+         '距离这份数据的传输下限只差 '+fmt(end-q.traffic)+' 拍。')+'发射占比包含未填满的乘加单元。');
+    el('WaveSeek').max=waveRows[0].events.length-1;
+    waveT=waveGap(0);waveDraw();wavePoint(waveT);
+  }
+  wire('nwave',v=>{waveTask=v;openWaves()});
+  wire('nreuse',v=>{waveReuse=v;openWaves()});
+  wire('nzoom',v=>{waveZoom=+v;mark('nzoom',v);waveDraw();wavePoint(waveT)});
+  el('WaveSeek').oninput=e=>wavePoint(+e.target.value);
+  el('WaveNext').onclick=()=>wavePoint(waveT+1);
+  el('WavePrev').onclick=()=>wavePoint(waveT-1);
+  el('WaveJump').onclick=()=>{
+    waveZoom=128;mark('nzoom','128');waveT=waveGap(waveT+1);
+    waveDraw();wavePoint(waveT);
+  };
+  el('ToWaves').onclick=()=>{waveTask=scale;switchPage('waves')};
+  el('WaveArea').onclick=()=>{scale=waveTask;switchPage('area')};
+  el('WaveCSV').onclick=()=>{
+    const lines=['rows,task,reuse,clock,issue,read,write,quant,second,blocked,starved,tile'];
+    for(const r of waveRows)r.events.forEach((v,t)=>{
+      const values=[r.rows,waveTask,waveReuse,t];
+      for(let i=0;i<8;i++)values.push(v>>i&1);
+      lines.push(values.join(','));
+    });
+    download('waves-'+waveTask+'-'+waveReuse,lines.join('\n')+'\n','csv');
+  };
   function switchPage(value){
     if(page!==value){stop();pause()}
     page=value;box.scrollTop=0;mark('npage',page);
-    for(const id of ['Compare','Vision','Io','Area','Custom'])el(id).hidden=page!==id.toLowerCase();
+    for(const id of ['Compare','Vision','Io','Waves','Area','Custom'])el(id).hidden=page!==id.toLowerCase();
     if(page==='area')renderArea();
+    else if(page==='waves')openWaves();
     else if(page==='vision'){if(!vision)launch('vision')}
     else if(page==='io'){ioName=isMat()?'matrix':'2000';replayIo()}
     else if(page==='custom'){if(!customData)runCustom()}
@@ -692,8 +820,9 @@ const N75Lab=(()=>{
   if(query.get('lab')==='npu'&&!$('dialog[open]')){
     const k=query.get('task'),tab=query.get('tab');
     if(['matrix','1','10','2000','draw'].includes(k))name=k;
-    if(['custom','area','io','vision'].includes(tab))page=tab;
+    if(['custom','area','io','vision','waves'].includes(tab))page=tab;
     if(['total','cold'].includes(query.get('time')))metric=query.get('time');
+    if(page==='waves'){waveTask=isMat()?'matrix':'2000';waveReuse=query.get('reuse')==='1'?'1':'0'}
     open();
   }
   return {open};

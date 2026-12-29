@@ -156,8 +156,17 @@ def record(p,pipe):
     for j in range(4):
         p.locator('#n75Scaling button').nth(j).click()
         p.mouse.move(30,30)
-        take([32,32,56,72][j],'area' if j==3 else None)
+        take([16,16,24,40][j],'area' if j==3 else None)
     assert '1,536' in p.inner_text('#n75Floor')
+    click('#n75ToWaves')
+    assert '100.0%' in p.inner_text('#n75WaveStats')
+    caption(6,'SCALING','每一拍都在\n读取或写入','100%','R32 · bus occupancy',
+            '四组独立 Icarus 波形。蓝色是读取，橙色是写出。32 行版虽然还有空闲算力，总线已经没有空闲时钟。','.nwcard')
+    take(42,'waves')
+    click('#n75WaveJump')
+    for j in range(18):
+        p.locator('#n75WaveSeek').evaluate(" (e,v)=>{e.value=v;e.dispatchEvent(new Event('input'))}",100+5*j)
+        take(3,'wave-detail' if j==8 else None)
 
     click('[data-npage="custom"]')
     done(True)

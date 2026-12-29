@@ -42,6 +42,8 @@ All timings are simulated clock counts. Core time includes internal transfers an
 
 [Explore four builds](https://liduo111.github.io/Bitfox8/?lab=npu&tab=area&v=7.5.0). R16 leads in useful MACs per thousand estimated logic cells on both tests. It issues up to **1,024 signed INT8 MACs per clock** and sustains 95.66% of peak on the matrix, 90.43% on the batch and 1.93% on a single image. R32 reaches the matrix memory traffic floor of 1,536 cycles. The full B32 subsystem with R16, G7, DMA and memory maps to 880 DSPs and 140 RAMB36 blocks. These are synthesis estimates. Board timing, power and placement remain open.
 
+[Compare four Icarus traces on one clock axis](https://liduo111.github.io/Bitfox8/?lab=npu&tab=waves&v=7.5.0) or [download the VCDs](https://github.com/liduo111/Bitfox8/releases/download/v7.5.0/Bitfox8-V7.5-waves.zip). R32 spends 3,531 of 3,578 batch clocks transferring data. Doubling DSPs from R16 raises throughput by only 7.2% on this batch.
+
 [Program a custom layer](https://liduo111.github.io/Bitfox8/?lab=npu&tab=custom&v=7.5.0) · [N75 guide](guides/n75.md) · [NPU SDK](https://github.com/liduo111/Bitfox8/releases/download/v7.5.0/Bitfox8-V7.5-npu.zip) · [B32 driver](site/n75.fox2) · [Convolution](examples/n75-conv.json) · [Area and efficiency](reports/n75-devices.csv) · [Scale sweep](reports/n75-scale.csv) · [Raw XC7 results](reports/xc7-npu.txt)
 
 ### A frame from our own racing game

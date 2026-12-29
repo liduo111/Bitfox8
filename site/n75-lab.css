@@ -323,3 +323,71 @@ header #openN75{background:#145c4e;color:#edfdf3;border-radius:7px;padding:9px 1
 @media(min-width:1031px) and (min-height:860px){#n75Lab #n75Vision .ncard{padding-block:10px}}
 @media(max-width:760px){#n75Lab #n75VStats{display:grid;grid-template-columns:repeat(3,1fr)}}
 @media(max-width:400px){#n75Lab #n75VStats{grid-template-columns:repeat(2,1fr)}}
+
+/* Aligned physical array sweeps. The label columns never scale time. */
+#n75Lab .nwcard{--sides:180px;--probe:128px;--between:17px;gap:11px}
+#n75Lab .nwhead,#n75Lab .nwtools,#n75Lab .nwtools .nrow{flex-wrap:wrap}
+#n75Lab .nwkey{gap:18px;font-size:13px}
+#n75Lab .nwkey span:before{content:"";display:inline-block;width:12px;height:10px;margin-right:6px;border-radius:3px;background:var(--na)}
+#n75Lab .nwkey span:nth-child(2):before{background:var(--nb)}
+#n75Lab .nwkey span:nth-child(3):before{background:var(--ny)}
+#n75Lab .nwkey span:nth-child(4):before{background:#c6a5ff}
+#n75Lab .nwband{display:grid;grid-template-columns:var(--sides) 1fr var(--probe);gap:var(--between);align-items:center;border-top:1px solid var(--ne);padding:12px 0}
+#n75Lab .nwtitle{display:flex;gap:4px 11px;align-items:center;flex-wrap:wrap;font:600 16px/1.5 var(--digits)}
+#n75Lab .nwtitle b{color:var(--na);font-size:19px}
+#n75Lab .nwtitle small{flex:1 1 100%;font:12px var(--digits)}
+#n75Lab .nwplot{position:relative;border-radius:4px;background:#09151c}
+#n75Lab .nwplot canvas{display:block;width:100%;height:66px;cursor:crosshair;min-width:0}
+#n75Lab .nwplot i{position:absolute;top:-5px;bottom:-5px;width:1px;background:#fff;box-shadow:0 0 4px #fff6;pointer-events:none}
+#n75Lab .nwplot i:before{content:"";position:absolute;top:0;left:-3px;border:4px solid transparent;border-top-color:white}
+#n75Lab .nwlabels{display:flex;flex-direction:column;gap:2px;font:13px/1.36 var(--digits)}
+#n75Lab .nwquant{color:#c6a5ff}
+#n75Lab #n75WaveAxis{display:flex;justify-content:space-between;color:var(--nh);font:12px var(--digits);
+ margin:-13px calc(var(--probe) + var(--between)) 3px calc(var(--sides) + var(--between))}
+#n75Lab .nwstep{border-top:1px solid var(--ne);padding-top:11px}
+#n75Lab .nwstep b{min-width:72px;font:600 15px var(--digits);color:var(--na)}
+#n75Lab .nwstep input{flex:1;min-width:48px;height:20px;cursor:ew-resize;accent-color:var(--na)}
+#n75Lab .nwstep button{font-size:13px;padding:6px 11px}
+#n75Lab .nwstats{padding:16px 4px 9px;flex-wrap:wrap}
+#n75Lab .nwstats b{font-size:21px}
+#n75Lab #n75WaveNote{font-size:14px;line-height:1.7;margin:3px 0 6px;color:#cee0e9}
+#n75Lab #n75WaveMeta{margin-left:auto;color:#bad0d9}
+@media(min-width:1031px) and (max-width:1120px){#n75Lab .nclose{min-width:90px}#n75Lab nav button{padding-inline:9px}}
+@media(min-width:816px) and (max-width:943px){#n75Lab .nlogo span{display:none}#n75Lab nav button{padding-inline:8px}}
+@media(max-width:815px){
+ #n75Lab .nwcard{--sides:145px;--probe:86px;--between:9px;gap:9px}
+ #n75Lab .nwtitle{font-size:14px}#n75Lab .nwtitle small{font-size:11px}
+ #n75Lab .nwtitle b{font-size:16px}#n75Lab .nwlabels{font-size:12px}
+ #n75Lab #n75WaveMeta{width:100%;margin:0}
+ #n75Lab nav button{padding-inline:6px}
+}
+@media(max-width:690px){
+ #n75Lab nav{grid-template-columns:repeat(6,1fr)}
+ #n75Lab nav button{padding-inline:0}
+ #n75Lab .nwtools button{font-size:12px;padding-inline:7px}
+ #n75Lab .nwband{grid-template-columns:1fr auto;gap:6px;min-width:0;padding-block:9px}
+ #n75Lab .nwtitle{gap:2px 6px}#n75Lab .nwplot{grid-row:2;grid-column:1/-1;min-width:0}
+ #n75Lab .nwplot canvas{height:56px}#n75Lab #n75WaveAxis{margin:-8px 0 0}
+ #n75Lab .nwlabels{align-items:flex-end}
+ #n75Lab .nwstep{flex-wrap:wrap;gap:5px}#n75Lab .nwstep button{padding-inline:8px}
+ #n75Lab #n75WaveJump{width:100%}
+ #n75Lab .nwstats{display:grid;grid-template-columns:repeat(3,1fr)}
+ #n75Lab .nwstats b{font-size:17px}
+ #n75Lab .nwkey{gap:12px;font-size:12px}
+ #n75Lab .nwhead .nseg{font-size:11px;justify-content:space-between;width:100%}
+ #n75Lab .nwhead .nseg button{padding-inline:5px}
+ #n75Lab #n75WaveNote{font-size:13px}
+}
+@media(max-width:396px){
+ #n75Lab nav{grid-template-columns:repeat(3,1fr)}
+ #n75Lab nav button{font-size:12px;min-height:28px;padding:5px 0}
+ #n75Lab .nwstats{grid-template-columns:repeat(2,1fr)}
+ #n75Lab .nwtools .nrow{gap:5px}
+ #n75Lab .nwtools .nseg button{font-size:11px;padding-inline:5px}
+ #n75Lab .nwtitle small{font-size:10px}
+}
+@media(min-width:900px) and (max-height:850px){
+ #n75Lab .nwband{padding-block:9px}
+ #n75Lab .nwplot canvas{height:56px}
+ #n75Lab .nwstats{padding-block:11px 6px}
+}

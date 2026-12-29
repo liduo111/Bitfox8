@@ -1,5 +1,6 @@
 """Offline and deployed N75 workbench regression, with real worker runs."""
 from pathlib import Path
+import base64
 import csv
 import io
 import json
@@ -191,6 +192,55 @@ with sync_playwright() as pw:
         page.set_viewport_size({'width': width, 'height': 820})
         fits()
     page.set_viewport_size({'width': 1440, 'height': 900})
+    page.click('[data-npage="waves"]')
+    waves = json.loads(Path('reports/n75-waves.json').read_text(encoding='utf8'))
+    assert page.locator('#n75WaveBands canvas').count() == 4
+    assert '98.7%' in page.inner_text('#n75WaveStats') and '+7.2%' in page.inner_text('#n75WaveStats')
+    page.mouse.move(44, 56)
+    page.screenshot(path='generated/n75-waves.png')
+    page.click('#n75WaveJump')
+    assert page.locator('[data-nzoom="128"]').get_attribute('aria-pressed') == 'true'
+    assert '等待操作数' in page.inner_text('#n75WaveBands') or '写回背压' in page.inner_text('#n75WaveBands')
+    t = int(page.input_value('#n75WaveSeek'))
+    page.click('#n75WavePrev')
+    assert int(page.input_value('#n75WaveSeek')) == t - 1
+    page.click('#n75WaveNext')
+    assert int(page.input_value('#n75WaveSeek')) == t
+    page.click('[data-nzoom="32"]')
+    page.locator('#n75WaveBands canvas').last.click()
+    assert abs(int(page.input_value('#n75WaveSeek')) - t) <= 1
+    page.press('#n75WaveSeek', 'End')
+    assert page.inner_text('#n75WaveBands').count('已完成') == 3
+    page.click('[data-nzoom="0"]')
+    signals = 0
+    for task in ['2000', 'matrix']:
+        page.click(f'[data-nwave="{task}"]')
+        for reuse in ['0', '1']:
+            page.click(f'[data-nreuse="{reuse}"]')
+            if task == 'matrix':
+                assert '100.0%' in page.inner_text('#n75WaveStats')
+            with page.expect_download() as export:
+                page.click('#n75WaveCSV')
+            with Path(export.value.path()).open(encoding='utf8') as f:
+                entries = csv.reader(f)
+                assert next(entries)[-1] == 'tile'
+                for rows in ['4', '8', '16', '32']:
+                    raw = base64.b64decode(waves['-'.join((task, reuse, rows))])
+                    for i, value in enumerate(raw):
+                        item = next(entries)
+                        assert item[:4] == [rows, task, reuse, str(i)]
+                        assert sum(int(v) << j for j, v in enumerate(item[4:])) == value
+                    signals += len(raw)
+                assert next(entries, None) is None
+    assert signals == 91748
+    for width in [1280, 1031, 944, 816, 815, 691, 690, 397, 390, 320]:
+        page.set_viewport_size({'width': width, 'height': 820})
+        fits()
+    page.set_viewport_size({'width': 1440, 'height': 900})
+    page.click('#n75WaveArea')
+    assert '1,536' in page.inner_text('#n75Scaling')
+    page.click('#n75ToWaves')
+    assert '100.0%' in page.inner_text('#n75WaveStats')
     page.click('[data-npage="compare"]')
     page.click('#n75Explain')
     assert page.locator('#n75Table tbody tr').count() == 7
@@ -253,4 +303,4 @@ with sync_playwright() as pw:
     page.keyboard.press('Escape')
     assert page.is_hidden('#n75Lab') and not errors, errors
     browser.close()
-print('PASS N75 UI, 4 workloads, race frames, custom filters, spatial tiles, timing boundaries, trace, overlapped readback, wrong samples, drawing, scale, Fox host, files and mobile')
+print('PASS N75 UI, 4 workloads, race frames, custom filters, spatial tiles, 91748 waveform clocks, timing boundaries, trace, overlapped readback, wrong samples, drawing, scale, Fox host, files and mobile')

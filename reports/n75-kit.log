@@ -25,4 +25,4 @@ PASS streamed digits-2000 14859 with I/O, 6500 under contention, 94080 early byt
 PASS 2000 images 48000 hidden bytes, 20000 logits, 2000 IDs, 1984 correct
 PASS digits-2000 core 9444390 30142 3836 with I/O 9460655 44411 18104 cold 9465932 45299 18131 resident 3806
 PASS 19 pin replay packets. B32 long runs previously measured
-PASS Bitfox8-V7.5-npu.zip 87 files, CLI, B32, G7, N75, tensor plans, race vision and RTL
+PASS Bitfox8-V7.5-npu.zip 94 files, CLI, B32, G7, N75, tensor plans, race vision and RTL

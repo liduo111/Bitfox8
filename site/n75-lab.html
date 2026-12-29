@@ -5,6 +5,7 @@
    <button data-npage="compare" aria-pressed="true">性能对照</button>
    <button data-npage="vision" aria-pressed="false">赛车视觉</button>
    <button data-npage="io" aria-pressed="false">传输实验</button>
+   <button data-npage="waves" aria-pressed="false">波形对照</button>
    <button data-npage="area" aria-pressed="false">芯片资源</button>
    <button data-npage="custom" aria-pressed="false">编写任务</button>
   </nav>
@@ -162,8 +163,35 @@
    </div>
    <p class="nfine">横轴从主机发送启动命令开始，结束于最后一次读回或完成确认。总时间包含输入上传。波形按像素聚合，滑块和 CSV 保留每一拍。主机在等待和传输期间也会推动电路时钟。</p>
   </div>
+  <div id="n75Waves" hidden>
+   <div class="nrow ncap nwtools">
+    <div class="nrow">
+     <div class="nseg" role="group" aria-label="波形任务"><button data-nwave="2000">2,000 张</button><button data-nwave="matrix">矩阵乘法</button></div>
+     <div class="nseg" role="group" aria-label="模型装载"><button data-nreuse="0">首次装载</button><button data-nreuse="1">复用权重</button></div>
+    </div>
+    <div class="nrow"><button id="n75WaveArea">查看资源</button><button id="n75WaveCSV">逐拍 CSV</button></div>
+   </div>
+   <div class="nrow ntitle"><h3>四种规模，同一条时间轴</h3><span class="nbadge">Icarus · VCD 实录</span><span id="n75WaveMeta"></span></div>
+   <section class="ncard nwcard">
+    <div class="nrow ncap nwhead">
+     <div class="nrow nwkey"><span>发射</span><span>读入</span><span>写出</span><span>量化</span></div>
+     <div class="nseg" role="group" aria-label="波形范围"><button data-nzoom="0">全程</button><button data-nzoom="1024">1,024 拍</button><button data-nzoom="128">128 拍</button><button data-nzoom="32">32 拍</button></div>
+    </div>
+    <div id="n75WaveBands"></div>
+    <div id="n75WaveAxis"></div>
+    <div class="nrow nwstep">
+     <button id="n75WavePrev" aria-label="上一拍">−1</button>
+     <input type="range" id="n75WaveSeek" min="0" step="1" aria-label="四档对齐的任务时钟">
+     <button id="n75WaveNext" aria-label="下一拍">+1</button>
+     <b id="n75WaveTime"></b><button id="n75WaveJump">看 R32 等待</button>
+    </div>
+   </section>
+   <div class="nrow nstats nwstats" id="n75WaveStats"></div>
+   <p id="n75WaveNote"></p>
+   <p class="nfine">四种规模独立仿真，从各自的首个忙碌周期对齐。轨道亮度表示每段中该信号有效的比例。读写每拍 64 字节，包含权重、输入和输出。量化与发射可重叠。点波形取样，拖动滑块逐拍看。这里是无其他主设备争用的核心记录，未计 AXI 上传和读回。</p>
+  </div>
   <div id="n75Area" hidden>
-   <div class="nrow ntitle"><h3>芯片资源</h3><span>Yosys / ABC9 · Xilinx 7 系列 · 独立综合</span><button id="n75AreaCSV">资源 CSV</button></div>
+   <div class="nrow ntitle"><h3>芯片资源</h3><span>Yosys / ABC9 · Xilinx 7 系列 · 独立综合</span><button id="n75AreaCSV">资源 CSV</button><button id="n75ToWaves">比较实测波形</button></div>
    <section class="ncard nresources"><div class="ntable"><table id="n75Table"></table></div>
     <p class="nfine">各处理器独立综合。最末一行包括 B32、完整 G7、16 行 N75、共享内存和控制器，不能与上方各行相加。LC 是估算逻辑单元，LUT 是 LUT1 至 LUT6 数量之和，RAM32M / RAM64M 单独统计。未测布局布线、频率与功耗。</p>
    </section>

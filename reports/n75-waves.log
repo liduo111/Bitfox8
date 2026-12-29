@@ -1,0 +1,6 @@
+PASS R4.vcd 46532 busy cycles, all counters
+PASS R8.vcd 23382 busy cycles, all counters
+PASS R16.vcd 11892 busy cycles, all counters and issue, transfer, quantization and completion events vs WebAssembly
+PASS R32.vcd 9942 busy cycles, all counters
+PASS 91748 observed clocks across 16 N75 runs
+PASS Bitfox8-V7.5-waves.zip 25 files, sources, VCDs, events and checksums
