@@ -1,0 +1,159 @@
+<dialog id="fox2Lab" aria-labelledby="xTitle">
+ <div class="xShell">
+  <div class="xHead">
+   <!--ICON--><h2 id="xTitle">FOX <b>2.0</b></h2><span class="xTarget">B32</span>
+   <span class="xTitleText">编译工作台</span>
+   <div class="xFiles">
+    <button id="xOpen">打开文件</button><input type="file" hidden id="xUpload" accept=".fox2,.fox,.b32,.bfx2">
+    <button id="xSave" title="保存源文件 · Ctrl + S">↓ 源码</button>
+    <button id="xAssembly" title="下载生成的 B32 汇编">↓ 汇编</button>
+    <button id="xBinary" title="下载 BFX2 卡带">↓ 卡带</button>
+    <button id="xClose" data-close aria-label="关闭 Fox 2.0">×</button>
+   </div>
+  </div>
+  <div class="xTools">
+   <div class="xChoose">
+    <select id="xExample" aria-label="示例程序">
+     <option value="ridge">云脊竞速 · 神经网络</option>
+     <option value="matrix">矩阵乘法 · 32 × 32</option>
+     <option value="dot">五元素点积</option>
+     <option value="stack">递归与栈</option>
+     <option value="blank">空白程序</option>
+    </select>
+    <select id="xMode" aria-label="实现与编译选项">
+     <optgroup label="Fox 2.0">
+      <option value="fast">快速 · DOT8</option>
+      <option value="compact">紧凑 · DOT8</option>
+      <option value="scalar">标量 · MAC</option>
+      <option value="plain">关闭优化</option>
+     </optgroup>
+     <optgroup id="xHands" label="手写汇编">
+      <option value="tuned">手写 · 展开</option>
+      <option value="hand">V6.6 · DOT8</option>
+      <option value="handScalar">V6.6 · 标量</option>
+     </optgroup>
+    </select>
+    <button id="xBuild" title="从源码重新编译 · Ctrl + Enter">编译运行</button>
+   </div>
+   <div class="xTransport">
+    <button id="xPlay">暂停</button><button id="xReset" title="装入卡带并停在入口">复位</button>
+    <button id="xStep" title="提交一条指令 · F10">单指令</button>
+    <button id="xFrame">下一帧</button><span id="xState"></span>
+   </div>
+  </div>
+  <div class="xGrid">
+   <section class="xLeft">
+    <div class="xLine">
+     <button id="xSrc" aria-pressed="true">源码</button>
+     <button id="xAsm" aria-pressed="false">生成汇编</button>
+     <span id="xFilename"></span><button id="xOriginal">还原</button>
+    </div>
+    <div class="xEdit">
+     <div id="xGutter" aria-hidden="true"></div>
+     <div class="xPaper">
+      <textarea id="xEditor" aria-label="Fox 2.0 源码" wrap="off" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+      <div id="xPaint" aria-hidden="true"></div>
+     </div>
+    </div>
+    <div class="xSourceFoot">
+     <button id="xBreak" title="在光标行切换断点 · F9">设断点</button>
+     <button id="xPC" title="定位当前指令">定位 PC</button>
+     <span id="xLoc"></span>
+     <button id="xDot" title="运行至第一条 DOT8 之前">看 DOT8</button>
+    </div>
+   </section>
+   <section class="xRight">
+    <nav class="xTabs" aria-label="工作台视图">
+     <button data-x-tab="source">源码</button>
+     <button data-x-tab="live" aria-pressed="true">运行实况</button>
+     <button data-x-tab="compare">性能对比</button>
+     <button data-x-tab="debug">单步调试</button>
+     <button data-x-tab="memory">内存</button>
+     <button data-x-tab="guide">用法</button>
+    </nav>
+    <div id="xLive" data-x-pane="live" class="xPane">
+     <div id="xRace">
+      <div class="xScreen"><canvas id="xScreen" width="320" height="192" aria-label="GPU 光栅输出"></canvas><span id="xCover">等待 B32 提交画面</span></div>
+      <div class="xSub"><b id="xRaceFrame"></b><span id="xDrive"></span><button id="xSound" aria-pressed="false">引擎声 关</button><button id="xThirty">第 30 次决策</button></div>
+      <div id="xKeypad">
+       <button data-x-key="1" aria-label="左转">←</button><button data-x-key="2" aria-label="右转">→</button>
+       <button data-x-key="32">制动</button><button data-x-key="16">增压</button>
+      </div>
+      <div class="xMetrics">
+       <div>网络决策 <b id="xKernel">—</b></div>
+       <div>本帧 CPU <b id="xFrameCost">—</b></div>
+       <div>GPU 绘制 <b id="xGpuCost">—</b></div>
+      </div>
+      <div class="xSub"><b>INT8　8 → 16 → 4</b><span id="xAction"></span><button id="xCompareNow">对比手写汇编 ↗</button></div>
+      <div id="xScores"></div>
+     </div>
+     <div id="xMat" hidden>
+      <div class="xSub"><strong id="xMatTitle">C = A × B</strong><span id="xHits"></span><button id="xCSV">↓ 结果 CSV</button></div>
+      <div class="xBoard">
+       <div>
+        <canvas id="xHeat" height="512" width="512" tabindex="0" aria-label="矩阵 C，点击或用方向键选择元素"></canvas>
+        <div class="xLegend"><span id="xLow"></span><i></i><span id="xHigh"></span></div>
+       </div>
+       <div class="xCalc">
+        <div class="xSub"><span id="xCell"></span><b id="xCellValue"></b></div>
+        <div id="xProducts"></div>
+        <div id="xTerms" aria-live="polite"></div>
+        <div id="xSum"></div>
+       </div>
+      </div>
+      <div id="xMatMetrics" class="xMetrics"></div>
+      <div class="xSub"><span id="xMatrixNote"></span><button id="xMatCompare">对比手写汇编 ↗</button></div>
+     </div>
+     <div id="xResult" hidden></div>
+    </div>
+    <div id="xCompare" data-x-pane="compare" class="xPane" hidden>
+     <div class="xSub xBenchNav">
+      <button id="xBenchRace">神经网络赛车</button><button id="xBenchMat">矩阵乘法</button>
+      <select id="xMetric" aria-label="对比项目"><option value="kernel">核心计算周期</option><option value="cycles">总 CPU 周期</option><option value="codeBytes">程序字节</option><option value="loads">读取次数</option><option value="stalls">等待周期</option><option value="retired">提交指令</option></select>
+     </div>
+     <div class="xCompareTop">
+      <div><span>Fox 2.0 · 快速</span><b id="xFoxValue"></b></div>
+      <div><select id="xReference" aria-label="手写对照基线"><option value="tuned">手写 · 展开</option><option value="hand">V6.6 · DOT8</option><option value="handScalar">V6.6 · 标量</option></select><b id="xHandValue"></b></div>
+      <div><span>Fox 相对差距</span><b id="xDelta"></b></div>
+     </div>
+     <div class="xSub"><b id="xMetricLabel"></b><span id="xMetricUnit"></span></div>
+     <div id="xBars"></div>
+     <div id="xEvidence"></div>
+     <p id="xExplain"></p>
+     <div class="xReplay"><button id="xVerify">本机复测</button><span id="xVerified" role="status"></span></div>
+     <progress id="xProgress" hidden max="1" value="0"></progress>
+    </div>
+    <div id="xDebug" data-x-pane="debug" class="xPane" hidden>
+     <div class="xSub"><strong>取指位置</strong><button id="xHex">显示十六进制</button></div>
+     <div id="xCurrent"></div>
+     <div id="xDebugScores" class="xMetrics"></div>
+     <div id="xLanes" hidden></div>
+     <div class="xSub"><b>寄存器</b><span>r13 · SP　r15 · LR</span></div>
+     <div id="xRegisters"></div>
+     <div class="xSub"><b>提交记录</b><span>点击定位源码</span><button id="xTraceExport">↓ CSV</button></div>
+     <div id="xTrace"></div>
+    </div>
+    <div id="xMemory" data-x-pane="memory" class="xPane" hidden>
+     <div class="xSub"><strong>私有 SRAM</strong><span>16 KiB</span><button id="xMap">↓ 源码映射</button></div>
+     <div id="xRamBar"></div><div id="xRamLegend"></div>
+     <div class="xSub"><b>内存窗口</b><label>地址 <input id="xAddress" value="0x0000" aria-label="内存地址"></label><button id="xStack">栈顶</button></div>
+     <div id="xWords"></div>
+     <div class="xSub"><b>全局变量</b><span>点击查看内存</span></div>
+     <div id="xGlobals"></div>
+    </div>
+    <div id="xGuide" data-x-pane="guide" class="xPane" hidden>
+     <h3>从一行 Fox 到 B32</h3>
+     <p>选择「五元素点积」，按「看 DOT8」。光标会停在乘加循环。切到「生成汇编」查看这条指令，再按「单指令」观察四组有符号乘法如何写回一个 32 位数。</p>
+     <h3>编译方式</h3>
+     <p>快速模式会尝试展开小循环，四列共用一个输入，自动合并对齐的有符号字节乘加。紧凑模式保留外层循环。标量模式关闭自动 DOT8。关闭优化保留常量折叠和寄存器分配。手写对照程序与 Fox 源码各自保存编辑内容。</p>
+     <h3>语法与接口</h3>
+     <p>使用 void main() 作为入口。支持 i8、u8、i16、u16、i32、u32，固定长度数组，if、for、while、break、continue、递归与最多四个参数。@ 指定按字节寻址的全局变量位置。窄类型计算提升至 32 位，赋值保留低位。数组越界会停止程序。</p>
+     <p>读取 KEY、EVENT、FRAME、HELD。用 out(槽号, 值) 写场景，show() 提交并等待下一帧。cycles()、retired()、stalls() 和 redirects() 读取硬件计数器。乘加使用 mac() 或 dot8()，还可调用 min、max、clz、sin8、ror、mulhi。</p>
+     <h3>操作</h3>
+     <p>Ctrl + Enter 编译运行，Ctrl + S 保存源文件。点行号或按 F9 设断点，F10 执行一条机器指令。左右方向键转向，上下键增压与制动。离开编辑区再操作。松开控制后恢复神经网络驾驶。页面刷新前请先导出草稿。</p>
+    </div>
+   </section>
+  </div>
+  <div class="xFoot"><span id="xNote" role="status"></span><span id="xImage"></span></div>
+ </div>
+</dialog>

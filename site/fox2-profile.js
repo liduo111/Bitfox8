@@ -30,7 +30,8 @@ const Fox2Profile=(()=>{
           if(op==='DOT8')profile.dot8++;
           if(op==='JAL'&&(e.word>>>20&15)===15)profile.calls++;
           if(op==='CSRR'&&!(e.word&0xfffff)){
-            profile.cyclesReads.push({pc:e.pc,value:e.value,cycle:e.cycle});
+            if(profile.cyclesReads.length<4096)profile.cyclesReads.push({pc:e.pc,value:e.value,cycle:e.cycle});
+            else profile.droppedReads=(profile.droppedReads||0)+1;
           }
           if(['LB','LBU','LH','LHU','LW'].includes(op)){
             profile.loads++;profile.bytesRead+=op==='LW'?4:op.startsWith('LH')?2:1;

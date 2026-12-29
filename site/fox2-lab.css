@@ -1,0 +1,293 @@
+/* Fox 2.0 workbench */
+#openFox2{padding:9px 11px;background:#ed5528;color:#fffdf0;box-shadow:0 2px #a63416;border-radius:7px}
+header #openB32,header #openFox{background:transparent;color:#32413e;box-shadow:none;padding-inline:5px}
+header #openB32 span,header #openFox span{display:none}
+header #openFox svg,header #openB32 svg,header #reset svg,header #code svg,header #bus svg{display:none}
+@media(max-width:1240px){header .power,header .utility svg{display:none}}
+@media(max-width:915px){header #launchRace{display:none}}
+@media(max-width:790px){header #openFox2{padding:7px}header #openB32,header #openFox{padding-inline:2px}}
+@media(max-width:670px){header .utility span{display:none}header .slots{display:none}header .utility{font-size:11px}}
+@media(max-width:590px){
+ header #openFox2{grid-column:2;grid-row:1;font-size:12px;padding:7px 9px;justify-self:end}
+ header #openB32{grid-column:3;grid-row:1}
+ header .version{display:none}
+ header #openFox,#openMesh,header #bus,header #code{padding:5px;font-size:12px}
+}
+@media(max-width:375px){header #openFox2{font-size:11px;padding:6px 7px}header #openB32{font-size:11px;padding-inline:2px}}
+@media(max-width:350px){
+ header,.playing header{column-gap:3px}
+ header #bus,header #code,header #openFox,header #openMesh{font-size:10px;padding-inline:2px}
+ header .brand svg{width:19px}
+ header h1{font-size:16px}
+}
+#fox2Lab{
+ --bg:#0d141d;--panel:#131e2a;--tint:#1b2937;--edge:#2b3c4b;--soft:#9fb3c4;--ink:#e6eff6;
+ --green:#66ebc5;--fire:#ffae71;--blue:#8dbdff;--red:#ff9491;--violet:#c2acff;
+ background:var(--bg);color:var(--ink);color-scheme:dark;font-size:13px;line-height:1.5;
+ width:min(1480px,97vw);height:min(1040px,96dvh);max-width:100vw;max-height:100dvh;padding:0;
+ border:1px solid #445766;border-radius:16px;overflow:hidden;box-shadow:0 22px 80px #01080aca;
+}
+#fox2Lab::backdrop{background:#03090edb;backdrop-filter:blur(6px)}
+#fox2Lab button,#fox2Lab select,#fox2Lab input{font:600 13px/1.2 "Microsoft YaHei UI","PingFang SC",sans-serif;background:var(--tint);border:1px solid #354756;border-radius:7px;color:var(--ink);padding:8px 11px;box-shadow:none;transform:none}
+#fox2Lab button:hover:not(:disabled),#fox2Lab select:hover{border-color:var(--green);color:var(--green)}
+#fox2Lab button:focus-visible,#fox2Lab select:focus-visible,#fox2Lab canvas:focus-visible{outline:2px solid var(--green);outline-offset:1px}
+#fox2Lab button:disabled{opacity:.43;cursor:default}
+#fox2Lab button[aria-pressed=true]{background:#153e3a;border-color:#38766d;color:var(--green)}
+#fox2Lab p{color:var(--soft);line-height:1.7;font-size:13px;margin:10px 0}
+#fox2Lab h3{margin:20px 0 6px;font-size:16px;color:var(--green)}
+#fox2Lab h3:first-child{margin-top:0}
+.xShell{height:100%;display:flex;flex-direction:column;min-height:0}
+.xHead,.xFiles,.xTools,.xChoose,.xTransport,.xLine,.xTabs,.xFoot,.xSub,.xSourceFoot,.xReplay,.xLegend,.xCompareTop{display:flex;gap:9px;align-items:center;min-width:0}
+.xHead,.xTools{flex-wrap:wrap;background:var(--panel);padding:11px 18px;border-bottom:1px solid var(--edge)}
+.xHead{background:#172430;gap:12px}
+.xHead svg{width:32px;height:auto}
+#xTitle{font:italic 950 23px/1 Arial,sans-serif;letter-spacing:-.8px;margin:0;white-space:nowrap}
+#xTitle b{color:var(--fire)}
+.xTarget{color:var(--green);border:1px solid #3f6d69;border-radius:5px;padding:3px 6px;font:700 12px/1 var(--mono)}
+.xTitleText{font-size:14px;font-weight:600;color:#bbcbd6}
+.xFiles,.xTransport{margin-left:auto}
+#fox2Lab .xFiles button{background:#1b2c39;padding:7px 10px;font-size:12px}
+#fox2Lab #xClose{border:none;background:none;font:400 23px/1 Arial;padding:0 4px}
+#fox2Lab #xBuild,#fox2Lab #xVerify{background:var(--green);color:#0e332b;border-color:transparent}
+#fox2Lab #xBuild:hover,#fox2Lab #xVerify:hover{background:#a0ffe4;color:#082820}
+#xState{display:inline-flex;align-items:center;gap:6px;min-width:68px;white-space:nowrap;font-weight:700;color:var(--green)}
+#xState:before{content:'';display:block;width:7px;height:7px;border-radius:50%;background:currentColor}
+#fox2Lab .xBad{color:var(--red)}
+.xGrid{display:grid;grid-template-columns:minmax(0,42%) minmax(0,58%);flex:1;min-height:0}
+.xLeft,.xRight,.xPane{min-width:0;min-height:0}
+.xLeft,.xRight{display:flex;flex-direction:column}
+.xLeft{background:#0c151e;border-right:1px solid var(--edge)}
+.xLine,.xTabs{padding:0 16px;min-height:44px;border-bottom:1px solid var(--edge);background:#111b26;gap:19px}
+#fox2Lab .xTabs button,#fox2Lab #xSrc,#fox2Lab #xAsm{
+ background:transparent;border:0;border-radius:0;border-bottom:2px solid transparent;color:var(--soft);padding:12px 0;
+}
+#fox2Lab .xTabs button[aria-pressed=true],#fox2Lab .xLine button[aria-pressed=true]{color:var(--green)!important;border-bottom-color:var(--green)!important}
+#fox2Lab [data-x-tab=source]{display:none}
+.xLine{gap:14px}
+#xFilename{margin-left:auto;color:var(--soft);font:13px var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#fox2Lab .xLine #xOriginal,#fox2Lab .xSourceFoot button,#fox2Lab .xSub button,#fox2Lab .xSub select,#fox2Lab .xSub input{
+ padding:6px 9px;font-size:12px;
+}
+.xEdit,.xPaper{position:relative;flex:1;min-height:0;min-width:0}
+.xEdit{display:flex;--lh:22px;--pt:13px}
+#xGutter{width:49px;overflow:hidden;text-align:right;background:#0f1b25;color:#738a9d;border-right:1px solid #1d2b39;padding-top:var(--pt);font:12px/var(--lh) var(--mono);user-select:none}
+#xGutter div{height:var(--lh);padding-right:10px;position:relative;cursor:pointer}
+#xGutter .xBreakLine:before{content:'';width:8px;height:8px;border-radius:50%;background:#ff806d;position:absolute;left:4px;top:7px}
+#xGutter div:hover,#xGutter .xHere{background:#1f4947;color:var(--green)}
+#fox2Lab #xEditor,#xPaint{
+ position:absolute;inset:0;width:100%;height:100%;border:0;outline:none;resize:none;overflow:auto;
+ font:14px/var(--lh) var(--mono),"Microsoft YaHei UI";font-variant-ligatures:none;tab-size:4;
+ padding:var(--pt) 14px;white-space:pre;background:transparent;letter-spacing:0;text-align:left;
+}
+#fox2Lab #xEditor{z-index:1;color:transparent;caret-color:#ffffff}
+#xEditor::selection{background:#4570a970}
+#xPaint{color:#dae8f1;pointer-events:none;overflow:hidden}
+#xPaint>div{height:var(--lh);width:max-content;min-width:100%}
+#xPaint .xHere{background:#163b38;box-shadow:-14px 0 #163b38}
+#xPaint .xWrong{background:#52262c}
+#xPaint .kw{color:#c8adff}#xPaint .num{color:#ffbd82}#xPaint .cm{color:#829bad}
+#xPaint .fn{color:#6bedd0}#xPaint .sym{color:#80c6ff}#xPaint .op{color:#ff93a9}
+.xSourceFoot,.xFoot{padding:9px 14px;border-top:1px solid var(--edge)}
+.xSourceFoot{color:var(--soft);font-size:12px;gap:7px}
+#xDot{margin-left:auto}#xLoc{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.xFoot{justify-content:space-between;background:#172430;color:#bdd0dc;font-size:12px}
+#xNote{max-height:3em;overflow:auto;overflow-wrap:anywhere}
+#xImage{font:12px var(--mono);color:var(--soft);white-space:nowrap}
+.xPane{flex:1;overflow:auto;padding:16px 19px;overscroll-behavior:contain;scrollbar-width:thin}
+#fox2Lab .xSub{min-height:28px;margin:9px 0;color:var(--soft);font-size:12px;flex-wrap:wrap}
+#fox2Lab .xSub:first-child{margin-top:0}
+.xSub b{font-size:14px;color:var(--ink)}
+.xSub strong{font-size:16px;color:var(--ink)}
+.xSub>button:last-child,.xSub>select,.xSub>label,.xSub>span:last-child{margin-left:auto}
+#xLive{display:flex;flex-direction:column}
+#xRace{min-height:100%;display:flex;flex-direction:column;flex:1}
+.xScreen{display:grid;place-items:center;position:relative;flex:1 1 350px;min-height:202px;background:#080f16;overflow:hidden;border-radius:10px;border:1px solid var(--edge)}
+#xScreen{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;image-rendering:pixelated}
+#xCover{position:absolute;inset:0;display:grid;place-items:center;background:#0d1823;color:var(--soft)}
+#xDrive{flex:1;text-align:center}
+#xAction{color:var(--green)}
+#xKeypad{display:none;gap:7px;margin:0 0 9px}
+#fox2Lab #xKeypad button{flex:1;touch-action:none;user-select:none;-webkit-touch-callout:none}
+#fox2Lab #xKeypad .xDown{background:#2d746a;color:white}
+.xMetrics,#xScores,#xRegisters,#xWords{display:grid;gap:8px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.xMetrics>div,#xScores>div,#xRegisters>div,#xWords>div{
+ border:1px solid #263747;border-radius:9px;background:var(--panel);padding:9px 12px;font-size:12px;color:var(--soft);
+}
+.xMetrics b,#xScores b,#xRegisters b,#xWords b{display:block;line-height:1.25;font:700 21px/1.3 var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.xMetrics>div:first-child b{color:var(--green)}
+.xMetrics>div:last-child b{color:var(--blue)}
+#xScores,#xRegisters,#xWords{grid-template-columns:repeat(4,minmax(0,1fr))}
+#xScores b{font-size:17px}
+#xScores .xWin{background:#143630;border-color:#2f625a}
+#xScores .xWin b,#xRegisters .xLast b{color:var(--green)}
+#xScores .xNeg b{color:var(--fire)}
+#xRaceFrame{font:600 13px var(--mono)}
+#xCompareNow,#xMatCompare{color:var(--green)!important}
+.xBoard{display:grid;grid-template-columns:minmax(0,1.42fr) minmax(170px,1fr);gap:18px;margin:14px 0;align-items:center}
+#xHeat{width:100%;aspect-ratio:1;cursor:crosshair;touch-action:manipulation}
+.xLegend{font:11px var(--mono);margin-top:5px;color:var(--soft)}
+.xLegend i{flex:1;background:linear-gradient(90deg,#f69c64,#243346 48%,#243346 52%,#63efc9);height:6px;border-radius:5px}
+.xCalc{background:var(--panel);border-radius:10px;padding:12px;border:1px solid var(--edge)}
+#xCell{font:700 14px var(--mono);flex:1;color:var(--ink)}
+#xCellValue{font:700 18px var(--mono);color:var(--green)}
+#xTerms{font:12px/1.6 var(--mono);color:#e0edf6;margin-top:8px;overflow-wrap:anywhere}
+#xProducts>button{width:100%;border:0;background:transparent;border-radius:4px;display:flex;align-items:center;font:12px/1.5 var(--mono);padding:4px 0;gap:8px;color:var(--soft)}
+#xProducts>button>b{width:59px;text-align:right;color:#e0edf6}
+#xProducts>button>span:first-child{width:42px}
+.xGauge{position:relative;flex:1;height:9px;border-radius:2px;background:#233546}
+.xGauge i{position:absolute;height:100%;border-radius:2px;background:var(--green)}
+.xGauge:after{position:absolute;content:'';left:50%;height:100%;width:1px;background:#9fb4c1}
+#xSum{font:12px/1.7 var(--mono);border-top:1px solid var(--edge);margin-top:7px;padding-top:8px;color:var(--soft)}
+#xHits{color:var(--green)}
+.xBenchNav{gap:6px}
+.xCompareTop{gap:0;background:var(--panel);border:1px solid var(--edge);border-radius:10px;margin:14px 0;padding:16px 0}
+.xCompareTop>div{flex:1;min-width:0;display:flex;flex-direction:column;padding:0 17px;gap:5px}
+.xCompareTop>div+div{border-left:1px solid var(--edge)}
+.xCompareTop span,.xCompareTop select{font-size:12px;color:var(--soft);height:24px}
+#fox2Lab #xReference{align-self:flex-start;padding:2px 4px;max-width:100%;font-size:12px;color:var(--fire)}
+.xCompareTop b{font:700 clamp(19px,1.9vw,29px)/1.28 var(--mono);overflow-wrap:anywhere}
+#xFoxValue{color:var(--green)}#xHandValue{color:var(--fire)}
+#fox2Lab .xBar{display:grid;grid-template-columns:127px 1fr 88px;width:100%;padding:9px 6px;gap:12px;align-items:center;background:none;border:0;border-radius:5px;text-align:left}
+#fox2Lab .xBar:hover{background:#182837}
+.xBar>span{font-size:13px}.xBar>b{text-align:right;font:600 14px var(--mono)}
+.xTrack{height:11px;border-radius:3px;background:#1b2d3b;text-align:left}
+.xTrack i{display:block;background:#52718a;height:100%;border-radius:3px}
+#fox2Lab .xBar.best{color:var(--green)}
+#fox2Lab .xBar.ref{color:var(--fire)}
+.xBar.best i{background:var(--green)}.xBar.ref i{background:var(--fire)}
+#xEvidence{margin-top:13px;padding:12px 14px;background:#112e2e;color:#8edaca;border-left:3px solid var(--green);border-radius:4px}
+.xReplay{margin-top:13px}
+#xVerified{color:var(--soft);font-size:12px}
+#xProgress{width:100%;accent-color:var(--green)}
+.xPane pre,#xCurrent,#xAsmRow{font:14px/1.6 var(--mono);white-space:pre-wrap;word-break:break-word;background:#142638;border-radius:8px;color:var(--green);padding:10px;margin:0 0 10px}
+#xRegisters,#xWords{gap:5px}
+#xRegisters>div,#xWords>div{font:12px var(--mono);padding:7px 10px;border-radius:5px;min-width:0}
+#xRegisters b,#xWords b{font-size:14px}
+#xLanes{margin:12px 0 6px;background:#183531;padding:11px 13px;border-radius:6px;font:13px/1.6 var(--mono);color:var(--green);overflow-wrap:anywhere}
+#fox2Lab #xTrace button,#fox2Lab #xGlobals button{
+ display:grid;grid-template-columns:55px 62px 1.3fr 1fr;gap:8px;padding:6px 5px;
+ width:100%;background:transparent;border:0;border-bottom:1px solid var(--edge);
+ font:13px/1.45 var(--mono);color:var(--soft);text-align:left;border-radius:0;
+}
+#fox2Lab #xGlobals button{grid-template-columns:66px minmax(95px,.9fr) 74px minmax(0,1.5fr)}
+#xGlobals button>span,#xTrace button>span{overflow:hidden;text-overflow:ellipsis}
+#xGlobals button span:nth-child(2),#xTrace button span:nth-child(3){color:var(--ink)}
+#fox2Lab #xGlobals button:hover,#fox2Lab #xTrace button:hover{background:#1b2d3a;color:var(--green)}
+#xRamBar{display:flex;height:23px;border-radius:5px;background:#1e3041;overflow:hidden}
+#xRamBar span:first-child{background:var(--green)}
+#xRamBar span:last-child{background:var(--fire);margin-left:auto}
+#xRamLegend{color:var(--soft);font:13px/1.5 var(--mono);margin:8px 0 16px}
+#fox2Lab #xAddress{width:76px;font-family:var(--mono)}
+.xResultHero{padding:22px 18px;background:#132c2c;border:1px solid #29534c;border-radius:10px;color:#a7c6bf;margin-bottom:14px}
+.xResultHero b{display:block;color:var(--green);font:700 38px/1.3 var(--mono);overflow-wrap:anywhere}
+.xResultRow{display:flex;flex-wrap:wrap;gap:8px;padding:9px 0;border-bottom:1px solid var(--edge);align-items:center;color:var(--soft)}
+.xResultRow b{color:#e4f1f9;font-family:var(--mono);overflow-wrap:anywhere}
+#fox2Lab .xSub button{margin-left:0}
+#fox2Lab .xSub button:last-child:not(#xThirty):not(#xBenchMat){margin-left:auto}
+@media(pointer:coarse),(max-width:840px){#xKeypad{display:flex}}
+@media(max-width:1100px){
+ .xGrid{grid-template-columns:40% 60%}
+ .xHead,.xTools{padding-inline:12px}
+ #fox2Lab .xTools button,#fox2Lab .xTools select{font-size:12px;padding:8px}
+ .xTools,.xTransport,.xChoose,.xSourceFoot{gap:6px}
+ .xHead{gap:9px}
+ .xTabs,.xLine{gap:12px;padding-inline:12px}
+ .xPane{padding:12px}
+ #fox2Lab #xEditor,#xPaint{font-size:13px}
+ .xBoard{gap:10px}
+ .xCalc{padding:10px}
+ #xRegisters b,#xWords b{font-size:12px}
+ .xCompareTop>div{padding-inline:10px}
+ .xMetrics>div,#xScores>div{padding:9px}
+}
+@media(max-width:880px){
+ #fox2Lab{width:100vw;height:100dvh;max-width:100vw;border-radius:0;border:none}
+ .xHead,.xTools{padding:8px 12px;gap:8px}
+ .xGrid{display:flex;flex-direction:column}
+ .xLeft,.xRight{flex:1;border:0}
+ .xLeft{display:none}
+ .xGrid.xSourceMode .xLeft{display:flex}
+ .xGrid.xSourceMode .xRight{order:-1;flex:none}
+ .xGrid.xSourceMode .xPane{display:none}
+ #fox2Lab [data-x-tab=source]{display:block}
+ .xTabs{justify-content:space-between}
+ .xFoot{padding:8px 12px}
+ #xImage{display:none}
+ .xTitleText{display:none}
+ #fox2Lab #xEditor,#xPaint{font-size:14px}
+}
+@media(max-width:740px){
+ #fox2Lab{font-size:12px}
+ .xChoose,.xTransport{width:100%}
+ #fox2Lab .xChoose select{min-width:0;flex:1;width:0}
+ #fox2Lab #xExample{flex:1.25}
+ .xTransport button{flex:1}
+ #xState{min-width:56px}
+ .xHead,.xTools{padding:8px 10px;gap:6px}
+ .xHead svg{width:24px}
+ #xTitle{font-size:19px}
+ .xTarget{font-size:10px;padding:3px}
+ .xFiles{gap:5px}
+ #fox2Lab .xFiles button{padding:6px;font-size:11px}
+ #fox2Lab #xClose{padding:0 2px}
+ .xTabs{gap:5px;min-height:36px;padding:0 10px}
+ #fox2Lab .xTabs button{padding:10px 0;font-size:12px}
+ .xScreen{flex:0 0 auto;aspect-ratio:5/3;min-height:0}
+ .xSub,#fox2Lab .xSub{gap:6px}
+ #xRaceFrame,#xAction,#xDrive{font-size:11px}
+ #xDrive{display:none}
+ #fox2Lab #xSound{margin-left:auto}
+ #xRace .xSub b{font-size:12px}
+ #xAction{order:3;width:100%}
+ #fox2Lab .xSub button,#fox2Lab .xSub select{padding:6px;font-size:11px}
+ .xBoard{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr)}
+ .xCompareTop{padding:11px 0;margin:11px 0}
+ .xCompareTop>div{padding-inline:8px}
+ .xCompareTop b{font-size:clamp(15px,4vw,22px)}
+ #fox2Lab .xBar{grid-template-columns:106px 1fr 68px;gap:8px;padding-inline:3px}
+ .xBar>span,.xBar>b{font-size:12px}
+ .xMetrics,#xScores{gap:5px}
+ .xMetrics b{font-size:17px}
+ #xScores b{font-size:15px}
+ #xScores>div{padding:7px}
+ .xMetrics>div{padding:8px}
+ #xRegisters>div,#xWords>div{padding:5px}
+ #fox2Lab #xTrace button,#fox2Lab #xGlobals button{font-size:11px;grid-template-columns:42px 44px minmax(91px,1.35fr) minmax(66px,1fr);gap:4px;padding-inline:2px}
+ #fox2Lab #xGlobals button{grid-template-columns:44px minmax(80px,1fr) 54px minmax(0,1.2fr)}
+}
+@media(max-width:530px){
+ .xBoard{display:block}
+ .xBoard>div:first-child{max-width:320px;margin:auto}
+ .xCalc{margin-top:11px}
+ #xProducts{display:grid;grid-template-columns:1fr 1fr;column-gap:14px}
+ #xProducts>button{font-size:11px;gap:5px}
+ #xProducts>button>b{width:45px}
+ #xProducts>button>span:first-child{width:31px}
+ .xTarget,.xHead svg{display:none}
+ .xPane{padding:11px}
+ #xGutter{width:36px;font-size:11px}
+ #xGutter div{padding-right:6px}
+ .xMetrics>div{font-size:11px}
+ #xRegisters b,#xWords b{font-size:11px;line-height:1.35}
+ #fox2Lab #xReference{font-size:11px}
+}
+@media(max-width:388px){
+ .xHead,.xTools{padding:6px;gap:5px}
+ #fox2Lab .xFiles button{padding:6px 4px;font-size:10px}
+ .xFiles{gap:3px}
+ #xTitle{font-size:16px}
+ .xPane{padding:9px}
+ .xTabs{padding-inline:6px}
+ #fox2Lab .xTabs button{font-size:11px}
+ #fox2Lab .xTools button,#fox2Lab .xTools select{padding:7px 5px;font-size:11px}
+ .xCompareTop>div{padding-inline:5px}
+ .xCompareTop span{font-size:11px}
+ .xMetrics b{font-size:15px}
+ #xScores b{font-size:13px}
+ #xWords,#xRegisters{grid-template-columns:repeat(2,1fr)}
+ #xWords>div,#xRegisters>div{display:flex;justify-content:space-between;align-items:center}
+ #fox2Lab .xSub b{font-size:11px}
+ #fox2Lab .xBar{grid-template-columns:94px 1fr 59px;gap:6px}
+ #xAction{order:3}
+ .xSourceFoot{padding:7px}
+}
