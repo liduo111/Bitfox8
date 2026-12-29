@@ -1,6 +1,21 @@
-// Board-independent V6.6 top. Provide a 25.2 MHz pixel clock and synchronous
+// Board-independent V6.9 top. Provide a 25.2 MHz pixel clock and synchronous
 // active-high reset. Buttons [5:0] brake, boost, B/back, A/ok, next, previous.
 module bitfox_system #(parameter integer STABLE=100800, B32=0)(
+    // B32 only. Tie unused request inputs low. Native port 0 occupies
+    // the low slice of each acc_* bus, port 1 the high slice.
+    input wire [3:0] s_mem_awid, input wire [31:0] s_mem_awaddr, input wire [7:0] s_mem_awlen,
+    input wire [2:0] s_mem_awsize, input wire [1:0] s_mem_awburst, input wire s_mem_awlock,
+    input wire s_mem_awvalid, output wire s_mem_awready, input wire [127:0] s_mem_wdata,
+    input wire [15:0] s_mem_wstrb, input wire s_mem_wlast, input wire s_mem_wvalid, output wire s_mem_wready,
+    output wire [3:0] s_mem_bid, output wire [1:0] s_mem_bresp, output wire s_mem_bvalid,
+    input wire s_mem_bready, input wire [3:0] s_mem_arid, input wire [31:0] s_mem_araddr,
+    input wire [7:0] s_mem_arlen, input wire [2:0] s_mem_arsize, input wire [1:0] s_mem_arburst,
+    input wire s_mem_arlock, input wire s_mem_arvalid, output wire s_mem_arready,
+    output wire [3:0] s_mem_rid, output wire [127:0] s_mem_rdata, output wire [1:0] s_mem_rresp,
+    output wire s_mem_rlast, output wire s_mem_rvalid, input wire s_mem_rready, input wire [1:0] acc_valid,
+    input wire [3:0] acc_op, input wire [31:0] acc_word, input wire [255:0] acc_din,
+    input wire [31:0] acc_be, output wire [1:0] acc_ready, output wire [1:0] acc_rvalid,
+    output wire [255:0] acc_dout,
     input wire clk,reset,input wire [5:0] raw,input wire gpu_select,shared_art,v6_select,
     output wire [15:0] rgb,output wire hs,vs,de,output wire [9:0] sx,sy,
     output wire [9:0] tmds_r,tmds_g,tmds_b,
@@ -90,6 +105,20 @@ module bitfox_system #(parameter integer STABLE=100800, B32=0)(
         assign insn=0;
         assign din=0;
         bf_b32_soc cpu(
+            .s_mem_awid(s_mem_awid), .s_mem_awaddr(s_mem_awaddr), .s_mem_awlen(s_mem_awlen),
+            .s_mem_awsize(s_mem_awsize), .s_mem_awburst(s_mem_awburst), .s_mem_awlock(s_mem_awlock),
+            .s_mem_awvalid(s_mem_awvalid), .s_mem_awready(s_mem_awready), .s_mem_wdata(s_mem_wdata),
+            .s_mem_wstrb(s_mem_wstrb), .s_mem_wlast(s_mem_wlast), .s_mem_wvalid(s_mem_wvalid),
+            .s_mem_wready(s_mem_wready), .s_mem_bid(s_mem_bid), .s_mem_bresp(s_mem_bresp),
+            .s_mem_bvalid(s_mem_bvalid), .s_mem_bready(s_mem_bready), .s_mem_arid(s_mem_arid),
+            .s_mem_araddr(s_mem_araddr), .s_mem_arlen(s_mem_arlen), .s_mem_arsize(s_mem_arsize),
+            .s_mem_arburst(s_mem_arburst), .s_mem_arlock(s_mem_arlock), .s_mem_arvalid(s_mem_arvalid),
+            .s_mem_arready(s_mem_arready), .s_mem_rid(s_mem_rid), .s_mem_rdata(s_mem_rdata),
+            .s_mem_rresp(s_mem_rresp), .s_mem_rlast(s_mem_rlast), .s_mem_rvalid(s_mem_rvalid),
+            .s_mem_rready(s_mem_rready), .acc_valid(acc_valid), .acc_op(acc_op), .acc_word(acc_word),
+            .acc_din(acc_din), .acc_be(acc_be), .acc_ready(acc_ready), .acc_rvalid(acc_rvalid), .acc_dout(acc_dout),
+            .mem_req(), .mem_take(), .mem_op(), .mem_addr(), .mem_lock(), .xbusy(), .xirq(), .local_take(),
+            .local_wr(),
             .clk(clk),.reset(reset),.fire(fire),.buttons(level),.pressed(hit),
             .running(running),.ready(ready),.show(show),.commit(commit),.we(we),
             .scene_addr(scene_addr),.dout(dout),.pc(byte_pc),.fault(reason),
@@ -117,6 +146,10 @@ module bitfox_system #(parameter integer STABLE=100800, B32=0)(
             .tx_addr(tx_addr), .tx_data(tx_data), .tx_strb(tx_strb), .tx_wait(tx_wait)
         );
     end else begin : classic_cpu
+        assign s_mem_awready=0; assign s_mem_wready=0; assign s_mem_bid=0; assign s_mem_bresp=0;
+        assign s_mem_bvalid=0; assign s_mem_arready=0; assign s_mem_rid=0; assign s_mem_rdata=0;
+        assign s_mem_rresp=0; assign s_mem_rlast=0; assign s_mem_rvalid=0; assign acc_ready=0;
+        assign acc_rvalid=0; assign acc_dout=0;
         bf_soc cpu(
             .clk(clk),.reset(reset),.fire(fire),.buttons(level),.pressed(hit),
             .cart(cart),.prefs(prefs),.paused(paused),.auto_mode(auto_mode),.running(running),

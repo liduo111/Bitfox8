@@ -17,8 +17,20 @@ task verify_u32(input [31:0] v);
         cross_field=cross_field+1;
     end
 endtask
+function [31:0] local_word(input integer idx);
+    integer row;
+    begin
+        row=idx>>2;
+        case(idx%4)
+            0:local_word=dut.ram.store.lane[0].words[row];
+            1:local_word=dut.ram.store.lane[1].words[row];
+            2:local_word=dut.ram.store.lane[2].words[row];
+            3:local_word=dut.ram.store.lane[3].words[row];
+        endcase
+    end
+endfunction
 task verify_ram(input integer idx);begin
-    verify_u32({dut.ram.b3[idx],dut.ram.b2[idx],dut.ram.b1[idx],dut.ram.b0[idx]});
+    verify_u32(local_word(idx));
 end endtask
 task compare_programs;
     reg [31:0] cases,race,meta,n,value;

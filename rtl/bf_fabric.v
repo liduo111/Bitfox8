@@ -3,13 +3,16 @@
 `include "bf_map.vh"
 module bf_fabric #(
     parameter [31:0] PROGRAM_BASE=`BF_PROGRAM,
-    parameter [31:0] ABI=`BF_VERSION
+    parameter [31:0] ABI=`BF_VERSION,
+    parameter integer XMEM=0
 )(
     input wire clk,reset,
     input wire cpu_req,cpu_write,cpu_indirect,
     input wire [31:0] cpu_addr,cpu_data, input wire [3:0] cpu_strb,
     output wire cpu_done, output wire [31:0] cpu_result, output wire [1:0] cpu_status,
     input wire [31:0] local_rd, video_status,
+    output wire x_cs,output wire [31:0] x_data,
+    input wire x_ready,x_bad,input wire [31:0] x_rd,
     output wire program_cs,output wire [31:0] program_data,
     input wire [31:0] program_rd,input wire program_bad,
     output wire mesh_we,output wire [9:0] mesh_addr,
@@ -142,7 +145,14 @@ module bf_fabric #(
     assign dev_strb=tx_strb;
     assign dev_prot=prot;
     assign tx_wait=age;
-    assign tx_valid=valid && (!dev_valid || dev_ready || age==31);
+    // Internal bounded-latency window. Unlike the external peripheral it
+    // cannot time out between a granted atomic and the returning data.
+    wire [31:0] region=tx_addr & `BF_XMASK;
+    wire x_select=XMEM!=0 && ((tx_addr & 32'hfffff000)==`BF_XCTRL ||
+                  region==`BF_XRAM || region==`BF_XADD || region==`BF_XSWAP);
+    assign x_cs=valid && aligned && x_select;
+    assign x_data=payload;
+    assign tx_valid=valid && (!dev_valid || dev_ready || age==31) && (!x_cs || x_ready);
     reg [31:0] transactions,errors,waits,last_bad;
     always @(posedge clk)begin
         if(reset)begin
@@ -208,7 +218,7 @@ module bf_fabric #(
             else case(index)
                 0:result=32'h42463835; // BF85
                 1:result=ABI;
-                2:result={26'b0,2'b11,dev_present,1'b1,1'b1,1'b1};
+                2:result={25'b0,XMEM!=0,2'b11,dev_present,1'b1,1'b1,1'b1};
                 3:result=transactions;
                 4:result=errors;
                 5:result=waits;
@@ -216,6 +226,8 @@ module bf_fabric #(
                 7:result=video_status;
                 default:status=SLVERR;
             endcase
+        end else if(x_select)begin
+            if(x_bad)status=SLVERR;else result=x_rd;
         end else if(ext && dev_present)begin
             if(!dev_ready || dev_error)status=SLVERR;
             else result=dev_rdata;

@@ -24,7 +24,59 @@ module b32;
     wire [15:0] dev_addr;
     wire [31:0] dev_wdata;
     wire [2:0] dev_prot;
+    // Additional V6.9 data pins. Older B32 benches leave all requests idle.
+    reg [3:0] s_mem_awid=0;
+    reg [31:0] s_mem_awaddr=0;
+    reg [7:0] s_mem_awlen=0;
+    reg [2:0] s_mem_awsize=0;
+    reg [1:0] s_mem_awburst=0;
+    reg s_mem_awlock=0;
+    reg s_mem_awvalid=0;
+    wire s_mem_awready;
+    reg [127:0] s_mem_wdata=0;
+    reg [15:0] s_mem_wstrb=0;
+    reg s_mem_wlast=0;
+    reg s_mem_wvalid=0;
+    wire s_mem_wready;
+    wire [3:0] s_mem_bid;
+    wire [1:0] s_mem_bresp;
+    wire s_mem_bvalid;
+    reg s_mem_bready=0;
+    reg [3:0] s_mem_arid=0;
+    reg [31:0] s_mem_araddr=0;
+    reg [7:0] s_mem_arlen=0;
+    reg [2:0] s_mem_arsize=0;
+    reg [1:0] s_mem_arburst=0;
+    reg s_mem_arlock=0;
+    reg s_mem_arvalid=0;
+    wire s_mem_arready;
+    wire [3:0] s_mem_rid;
+    wire [127:0] s_mem_rdata;
+    wire [1:0] s_mem_rresp;
+    wire s_mem_rlast;
+    wire s_mem_rvalid;
+    reg s_mem_rready=0;
+    reg [1:0] acc_valid=0;
+    reg [3:0] acc_op=0;
+    reg [31:0] acc_word=0;
+    reg [255:0] acc_din=0;
+    reg [31:0] acc_be=0;
+    wire [1:0] acc_ready;
+    wire [1:0] acc_rvalid;
+    wire [255:0] acc_dout;
     bf_b32_soc dut(
+        .s_mem_awid(s_mem_awid), .s_mem_awaddr(s_mem_awaddr), .s_mem_awlen(s_mem_awlen),
+        .s_mem_awsize(s_mem_awsize), .s_mem_awburst(s_mem_awburst), .s_mem_awlock(s_mem_awlock),
+        .s_mem_awvalid(s_mem_awvalid), .s_mem_awready(s_mem_awready), .s_mem_wdata(s_mem_wdata),
+        .s_mem_wstrb(s_mem_wstrb), .s_mem_wlast(s_mem_wlast), .s_mem_wvalid(s_mem_wvalid),
+        .s_mem_wready(s_mem_wready), .s_mem_bid(s_mem_bid), .s_mem_bresp(s_mem_bresp),
+        .s_mem_bvalid(s_mem_bvalid), .s_mem_bready(s_mem_bready), .s_mem_arid(s_mem_arid),
+        .s_mem_araddr(s_mem_araddr), .s_mem_arlen(s_mem_arlen), .s_mem_arsize(s_mem_arsize),
+        .s_mem_arburst(s_mem_arburst), .s_mem_arlock(s_mem_arlock), .s_mem_arvalid(s_mem_arvalid),
+        .s_mem_arready(s_mem_arready), .s_mem_rid(s_mem_rid), .s_mem_rdata(s_mem_rdata),
+        .s_mem_rresp(s_mem_rresp), .s_mem_rlast(s_mem_rlast), .s_mem_rvalid(s_mem_rvalid),
+        .s_mem_rready(s_mem_rready), .acc_valid(acc_valid), .acc_op(acc_op), .acc_word(acc_word),
+        .acc_din(acc_din), .acc_be(acc_be), .acc_ready(acc_ready), .acc_rvalid(acc_rvalid), .acc_dout(acc_dout),
         .clk(clk),.reset(reset),.fire(fire),.buttons(6'd0),.pressed(keys),.pc(pc),
         .ready(ready),.show(show),.commit(commit),.we(we),.fault(reason),
         .scene_addr(out_addr),.dout(out_data),.halted(halted),.running(running),.dev_strb(strb),
@@ -113,6 +165,7 @@ module b32;
     end endtask
     task next_frame;begin fire=1;tick;fire=0;end endtask
     `include "../sim/b32-cross.svh"
+    `include "../sim/fabric.svh"
     integer i,outs=0,transfers=0,presented=0,irqs=0;
     always @(posedge clk)begin
         if(we && !$test$plusargs("cross"))begin
@@ -125,6 +178,10 @@ module b32;
     end
     initial begin
         repeat(3)tick;
+        if($test$plusargs("fabric"))begin
+            test_fabric;
+            $finish;
+        end
         if($test$plusargs("cross"))begin
             compare_programs;
             $finish;
@@ -201,7 +258,7 @@ module b32;
         publish(2);next_frame;while(running)tick;
         if(!halted || dut.retired!==33)$fatal(1,"final HLT %d",dut.retired);
         publish(0);launch;
-        if(dut.ram.b3[4095]!==0 || dut.core.regs[6]!==0)$fatal(1,"SRAM scrub");
+        if(local_word(4095)!==0 || dut.core.regs[6]!==0)$fatal(1,"SRAM scrub");
         next_frame;while(running)tick;
         if(!halted||dut.retired!==1)$fatal(1,"replacement");
         $display("PASS B32 hardware AXI, split AW/W, backpressure, wait states, DOT8, MULH/U, DIV, SRAM, timer IRQ, SHOW and publication");
