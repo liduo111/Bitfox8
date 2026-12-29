@@ -28,6 +28,32 @@ i32 dot_i8(u32 a, u32 b, u32 count, i32 sum) {
 
 // A group of four columns shares the left input. Relative word indices
 // stay inside checked Fox arrays even after validating the handles.
+void __fx_row32(u32 row, u32 base, u32 limit, u32 outWord) {
+    u32 rowBase = bounded(row, max(1, i32(HEAP_BYTES / 4) - 7));
+    u32 col = base;
+    while (col < limit) {
+        u32 colBase = bounded(col, max(1, i32(HEAP_BYTES / 4) - 31));
+        u32 dstBase = bounded(outWord, max(1, i32(HEAP_BYTES / 4) - 3));
+        i32 c0 = 0;
+        i32 c1 = 0;
+        i32 c2 = 0;
+        i32 c3 = 0;
+        for (u32 k = 0; k < 8; k++) {
+            u32 vec = __fx_heap[rowBase + k];
+            c0 = dot8(c0, vec, __fx_heap[colBase + k]);
+            c1 = dot8(c1, vec, __fx_heap[colBase + 8 + k]);
+            c2 = dot8(c2, vec, __fx_heap[colBase + 16 + k]);
+            c3 = dot8(c3, vec, __fx_heap[colBase + 24 + k]);
+        }
+        __fx_heap[dstBase] = c0;
+        __fx_heap[dstBase + 1] = c1;
+        __fx_heap[dstBase + 2] = c2;
+        __fx_heap[dstBase + 3] = c3;
+        col += 32;
+        outWord += 4;
+    }
+}
+
 void __fx_mm32(u32 dst, u32 a, u32 bt) {
     u32 outWord = __fx_offset[dst] >> 2;
     u32 row = __fx_offset[a] >> 2;
@@ -35,26 +61,8 @@ void __fx_mm32(u32 dst, u32 a, u32 bt) {
     u32 base = __fx_offset[bt] >> 2;
     u32 limit = base + (__fx_len[bt] >> 2);
     while (row < end) {
-        u32 col = base;
-        while (col < limit) {
-            i32 c0 = 0;
-            i32 c1 = 0;
-            i32 c2 = 0;
-            i32 c3 = 0;
-            for (u32 k = 0; k < 8; k++) {
-                u32 vec = __fx_heap[row + k];
-                c0 = dot8(c0, vec, __fx_heap[col + k]);
-                c1 = dot8(c1, vec, __fx_heap[col + 8 + k]);
-                c2 = dot8(c2, vec, __fx_heap[col + 16 + k]);
-                c3 = dot8(c3, vec, __fx_heap[col + 24 + k]);
-            }
-            __fx_heap[outWord] = c0;
-            __fx_heap[outWord + 1] = c1;
-            __fx_heap[outWord + 2] = c2;
-            __fx_heap[outWord + 3] = c3;
-            col += 32;
-            outWord += 4;
-        }
+        __fx_row32(row, base, limit, outWord);
+        outWord += (limit - base) >> 3;
         row += 8;
     }
 }

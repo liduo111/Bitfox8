@@ -3,6 +3,7 @@
 const fs=require('node:fs'),path=require('node:path'),{parseArgs}=require('node:util');
 const F=require('../site/fox2.js'),B=require('../site/b32.js'),H=require('../site/b32-host.js');
 const Prof=require('../site/fox2-profile.js');
+const Inspect=require('../site/fox2-inspect.js');
 const help=[
   'Fox 2.0 · B32 / BFX2 · Node.js 20+',
   '  node tools/fox.cjs compile in.fox2 [-o out.bfx2] [--asm out.b32] [--map out.json]',
@@ -71,16 +72,27 @@ function main(argv=process.argv.slice(2)){
     if(state.rc!==1)break;
     shows++;
   }
-  const values=(build?.layout||[]).map(v=>Prof.read(d,v));
+  const runtime=build?.runtime?Inspect.attach(d,build).snapshot():undefined;
+  const values=(build?.layout||[]).filter(v=>!v.file).map(v=>Prof.read(d,v));
   const loc=build?.listing[state.pc>>>2];
   const report=profiler?.report();
   const summary=[label,shows+' SHOW · '+state.reason+' at '+B.hex(state.pc,4)+
     (loc?' · line '+loc.line+' '+loc.detail:''),state.cycles+' clocks · '+state.retired+' retired · '+state.stalls+' stalls'];
   if(report)summary.push(report.dot8+' DOT8 · '+report.mac+' MAC · stack peak '+report.stackPeak+
     ' bytes · '+report.spills+' spills · '+report.reloads+' reloads');
+  if(runtime?.heap){
+    const h=runtime.heap;
+    summary.push('heap '+h.used+'/'+h.capacity+' B · peak '+h.peak+' B · '+h.live+' live · largest gap '+
+      h.largest+' B · '+h.errors+' errors · last '+h.reason+(h.consistent?'':' · partial update'));
+  }
+  if(runtime?.scheduler){
+    const q=runtime.scheduler;
+    summary.push(q.ticks+' ticks · '+q.completed+'/'+q.tasks.length+' tasks completed');
+  }
   for(const x of values)summary.push(B.hex(x.addr,4)+' '+x.type+' '+x.name+' = '+x.data.slice(0,12).join(', ')+
     (x.data.length>12?' … ['+x.data.length+']':''));
-  print({...meta,upload,shows,state,location:loc,regs:[...d.regs],values,profile:report},summary.join('\n'));
+  if(loc?.file)summary.push(loc.file+' line '+loc.fileLine);
+  print({...meta,upload,shows,state,location:loc,regs:[...d.regs],values,profile:report,runtime},summary.join('\n'));
   if(![1,2].includes(state.rc))process.exitCode=2;
 }
 module.exports=main;

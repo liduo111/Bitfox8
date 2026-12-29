@@ -72,6 +72,11 @@ const Fox2Loops=(()=>{
   }
   function expand(s,loop,ranges,vector){
     if(!vector||!loop||loop.n>16||s.body.kind!=='block'||s.body.body.length>6)return false;
+    // Expand explicit four-lane streams too. These bodies cannot jump,
+    // mutate the induction variable or change the number of iterations.
+    if(loop.n<=8&&s.body.body.some(x=>x.kind==='assign'&&x.right.name==='dot8')&&
+       s.body.body.every(x=>x.kind==='var'&&!x.elements||x.kind==='assign'&&x.right.name==='dot8'))
+      return true;
     const inner=s.body.body.filter(x=>x.kind==='for');
     if(inner.length!==1||s.body.body.some(x=>!['assign','var','for'].includes(x.kind)))return false;
     const r=new Map(ranges);r.set(loop.v,loop.range);

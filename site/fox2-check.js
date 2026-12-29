@@ -40,7 +40,8 @@ const Fox2Check=(()=>{
     const globals=new Map(),functions=new Map(),scopes=[globals],layout=[];
     const used=new Uint8Array(16384);
     let fn,loops=0,staticEnd=0,depth=0;
-    const intrinsic=name=>Object.hasOwn(arities,name)||Object.hasOwn(types,name)||ports.includes(name);
+    const bounded=name=>tree.imports?.length&&name==='bounded';
+    const intrinsic=name=>bounded(name)||Object.hasOwn(arities,name)||Object.hasOwn(types,name)||ports.includes(name);
     function bind(n){
       if(intrinsic(n.name)||functions.has(n.name)||scopes.at(-1).has(n.name))
         fail(n.t,'名称重复或已保留 '+n.name);
@@ -69,7 +70,13 @@ const Fox2Check=(()=>{
       n.args.forEach(expr);
       const {name,args}=n,[a,b]=args;
       function arity(k){if(args.length!==k)fail(n.t,name+' 需要 '+k+' 个参数')}
-      if(Object.hasOwn(types,name)){
+      if(bounded(name)){
+        arity(2);
+        if(!Number.isInteger(b.num)||b.num<1||b.num>16384)
+          fail(b.t,'bounded 的上界必须是 1 到 16384 的常量');
+        if(a.num!==undefined&&(a.num<0||a.num>=b.num))fail(a.t,'bounded 输入越界');
+        n.limit=b.num;n.size=4;
+      }else if(Object.hasOwn(types,name)){
         arity(1);n.size=types[name];
         if(a.num!==undefined)n.num=cast(a.num,n.size);
       }else if(Object.hasOwn(arities,name)){
@@ -182,6 +189,7 @@ const Fox2Check=(()=>{
           if(n.left.kind!=='name'&&n.left.kind!=='index')fail(n.t,'此处需要可写变量');
           expr(n.left);expr(n.right);
           const dst=n.left.ref;
+          dst.mutated=true;
           if(dst.constant||dst.io)fail(n.t,'不能写入 '+dst.name);
           if(n.op!=='='){
             n.calc={kind:'binary',op:n.op.slice(0,-1),t:n.t,left:n.left,right:n.right};
