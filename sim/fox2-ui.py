@@ -142,7 +142,18 @@ with sync_playwright() as pw:
     edit(src.replace('N = 32','N = 31'))
     halted()
     expect('Hits','961 / 961 一致')
-    assert labels('MatMetrics')[2]=='0'
+    assert labels('MatMetrics')==['191,335','206,729','0']
+    dense=[list(map(int,line.split(','))) for line in save('CSV').decode().splitlines()]
+    assert len(dense)==31 and all(len(row)==31 for row in dense)
+    edit(Path('experiments/fox2/pad31.fox2').read_text(encoding='utf8'))
+    halted()
+    expect('Hits','1,024 / 1,024 一致')
+    assert labels('MatMetrics')==['40,161','59,998','8,192']
+    padded=[list(map(int,line.split(','))) for line in save('CSV').decode().splitlines()]
+    assert padded==[row+[0] for row in dense]+[[0]*32]
+    print('PASS 31x31 dense and padded source, all 961 outputs, zero borders and 206729 vs 59998 total clocks')
+    edit(src.replace('N = 32','N = 31'))
+    halted()
     mode('compact')
     halted()
     expect('Hits','961 / 961 一致')

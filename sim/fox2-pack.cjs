@@ -104,5 +104,6 @@ const modes=[...P.modes,'buffers'];
 csv('matrix/stores.csv',['row','col','value',...modes.map(m=>m+'_store')],
   matrix.map((n,i)=>[i>>5,i&31,n,...modes.map(m=>stores[m][i])]));
 console.log('PASS 475 decisions and 476 update costs per build, 8192 timestamped writes for eight matrix kernels');
+require(root+'/experiments/fox2/layout.cjs').measure(emit);
 emit('stats.json',fs.readFileSync('generated/fox2-stats.json'));
 emit('summary.csv',summary.join('\n')+'\n');

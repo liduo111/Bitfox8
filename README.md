@@ -61,6 +61,8 @@ node sim/fox2-bench.cjs --video
 
 The [race log](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-updates.csv) shows a three-clock gap for every one of the 475 decisions. That accounts for 1,425 clocks of the difference, leaving 16,561 in startup and the rest of the update loop. The [matrix log](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-stores.csv) gives the exact time each implementation writes each result, including the dynamic buffer version.
 
+**Why does a smaller matrix take longer?** A 31-byte stride prevents aligned word loads on some rows. The dense 31 × 31 program takes 206,729 clocks. [Padding the same inputs](experiments/fox2/pad31.fox2) costs 378 more bytes of array space and enables four-lane arithmetic, bringing the total down to 59,998 clocks including initialization. Try both sources in the kit’s `layout` directory or [reproduce the 16-seed test](guides/fox2.md).
+
 [Language, ABI and measurements](guides/fox2.md) · [14-program benchmark kit](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-benchmarks.zip) · [Raw counts](generated/fox2-stats.json) · [CPU replay](reports/fox2-video.log) · [Verilog checks](reports/fox2-cross.log)
 
 ## V6.6 · A 32-bit CPU behind the wheel

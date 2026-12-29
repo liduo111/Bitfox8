@@ -113,6 +113,25 @@ python scripts/cartridges.py
 
 [性能页](https://liduo111.github.io/Bitfox8/?lab=fox2&tab=compare&v=6.8.0)默认显示版本自带的回归数据。**本机复测** 会重编原始快速版和两份手写 DOT8 对照，核对状态与周期。矩阵还会重测动态缓冲区。修改过的源码只影响当前运行。矩阵格子里的分组和用实际输入重新计算，整格结果读取 SRAM。
 
+### 少算一行，为什么会更慢？ / The cost of alignment
+
+把 `N` 改成 31 后，一行 INT8 占 31 字节。第二行从第 31 字节开始，普通循环无法保证每行都对齐到四字节。编译器会选标量路径。打开[补零程序](../experiments/fox2/pad31.fox2)可以测试同一个问题的另一种布局。两组输入仍各有 961 个有效字节，最后一行和一列显式填零，随机数生成器只对有效位置推进。比较结果时只取左上角 31 × 31。
+
+| 31 × 31, seed 13 | 紧密 / Dense | 补零 / Padded |
+|---|---:|---:|
+| 行跨度 / INT8 row stride | 31 | 32 |
+| 数组字节总数 / Array bytes | 5,766 | 6,144 |
+| 程序字节 / Code bytes | 560 | 596 |
+| DOT8 | 0 | 8,192 |
+| 读取指令 / Loads | 59,582 | 10,240 |
+| 计算周期 / Kernel clocks | 191,335 | 40,161 |
+| 其他周期 / Other clocks | 15,394 | 19,837 |
+| 完整程序 / Total clocks | 206,729 | **59,998** |
+
+This source-level choice trades 378 more bytes of array elements for aligned DOT8 instructions and four-column blocking. Even including extra initialization, the full program achieves a **3.45× speedup** in CPU clocks on this input. The intentionally added arithmetic on zeros is included. The generator writes the desired layout directly. Converting existing dense buffers would add a copy cost. This measurement does not predict speedups on arbitrary shapes.
+
+从[基准包](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-benchmarks.zip)的 `layout` 目录依次打开 `dense31.fox2` 和 `pad31.fox2`，点 **继续**。也可以在工程目录运行 `node experiments/fox2/layout.cjs`。[独立整数计算](../experiments/fox2/layout.cjs)逐项检查 16 组输入、结果和所有补零区域。两个程序都直接生成所需布局，已有数据重新打包的额外复制时间没有计入。
+
 ### 时间差在哪里 / Where the clocks go
 
 下载[逐帧表](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-updates.csv)。第一行只初始化。第 31 次更新对应第 30 次决策，增压得分为 −32,812。对比 `fast_decision` 与 `tuned_decision`，这次多 3 拍，475 次全部如此。`fast_update` 与 `tuned_update` 包含决策和本次游戏逻辑，不能把两列再次相加。整场多出的 17,986 拍里，决策占 1,425 拍，其余 16,561 拍用在初始化和决策之外的更新逻辑。

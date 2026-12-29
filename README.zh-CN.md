@@ -61,6 +61,8 @@ node sim/fox2-bench.cjs --video
 
 [逐帧记录](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-updates.csv)显示，475 次决策每次都相差 3 拍。推理只占整场差距的 1,425 拍，另外 16,561 拍在初始化和其他更新逻辑中。[矩阵写入记录](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-stores.csv)给出八种实现分别在第几拍写出每个结果，包括使用动态缓冲区的版本。
 
+**少算一行，为什么反而更慢？** 31 × 31 紧密存放时行首不总能对齐，完整程序要 206,729 拍。给相同输入[补一行和一列零](experiments/fox2/pad31.fox2)，用 378 字节额外的数组空间换取四路并行，连同初始化仅需 59,998 拍。基准包的 `layout` 目录提供两份源码和 [16 组输入的实测方法](guides/fox2.md)。
+
 [语言、调用约定与计时方法](guides/fox2.md) · [14 份基准程序包](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-benchmarks.zip) · [原始计数](generated/fox2-stats.json) · [全程回放](reports/fox2-video.log) · [独立 Verilog 对照](reports/fox2-cross.log)
 
 ## V6.6 · 让 32 位 CPU 驾驶赛车

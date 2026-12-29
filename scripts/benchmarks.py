@@ -34,6 +34,9 @@ ridge/updates.csv 逐次列出决策、四项分数及各版本的决策和更�
 第一行是初始化。每次更新包含本次决策。第 30 次决策在第 31 次更新中。
 matrix/stores.csv 给出每个结果写回 SRAM 时距第一次读计时器的周期数。
 行列从 0 开始。buffers 对应卡带包的 21 号动态矩阵，单独比较写回时间。
+layout/ 里的两个 31 × 31 Fox 程序读取同样的数据。在工作台打开文件后点继续，
+比较按行紧密存放与补零到 32 列的差距。补零版只看结果左上角 31 × 31。
+layout/costs.csv 列出 16 个种子下的准备、计算和总周期。
 每份编译产物附有 .map.json，记录指令与源码行的对应关系。
 
 ridge/updates.csv includes scores and clocks for each call. The first
@@ -41,6 +44,10 @@ update initializes the race. Each other update includes one decision.
 matrix/stores.csv uses zero-based coordinates. Each store time is the
 write retirement clock minus the first CYCLES read. The buffers column
 comes from runtime cartridge 21 in the separate cartridge collection.
+Open layout/dense31.fox2 and layout/pad31.fox2 to compare two ways to
+store the same 31 x 31 product. Press 继续 after opening each source.
+Only the top left 31 x 31 outputs are used in the padded version.
+layout/costs.csv includes full program costs for 16 input seeds.
 
 Counts are simulated B32 clocks. Inference includes feature extraction
 through the return of the selected action. Matrix timing excludes input
