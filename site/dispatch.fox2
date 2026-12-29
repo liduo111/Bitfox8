@@ -1,0 +1,43 @@
+// Cartridge 26. The CPU loads vector.g7, submits work, uses its own ALU
+// during the launch and verifies every word after completion.
+use fabric;
+u32 checked @ 0;
+u32 gpu_clocks;
+u32 checksum;
+i32 input_data[256] @ 16;
+i32 output_data[256] @ 1040;
+
+void upload() {
+    gpu_begin(4, 10000);
+    gpu_emit(0x1C100000); // WID s1
+    gpu_emit(0x18210008); // SHL s2, s1, 8
+    gpu_emit(0x11320400); // ADDI s3, s2, 1024
+    gpu_emit(0x44120000); // VLD v1, s2
+    gpu_emit(0x20200000); // VID v2
+    gpu_emit(0x2B310001); // VSHL v3, v1, 1
+    gpu_emit(0x23431000); // VADD v4, v3, v1
+    gpu_emit(0x22440007); // VADDI v4, v4, 7
+    gpu_emit(0x2A542000); // VXOR v5, v4, v2
+    gpu_emit(0x26650000); // VMAX v6, v5, v0
+    gpu_emit(0x46630000); // STV v6, s3, s0
+    gpu_emit(0x00000000); // END
+}
+
+void main() {
+    for (i32 i = 0; i < 256; i++) input_data[i] = i*17 - 1275;
+    dma_store(input_data, 0, 1);
+    upload();
+    if (dma_wait(0) != 1) trap();
+    gpu_launch();
+    for (u32 j = 0; j < 16; j++) checksum += j*j;
+    gpu_clocks = gpu_wait();
+    gpu_release();
+    dma_load(output_data, 1024, 2);
+    if (dma_wait(0) != 2) trap();
+    for (i32 k = 0; k < 256; k++) {
+        i32 expected = (3*input_data[k] + 7) ^ (k & 63);
+        if (expected < 0) expected = 0;
+        if (expected != output_data[k]) trap();
+        checked++;
+    }
+}

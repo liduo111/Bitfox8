@@ -1,4 +1,4 @@
-// B32 V6.9. Public addresses are BYTE OFFSETS in the 256 KiB aperture.
+// B32 V7.0. Public addresses are BYTE OFFSETS in the 256 KiB aperture.
 // DMA submissions are asynchronous. Wait before reusing an array or line.
 const u32 SHARED_BYTES = 262144;
 const u32 __fx_xmem = 0x20000000;
@@ -124,4 +124,50 @@ void dma_fill(u32 ch, u32 dst, u32 bytes, u32 value) {
     __fx_mmio_write(q + 12, 1);
     __fx_mmio_write(q + 24, value);
     __fx_mmio_write(q + 28, 1);
+}
+
+// G7 command interface. The CPU retains ownership until gpu_release().
+// Program words are assembled by tools/g7.cjs or the offline G7 lab.
+const u32 __fx_g7 = 0x40006800;
+
+void gpu_begin(u32 waves, u32 budget) {
+    if (!waves || waves > 4 || !budget || budget > 16777215) trap();
+    if (!(__fx_mmio_read(0x40002008) & 128)) trap();
+    if (__fx_mmio_read(__fx_g7 + 16) & 9) trap();
+    __fx_mmio_write(__fx_g7 + 12, 8);
+    __fx_mmio_write(__fx_g7 + 28, waves);
+    __fx_mmio_write(__fx_g7 + 32, budget);
+}
+
+void gpu_emit(u32 word) {
+    if (__fx_mmio_read(__fx_g7 + 20) >= 256) trap();
+    __fx_mmio_write(__fx_g7 + 24, word);
+}
+
+void gpu_arg(u32 slot, u32 value) {
+    if (slot >= 8) trap();
+    __fx_mmio_write(__fx_g7 + 128 + slot*4, value);
+}
+
+void gpu_launch() {
+    if (!__fx_mmio_read(__fx_g7 + 20)) trap();
+    __fx_mmio_write(__fx_g7 + 12, 1);
+}
+
+u32 gpu_done() {
+    return (__fx_mmio_read(__fx_g7 + 16) >> 1) & 1;
+}
+
+u32 gpu_wait() {
+    u32 state = __fx_mmio_read(__fx_g7 + 16);
+    if ((state & 24) != 16 || !(state & 3)) trap();
+    while (!(state & 2)) state = __fx_mmio_read(__fx_g7 + 16);
+    u32 duration = __fx_mmio_read(__fx_g7 + 48);
+    __fx_mmio_write(__fx_g7 + 12, 2);
+    if (state & 0xf00) trap();
+    return duration;
+}
+
+void gpu_release() {
+    __fx_mmio_write(__fx_g7 + 12, 16);
 }

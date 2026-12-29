@@ -34,6 +34,10 @@ generated/*
 !generated/fabric.json
 !generated/fox2-batch.bfx2
 !generated/fox2-tiles.bfx2
+!generated/fox2-dispatch.bfx2
+!generated/g7.json
+!generated/g7-*.bfg7
+!generated/g7-examples.bin
 !generated/ridge65.bfx
 !generated/ridge65.asm
 !generated/ridge65.map.json
