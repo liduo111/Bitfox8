@@ -296,7 +296,10 @@ module bf_g7_core(
     );
     // Passive observation. Flags and the data write describe the current
     // edge, including tail cycles on which no instruction is issued.
-    assign event_bus={active,blocked,eligible,math_reg[5:4],vw,fetch,exception,
+    // VDOT feeds its operands on the issue edge. Tile reads feed the
+    // pipeline one edge later and retain the previous issue's tag.
+    wire [1:0] beat_wave=vector_dot ? wave : math_reg[5:4];
+    assign event_bus={active,blocked,eligible,beat_wave,vw,fetch,exception,
                       4'd0,wave,imm[3:0],read_op,op,bar_release,pack_we,vector_we,structural,
                       writing,reading,grant,math_busy,mac_beat,issued,live,
                       code,clocks};

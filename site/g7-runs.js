@@ -34,15 +34,25 @@ const G7Runs=(()=>{
   function verifyTrace({record:r,stats:s,program}){
     check(r.length===s.cycles&&!r.lost&&!r.missed&&!r.truncated,'需要完整的 G7 轨迹');
     const n={issued:0,beats:0,reads:0,writes:0,overlap:0,prefetch:0,barriers:0,dots:0};
-    const waves=[0,0,0,0];let wc=0,pc=0;
+    const waves=[0,0,0,0];let wc=0,pc=0,lastBeat=-1,owner=-1;
     for(let i=0;i<r.length;i++){
       const e=r.at(i);
       check(e.clock===i,'轨迹时钟跳变');
+        const op=e.issue?G.codes.get(e.op)?.name:null;
+        // Immediate dots feed the lanes on issue. A tile starts next
+        // clock, possibly after another tile's last beat on this edge.
+        const direct=op==='VDOT';
+        check(e.mac===(direct||i<=lastBeat),'乘加时钟不匹配');
+        if(e.mac)check(e.mathWave===(direct?e.wave:owner),'乘加线程组不匹配');
+        if(op==='MM'||op==='MMA'){
+          check(i>=lastBeat,'分块乘加重叠');
+          owner=e.wave;lastBeat=i+(e.word&4095)/4;
+        }
       if(e.issue){
         check(program.words[e.pc]===e.word&&e.op===e.word>>>24,'发射指令不匹配');
         check((e.ready>>e.wave)&1,'等待中的组发射了指令');
         waves[e.wave]++;n.issued++;
-        if(['MM','MMA','VDOT'].includes(G.codes.get(e.op)?.name))n.dots++;
+          if(direct||op==='MM'||op==='MMA')n.dots++;
       }
       if(e.mac){
         n.beats++;

@@ -2,6 +2,11 @@
 `include "g7_isa.vh"
 localparam [31:0] G=32'h40006800, GC=G+12;
 task emit7(input [31:0] v);begin wr(G+24,v,15,0);end endtask
+always @(posedge clk)begin
+    if(dut.g7_busy && dut.g7_events[65] && dut.g7_events[83:76]==`G7_VDOT)
+        if(dut.g7_events[66]!==1'b1 || dut.g7_events[115:114]!==dut.g7_events[91:90])
+            $fatal(1,"VDOT multiply tag differs from issue wave");
+end
 task run7(input [3:0] why);
     integer t;
     begin
@@ -48,6 +53,14 @@ task test_g7;
         run7(0);rd(G+60,2,0);
         for(j=0;j<64;j=j+1)rd(X+512+4*j,131072,0);
         $display("PASS G7 VDOT 64 lanes, signed overflow boundary and dependent accumulation");
+        wr(GC,8,15,0);wr(G+28,32'h104,15,0);
+        emit7({`G7_WID,4'd1,20'd0});
+        emit7({`G7_SPLAT,4'd1,4'd1,16'd0});
+        emit7({`G7_VDOT,4'd2,4'd1,4'd1,12'd0});
+        emit7({`G7_VDOT,4'd2,4'd1,4'd1,12'd0});
+        emit7({`G7_END,24'd0});
+        run7(0);rd(G+60,8,0);
+        $display("PASS G7 VDOT trace tags on eight interleaved issues from four waves");
         // A group of eight rows with 24 bytes each. Alternating rows
         // cross the middle of a beat. Read each of the 64 signed products.
         wr(GC,8,15,0);wr(G+28,32'h101,15,0);

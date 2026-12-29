@@ -82,6 +82,21 @@ console.log('PASS append-only 256-word loader, nine faults, zero stray beats, ex
 
 function asByte(x,i){return x<<(24-i*8)>>24}
 function dp4(x,y){return [0,1,2,3].reduce((s,j)=>s+asByte(x,j)*asByte(y,j),0)}
+{
+  const q=execute(['.waves 4','WID s1','SPLAT v1,s1','VDOT v2,v1,v1','VDOT v2,v1,v1','END']);
+  const seen=[0,0,0,0];
+  for(let i=0;i<q.record.length;i++){
+    const e=q.record.at(i);
+    if(!e.mac)continue;
+    const result=q.record.at(i+2),wave=e.wave;
+    a.equal(e.mathWave,wave);a(result.write);a.equal(result.writeWave,wave);
+    a.equal(result.vd,2);
+    const val=++seen[wave]*wave*wave;
+    a(result.lanes.every(x=>x===val));
+  }
+  a.deepEqual(seen,[2,2,2,2]);
+  console.log('PASS VDOT immediate wave tags and delayed 64-lane writebacks across four waves');
+}
 // Random vectors including positive and negative overflow at lane width.
 for(let round=0;round<(stress?48:3);round++){
   const data=R.pattern(128,round+517);
