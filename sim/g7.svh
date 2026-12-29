@@ -72,6 +72,26 @@ task test_g7;
             rd(X+512+4*(r*8+c),value,0);
         end
         $display("PASS G7 dense 24-byte rows, two tile dots and all 64 signed results");
+        // Four independent one-beat products can be in different stages
+        // on the same edge. Observe both wave identity and the accumulator.
+        wr(GC,8,15,0);wr(G+28,32'h104,15,0);
+        emit7({`G7_WID,4'd1,20'd0});
+        emit7({`G7_SHL,4'd2,4'd1,4'd0,12'd8});
+        emit7({`G7_ADDI,4'd3,4'd1,4'd0,12'd1});
+        emit7({`G7_SPLAT,4'd1,4'd3,16'd0});
+        emit7({`G7_PACKA,4'd1,4'd1,16'd0});
+        emit7({`G7_PACKB,4'd1,4'd1,16'd0});
+        emit7({`G7_BAR,24'd0});
+        emit7({`G7_MM,4'd2,4'd1,4'd1,12'd4});
+        emit7({`G7_VADD,4'd2,4'd2,4'd1,12'd0});
+        emit7({`G7_STV,4'd2,4'd2,16'd0});
+        emit7({`G7_END,24'd0});
+        run7(0);rd(G+60,4,0);
+        for(j=0;j<256;j=j+1)begin
+            value=1+j/64;
+            rd(X+4*j,4*value*value+value,0);
+        end
+        $display("PASS G7 back-to-back single-beat tiles, wave tags and dependent adds");
         wr(GC,8,15,0);wr(G+28,32'h101,15,0);emit7({`G7_MM,4'd1,16'd0,4'd4});
         run7(6);
         wr(GC,8,15,0);wr(G+28,32'h101,15,0);wr(G+32,23,15,0);

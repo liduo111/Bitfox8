@@ -2,7 +2,7 @@
 // exact multipliers, partial sums, accumulators and architectural registers.
 `include "g7_isa.vh"
 module bf_g7_dot(
-    input wire clk,seed,feed,reduce,accumulate,
+    input wire clk,seed,feed,reduce,accumulate,replace_sum,
     input wire [31:0] lhs,rhs,initial_value,
     output wire [31:0] result
 );
@@ -25,7 +25,9 @@ module bf_g7_dot(
         if(seed)sum<=initial_value;
         else if(accumulate)sum<=result;
     end
-    assign result=sum+{{14{partial[17]}},partial};
+    // A fresh MM starts at the adder, not at issue. The preceding
+    // wave can still be accumulating when this tile starts reading.
+    assign result=(replace_sum ? 32'd0 : sum)+{{14{partial[17]}},partial};
 endmodule
 
 module bf_g7_lanes(
@@ -34,7 +36,7 @@ module bf_g7_lanes(
     input wire use_a,use_b,use_d,write,
     input wire [7:0] op,input wire [11:0] imm,input wire [31:0] scalar,
     input wire [63:0] predicate,output wire [63:0] compare,
-    input wire seed,feed,reduce,accumulate,tile,write_dot,write_load,write_unpack,
+    input wire seed,feed,reduce,accumulate,replace_sum,tile,write_dot,write_load,write_unpack,
     input wire [255:0] left,right,
     input wire [2047:0] load_data,input wire [511:0] unpack_data,
     output wire [2047:0] destination,write_data,output wire [511:0] packed_bytes
@@ -63,7 +65,7 @@ module bf_g7_lanes(
         wire [31:0] dot;
         bf_g7_dot mac(
             .clk(clk),.seed(seed),.feed(feed),.reduce(reduce),.accumulate(accumulate),
-            .initial_value(op==`G7_MM ? 32'd0 : d),
+            .replace_sum(replace_sum),.initial_value(d),
             .lhs(tile ? left[32*(i/8)+:32] : a),
             .rhs(tile ? right[32*(i%8)+:32] : b),.result(dot)
         );

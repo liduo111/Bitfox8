@@ -22,13 +22,20 @@ module bf_g7_core(
     wire reading,writing,finish_read,scalar_result,vector_result;
     wire [1:0] reader;
     wire [3:0] target;
-    reg math_busy,unpacking;
-    reg [5:0] math_reg;
+    reg unpacking;
+    reg [3:0] pending,queued_mm;
+    reg [5:0] math_reg,mul_reg,add_reg;
+    reg [5:0] remaining;
+    wire math_busy=|pending;
     wire dot_wb;
     wire [3:0] waiting_ld=reading ? 4'b1<<reader : 4'b0;
-    wire [3:0] waiting_mac=math_busy ? 4'b1<<math_reg[5:4] : 4'b0;
-    assign eligible=active & ~(blocked | waiting_ld | waiting_mac);
-    wire [3:0] priority_set=|(eligible & rotation) ? eligible & rotation : eligible;
+    assign eligible=active & ~(blocked | waiting_ld | pending);
+    // When both operand ports become free, favor waves that have
+    // already decoded an MM. The other issue slots remain available
+    // to address arithmetic, stores, independent vector work and fences.
+    wire [3:0] want_mm=eligible & queued_mm;
+    wire [3:0] candidates=remaining==0 && !reading && |want_mm ? want_mm : eligible;
+    wire [3:0] priority_set=|(candidates & rotation) ? candidates & rotation : candidates;
     assign wave=priority_set[0] ? 0 : priority_set[1] ? 1 : priority_set[2] ? 2 : 3;
     wire [3:0] bitwave=4'b1<<wave;
     wire [8:0] selected_pc=pc[wave];
@@ -68,11 +75,11 @@ module bf_g7_core(
     wire need_read=op==`G7_LD || atomic || load_vec || fill;
     wire need_store=op==`G7_ST || store_vec;
     wire tile_op=fill || insert || unpack || mm;
-    wire reserved=finish_read || dot_wb || unpacking;
+    wire reserved=finish_read || (dot_wb && op!=`G7_MM) || unpacking;
     wire try_wave=live && |eligible && !reserved;
     // Stores use captured operands. FENCE waits for visibility at SRAM.
     wire structural=(reading && (need_read || tile_op || dot)) ||
-                    (math_busy && (need_read || tile_op || dot)) ||
+                    (math_busy && (need_read || tile_op || dot) && !(op==`G7_MM && remaining==0)) ||
                     (need_store && writing) || (op==`G7_FENCE && (reading || writing));
 
     wire [4:0] ca,cb;
@@ -154,7 +161,7 @@ module bf_g7_core(
     wire [2047:0] vector_load,snapshot;
     wire [5:0] load_reg={reader,target};
     wire [5:0] sw=scalar_result ? load_reg : rd;
-    wire [5:0] vw=vector_result ? load_reg : dot_wb || unpacking ? math_reg : rd;
+    wire [5:0] vw=vector_result ? load_reg : dot_wb ? add_reg : unpacking ? math_reg : rd;
     wire scalar_we=live && sw[3:0]!=0 && (scalar_result || (issued && scalar_op));
     assign vector_we=live && vw[3:0]!=0 &&
                      (vector_result || dot_wb || unpacking || (issued && alu_op));
@@ -205,9 +212,9 @@ module bf_g7_core(
     // The register to receive a dot remains reserved until its last sum.
     // Both VDOT and MM use the exact same multiply / reduce / add pipe.
     reg [3:0] a_group,b_group;
-    reg [5:0] remaining;
     reg [4:0] cursor;
     reg from_b,fetch_valid,fetch_last,mul_valid,mul_last,add_valid,add_last;
+    reg fetch_zero,mul_zero,add_zero;
     wire new_dot=issued && dot;
     wire first=issued && mm;
     wire tile_read=first || remaining!=0;
@@ -217,12 +224,16 @@ module bf_g7_core(
     assign mac_beat=live && feed;
     always @(posedge clk)begin
         if(launch || !live)begin
-            math_busy<=0;unpacking<=0;remaining<=0;
+            pending<=0;queued_mm<=0;unpacking<=0;remaining<=0;
             fetch_valid<=0;mul_valid<=0;add_valid<=0;
         end else begin
             if(issued && (dot || unpack))math_reg<=rd;
-            if(new_dot)math_busy<=1;
-            else if(dot_wb)math_busy<=0;
+            // Different tags may enter and leave on the same edge.
+            // An accumulator-dependent MMA/VDOT waits for a clear pipe.
+            pending<=(pending & ~(dot_wb ? 4'b1<<add_reg[5:4] : 4'd0)) |
+                     (new_dot ? bitwave : 4'd0);
+            if(issued)queued_mm<=queued_mm & ~bitwave;
+            else if(try_wave && op==`G7_MM && structural)queued_mm<=queued_mm | bitwave;
             unpacking<=issued && unpack;
             if(issued && unpack)from_b<=op==`G7_RDB;
             if(first)begin
@@ -233,6 +244,9 @@ module bf_g7_core(
             end
             fetch_valid<=tile_read;
             fetch_last<=first ? imm==4 : remaining==1;
+            fetch_zero<=first && op==`G7_MM;
+            mul_zero<=fetch_valid && fetch_zero;add_zero<=mul_zero;
+            mul_reg<=vector_dot ? rd : math_reg;add_reg<=mul_reg;
             mul_valid<=feed;mul_last<=vector_dot || fetch_last;
             add_valid<=mul_valid;add_last<=mul_last;
         end
@@ -261,7 +275,8 @@ module bf_g7_core(
         .use_a(|(vm & (16'd1<<ia))),.use_b(|(vm & (16'd1<<ib))),
         .use_d(|(vm & (16'd1<<id))),.write(vector_we),
         .op(op),.imm(imm),.scalar(a),.predicate(pred),.compare(condition),
-        .seed(new_dot),.feed(mac_beat),.reduce(live && mul_valid),.accumulate(live && add_valid),
+        .seed(new_dot && op!=`G7_MM),.feed(mac_beat),.reduce(live && mul_valid),
+        .accumulate(live && add_valid),.replace_sum(add_zero),
         .tile(fetch_valid),.write_dot(dot_wb),.write_load(vector_result),.write_unpack(unpacking),
         .left(left),.right(right),.load_data(vector_load),.unpack_data(from_b ? block_b : block_a),
         .destination(snapshot),.write_data(wb_data),.packed_bytes(packed_bytes)
