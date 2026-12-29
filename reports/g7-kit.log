@@ -1,0 +1,7 @@
+PASS integrity, six BFG7 programs and 256 vector results
+PASS B32 = G7 = Python on 16384 matrix entries (2097152 MACs)
+PASS B32 = G7 = Python on 48000 activations, 20000 scores, 2000 predictions
+PASS all 10240 Julia pixels and iteration counts
+PASS two Fox CPU drivers, embedded G7 words, BFX2 checksums and four offload rows
+PASS 24 matching hardware timing rows and 8802 measured pipeline cycles
+PASS Bitfox8-V7.0-compute.zip 44 files extracted and verified

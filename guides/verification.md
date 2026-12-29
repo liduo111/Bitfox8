@@ -124,3 +124,18 @@ After a complete rebuild with RTL and browser tests, inspect the logs in generat
 - [Published reports](../reports/) are reference results from the V7.0 engineering package. New local logs go to generated/. Save the command, environment, first failing location and reason for any intentional change in a pull request.
 
 The [Vivado utility](../tools/vivado-check/README.md) selects the current 8-bit CPU in a full checkout. Pass `-Core b32` for the 32-bit core and arithmetic unit. The historical standalone preflight is available with `-Core legacy`. Run `tclsh sim/probe-check.tcl` to check source selection without running Vivado. This preflight covers only the CPU block. Neither simulated raster timing nor functional simulation measures a physical FPGA's maximum clock or link quality.
+
+<a id="release-archives"></a>
+
+### Release archive checks / 发布包校验
+
+Each packaging job compares its complete unbuffered standard output against a reviewed report. The job fails if the packer fails, the archive name changes or any result differs. A version bump can change the last line even when every program is identical. Review the name, counts and measured results together. The firmware and browser bundle are independent of these text reports.
+
+| Archive / 发布包 | Command after the corresponding tests | Checked results / 验证记录 |
+|---|---|---|
+| CPU | `python -u scripts/cartridges.py` | [26 programs](../reports/cartridges.log) |
+| Fox 2 | `python -u scripts/benchmarks.py` | [14 controls](../reports/benchmarks.log) |
+| Shared memory | `python -u scripts/fabric_kit.py` | [20 files](../reports/fabric-kit.log) |
+| G7 | `python -u scripts/g7_kit.py` | [44 files](../reports/g7-kit.log) |
+
+四份记录由各自的打包步骤产生。发布时逐项核对解压后的实际运行结果、新版本文件名和数量。本地试跑的日志保留在 `generated/`，核对过差异后再更新 `reports/`。
