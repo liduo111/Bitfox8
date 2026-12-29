@@ -1,4 +1,4 @@
-"""Rebuild and test Bitfox V6.6. See README.md for the command-line prerequisites."""
+"""Rebuild and test Bitfox V6.7. See README.md for the command-line prerequisites."""
 import argparse,os,subprocess,sys,shutil
 from pathlib import Path
 root=Path(__file__).resolve().parent
@@ -41,6 +41,8 @@ if args.rtl:
         if n=='b32':
             run('node','sim/b32-cross.cjs',log='b32-vectors.log')
             run('vvp',gen/'b32.vvp','+cross',cwd=rtl,log='b32-cross.log')
+            run('node','sim/fox2-vectors.cjs',log='fox2-vectors.log')
+            run('vvp',gen/'b32.vvp','+cross','+fox2',cwd=rtl,log='fox2-cross.log')
     # A fresh output directory prevents stale translation units from older
     # Verilator partitioning decisions being linked into the test executable.
     from tempfile import TemporaryDirectory
@@ -64,6 +66,10 @@ if args.rtl:
 run('node','sim/b32-check.cjs',*(['--stress'] if args.rtl else []),log='b32-stress.log' if args.rtl else 'b32-check.log')
 run('node','sim/b32-cli.cjs',log='b32-cli.log')
 run('node','sim/b32-race.cjs',*(['--video'] if args.rtl else []),log='b32-video.log' if args.rtl else 'b32-race.log')
+run('node','sim/fox2-check.cjs',log='fox2-check.log')
+run('node','sim/fox2-cli.cjs',log='fox2-cli.log')
+run('node','sim/fox2-random.cjs',*(['--stress'] if args.rtl else []),log='fox2-stress.log' if args.rtl else 'fox2-random.log')
+run('node','sim/fox2-bench.cjs',*(['--video'] if args.rtl else []),log='fox2-video.log' if args.rtl else 'fox2-bench.log')
 run('node','sim/isa-check.cjs',log='isa-check.log')
 run('node','sim/fox-check.cjs',log='fox-check.log')
 run('node','sim/cli-check.cjs',log='cli-check.log')
@@ -83,4 +89,5 @@ if args.browser:
     run(sys.executable,'sim/ridge-ui.py',log='ridge-ui.log')
     run(sys.executable,'sim/fox-ui.py',log='fox-ui.log')
     run(sys.executable,'sim/b32-ui.py',log='b32-ui.log')
-print('PASS  generated/Bitfox8-V6.6.html')
+    run(sys.executable,'sim/fox2-ui.py',log='fox2-ui.log')
+print('PASS  generated/Bitfox8-V6.7.html')

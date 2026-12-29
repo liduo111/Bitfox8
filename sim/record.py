@@ -9,7 +9,7 @@ with sync_playwright() as p:
     page.add_init_script('window.requestAnimationFrame=f=>1')
     errors=[]
     page.on('pageerror',lambda e:errors.append(str(e)))
-    page.goto(Path('generated/Bitfox8-V6.6.html').resolve().as_uri()+'?lab=3d')
+    page.goto(Path('generated/Bitfox8-V6.7.html').resolve().as_uri()+'?lab=3d')
     cmd=[imageio_ffmpeg.get_ffmpeg_exe(),'-hide_banner','-loglevel','error','-y','-f','image2pipe','-framerate','20','-vcodec','mjpeg','-i','pipe:0','-c:v','libx264','-threads','3','-preset','veryfast','-crf','16','-pix_fmt','yuv420p','-movflags','+faststart',str(target)]
     encoder=subprocess.Popen(cmd,stdin=subprocess.PIPE)
     for i in range(900):

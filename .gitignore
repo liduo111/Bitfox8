@@ -34,7 +34,7 @@ generated/*
 !generated/bitfox.wasm
 !generated/b32-stats.json
 !generated/ridge32.bfx2
-!generated/Bitfox8-V6.6.html
+!generated/Bitfox8-V6.7.html
 !generated/golden.csv
 !generated/screen.bin
 !generated/gpu.bin
