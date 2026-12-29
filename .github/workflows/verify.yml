@@ -54,6 +54,7 @@ jobs:
           ../generated/objmem/Vbf_b32_soc
       - name: Stress both DMA queues, atomic clients, software and AXI4 uploads
         run: |
+          node sim/xmem-axi.cjs --stress
           node sim/xmem-check.cjs --stress
           node sim/xmem-workloads.cjs --stress
           python3 scripts/fabric_kit.py

@@ -10,7 +10,7 @@ names='isa program65 dashboard lab isa-check fox-check cli-check fox-stress fox-
 names.extend('b32 b32-stress b32-video b32-cli b32-capture native32-test b32-ui b32-vectors b32-cross'.split())
 names.extend('fox2-check fox2-cli fox2-stress fox2-video fox2-vectors fox2-cross fox2-ui'.split())
 names.extend('runtime-stress runtime-replay runtime-digits runtime-vectors runtime-cross runtime-ui'.split())
-names.extend('banks fabric xmem-stress xmem-workloads nativemem-test soc-ui'.split())
+names.extend('banks fabric xmem-axi xmem-stress xmem-workloads nativemem-test soc-ui'.split())
 
 def get(name):
     return (src/name).read_bytes().decode('utf8').replace('\r\r\n','\n').replace('\r\n','\n')
@@ -40,6 +40,7 @@ if __name__=='__main__':
     if '214 full SRAM' not in reports['runtime-cross.log']:raise ValueError('Fox runtime RTL coverage')
     if 'zero page errors' not in reports['runtime-ui.log']:raise ValueError('Fox runtime browser coverage')
     for name,needle in [('banks','520 unique tickets'),('fabric','8-way contention'),
+                         ('xmem-axi','65536 different 16-bit strobes'),
                          ('xmem-stress','2048 seeded'),('xmem-stress','CAUSE 2'),
                          ('nativemem-test','16384 INT32 results, 2431761 CPU clocks'),
                          ('xmem-workloads','48000 activations, 20000 scores'),
