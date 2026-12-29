@@ -126,6 +126,32 @@ if(capture){
   fs.writeFileSync(path.join(capture,'frames.json'),JSON.stringify(frames));
 }
 
+// Exercise branches that a perfect autonomous run cannot cover. Compare
+// every scene byte and every inference even while player input overrides it.
+let checks=0,crashes=0,timeouts=0;
+for(const input of [()=>1,()=>2,()=>32,i=>([17,18,0,32,16,0,0,1,2,0])[Math.floor(i/8)%10]]){
+  for(const {d,f} of racers){d.power();start(d,f)}
+  for(let i=0;i<=1200;i++){
+    const held=input(i),base=racers[0].d;
+    for(const {d,mode} of racers){
+      assert.equal(d.run({held}).rc,1);
+      assert.deepEqual(d.scene,base.scene,mode+' manual input '+held+' at '+i);
+      assert.equal(d.peek(32),base.peek(32));
+      for(let j=528;j<568;j+=4)assert.equal(d.peek(j),base.peek(j));
+    }
+    checks++;
+    if(base.scene[14]){
+      if(!base.scene[13])crashes++;
+      if(base.scene[15]===40)timeouts++;
+      for(const {d} of racers)assert.equal(d.run().rc,2);
+      break;
+    }
+    assert(i<1200);
+  }
+}
+assert(crashes>=2&&timeouts>=1);
+console.log('PASS four input replays,',checks,'updates across',modes.length,'implementations,',crashes,'crashes,',timeouts,'timeouts');
+
 // BigInt oracle, standard mathematical column order. Both machine inputs
 // are checked independently of each output and of the program's own timer.
 let seed=13n;
