@@ -1,0 +1,7 @@
+// Four waves, 64 consecutive i32 values each. All arithmetic wraps at 32 bits.
+kernel void vector() @ 4, 10000 {
+    i32 offset = wave_id() * 256;
+    v32 x = load64(offset);
+    v32 y = max(0, (x * 3 + 7) ^ lane_id());
+    store64(offset + 1024, y);
+}

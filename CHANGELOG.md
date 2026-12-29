@@ -2,7 +2,10 @@
 
 [Downloads · 下载](https://github.com/liduo111/Bitfox8/releases) · [Roadmap · 计划](ROADMAP.md)
 
-## Unreleased · 尚未发布
+## V7.1.0 · Fox 3 and Fox Compute / GPU 高级语言
+
+- One Fox source can generate a B32 cartridge and one or more G7 kernels. The compiler lowers expressions, uniform loops, lane predicates and tile operations to register-allocated G7 instructions. 支持多内核切换、驻留程序复用、主机缓冲区和有序队列。
+- The [workbench and SDK](guides/fox3.md) run five editable examples. Click instructions to find source lines and inspect 64-lane writebacks. [25 组仿真](reports/fox3-bench.log)比较手写与编译程序，另有 16 组独立 Verilator 验证。矩阵稳态快 3 拍，冷启动慢 285 拍。
 
 The v7.0.0 source tag retained the previous cartridge and compiler benchmark logs. [Corrected reports](guides/verification.md#release-archives) reflect the published V7.0 archives. CI now compares all four packaging logs with fresh runs. v7.0.0 源码包沿用了旧版卡带和编译器测试日志。这里附上 V7.0 的复验记录，四个发布包和 26 个程序内容均未改变。
 

@@ -1,0 +1,70 @@
+// 64 → 24 → 10. Each wave computes eight samples without writing
+// the intermediate activations back to shared memory.
+v32 dense(i32 row, i32 group, v32 bias, v32 pixels) {
+    v32 linear = mm(row, group, 64) + bias;
+    return pixels == 0 ? 0 : relu8((linear + 256) >> 9);
+}
+
+kernel void digits() @ 4, 400000 {
+    i32 wave = wave_id();
+    if (load(0) != 0x39465842) trap();
+    i32 count = load(4);
+    if (count < 1 || count > 2000) trap();
+    if (!wave) {
+        tile_b(16, 24, 0, 64);
+        tile_b(1552, 10, 3, 24);
+    }
+    barrier();
+    count -= wave * 8;
+    if (count <= 0) return;
+    i32 step = wave_count() * 8;
+    v32 b0 = load8(1792);
+    v32 b1 = load8(1824);
+    v32 b2 = load8(1856);
+    v32 b3 = load8(1888);
+    v32 b4 = load8(1920);
+    i32 image = 2048 + wave * 512;
+    i32 output = 131072 + (wave * 8) * 48;
+    i32 hidden = 15 - wave;
+    i32 outstep = step * 48;
+    v32 row = lane_id() >> 3;
+    v32 col = lane_id() & 7;
+    while (count > 0) {
+        i32 n = 8;
+        if (count < 8) n = count;
+        tile_a(image, n, wave, 64);
+        v32 p = read_a(wave,0) | read_a(wave,1) | read_a(wave,2) | read_a(wave,3)
+              | read_a(wave,4) | read_a(wave,5) | read_a(wave,6) | read_a(wave,7);
+        p |= shuffle(p, 1);
+        p |= shuffle(p, 2);
+        p |= shuffle(p, 4);
+        if (any(p >> 6)) trap();
+        pack_a(dense(wave, 0, b0, p), hidden, 0);
+        pack_a(dense(wave, 1, b1, p), hidden, 1);
+        pack_a(dense(wave, 2, b2, p), hidden, 2);
+        v32 first = p == 0 ? 0 : mm(hidden, 3, 24) + b3;
+        v32 tail = p == 0 ? 0 : mm(hidden, 4, 24) + b4;
+        store_if(output, first, 48, row < n);
+
+        // A maximum reduction followed by minimum-ID tie breaking.
+        v32 valid = col < 2 ? tail : 0x80000000;
+        v32 peak = max(first, valid);
+        peak = max(peak, shuffle(peak, 1));
+        peak = max(peak, shuffle(peak, 2));
+        peak = max(peak, shuffle(peak, 4));
+        v32 id = valid == peak ? col + 8 : 15;
+        id = first == peak ? col : id;
+        id = min(id, shuffle(id, 1));
+        id = min(id, shuffle(id, 2));
+        id = min(id, shuffle(id, 4));
+        id = p == 0 ? 10 : id;
+        v32 stamp = p == 0 ? 0 : clock();
+        tail = col == 2 ? id : tail;
+        tail = col == 3 ? stamp : tail;
+        v32 width = row < n ? 4 : 0;
+        store_if(output + 32, tail, 48, col < width);
+        image += step * 64;
+        output += outstep;
+        count -= step;
+    }
+}

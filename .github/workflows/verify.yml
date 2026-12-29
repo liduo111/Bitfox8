@@ -53,6 +53,14 @@ jobs:
         run: |
           verilator --cc --exe --build -j 2 -Wno-WIDTH --top-module bf_b32_soc --Mdir ../generated/objg7 ../sim/verilator.vlt *.v "$PWD/../sim/nativeg7.cpp"
           ../generated/objg7/Vbf_b32_soc
+          (cd .. && node tools/fox3.cjs build site/panels.fox3 -o generated/g7-fox3-panels)
+          (cd .. && node tools/fox3.cjs build site/digits.fox3 -o generated/g7-fox3-digits)
+          ../generated/objg7/Vbf_b32_soc --fox
+      - name: Check Fox Compute compilation, dispatch and 16 independent native measurements
+        run: |
+          node sim/fox3-check.cjs --stress
+          node sim/fox3-bench.cjs --native
+          python3 scripts/fox3_kit.py
       - name: Check ISA coverage, equal work, exact counters, exported data and CLI
         run: |
           node sim/g7-check.cjs --stress
@@ -200,6 +208,7 @@ jobs:
           "$RUNNER_TEMP/fox/bin/python" sim/runtime-ui.py
           "$RUNNER_TEMP/fox/bin/python" sim/soc-ui.py
           "$RUNNER_TEMP/fox/bin/python" sim/g7-ui.py
+          "$RUNNER_TEMP/fox/bin/python" sim/fox3-ui.py
   rtl:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

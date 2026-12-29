@@ -1,4 +1,4 @@
-"""Rebuild and test Bitfox V7.0. See README.md for the command-line prerequisites."""
+"""Rebuild and test Bitfox V7.1. See README.md for the command-line prerequisites."""
 import argparse,os,subprocess,sys,shutil
 from pathlib import Path
 root=Path(__file__).resolve().parent
@@ -113,10 +113,17 @@ if args.rtl:
     if not args.fabric_only:native('32')
     if full or args.g7_only:
         run('node','sim/b32-capture.cjs','--g7',log='b32-g7.log')
+        for name in ['panels','digits']:
+            run('node','tools/fox3.cjs','build','site/'+name+'.fox3','-o','generated/g7-fox3-'+name)
         native('g7')
+        run(gen/('nativeg7.exe' if os.name=='nt' else 'nativeg7'),'--fox',cwd=rtl,log='fox3-native.log')
+        run('node','sim/fox3-check.cjs','--stress',log='fox3-check.log')
+        run('node','sim/fox3-bench.cjs','--native',log='fox3-bench.log')
         compute(True)
         if args.g7_only:
-            if args.browser:run(sys.executable,'sim/g7-ui.py',log='g7-ui.log')
+            if args.browser:
+                run(sys.executable,'sim/fox3-ui.py',log='fox3-ui.log')
+                run(sys.executable,'sim/g7-ui.py',log='g7-ui.log')
             sys.exit(0)
     native('mem')
     run('node','sim/xmem-axi.cjs','--stress',log='xmem-axi.log')
@@ -128,6 +135,8 @@ if args.rtl:
     if args.b32_only:sys.exit(0)
 if not args.rtl:
     compute(False)
+    run('node','sim/fox3-check.cjs',log='fox3-quick.log')
+    run('node','sim/fox3-bench.cjs',log='fox3-sample.log')
     run('node','sim/xmem-axi.cjs',log='xmem-axi-sample.log')
 run('node','sim/xmem-check.cjs',*(['--stress'] if args.rtl else []),log='xmem-stress.log' if args.rtl else 'xmem-check.log')
 run('node','sim/xmem-workloads.cjs',*(['--stress'] if args.rtl else []),log='xmem-workloads.log' if args.rtl else 'xmem-sample.log')
@@ -164,4 +173,4 @@ if args.browser:
     run(sys.executable,'sim/runtime-ui.py',log='runtime-ui.log')
     run(sys.executable,'sim/soc-ui.py',log='soc-ui.log')
     run(sys.executable,'sim/g7-ui.py',log='g7-ui.log')
-print('PASS  generated/Bitfox8-V7.0.html')
+print('PASS  generated/Bitfox8-V7.1.html')

@@ -1,0 +1,57 @@
+// C = A * B^T. A and B are row-major INT8. C is row-major INT32.
+// Wave 0 issues the next B transfer while the other waves consume the panel.
+kernel void panels() @ 4, 100000 {
+    i32 pitch = 512;
+    i32 row = wave_id();
+    i32 stride = wave_count();
+    i32 next = 16384;
+    i32 width = 16;
+    // 2 + 2 + 3 + 4 + 5 groups. Short first transfer, longer steady state.
+    if (!row) tile_b(next, 16, 0, 128);
+    i32 ptr = row * 1024;
+    i32 delta = stride * 1024;
+    barrier();
+    while (true) {
+        tile_a(ptr, 8, row, 128);
+        i32 base = 32768 + row * 4096;
+        i32 col = 0;
+        if (row < stride) {
+            if (!row) tile_b(18432, 16, 2, 128);
+            while (col < 2) {
+                store64(base, mm(row, col, 128), pitch);
+                base += 32;
+                col++;
+            }
+            barrier();
+            if (!row) tile_b(20480, 24, 4, 128);
+            while (col < 4) {
+                store64(base, mm(row, col, 128), pitch);
+                base += 32;
+                col++;
+            }
+            barrier();
+            if (!row) tile_b(23552, 32, 7, 128);
+            while (col < 7) {
+                store64(base, mm(row, col, 128), pitch);
+                base += 32;
+                col++;
+            }
+            barrier();
+            if (!row) tile_b(27648, 40, 11, 128);
+            while (col < 11) {
+                store64(base, mm(row, col, 128), pitch);
+                base += 32;
+                col++;
+            }
+            barrier();
+        }
+        while (col < width) {
+            store64(base, mm(row, col, 128), pitch);
+            base += 32;
+            col++;
+        }
+        ptr += delta;
+        row += stride;
+        if (row >= width) break;
+    }
+}

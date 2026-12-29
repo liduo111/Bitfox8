@@ -1,0 +1,26 @@
+vector 256 W4 124 → 122 101.64%
+panels 128x128 W4 8802 → 8799 100.03%
+panels 128x128 W3 9113 → 9208 98.97%
+panels 128x128 W2 9425 → 9486 99.36%
+panels 128x128 W1 12308 → 12328 99.84%
+digits 1 W4 463 → 487 95.07%
+digits 10 W4 638 → 661 96.52%
+digits 2000 W4 37555 → 36346 103.33%
+digits 1 W3 440 → 457 96.28%
+digits 10 W3 615 → 631 97.46%
+digits 2000 W3 39193 → 38553 101.66%
+digits 1 W2 418 → 428 97.66%
+digits 10 W2 593 → 602 98.50%
+digits 2000 W2 44722 → 44484 100.54%
+digits 1 W1 397 → 400 99.25%
+digits 10 W1 620 → 622 99.68%
+digits 2000 W1 54955 → 54709 100.45%
+fractal coast W4 71495 → 70863 100.89%
+fractal julia W4 69010 → 68398 100.89%
+fractal coast W3 71457 → 70835 100.88%
+fractal julia W3 68980 → 68359 100.91%
+fractal coast W2 71431 → 70804 100.89%
+fractal julia W2 68946 → 68318 100.92%
+fractal coast W1 71560 → 70926 100.89%
+fractal julia W1 69074 → 68440 100.93%
+PASS Fox Compute outputs, matched transfers, cycle budget and source maps
