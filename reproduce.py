@@ -24,7 +24,7 @@ def run(*cmd,cwd=root,log=None):
     r.check_returncode()
 if args.rebuild:
     run('node','sim/carts.cjs')
-    for top in ['bf_soc','bf_b32_soc','bf_ppu','bf_gpu','bf_gpu6','bf_ride','bf_motor6','bf_fragment','bf_scan8','bf_scan','bf_tmds','bf_serial','bitfox_system']:
+    for top in ['bf_soc','bf_b32_soc','bf_ppu','bf_gpu','bf_gpu6','bf_ride','bf_motor6','bf_fragment','bf_scan8','bf_scan','bf_tmds','bf_serial','bitfox_system','bitfox_system_b32']:
         run('node','sim/synth.mjs',top,log=top+'.log')
         if b'Found and reported 0 problems.' not in (gen/(top+'.log')).read_bytes():
             raise RuntimeError('Yosys did not finish '+top)

@@ -31,7 +31,7 @@ if __name__=='__main__':
     if '476 race updates' not in reports['b32-cross.log']:raise ValueError('B32 RTL cross-check')
     if '29245440 pixels per mode' not in reports['b32-video.log']:raise ValueError('B32 GPU replay')
     summaries=[]
-    for n in 'bf_ppu bf_gpu bf_fragment bf_gpu6 bf_ride bf_motor6 bf_scan8 bf_scan bf_serial bf_soc bf_b32_soc bf_tmds bitfox_system'.split():
+    for n in 'bf_ppu bf_gpu bf_fragment bf_gpu6 bf_ride bf_motor6 bf_scan8 bf_scan bf_serial bf_soc bf_b32_soc bf_tmds bitfox_system bitfox_system_b32'.split():
         log=get(n+'.log')
         begin=log.rindex('Executing CHECK pass')
         end=log.index('Executing JSON backend.',begin)+len('Executing JSON backend.')
