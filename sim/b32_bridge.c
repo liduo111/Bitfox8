@@ -3,6 +3,7 @@
 // its GPU and scratchpad never alias the Bitfox 8 console in another tab.
 static u32 bstate[32],btrace[64*6],bhead,bstamp,breads,bwrites;
 static u8 bscene[256];
+#include "xmem_bridge.c"
 EXPORT u32 b32_pcm(u32 count){
     return scene_pcm(count,bscene[247]==6 && !bscene[14],
                      bscene[7],bscene[11],bscene[6],bscene[8],bscene[3]);
@@ -13,7 +14,7 @@ EXPORT u32 b32_scene(void){return (u32)bscene;}
 EXPORT u32 b32_peek(u32 address){
     u32 j=address>>2;
     if(j>=4096)return 0;
-    return B32_RAM0[j]|((u32)B32_RAM1[j]<<8)|((u32)B32_RAM2[j]<<16)|((u32)B32_RAM3[j]<<24);
+    return B32_RAM[j%4][j>>2];
 }
 EXPORT u32 b32_state(void){
     b32_eval(0);
@@ -45,11 +46,12 @@ static void b32_clear_observers(void){
     b32_video(1);
 }
 EXPORT void b32_power(void){
+    xmem_capture(0);xmem_idle_inputs();
     b32.fire=0;b32.reset=1;
     b32.s_axi_awvalid=b32.s_axi_wvalid=b32.s_axi_arvalid=0;
     b32.s_axi_bready=b32.s_axi_rready=1;
     b32.v6_cycles=b32.v6_writes=0;
-    b32_tick();b32.reset=0;
+    step32();b32.reset=0;
     b32_clear_observers();
 }
 EXPORT int b32_access(u32 addr,u32 value,u32 mask,u32 write){
@@ -58,7 +60,7 @@ EXPORT int b32_access(u32 addr,u32 value,u32 mask,u32 write){
     b32.s_axi_awaddr=b32.s_axi_araddr=addr;b32.s_axi_wdata=value;b32.s_axi_wstrb=mask&15;
     b32.s_axi_awvalid=b32.s_axi_wvalid=!!write;b32.s_axi_arvalid=!write;
     for(int j=1;j<=128;j++){
-        b32_tick();b32_video(0);
+        step32();b32_video(0);
         if(b32.s_axi_awready)b32.s_axi_awvalid=0;
         if(b32.s_axi_wready)b32.s_axi_wvalid=0;
         if(b32.s_axi_arready)b32.s_axi_arvalid=0;
@@ -75,7 +77,7 @@ EXPORT int b32_ready(void){
     for(int i=0;i<4100;i++){
         b32_eval(0);
         if(b32.ready)return i;
-        b32_tick();
+        step32();
     }
     return -1;
 }
@@ -89,14 +91,14 @@ EXPORT int b32_run(u32 start,u32 held,u32 edges,u32 budget,u32 stop,u32 clocks){
     if(start){
         if(!b32.ready||b32.running)return -2;
         b32.buttons=held&63;b32.pressed=edges&63;
-        b32.fire=1;b32_tick();b32.fire=0;
+        b32.fire=1;step32();b32.fire=0;
     }
     for(u32 j=0;j<clocks;j++){
         b32_eval(0);
         if(b32.fault)return 6;
         if(!b32.running)return b32.halted?2:0;
         if(b32.valid && !b32.waiting && !b32.irq_take && b32.pc==stop)return 4;
-        b32_tick();
+        step32();
         if(b32.tx_valid&&b32.tx_owner==0){if(b32.tx_write)bwrites++;else breads++;}
         if(b32.we||b32.mesh_we)b32_video(0);
         if(b32.commit){
