@@ -9,7 +9,7 @@ function replay(name){
     const bytes=G.pack({...k,waves:stats.waves});
     const code=new Uint32Array(bytes.buffer,bytes.byteOffset,bytes.length/4);
     const head=[code.length,args.length,input.length,offset,output.length,stats.cycles,stats.issued,stats.reads,
-      stats.writes,fp.beats,fp.writes,fp.fmas];
+      stats.writes,fp.beats,fp.writes,fp.fmas,fp.mixed,fp.tiles,fp.overlap];
     rows.push(Buffer.from(new Uint32Array([...head,...code,...args,...input,...output]).buffer));
   }
   function save(){

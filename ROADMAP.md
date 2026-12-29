@@ -104,7 +104,7 @@ Each comparison includes launch, synchronization and collection. 未完成的版
 - [x] V7.0 · [Programmable integer GPU](guides/g7.md) with two shared native ports. [24 组测量](reports/g7-timings.csv)覆盖三种矩阵调度和三种推理批量。另有[并发测试](reports/native32-g7.log)和 [Fox 主机调用](site/dispatch.fox2)。
 - [x] V7.1 · [Fox 3 and Fox Compute](guides/fox3.md). 高级语言、双目标编译、程序驻留与 [25 组对照](reports/fox3-bench.log)。
 - [x] V7.2 · [FP32 hardware, conversion and Fox operations](guides/fp32.md). 通过独立数值参考验证舍入和边界。
-- [ ] V7.3 · Mixed precision. FP16 和 BF16 输入，FP32 累加，测量分块重用和有效吞吐。
+- [x] V7.3 · [Mixed precision](guides/mixed.md). FP16 和 BF16 输入，FP32 累加，测量分块重用和有效吞吐。
 - [ ] V7.4 · FoxBLAS, FoxNN and profiling. 比较融合前后的访存与周期。
 - [ ] V7.5 · Evaluate a dedicated NPU against G7. G7 已有 INT8 分块乘法，下一步重点测试跨层复用、融合量化、端口竞争、端到端延迟与每个 DSP 的有效吞吐。
 - [ ] V8 · Multiple B32 workers. 先定义每核启动、中断、故障隔离、内存顺序与队列归属，再检验任务分配公平性、共享数据一致性和扩展效率。

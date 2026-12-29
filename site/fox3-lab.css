@@ -81,3 +81,10 @@
  #fcLab #fcGrid button{font-size:10px}.fcId svg{width:25px;height:25px}
  #g7Lab .g7Actions{gap:4px}#g7Lab #g7Fox{padding:5px}
 }
+
+#fcProfile p{color:#b6c9db;line-height:1.5}
+.fcLegend{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-bottom:5px;justify-content:space-between}
+.fcLegend #fcCaption{margin:0}
+#fcLab #fcDiff{min-height:27px;padding:3px 8px;font-size:12px;background:#102234ef;color:#d4eaee;border-color:#486377}
+#fcLab #fcDiff[aria-pressed="true"]{color:#ffda95;border-color:#ca9157}
+#fcDiff[hidden]{display:none}

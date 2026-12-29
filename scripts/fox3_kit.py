@@ -11,8 +11,9 @@ from cartridges import NAME as CARDS
 NAME=CARDS.removesuffix('-cartridges')+'-fox-compute'
 
 def main():
-    modules='fox-parse b32 b32-host fox2-check fox2-regs fox2-loops fox2-link fox2 xmem fabric-runs g7 g7-host g7-runs fox3-ir fox3 fox-compute fp-runs'.split()
+    modules='fox-parse b32 b32-host fox2-check fox2-regs fox2-loops fox2-link fox2 xmem fabric-runs g7 g7-host g7-runs fox3-ir fox3 fox-compute fp-runs half mixed-runs'.split()
     paths=['site/'+k+'.js' for k in modules]
+    paths+=['sim/mixed-reference.cjs','sim/mixed-check.cjs','reports/mixed.csv']
     paths+=['sim/fp-reference.cjs','sim/fp-check.cjs','sim/compute-replay.cjs','reports/fp32.csv']
     paths+=['tools/fox3.cjs','generated/bitfox.wasm','reports/fox3.csv',
             'sim/fox3-check.cjs','sim/fox3-bench.cjs','experiments/digits/model.json','experiments/digits/test.bin']
@@ -53,6 +54,7 @@ https://github.com/liduo111/Bitfox8/blob/main/guides/fox3.md
         node(sdk,'sim/fox3-check.cjs')
         node(sdk,'sim/fox3-bench.cjs')
         node(sdk,'sim/fp-check.cjs')
+        node(sdk,'sim/mixed-check.cjs')
         for p in sorted((sdk/'site').glob('*.fox3')):
             node(sdk,'tools/fox3.cjs','build',str(p),'-o','generated/'+p.stem)
         for p in (sdk/'images').iterdir():

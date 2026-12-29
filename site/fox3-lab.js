@@ -5,12 +5,14 @@ const Fox3Lab=(()=>{
   const fmt=n=>n.toLocaleString('en-US');
   const make=(tag,text='',cls='')=>{const q=document.createElement(tag);q.textContent=text;q.className=cls;return q};
   const drafts=new Map(),extras=['fox-parse','b32','b32-host','fox2-check','fox2-regs','fox2-loops',
-    'fox2-link','fox2','xmem','fabric-runs','g7','g7-host','g7-runs','fox3-ir','fox3','fox-compute','fp-runs','fox3-worker'];
+    'fox2-link','fox2','xmem','fabric-runs','g7','g7-host','g7-runs','fox3-ir','fox3','fox-compute','fp-runs','half','mixed-runs','fox3-worker'];
   const libs=Object.fromEntries(Object.entries(files).filter(([k])=>k.startsWith('lib/')));
   let url,active,data,trace,name,tab='asm',lane=0,timeout;
   const tabs=all('[data-fc]');
   const isFP=()=>['float','polynomial'].includes(name);
-  const defaults={float:'FP32 · 乘加后取正值',polynomial:'FP32 · 五次多项式',panels:'矩阵 · 点击热图查看元素',digits:'数字分类 · 每格一张图片',
+  const mixed=()=>name==='mixed'||name==='bfloat';
+  const floating=()=>isFP()||mixed();
+  const defaults={mixed:'FP16 输入 · FP32 累加',bfloat:'BF16 输入 · FP32 累加',float:'FP32 · 乘加后取正值',polynomial:'FP32 · 五次多项式',panels:'矩阵 · 点击热图查看元素',digits:'数字分类 · 每格一张图片',
     vector:'向量 · 256 个输出值',fractal:'Julia · 点击查看像素',dispatch:'第二次 DMA 读回'};
   function state(text,kind='ok'){
     txt('State',text);el('State').dataset.kind=kind;
@@ -53,15 +55,16 @@ const Fox3Lab=(()=>{
   function lanes(){
     const index=+el('Write').value,words=trace.data.subarray(index*65+1,index*65+65);
     const clock=trace.data[index*65],e=clock<trace.length?trace.at(clock):null;
-    const fmtValue=v=>isFP()?FPRuns.number(v).toPrecision(4):String(v);
-    const max=Math.max(1,...Array.from(words,v=>Math.abs(v)));
+    const val=v=>floating()?FPRuns.number(v):v;
+    const fmtValue=v=>floating()?val(v).toPrecision(4):String(v);
+    const max=Math.max(1e-30,...Array.from(words,v=>Number.isFinite(val(v))?Math.abs(val(v)):0));
     el('Grid').replaceChildren(...Array.from(words,(v,i)=>{
       const b=make('button',fmtValue(v));
       b.title='Lane '+i+' · '+fmtValue(v)+' · '+G7.hex(v);
       b.onclick=()=>{lane=i;lanes()};
       b.setAttribute('aria-pressed',lane===i);
-      const t=.16+.51*Math.sqrt(Math.abs(v)/max);
-      b.style.backgroundColor=(v<0?'rgba(142,108,242,':'rgba(28,166,144,')+t+')';return b;
+      const t=Number.isFinite(val(v)) ? .16+.51*Math.sqrt(Math.abs(val(v))/max) : .2;
+      b.style.backgroundColor=(val(v)<0?'rgba(142,108,242,':'rgba(28,166,144,')+t+')';return b;
     }));
     el('Prev').disabled=!index;el('Next').disabled=index===trace.count-1;
     txt('Lane',words.length?'T'+fmt(clock)+(e?'　W'+e.writeWave+' / v'+e.vd:'')+'　Lane '+lane+' = '+fmtValue(words[lane])+'　'+G7.hex(words[lane]):'本次没有向量写回');
@@ -80,21 +83,32 @@ const Fox3Lab=(()=>{
         bar((isFP()?'当前 · ':'Fox · ')+title,s[k],peak);bar((isFP()?'分开乘加 · ':'汇编 · ')+title,c[k],peak,true);
       }
     }
-    bar('指令发射',s.issued,s.cycles);bar('空闲与等待',s.stalls,s.cycles,true);
+    if(mixed()){
+      bar('含输入与读回',s.total,s.cold);
+      bar('含程序装载',s.cold,s.cold,true);
+      bar('矩阵运算',s.fp.mixed,s.cycles);
+      bar('与运算重叠的读请求',s.fp.overlap,s.reads,true);
+      node.append(make('p',fmt(s.fp.tiles)+' 个 8×8 分块 · '+fmt(s.reads*16)+' B 读 · '+fmt(s.writes*16)+' B 写'));
+    }
+    bar('指令发射',s.issued,s.cycles);bar('未发射（含运算）',s.stalls,s.cycles,true);
     if(s.fp){
       bar('FP32 流水线输入',s.fp.beats,s.cycles);
-      node.append(make('p',s.fp.lanes+' 条物理流水线 · '+s.fp.depth+' 级 · '+fmt(s.fp.fmas*64)+' 次融合乘加 · '+fmt(s.fp.writes)+' 次向量写回'));
+      node.append(make('p',s.fp.lanes+' 条物理流水线 · '+s.fp.depth+' 级 · '+fmt(s.fp.fmas*64+s.fp.mixed*s.fp.lanes)+' 次融合乘加 · '+fmt(s.fp.writes)+' 次向量写回'));
     }else bar('INT8 乘加',s.beats,s.cycles);
-    node.append(make('p','乘加、读写和发射可以重叠。计数来自同一时钟模型，未测量 FPGA 时钟频率。'));
+    node.append(make('p','乘加、读写和发射可以重叠。未发射新指令时，之前的计算可以继续。计时来自 RTL 仿真。'));
     node.scrollTop=0;
   }
-  function plot(){
+  function plot(diff=false,selected=0){
     const {raw,width,height}=data,canvas=el('Plot'),ctx=canvas.getContext('2d');
     const vector=isFP()||['vector','dispatch'].includes(name),digits=name==='digits';
     const w=width||(digits?50:256),h=height||(digits?40:144);
     canvas.width=w;canvas.height=h;const img=ctx.createImageData(w,h),pixels=new Uint32Array(img.data.buffer);
     const color=(r,g,b)=>r|(g<<8)|(b<<16)|0xff000000;
-    const plotted=isFP()?Array.from(raw,x=>FPRuns.number(x)):raw;
+    const plotted=floating()?Array.from(raw,(x,i)=>FPRuns.number(x)-(diff?data.reference[i]:0)):raw;
+    const show=el('Diff');
+    show.hidden=!mixed();show.setAttribute('aria-pressed',String(diff));
+    show.textContent=diff?'显示输出':'显示误差';
+    show.onclick=()=>plot(!diff,+el('Index').value);
     const peak=plotted.reduce((m,v)=>Number.isFinite(v)?Math.max(m,Math.abs(v)):m,1e-30);
     if(vector){
       pixels.fill(color(10,23,36));
@@ -108,15 +122,21 @@ const Fox3Lab=(()=>{
         const c=raw[i*12+10],t=c*2*Math.PI/10;
         pixels[i]=color(123+84*Math.cos(t),145+79*Math.cos(t+2.1),164+74*Math.cos(t+4.2));
       }
-    }else raw.forEach((v,i)=>{
+    }else plotted.forEach((v,i)=>{
+      if(!Number.isFinite(v)){pixels[i]=color(255,80,128);return}
       const t=Math.sqrt(Math.abs(v)/peak);
-      pixels[i]=name==='fractal'?v|0xff000000:v<0?color(12+163*t,21+120*t,36+219*t):color(12+63*t,21+224*t,36+171*t);
+      pixels[i]=diff?(v<0?color(30+83*t,22+102*t,39+197*t):color(30+220*t,22+157*t,39+46*t)):name==='fractal'?v|0xff000000:v<0?color(12+163*t,21+120*t,36+219*t):color(12+63*t,21+224*t,36+171*t);
     });
     ctx.putImageData(img,0,0);
-    txt('Caption',defaults[name]);el('Index').max=(digits?2000:raw.length)-1;
-    el('Index').value=vector&&!isFP()?27:0;
+    txt('Caption',diff?'误差 · 橙色偏高，蓝色偏低':defaults[name]);el('Index').max=(digits?2000:raw.length)-1;
+    el('Index').value=vector&&!isFP()?27:selected;
     function read(){
       const i=+el('Index').value,v=raw[i];
+      if(mixed()){
+        const cpu=data.reference[i],gpu=FPRuns.number(v),delta=gpu-cpu;
+        txt('Value','C['+Math.floor(i/w)+', '+i%w+'] = '+gpu.toPrecision(8)+'\n参考 '+cpu.toPrecision(8)+'\n差值 '+(delta>=0?'+':'')+delta.toPrecision(5)+' · '+G7.hex(v));
+        return;
+      }
       if(isFP()){
         const before=data.reference[i],exp=(v>>>23)&255;
         txt('Value','y['+i+'] = '+FPRuns.number(v).toPrecision(8)+' · '+G7.hex(v)+'\n分开乘加 '+FPRuns.number(before).toPrecision(8)+' · '+G7.hex(before)+'\nS '+(v>>>31)+'  E '+exp+'  M '+G7.hex(v&0x7fffff).slice(-6));
@@ -137,7 +157,7 @@ const Fox3Lab=(()=>{
   function render(){
     const {stats:s,control:c,k,errors,compared,extra}=data;
     trace=G7Host.view(data.record);
-    const items=c?[[isFP()?'当前核心周期':'Fox 核心周期',fmt(s.cycles)],[isFP()?'分开乘加周期':'汇编核心周期',fmt(c.cycles)],['相对吞吐',(100*c.cycles/s.cycles).toFixed(2)+'%']]:
+    const items=mixed()?[['核心周期',fmt(s.cycles)],['含数据搬运',fmt(s.total)],['矩阵单元利用率',(100*s.fp.mixed/s.cycles).toFixed(2)+'%']]:c?[[isFP()?'当前核心周期':'Fox 核心周期',fmt(s.cycles)],[isFP()?'分开乘加周期':'汇编核心周期',fmt(c.cycles)],['相对吞吐',(100*c.cycles/s.cycles).toFixed(2)+'%']]:
       [['G7 执行周期',fmt(s.cycles)],['B32 程序',fmt(data.cpu.length)+' B'],['输出数',fmt(compared)]];
     el('Metrics').replaceChildren(...items.map(([key,v])=>{
       const node=make('div');node.append(make('span',key),make('b',v));return node;
@@ -147,7 +167,7 @@ const Fox3Lab=(()=>{
       '核心计时不含装载和传输。可在性能分析中查看完整开销。'));
     const bad=errors||extra.includes('超出');
     state(errors?fmt(errors)+' / '+fmt(compared)+' 个值与基准不同，已显示实际输出':bad?extra:
-      '✓ '+fmt(compared)+(isFP()?' 个 FP32 输出 · 原始内核':' 个输出与基准一致')+'　·　'+k.waves+' 组 × 64 路',bad?'pending':'ok');
+      '✓ '+fmt(compared)+(mixed()?' 个 FP32 输出逐位匹配':isFP()?' 个 FP32 输出 · 原始内核':' 个输出与基准一致')+'　·　'+k.waves+' 组 × 64 路',bad?'pending':'ok');
     box.dataset.ready='true';
     el('Write').max=Math.max(0,trace.count-1);el('Write').value=el('Write').max;
     el('Write').disabled=!trace.count;
@@ -190,7 +210,9 @@ const Fox3Lab=(()=>{
     src.value=(!fresh&&drafts.has(name))?drafts.get(name):files[name+'.fox3'];
     src.setSelectionRange(0,0);src.scrollTop=src.scrollLeft=0;update();
     el('Waves').disabled=isFP()||['vector','dispatch'].includes(name);
-    if(el('Waves').disabled)el('Waves').value=4;
+    if(el('Waves').disabled||fresh||!initialWaves)el('Waves').value=mixed()?3:4;
+    else el('Waves').value=initialWaves;
+    initialWaves=null;
     start();
   }
   function open(){
@@ -228,10 +250,11 @@ const Fox3Lab=(()=>{
   };
   box.addEventListener('close',()=>{stop();if(url)URL.revokeObjectURL(url);url=null});
   $('#g7Fox').onclick=open;
+  let initialWaves=null;
   if(query.get('lab')==='compute'&&!$('dialog[open]')){
     const n=query.get('kernel');
     if(Object.hasOwn(defaults,n))preset.value=n;
-    if(['1','2','3','4'].includes(query.get('waves')))el('Waves').value=query.get('waves');
+    if(['1','2','3','4'].includes(query.get('waves')))initialWaves=query.get('waves');
     if(tabs.some(t=>t.dataset.fc===query.get('tab')))tab=query.get('tab');
     open();
   }

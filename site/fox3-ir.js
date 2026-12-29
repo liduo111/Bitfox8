@@ -5,7 +5,7 @@ const Fox3IR=(()=>{
   const {fail}=web?FoxParse:require('./fox-parse.js');
   const jumps=new Set(['JMP','BZ','BNZ','BLT','BGE']);
   const stops=new Set(['END','TRAP','JMP']);
-  const sideEffect=new Set(['LD','VLD','VLD8','ATADD','SWAP','RDA','RDB','MM','MMA']);
+  const sideEffect=new Set(['LD','VLD','VLD8','ATADD','SWAP','RDA','RDB','MM','MMA','HMM','HMMA','BMM','BMMA']);
   function flow(rows){
     const labels=new Map();
     rows.forEach((r,i)=>{if(r.op===':')labels.set(r.a[0],i)});

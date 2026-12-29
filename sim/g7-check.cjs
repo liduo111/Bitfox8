@@ -7,7 +7,7 @@ const w=new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync('generat
 const g=H.attach(w),x=g.x,d=x.d,M=X.BASE;
 const text=f=>fs.readFileSync(f,'utf8');
 const header=[...text('rtl/g7_isa.vh').matchAll(/`define G7_([A-Z0-9]+)\s+8'h([a-f0-9]{2})/gi)];
-a.equal(header.length,77);a.equal(G.ops.size,header.length);a.equal(G.codes.size,header.length);
+a.equal(header.length,87);a.equal(G.ops.size,header.length);a.equal(G.codes.size,header.length);
 for(const [,name,n] of header)a.equal(G.ops.get(name).opcode,parseInt(n,16));
 for(const name of ['matmul','panels','stream','digits','vector','fractal']){
   const p=G.assemble(text('site/'+name+'.g7'));
@@ -28,7 +28,7 @@ for(const bad of ['','NOP\n'.repeat(257),'x: END\nx: END','s9: NOP','JMP 1','jmp
 for(const word of [1,0xff000000,0x04100000,0x10000000,0x1b100008])
   a.throws(()=>G.unpack(G.pack({words:[word]})));
 a.equal(G.assemble('.const K, -0x800\nADD: ADDI s2,s3,K // ok\njmp ADD').words[0],0x11230800);
-console.log('PASS 77 opcodes match RTL, six binary and source round trips, symbols, bounds and CRC');
+console.log('PASS 87 opcodes match RTL, six binary and source round trips, symbols, bounds and CRC');
 const seen=new Set();
 function inspect(q){
   Z.verifyTrace(q);
@@ -203,14 +203,16 @@ for(let j=0;j<(stress?80:5);j++){
   a.equal(q.stats.beats,k/4);
 }
 const floatOps=[...G.ops.values()].filter(i=>i.opcode>=0x50&&i.opcode<=0x5a);
-inspectProgram();
-function inspectProgram(){
+{
   const code=floatOps.map(i=>i.name+(i.fields.length===2?' v1, v2':' v1, v2, v3'));
   const run=execute([...code,'END']);
   a.equal(run.stats.vectors,11);
+  execute(['LI s1,8','LDA s0,s1,s0,16','LDB s0,s1,s0,16',
+    'VPKH v1,v0,v0','VPKB v2,v0,v0','VLOH v3,v1','VHIH v4,v1','VLOB v5,v2','VHIB v6,v2',
+    'HMM v1,s0,s0,7','HMMA v1,s0,s0,8','BMM v2,s0,s0,1','BMMA v2,s0,s0,4','END']);
 }
 a.deepEqual([...G.ops.keys()].filter(name=>!seen.has(name)),[]);
-console.log('PASS all 77 ISA operations observed, PACK, unsigned unpack, MM/MMA, tail zeroing and K dimensions');
+console.log('PASS all 87 ISA operations observed, PACK, unsigned unpack, MM/MMA, tail zeroing and K dimensions');
 
 function boot(lines){d.load(B.assemble(lines.join('\n')));d.launch()}
 g.power();

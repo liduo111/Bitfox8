@@ -287,6 +287,21 @@ const Fox3=(()=>{
         case 'loadf':{
           arity(1);const q=effect('v','VLD',a(0));q.fp=true;return q;
         }
+        case 'pack_f16':case 'pack_bf16':
+          arity(2);return calc(t,'v',name==='pack_f16'?'VPKH':'VPKB',...vals.map(q=>asFloat(t,q)));
+        case 'low_f16':case 'high_f16':case 'low_bf16':case 'high_bf16':{
+          arity(1);
+          const op=(name.startsWith('low')?'VLO':'VHI')+(name.endsWith('bf16')?'B':'H');
+          const d=calc(t,'v',op,b(0));d.fp=true;return d;
+        }
+        case 'hmm':case 'bmm':case 'hmma':case 'bmma':{
+          const accum=name.endsWith('a'),offset=+accum;
+          arity(3+offset);
+          const d=fresh('v',t);d.fp=true;
+          if(accum)emit(t,'MOV',d,asFloat(t,vals[0]));
+          emit(t,name.toUpperCase(),d,a(offset),a(offset+1),k(offset+2)).acc=accum;
+          return d;
+        }
         case 'fma':{
           arity(3);
           const [x,y,z]=vals.map(q=>asFloat(t,q));

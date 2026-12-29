@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
-target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V7.2.html'
+target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V7.3.html'
 local=not target.startswith('https://')
 url=Path(target).resolve().as_uri() if local else target
 with sync_playwright() as pw:
@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     done()
     p.click('[data-fc=profile]')
     assert '含输入' in p.inner_text('#fcProfile')
-    for name in ['float','polynomial','digits','fractal','dispatch','vector']:
+    for name in ['float','polynomial','mixed','bfloat','digits','fractal','dispatch','vector']:
         p.select_option('#fcPreset',name)
         done()
         if name=='float':
@@ -45,6 +45,22 @@ with sync_playwright() as pw:
             assert 'FP32' in p.inner_text('#fcProfile')
         if name=='polynomial':
             assert '256' in p.inner_text('#fcMetrics') and '336' in p.inner_text('#fcMetrics')
+        if name in ['mixed','bfloat']:
+            assert '132,653' in p.inner_text('#fcMetrics') and '98.81%' in p.inner_text('#fcMetrics')
+            assert '2,097,152' in p.inner_text('#fcProfile')
+            assert ('0.0260%' if name=='mixed' else '0.2118%') in p.inner_text('#fcNotes')
+            pixels=p.evaluate("document.querySelector('#fcPlot').toDataURL()")
+            p.click('#fcDiff')
+            assert '误差' in p.inner_text('#fcCaption')
+            assert pixels!=p.evaluate("document.querySelector('#fcPlot').toDataURL()")
+            p.click('#fcPlot')
+            cell=int(p.input_value('#fcIndex'))
+            row,col=divmod(cell,128)
+            assert row in [63,64] and col in [63,64]
+            assert f'C[{row}, {col}]' in p.inner_text('#fcValue')
+            p.screenshot(path='generated/fc-'+name+'-error.png')
+            p.click('#fcDiff')
+            assert f'C[{row}, {col}]' in p.inner_text('#fcValue')
         if name=='dispatch':
             assert '512' in p.inner_text('#fcState')
         p.screenshot(path='generated/fc-'+name+'.png')
@@ -75,5 +91,5 @@ with sync_playwright() as pw:
     done()
     p.click('#fcClose')
     assert p.is_visible('#g7Lab') and not errors,errors
-    print('PASS Fox Compute seven RTL demos, source map, exports, edit, diagnostics and 27 responsive layouts')
+    print('PASS Fox Compute nine RTL demos, source map, exports, edit, diagnostics and 27 responsive layouts')
     browser.close()
