@@ -1,0 +1,2 @@
+PASS Fox runtime Icarus vs WebAssembly, 210 SHOWs, 4 halts, KEY input, all GPRs, counters and 214 full SRAM images
+../sim/b32.sv:130: $finish called at 340742 (1s)

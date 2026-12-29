@@ -1,0 +1,6 @@
+PASS 10 heap steps, failure and recovery, stale write, byte inspector, SRAM jump and replay
+PASS 1,024 dynamic results, CSV, binary, source attribution, library breakpoints, load and DOT8 step
+PASS three cooperative tasks, Q15 samples, scheduler replay and recovered cartridge layout
+PASS 10 KEY streams, original freehand 7, empty input, undo, assembly import and inference modes
+PASS 320..1360 px, touch, keyboard, mobile source and read-only library
+PASS custom Fox source, memory alignment, diagnostics and math-only output, zero page errors

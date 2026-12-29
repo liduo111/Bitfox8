@@ -2,4 +2,4 @@ PASS ridge all seven kits match source, listing, program, results and calibrated
 PASS matrix all seven kits match source, listing, program, results and calibrated counts
 PASS ridge all seven kits match source, listing, program, results and calibrated counts
 PASS matrix all seven kits match source, listing, program, results and calibrated counts
-PASS Bitfox8-V6.7-benchmarks.zip 44 files, 14 executable BFX2 controls
+PASS Bitfox8-V6.8-benchmarks.zip 44 files, 14 executable BFX2 controls

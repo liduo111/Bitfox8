@@ -1,0 +1,5 @@
+PASS 17 import and range diagnostics, 4 build modes, tags, 32 slots, overflow, resize, overlapping move and guard invalidation
+PASS 16..15360 byte heaps, guarded expansions, empty and rotated loops, final generation fixture, eight tasks and pause/resume
+PASS 2048 seeded allocator transitions, independent occupancy, block addresses, tags and all live bytes
+PASS 1632 signed matrix elements, 120 dot products, non-square and odd lengths, shape, bounds, alias and stale errors
+PASS 600 Q15 signed multiply/add/subtract, saturating corner cases and ties

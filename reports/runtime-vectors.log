@@ -1,0 +1,5 @@
+heap 888 words, 6070 clocks, CRC 0xAD99
+buffers 976 words, 61032 clocks, CRC 0x1E64
+signal 719 words, 62057 clocks, CRC 0x220B
+digits 1707 words, 11669 clocks, CRC 0xF392
+PASS Fox runtime program vectors, 210 SHOWs and 4 halts with full SRAM
