@@ -23,7 +23,7 @@ jobs:
           package-manager-cache: false
       - name: Verify both CPUs, toolchains, race replays, graphics, web builds and links
         run: python3 scripts/check.py
-      - name: Build, unpack and execute all 19 release cartridges
+      - name: Build, unpack and execute all 23 release cartridges
         run: python3 scripts/cartridges.py
   b32:
     runs-on: ubuntu-24.04
@@ -83,6 +83,31 @@ jobs:
           cd rtl
           iverilog -g2012 -s b32 -o /tmp/fox2.vvp *.v ../sim/b32.sv
           vvp /tmp/fox2.vvp +cross +fox2
+  runtime:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Check allocation, task switching, INT8 products and Q15 rounding
+        run: |
+          node sim/fox2-runtime.cjs --stress
+          node sim/fox2-runtime-replay.cjs
+      - name: Stream the entire held-out synthetic set through B32
+        run: node sim/fox2-digits.cjs --stress
+      - name: Check registers, counters and all 16 KiB in independent RTL
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends iverilog
+          node sim/fox2-vectors.cjs --runtime
+          cd rtl
+          iverilog -g2012 -s b32 -o /tmp/runtime.vvp *.v ../sim/b32.sv
+          vvp /tmp/runtime.vvp +cross +runtime
   workbench:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -97,6 +122,7 @@ jobs:
           "$RUNNER_TEMP/fox/bin/python" sim/fox-ui.py
           "$RUNNER_TEMP/fox/bin/python" sim/b32-ui.py
           "$RUNNER_TEMP/fox/bin/python" sim/fox2-ui.py
+          "$RUNNER_TEMP/fox/bin/python" sim/runtime-ui.py
   rtl:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

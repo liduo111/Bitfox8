@@ -1,5 +1,5 @@
 // Unpack this cartridge collection, then invoke this file from the root
-// of the matching Bitfox8-V6.7 source checkout using Node.js 20+.
+// of the matching Bitfox8-V6.8 source checkout using Node.js 20+.
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
 const base=path.resolve(process.argv[2]||__dirname);
 const root=process.cwd(),P=require(root+'/site/program.js'),M=require(root+'/site/machine.js');
@@ -111,8 +111,14 @@ for(const [i,name] of samples.entries()){
   if(i>=2)assert.equal(lab.peek(0),expected[i]);
   console.log('PASS B32',name,'generation',tx.generation,'words',image.words.length);
 }
-const Fox2=require(root+'/site/fox2.js');
-for(const [i,name] of ['ridge','matrix','dot','stack'].entries()){
+const Fox2=require(root+'/site/fox2.js'),Inspect=require(root+'/site/fox2-inspect.js');
+for(const name of ['memory','math','tensor','tasks']){
+  const file='lib/'+name+'.fox2';
+  assert.deepEqual(fs.readFileSync(path.join(base,'source',file)),fs.readFileSync(root+'/site/'+file));
+}
+const keys=fs.readFileSync(path.join(base,'digit-3.bin'));
+assert.equal(keys.length,65);
+for(const [i,name] of ['ridge','matrix','dot','stack','heap','buffers','signal','digits'].entries()){
   const raw=fs.readFileSync(path.join(base,(16+i)+'-fox2-'+name+'.bfx2'));
   const code=fs.readFileSync(path.join(base,'source',name+'.fox2'),'utf8');
   const image=B.unpack(raw),build=Fox2.compile(code);
@@ -130,10 +136,22 @@ for(const [i,name] of ['ridge','matrix','dot','stack'].entries()){
     assert.equal(lab.status().cycles,268718);
     assert.equal(lab.scene[5],8);assert.equal(lab.scene[13],3);
   }
+  if(i>=4){
+    const view=Inspect.attach(lab,build);
+    const count={heap:10,buffers:6,signal:129,digits:65}[name];
+    for(let j=0;j<count;j++){
+      assert.equal(lab.run({edges:name==='digits'?keys[j]:0}).rc,1);
+      if(name==='heap'&&j===4)assert.equal(view.snapshot().heap.reason,'FULL');
+    }
+    if(name==='buffers')assert.equal(view.first('elapsed'),43573);
+    if(name==='signal')assert.equal(view.first('peak'),18547);
+    if(name==='digits')assert.equal(view.first('prediction'),3);
+  }
   assert.equal(lab.run().rc,2);
-  if(i>0)assert.equal(lab.peek(0),[0,43890,16108,3628800][i]);
+  if(i>=4&&i<7)assert.equal(Inspect.attach(lab,build).snapshot().heap.live,0);
+  if(i>0&&i<4)assert.equal(lab.peek(0),[0,43890,16108,3628800][i]);
   if(i===1)assert.equal(lab.peek(6144),40161);
   if(i===3)assert.equal(lab.peek(4),10);
   console.log('PASS Fox 2',name,'generation',tx.generation,'words',image.words.length);
 }
-console.log('PASS 10 BFX2 files match sources and disassembly and execute on one B32 model');
+console.log('PASS 14 BFX2 files match sources and disassembly and execute on one B32 model');
