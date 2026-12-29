@@ -25,8 +25,9 @@ const Fox2Loops=(()=>{
     if(e.num!==undefined)return exact(e.num);
     if(e.kind==='name')return ranges.get(e.ref);
     if(e.kind!=='binary'||!['+','-','*','<<'].includes(e.op))return;
-    const a=interval(e.left,ranges),b=interval(e.right,ranges);
+    let a=interval(e.left,ranges),b=interval(e.right,ranges);
     if(!a||!b||a.lo<0||b.lo<0)return;
+    if(e.op==='*'&&a.lo===a.hi)[a,b]=[b,a];
     let lo,hi,stride;
     if(e.op==='+'||e.op==='-'){
       lo=a.lo+(e.op==='+'?b.lo:-b.hi);
@@ -85,7 +86,7 @@ const Fox2Loops=(()=>{
     if(e.kind!=='binary')return NaN;
     const s=slope(e.left,v,ranges);
     if(e.op==='+'||e.op==='-')return s+(e.op==='+'?1:-1)*slope(e.right,v,ranges);
-    if(e.op==='*')return s*e.right.num;
+    if(e.op==='*')return e.left.num!==undefined?e.left.num*slope(e.right,v,ranges):s*e.right.num;
     if(e.op==='<<')return s*2**e.right.num;
     return NaN;
   }

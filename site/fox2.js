@@ -343,16 +343,16 @@ const Fox2=(()=>{
         if(counted){
           const plan=L.reduction(s,ranges,vector);
           if(plan){reduce(plan);return}
+          if(!compact){
+            const tile=L.tile(s,counted,ranges,vector);
+            if(tile&&simm(counted.n*tile.stride)){tileLoop(s,counted,tile);return}
+          }
           if(!compact&&L.expand(s,counted,ranges,vector)){
             stats.unrolled++;
             for(let i=0;i<counted.n;i++){
               ranges.set(counted.v,L.exact(i));walk(s.body);
             }
             ranges.delete(counted.v);return;
-          }
-          if(!compact){
-            const tile=L.tile(s,counted,ranges,vector);
-            if(tile&&simm(counted.n*tile.stride)){tileLoop(s,counted,tile);return}
           }
         }
         const test=label(),body=label(),step=label(),end=label();

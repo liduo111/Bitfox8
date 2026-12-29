@@ -1,0 +1,87 @@
+#!/usr/bin/env node
+// Fox 2.0 CLI. Also called by tools/fox.cjs with --cpu b32 or a .fox2 file.
+const fs=require('node:fs'),path=require('node:path'),{parseArgs}=require('node:util');
+const F=require('../site/fox2.js'),B=require('../site/b32.js'),H=require('../site/b32-host.js');
+const Prof=require('../site/fox2-profile.js');
+const help=[
+  'Fox 2.0 · B32 / BFX2 · Node.js 20+',
+  '  node tools/fox.cjs compile in.fox2 [-o out.bfx2] [--asm out.b32] [--map out.json]',
+  '  node tools/fox.cjs run in.fox2|in.bfx2 [--frames 1] [--held 0] [--budget 4194304] [--profile]',
+  '  node tools/fox.cjs inspect in.bfx2',
+  'Source options: --scalar (no automatic DOT8), --compact (no outer expansion), --no-opt.',
+  'Use --json on any command. A .fox file needs --cpu b32 to select Fox 2.'
+].join('\n');
+function main(argv=process.argv.slice(2)){
+  const {values:v,positionals:p}=parseArgs({args:argv,allowPositionals:true,options:{
+    out:{type:'string',short:'o'},asm:{type:'string'},map:{type:'string'},cpu:{type:'string'},
+    frames:{type:'string'},budget:{type:'string'},held:{type:'string'},profile:{type:'boolean'},
+    scalar:{type:'boolean'},compact:{type:'boolean'},'no-opt':{type:'boolean'},
+    json:{type:'boolean'},help:{type:'boolean',short:'h'}
+  }});
+  if(!p.length||v.help)return console.log(help);
+  const [cmd,file]=p;
+  if(p.length!==2||!['compile','run','inspect'].includes(cmd))throw Error(help);
+  if(v.cpu!==undefined&&v.cpu!=='b32')throw Error('Fox 2 uses --cpu b32');
+  const ext=path.extname(file).toLowerCase(),binary=ext==='.bfx2';
+  if(!binary&&!['.fox2','.fox'].includes(ext)||binary&&cmd==='compile'||!binary&&cmd==='inspect')throw Error(help);
+  for(const k in v){
+    if(cmd!=='compile'&&['asm','out','map'].includes(k)||
+       cmd!=='run'&&['frames','held','profile','budget'].includes(k)||
+       binary&&['scalar','compact','no-opt'].includes(k))throw Error('Unsupported --'+k);
+  }
+  function num(key,fallback,low,high){
+    const a=Number(v[key]??fallback);
+    if(!Number.isInteger(a)||a<low||a>high)throw Error('--'+key+' expects '+low+'..'+high);
+    return a;
+  }
+  const build=binary?null:F.compile(fs.readFileSync(file,'utf8'),{
+    vector:!v.scalar,compact:v.compact,optimize:!v['no-opt']
+  });
+  const pkg=binary?B.unpack(fs.readFileSync(file)):B.image(build);
+  const {entry,crc,words}=pkg;
+  const meta={format:'BFX2',target:'B32',entry,crc,words:words.length,codeBytes:words.byteLength,
+    bytes:words.byteLength+12};
+  const label='BFX2 · '+meta.codeBytes+' code bytes · entry '+B.hex(entry,4)+' · CRC '+B.hex(crc,4);
+  function print(json,plain){console.log(v.json?JSON.stringify(json):plain)}
+  if(cmd==='inspect'){
+    const listing=Array.from(words,(word,i)=>({word,pc:i*4,text:B.disassemble(word,i*4,words.byteLength)}));
+    print({...meta,listing},label+'\n'+B.listing(pkg));return;
+  }
+  if(cmd==='compile'){
+    const out=v.out||file.slice(0,-ext.length)+'.bfx2';
+    const paths=[file,out,v.asm,v.map].filter(x=>x!==undefined).map(n=>path.resolve(n).toLowerCase());
+    if(new Set(paths).size!==paths.length)throw Error('Please use a distinct path for each output');
+    const {asm,words:code,entry:pc,...map}=build;
+    if(v.asm)fs.writeFileSync(v.asm,asm+'\n');
+    if(v.map)fs.writeFileSync(v.map,JSON.stringify({...map,...meta},null,2)+'\n');
+    fs.writeFileSync(out,B.pack(pkg));
+    print({...meta,out,optimized:map.optimized,vector:map.vector,compact:map.compact,stats:map.stats,
+      staticEnd:map.staticEnd,stackBytes:map.stackBytes},
+      out+' · '+label+' · '+map.stats.dot8+' DOT8 · '+map.stats.spillSlots+' spill slots');
+    return;
+  }
+  const frames=num('frames',1,1,10000),held=num('held',0,0,63),budget=num('budget',4194304,1,4194304);
+  const mod=new WebAssembly.Module(fs.readFileSync(path.join(__dirname,'../generated/bitfox.wasm')));
+  const d=H.attach(new WebAssembly.Instance(mod).exports);
+  d.power();const upload=d.load(pkg);d.launch();
+  const profiler=v.profile?Prof.open(d,build||{}):null;
+  let state,shows=0;
+  for(let i=0;i<frames;i++){
+    state=(profiler||d).run({held,edges:i?0:held,budget,clocks:4194304});
+    if(state.rc!==1)break;
+    shows++;
+  }
+  const values=(build?.layout||[]).map(v=>Prof.read(d,v));
+  const loc=build?.listing[state.pc>>>2];
+  const report=profiler?.report();
+  const summary=[label,shows+' SHOW · '+state.reason+' at '+B.hex(state.pc,4)+
+    (loc?' · line '+loc.line+' '+loc.detail:''),state.cycles+' clocks · '+state.retired+' retired · '+state.stalls+' stalls'];
+  if(report)summary.push(report.dot8+' DOT8 · '+report.mac+' MAC · stack peak '+report.stackPeak+
+    ' bytes · '+report.spills+' spills · '+report.reloads+' reloads');
+  for(const x of values)summary.push(B.hex(x.addr,4)+' '+x.type+' '+x.name+' = '+x.data.slice(0,12).join(', ')+
+    (x.data.length>12?' … ['+x.data.length+']':''));
+  print({...meta,upload,shows,state,location:loc,regs:[...d.regs],values,profile:report},summary.join('\n'));
+  if(![1,2].includes(state.rc))process.exitCode=2;
+}
+module.exports=main;
+if(require.main===module)try{main()}catch(e){console.error(e.message);process.exitCode=1}
