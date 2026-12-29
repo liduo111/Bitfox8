@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <memory>
+#include <cstring>
 double sc_time_stamp(){return 0;}
 static void check(bool condition,const char* msg){
     if(!condition){fprintf(stderr,"B32 FAIL %s\n",msg);exit(1);}
@@ -15,7 +16,8 @@ static unsigned word(FILE *fp){
     }
     return v;
 }
-int main(){
+int main(int argc,char** argv){
+    const bool compute=argc>1&&std::strcmp(argv[1],"--g7")==0;
     auto holder=std::make_unique<Vbitfox_system>();auto& t=*holder;
     t.s_mem_awvalid=t.s_mem_wvalid=t.s_mem_arvalid=t.s_mem_bready=t.s_mem_rready=t.acc_valid=0;
     t.s_axi_awvalid=t.s_axi_wvalid=t.s_axi_arvalid=0;
@@ -70,13 +72,29 @@ int main(){
     check(fgetc(img)==EOF,"trailing data");fclose(img);
     write(12,0xb1660000|(crc^1),2);
     write(12,0xb1660000|crc);
+    constexpr unsigned g7=0x40006800;
+    if(compute){
+        // A real G7 kernel on the same top as the B32 race. The two
+        // operand stores both load the constant -128 panel. Recompute
+        // and publish its dot product 4096 times under native contention.
+        constexpr unsigned kernel[]={
+            0x10101000,0x10200008,0x10301800,0x10401000, // base, rows, output, repeats
+            0x48012080,0x49012080,0x4e100080,0x46130000, // LDA LDB MM STV
+            0x11440fff,0x06040006,0x00000000              // ADDI BNZ END
+        };
+        for(unsigned i=0;i<256;i++)store(0x20001000+4*i,0x80808080);
+        store(g7+12,8);
+        for(unsigned instruction:kernel)store(g7+24,instruction);
+    }
     write(16,1);
-    FILE* rgb=fopen("../generated/b32-screen.bin","wb");
-    FILE* pcm=fopen("../generated/b32-motor.pcm","wb");
+    FILE* rgb=fopen(compute?"../generated/g7-screen.bin":"../generated/b32-screen.bin","wb");
+    FILE* pcm=fopen(compute?"../generated/g7-motor.pcm":"../generated/b32-motor.pcm","wb");
     check(rgb&&pcm,"open captures");
     unsigned page=t.front,frames=0,pixels=0,samples=0,shows=0;
     const unsigned expected[]={43784,43048,42669};
     bool capture=false,submitted=false,completed=false;
+    bool dispatched=false,confirmed=false;
+    unsigned dots=0,active_graphics=0,triple=0,active_display=0;
     unsigned replies=0,accepted=0,overlap=0,scan=0,grants[2]={};
     t.acc_word=0x00030003;t.acc_op=10;t.acc_be=0xffffffff;
     for(int i=0;i<8;i++)t.acc_din[i]=(i%4==0);
@@ -88,6 +106,10 @@ int main(){
             submitted=true;
             t.s_axi_awaddr=queue+28;t.s_axi_wdata=0x00690001;
             t.s_axi_awvalid=t.s_axi_wvalid=1;
+        }else if(compute && completed && !dispatched){
+            dispatched=true;
+            t.s_axi_awaddr=g7+12;t.s_axi_wdata=1;
+            t.s_axi_awvalid=t.s_axi_wvalid=1;
         }
         t.clk=0;t.eval();
         for(int i=0;i<2;i++){
@@ -96,7 +118,17 @@ int main(){
                 check(t.acc_dout[i*4+3]==replies++,"duplicate or missing ticket");
         }
         bool aw=t.s_axi_awready,w=t.s_axi_wready;
-        if(t.s_axi_bvalid){check(!t.s_axi_bresp,"DMA submit");completed=true;}
+        if(t.s_axi_bvalid){
+            check(!t.s_axi_bresp,"dispatch response");
+            if(dispatched)confirmed=true;
+            else completed=true;
+        }
+        if(t.g7_mac){
+            dots++;
+            if(t.v6_valid)active_graphics++;
+            if(t.v6_valid && t.dma_busy)triple++;
+            if(t.de && t.live && t.sy>=48 && t.sy<432)active_display++;
+        }
         if(t.v6_valid && t.dma_busy)overlap++;
         if(t.de && t.live && t.sy>=48 && t.sy<432 && t.dma_busy)scan++;
         t.clk=1;t.eval();
@@ -132,6 +164,14 @@ int main(){
     check(accepted==replies && grants[0] && grants[1] && read(0x2000000c)==accepted,"ticket total");
     check(read(queue+36)==0x00690001 && read(queue+40)==131072,"DMA tag or length");
     check(read(0x20020000)==0xfaced00d && read(0x2003fffc)==0xfaced00d,"DMA endpoints");
+    if(compute){
+        check(confirmed&&!t.g7_busy&&!t.g7_irq&&read(g7+16)==26,"G7 completion");
+        check(dots==131072&&read(g7+60)==dots&&read(g7+64)==128&&read(g7+68)==65536,"G7 counters");
+        check(read(g7+72)>0 && triple && active_display,"no simultaneous graphics or backpressure");
+        for(unsigned i=0;i<64;i++)check(read(0x20001800+4*i)==2097152,"lost G7 output");
+        printf("PASS G7 %u MAC beats, %u with V6 writes, %u also with DMA, %u during scanout, %u denied grants\n",
+               dots,active_graphics,triple,active_display,read(g7+72));
+    }else check(!dots,"unexpected compute");
     printf("PASS %u ordered tickets (%u + %u), 128 KiB DMA overlapped %u V6 writes and %u active scan clocks\n",
            accepted,grants[0],grants[1],overlap,scan);
     check(shows>=3&&frames==3&&pixels==921600&&samples==2400,"incomplete playback");

@@ -60,7 +60,7 @@ if args.rtl:
     from tempfile import TemporaryDirectory
     def native(suffix=''):
         extra=['-GB32=1'] if suffix=='32' else []
-        top='bf_b32_soc' if suffix=='mem' else 'bitfox_system'
+        top='bf_b32_soc' if suffix in ('mem','g7') else 'bitfox_system'
         with TemporaryDirectory(prefix='rtl-',dir=gen) as temp:
             obj=Path(temp)
             ver=shutil.which('verilator_bin') or shutil.which('verilator')

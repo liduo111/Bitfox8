@@ -7,6 +7,11 @@ const w=new WebAssembly.Instance(mod).exports,d=P.attach(w);
 const b=H.attach(new WebAssembly.Instance(mod).exports);
 const rgb=fs.readFileSync('generated/b32-screen.bin'),pcm=fs.readFileSync('generated/b32-motor.pcm');
 assert.equal(rgb.length,921600*2);assert.equal(pcm.length,2400*2);
+if(process.argv.includes('--g7')){
+  assert(rgb.equals(fs.readFileSync('generated/g7-screen.bin')),'G7 changed a V6 pixel');
+  assert(pcm.equals(fs.readFileSync('generated/g7-motor.pcm')),'G7 changed a PCM sample');
+  console.log('PASS G7 active and idle captures are identical, 921600 pixels and 2400 samples');
+}
 w.scan_mode(1);w.power();
 const prog=P.unpack(fs.readFileSync('generated/ridge65.bfx'));
 d.load(P.image(Uint16Array.from(prog.words,v=>v===0x02f1?0x0100:v)));d.launch();
