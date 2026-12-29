@@ -1,5 +1,5 @@
 // Unpack this cartridge collection, then invoke this file from the root
-// of the matching Bitfox8-V6.8 source checkout using Node.js 20+.
+// of the matching Bitfox8-V6.9 source checkout using Node.js 20+.
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
 const base=path.resolve(process.argv[2]||__dirname);
 const root=process.cwd(),P=require(root+'/site/program.js'),M=require(root+'/site/machine.js');
@@ -84,8 +84,8 @@ for(const [number,file,frames] of [[7,'ridge.fox',476],[8,'ridge-turbo.fox',426]
 }
 console.log('PASS 9 BFX1 files match their sources and execute on one B8 model');
 // Boot the 32-bit cartridges in order without resetting between uploads.
-const B=require(root+'/site/b32.js'),H=require(root+'/site/b32-host.js');
-const lab=H.attach(new WebAssembly.Instance(model).exports);
+const B=require(root+'/site/b32.js'),X=require(root+'/site/xmem.js'),R=require(root+'/site/fabric-runs.js');
+const x=X.attach(new WebAssembly.Instance(model).exports),lab=x.d;
 const samples=['ridge','scalar','packed','stack','interrupt','copy'];
 const expected=[0,0,16150,3628800,141093474,0x11223344];
 lab.power();
@@ -112,13 +112,13 @@ for(const [i,name] of samples.entries()){
   console.log('PASS B32',name,'generation',tx.generation,'words',image.words.length);
 }
 const Fox2=require(root+'/site/fox2.js'),Inspect=require(root+'/site/fox2-inspect.js');
-for(const name of ['memory','math','tensor','tasks']){
+for(const name of ['memory','math','tensor','tasks','fabric']){
   const file='lib/'+name+'.fox2';
   assert.deepEqual(fs.readFileSync(path.join(base,'source',file)),fs.readFileSync(root+'/site/'+file));
 }
 const keys=fs.readFileSync(path.join(base,'digit-3.bin'));
 assert.equal(keys.length,65);
-for(const [i,name] of ['ridge','matrix','dot','stack','heap','buffers','signal','digits'].entries()){
+for(const [i,name] of ['ridge','matrix','dot','stack','heap','buffers','signal','digits','tiles','batch'].entries()){
   const raw=fs.readFileSync(path.join(base,(16+i)+'-fox2-'+name+'.bfx2'));
   const code=fs.readFileSync(path.join(base,'source',name+'.fox2'),'utf8');
   const image=B.unpack(raw),build=Fox2.compile(code);
@@ -136,7 +136,25 @@ for(const [i,name] of ['ridge','matrix','dot','stack','heap','buffers','signal',
     assert.equal(lab.status().cycles,268718);
     assert.equal(lab.scene[5],8);assert.equal(lab.scene[13],3);
   }
-  if(i>=4){
+  if(name==='tiles'){
+    for(let j=0;j<32;j++)assert.equal(lab.run({clocks:4194304,budget:4194304}).rc,1);
+    const words=x.download(X.BASE+32768,16384).words;
+    assert.deepEqual(new Int32Array(words.buffer),R.matrix(R.inputs()));
+  }
+  if(name==='batch'){
+    const bytes=fs.readFileSync(path.join(base,'batch-input.bin'));
+    const m=require(root+'/experiments/digits/model.json');
+    const words=R.batchInput(m,m.examples);
+    assert.deepEqual(Buffer.from(words.buffer),bytes);
+    x.upload(X.BASE,new Uint32Array(Uint8Array.from(bytes).buffer));
+    for(let j=0;j<10;j++)assert.equal(lab.run().rc,1);
+    const raw=new Int32Array(x.download(X.BASE+131072,120).words.buffer);
+    for(let j=0;j<10;j++){
+      const ref=R.infer(m,m.examples[j]);
+      assert.deepEqual([...raw.slice(j*12,j*12+11)],[...ref.scores,j]);
+    }
+  }
+  if(i>=4&&i<8){
     const view=Inspect.attach(lab,build);
     const count={heap:10,buffers:6,signal:129,digits:65}[name];
     for(let j=0;j<count;j++){
@@ -154,4 +172,4 @@ for(const [i,name] of ['ridge','matrix','dot','stack','heap','buffers','signal',
   if(i===3)assert.equal(lab.peek(4),10);
   console.log('PASS Fox 2',name,'generation',tx.generation,'words',image.words.length);
 }
-console.log('PASS 14 BFX2 files match sources and disassembly and execute on one B32 model');
+console.log('PASS 16 BFX2 files match sources and disassembly and execute on one B32 model');

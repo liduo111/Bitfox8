@@ -1,8 +1,22 @@
-// Optional B32 subsystem. Uses the same CPU AXI adapter, DMA, 4 KiB
-// shared scratchpad, shader, external slot and host port as Bitfox 8.
+// B32 with the legacy control plane and the V6.9 shared data plane.
 `include "bf_map.vh"
 module bf_b32_soc(
     input wire clk,reset,fire,input wire [5:0] buttons,pressed,
+    input wire [3:0] s_mem_awid, input wire [31:0] s_mem_awaddr, input wire [7:0] s_mem_awlen,
+    input wire [2:0] s_mem_awsize, input wire [1:0] s_mem_awburst, input wire s_mem_awlock,
+    input wire s_mem_awvalid, output wire s_mem_awready, input wire [127:0] s_mem_wdata,
+    input wire [15:0] s_mem_wstrb, input wire s_mem_wlast, input wire s_mem_wvalid, output wire s_mem_wready,
+    output wire [3:0] s_mem_bid, output wire [1:0] s_mem_bresp, output wire s_mem_bvalid,
+    input wire s_mem_bready, input wire [3:0] s_mem_arid, input wire [31:0] s_mem_araddr,
+    input wire [7:0] s_mem_arlen, input wire [2:0] s_mem_arsize, input wire [1:0] s_mem_arburst,
+    input wire s_mem_arlock, input wire s_mem_arvalid, output wire s_mem_arready,
+    output wire [3:0] s_mem_rid, output wire [127:0] s_mem_rdata, output wire [1:0] s_mem_rresp,
+    output wire s_mem_rlast, output wire s_mem_rvalid, input wire s_mem_rready, input wire [1:0] acc_valid,
+    input wire [3:0] acc_op, input wire [31:0] acc_word, input wire [255:0] acc_din,
+    input wire [31:0] acc_be, output wire [1:0] acc_ready, output wire [1:0] acc_rvalid,
+    output wire [255:0] acc_dout, output wire [7:0] mem_req, output wire [7:0] mem_take,
+    output wire [15:0] mem_op, output wire [127:0] mem_addr, output wire [3:0] mem_lock,
+    output wire [1:0] xbusy, output wire [1:0] xirq, output wire local_take, output wire local_wr,
     output wire running,ready,show,commit,we,output wire [7:0] scene_addr,dout,
     output reg [7:0] frame_id,input wire [31:0] video_status,
     output wire [31:0] pc,insn,output wire valid,halted,output wire [3:0] fault,
@@ -45,7 +59,7 @@ module bf_b32_soc(
     wire [7:0] sine_index;
     initial $readmemh("sin.mem",sine);
     // Wait until every consumer is idle before a host takes ownership.
-    wire idle=!running && !clearing && !fire && !reset &&
+    wire idle=!running && !clearing && !fire && !reset && !(|xbusy) &&
         !video_status[8] && !video_status[1] && !video_status[0];
     assign ready=armed && !clearing && !reset;
     always @(posedge clk)begin
@@ -75,9 +89,39 @@ module bf_b32_soc(
     wire [1:0] cpu_status;
     wire [31:0] cpu_result,sram_data;
     wire private_ram=address<32'h4000;
+    wire legacy_busy,legacy_irq,x_cs,x_bad,x_ready,local_req,local_grant;
+    wire [31:0] x_data,x_rd;
+    wire [9:0] local_row;
+    wire [15:0] local_be;
+    wire [127:0] local_din,local_dout;
+    assign dma_busy=legacy_busy || |xbusy;
+    assign dma_irq=legacy_irq || |xirq;
+    bf_xmem fabric128(
+        .clk(clk),.reset(reset),.relaunch(start || disarm),
+        .cs(x_cs),.wr(tx_write),.host(tx_owner==2),.whole(tx_owner==2 || lanes==15),
+        .addr(tx_addr),.payload(x_data),.lanes(tx_strb),.ready(x_ready),.result(x_rd),.bad(x_bad),
+        .s_mem_awid(s_mem_awid), .s_mem_awaddr(s_mem_awaddr), .s_mem_awlen(s_mem_awlen),
+        .s_mem_awsize(s_mem_awsize), .s_mem_awburst(s_mem_awburst), .s_mem_awlock(s_mem_awlock),
+        .s_mem_awvalid(s_mem_awvalid), .s_mem_awready(s_mem_awready), .s_mem_wdata(s_mem_wdata),
+        .s_mem_wstrb(s_mem_wstrb), .s_mem_wlast(s_mem_wlast), .s_mem_wvalid(s_mem_wvalid),
+        .s_mem_wready(s_mem_wready), .s_mem_bid(s_mem_bid), .s_mem_bresp(s_mem_bresp),
+        .s_mem_bvalid(s_mem_bvalid), .s_mem_bready(s_mem_bready), .s_mem_arid(s_mem_arid),
+        .s_mem_araddr(s_mem_araddr), .s_mem_arlen(s_mem_arlen), .s_mem_arsize(s_mem_arsize),
+        .s_mem_arburst(s_mem_arburst), .s_mem_arlock(s_mem_arlock), .s_mem_arvalid(s_mem_arvalid),
+        .s_mem_arready(s_mem_arready), .s_mem_rid(s_mem_rid), .s_mem_rdata(s_mem_rdata),
+        .s_mem_rresp(s_mem_rresp), .s_mem_rlast(s_mem_rlast), .s_mem_rvalid(s_mem_rvalid),
+        .s_mem_rready(s_mem_rready), .acc_valid(acc_valid), .acc_op(acc_op), .acc_word(acc_word),
+        .acc_din(acc_din), .acc_be(acc_be), .acc_ready(acc_ready), .acc_rvalid(acc_rvalid), .acc_dout(acc_dout),
+        .mem_req(mem_req), .mem_take(mem_take), .mem_op(mem_op), .mem_addr(mem_addr), .mem_lock(mem_lock),
+        .xbusy(xbusy), .xirq(xirq), .local_take(local_take), .local_wr(local_wr),
+        .local_req(local_req),.local_row(local_row),.local_be(local_be),
+        .local_din(local_din),.local_grant(local_grant),.local_dout(local_dout)
+    );
     assign ack=private_ram?sram_done:cpu_done;
     assign rdata=private_ram?sram_data:cpu_result;
     b32_sram ram(
+        .dma_req(local_req),.dma_wr(local_wr),.dma_row(local_row),.dma_be(local_be),
+        .dma_din(local_din),.dma_grant(local_grant),.dma_dout(local_dout),
         .clk(clk),.reset(reset),.clear(clearing),.clear_pos(clear_pos),
         .req(req && private_ram),.wr(wr),.address(address[13:2]),.lanes(lanes),
         .wdata(wdata),.ack(sram_done),.rdata(sram_data)
@@ -96,7 +140,8 @@ module bf_b32_soc(
         .timer(timer),.vector_pc(vector_pc),.epc(epc),.cause(cause),
         .irq_status(irq_status),.irq_take(irq_take),.waiting(waiting)
     );
-    bf_fabric #(.PROGRAM_BASE(`BF_B32_PROGRAM),.ABI(`BF_B32_VERSION)) fabric(
+    bf_fabric #(.PROGRAM_BASE(`BF_B32_PROGRAM),.ABI(`BF_B32_VERSION),.XMEM(1)) fabric(
+        .x_cs(x_cs),.x_data(x_data),.x_ready(x_ready),.x_bad(x_bad),.x_rd(x_rd),
         .clk(clk),.reset(reset),.cpu_req(req && !private_ram),.cpu_write(wr),
         .cpu_indirect(insn[31:24]!=8'h02),.cpu_addr({address[31:2],2'd0}),
         .cpu_data(wdata),.cpu_strb(lanes),.cpu_done(cpu_done),.cpu_result(cpu_result),
@@ -116,7 +161,7 @@ module bf_b32_soc(
         .s_axi_rresp(s_axi_rresp),
         .dev_present(dev_present), .dev_ready(dev_ready), .dev_error(dev_error), .dev_rdata(dev_rdata),
         .dev_valid(dev_valid), .dev_write(dev_write), .dev_addr(dev_addr), .dev_wdata(dev_wdata),
-        .dev_strb(dev_strb), .dev_prot(dev_prot), .dma_busy(dma_busy), .dma_irq(dma_irq),
+        .dev_strb(dev_strb), .dev_prot(dev_prot), .dma_busy(legacy_busy), .dma_irq(legacy_irq),
         .tx_valid(tx_valid), .tx_write(tx_write), .tx_owner(tx_owner), .tx_resp(tx_resp),
         .tx_addr(tx_addr), .tx_data(tx_data), .tx_strb(tx_strb), .tx_wait(tx_wait)
     );

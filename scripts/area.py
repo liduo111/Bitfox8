@@ -6,12 +6,15 @@ import subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
 GEN=ROOT/'generated'
+XMEM='bf_xmem.v bf_xdma.v bf_axi128.v bf_banks.v bf_line_ram.v bf_fifo4.v'
 SOURCES={
     'bitfox8':'bitfox8.v',
     'bitfox32':'bitfox32.v b32_math.v',
     'b32_program':'b32_program.v',
-    'b32_sram':'b32_sram.v',
-    'bf_b32_soc':'bf_b32_soc.v bitfox32.v b32_math.v b32_program.v b32_sram.v bf_fabric.v bf_axil.v bf_dma.v bf_shader_regs.v',
+    'b32_sram':'b32_sram.v bf_line_ram.v',
+    'bf_banks':'bf_banks.v bf_line_ram.v',
+    'bf_xmem':XMEM,
+    'bf_b32_soc':'bf_b32_soc.v bitfox32.v b32_math.v b32_program.v b32_sram.v bf_fabric.v bf_axil.v bf_dma.v bf_shader_regs.v '+XMEM,
     'bf_program':'bf_program.v',
     'bf_shader8':'bf_fragment.v bf_shader8.v',
     'bf_geometry6':'bf_course6.v bf_geometry6.v',

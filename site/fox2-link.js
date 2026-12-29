@@ -3,7 +3,7 @@
 const Fox2Link=(()=>{
   const web=typeof module==='undefined';
   const P=web?FoxParse:require('./fox-parse.js');
-  const names=['memory','math','tensor','tasks'];
+  const names=['memory','math','tensor','tasks','fabric'];
   const source=file=>web?files[file]:require('node:fs').readFileSync(__dirname+'/'+file,'utf8');
   function link(tree){
     if(!tree.imports.length)return null;
@@ -23,6 +23,9 @@ const Fox2Link=(()=>{
       for(const name of ['memory','math'])if(!want.has(name))want.set(name,{t:want.get('tensor').t});
     }
     const modules=[],tasks=[],lineStart=tree.eof.line+1;
+    // A DMA can address an entire static array. Give implicit arrays
+    // a line boundary. Never relocate a user-specified absolute address.
+    if(want.has('fabric'))for(const v of tree.vars)if(v.count&&!v.at)v.alignment=16;
     const bytes=want.has('memory')?want.get('memory').capacity??4096:0;
     if(want.has('tasks')){
       for(const f of tree.functions)if(f.name.startsWith('task_')){

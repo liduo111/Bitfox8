@@ -4,11 +4,14 @@ const fs=require('node:fs'),path=require('node:path'),{parseArgs}=require('node:
 const F=require('../site/fox2.js'),B=require('../site/b32.js'),H=require('../site/b32-host.js');
 const Prof=require('../site/fox2-profile.js');
 const Inspect=require('../site/fox2-inspect.js');
+const X=require('../site/xmem.js');
 const help=[
   'Fox 2.0 · B32 / BFX2 · Node.js 20+',
   '  node tools/fox.cjs compile in.fox2 [-o out.bfx2] [--asm out.b32] [--map out.json]',
   '  node tools/fox.cjs run in.fox2|in.bfx2 [--frames 1] [--held 0] [--budget 4194304] [--profile]',
   '  --keys file.bin sends one raw 0..63 byte per dispatch, followed by zero. Replaces --held.',
+  '  --xmem-in file.bin uploads at offset 0. --xmem-out results.bin [--range offset,bytes] downloads after SHOW or HLT.',
+  '  Byte offsets are 16-aligned, lengths are 4-aligned. Little endian. Default readback is all 256 KiB.',
   '  node tools/fox.cjs inspect in.bfx2',
   'Source options: --scalar (no automatic DOT8), --compact (no outer expansion), --no-opt.',
   'Use --json on any command. A .fox file needs --cpu b32 to select Fox 2.'
@@ -17,6 +20,7 @@ function main(argv=process.argv.slice(2)){
   const {values:v,positionals:p}=parseArgs({args:argv,allowPositionals:true,options:{
     out:{type:'string',short:'o'},asm:{type:'string'},map:{type:'string'},cpu:{type:'string'},
     frames:{type:'string'},budget:{type:'string'},held:{type:'string'},keys:{type:'string'},profile:{type:'boolean'},
+    'xmem-in':{type:'string'},'xmem-out':{type:'string'},range:{type:'string'},
     scalar:{type:'boolean'},compact:{type:'boolean'},'no-opt':{type:'boolean'},
     json:{type:'boolean'},help:{type:'boolean',short:'h'}
   }});
@@ -28,7 +32,7 @@ function main(argv=process.argv.slice(2)){
   if(!binary&&!['.fox2','.fox'].includes(ext)||binary&&cmd==='compile'||!binary&&cmd==='inspect')throw Error(help);
   for(const k in v){
     if(cmd!=='compile'&&['asm','out','map'].includes(k)||
-       cmd!=='run'&&['frames','held','keys','profile','budget'].includes(k)||
+       cmd!=='run'&&['frames','held','keys','profile','budget','xmem-in','xmem-out','range'].includes(k)||
        binary&&['scalar','compact','no-opt'].includes(k))throw Error('Unsupported --'+k);
   }
   function num(key,fallback,low,high){
@@ -73,8 +77,26 @@ function main(argv=process.argv.slice(2)){
   const frames=num('frames',keys?keys.length+1:1,1,10000);
   const held=num('held',0,0,63),budget=num('budget',4194304,1,4194304);
   const mod=new WebAssembly.Module(fs.readFileSync(path.join(__dirname,'../generated/bitfox.wasm')));
-  const d=H.attach(new WebAssembly.Instance(mod).exports);
+  const incoming=v['xmem-in'],outgoing=v['xmem-out'],range=(v.range??'0,262144').split(',').map(Number);
+  const [offset,length]=range;
+  if(v.range!==undefined&&!outgoing)throw Error('--range needs --xmem-out');
+  if(range.length!==2||!Number.isInteger(offset)||offset<0||offset%16||!Number.isInteger(length)||
+     length<=0||length%4||offset+length>262144)throw Error('Invalid shared-memory range');
+  if(outgoing!==undefined){
+    const paths=[file,incoming,outgoing,v.keys].filter(x=>x!==undefined).map(n=>path.resolve(n).toLowerCase());
+    if(new Set(paths).size!==paths.length)throw Error('Use distinct input and output paths');
+  }
+  const chip=new WebAssembly.Instance(mod).exports,d=H.attach(chip),wide=X.attach(chip);
   d.power();const upload=d.load(pkg);d.launch();
+  const xmem={};
+  if(incoming!==undefined){
+    const stat=fs.statSync(incoming);
+    if(!stat.isFile()||!stat.size||stat.size%4||stat.size>262144)
+      throw Error('--xmem-in expects 4..262144 bytes in complete words');
+    const input=fs.readFileSync(incoming);
+    const words=Uint32Array.from({length:input.length/4},(_,i)=>input.readUInt32LE(4*i));
+    xmem.inputBytes=input.length;xmem.upload=wide.upload(X.BASE,words).clocks;
+  }
   const profiler=v.profile?Prof.open(d,build||{}):null;
   let state,shows=0;
   for(let i=0;i<frames;i++){
@@ -83,6 +105,13 @@ function main(argv=process.argv.slice(2)){
     shows++;
   }
   const runtime=build?.runtime?Inspect.attach(d,build).snapshot():undefined;
+  if(outgoing!==undefined&&[1,2].includes(state.rc)){
+    if(wide.read(X.CTRL+16)&3)throw Error('Wait for DMA completion before exporting shared memory');
+    const dump=wide.download(X.BASE+offset,length/4),out=Buffer.alloc(length);
+    dump.words.forEach((word,i)=>out.writeUInt32LE(word,4*i));
+    fs.writeFileSync(outgoing,out);
+    xmem.offset=offset;xmem.outputBytes=length;xmem.download=dump.clocks;
+  }
   const values=(build?.layout||[]).filter(v=>!v.file).map(v=>Prof.read(d,v));
   const loc=build?.listing[state.pc>>>2];
   const report=profiler?.report();
@@ -102,7 +131,10 @@ function main(argv=process.argv.slice(2)){
   for(const x of values)summary.push(B.hex(x.addr,4)+' '+x.type+' '+x.name+' = '+x.data.slice(0,12).join(', ')+
     (x.data.length>12?' … ['+x.data.length+']':''));
   if(loc?.file)summary.push(loc.file+' line '+loc.fileLine);
-  print({...meta,upload,shows,state,location:loc,regs:[...d.regs],values,profile:report,runtime},summary.join('\n'));
+  if(xmem.inputBytes)summary.push('AXI4 upload '+xmem.inputBytes+' B · '+xmem.upload+' clocks');
+  if(xmem.outputBytes)summary.push('AXI4 readback '+length+' B @ '+offset+' · '+xmem.download+' clocks');
+  print({...meta,upload,shows,state,location:loc,regs:[...d.regs],values,profile:report,runtime,
+         ...(Object.keys(xmem).length?{xmem}:{})},summary.join('\n'));
   if(![1,2].includes(state.rc))process.exitCode=2;
 }
 module.exports=main;

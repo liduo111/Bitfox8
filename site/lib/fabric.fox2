@@ -1,0 +1,127 @@
+// B32 V6.9. Public addresses are BYTE OFFSETS in the 256 KiB aperture.
+// DMA submissions are asynchronous. Wait before reusing an array or line.
+const u32 SHARED_BYTES = 262144;
+const u32 __fx_xmem = 0x20000000;
+const u32 __fx_queue = 0x40006100;
+
+u32 __fx_word(u32 offset) {
+    if ((offset & 3) || offset >= SHARED_BYTES) trap();
+    return __fx_xmem + offset;
+}
+
+u32 shared_read(u32 offset) { return __fx_mmio_read(__fx_word(offset)); }
+void shared_write(u32 offset, u32 value) { __fx_mmio_write(__fx_word(offset), value); }
+u32 shared_ticket(u32 offset) { return __fx_mmio_read(__fx_word(offset) + 0x01000000); }
+u32 shared_try_lock(u32 offset) { return __fx_mmio_read(__fx_word(offset) + 0x02000000) == 0; }
+void shared_unlock(u32 offset) { shared_write(offset, 0); }
+
+u32 __fx_channel(u32 ch) {
+    if (ch > 1) trap();
+    return __fx_queue + (ch << 8);
+}
+
+u32 __fx_available(u32 ch) {
+    u32 q = __fx_channel(ch);
+    u32 state = __fx_mmio_read(q + 32);
+    if (state & 0x2004) trap();
+    return q;
+}
+
+u32 dma_ready(u32 ch) {
+    return (__fx_mmio_read(__fx_channel(ch) + 32) >> 1) & 1;
+}
+
+// Consume exactly the next completion. Reject an empty queue instead
+// of blocking forever. POP also acknowledges a requested interrupt.
+u32 dma_wait(u32 ch) {
+    u32 q = __fx_channel(ch);
+    u32 state = __fx_mmio_read(q + 32);
+    if ((state & 0x2000) || !(state & 0x70)) trap();
+    while (!(state & 2)) state = __fx_mmio_read(q + 32);
+    u32 meta = __fx_mmio_read(q + 36);
+    __fx_mmio_write(q + 56, 1);
+    if (meta & 0xf0) trap();
+    return meta >> 16;
+}
+
+u32 __fx_span(u32 offset, u32 bytes) {
+    if (!bytes || bytes > SHARED_BYTES || (offset & 15) || offset > SHARED_BYTES - bytes) trap();
+    return __fx_xmem + offset;
+}
+
+// Whole static arrays only. The compiler supplies address and byte size.
+void __fx_pull(u32 dst, u32 offset, u32 bytes, u32 tag) {
+    u32 from = __fx_span(offset, bytes);
+    if (tag > 65535) trap();
+    u32 q = __fx_available(0);
+    __fx_mmio_write(q, from);
+    __fx_mmio_write(q + 4, dst);
+    __fx_mmio_write(q + 8, bytes);
+    __fx_mmio_write(q + 12, 1);
+    __fx_mmio_write(q + 28, tag << 16);
+}
+
+void __fx_push(u32 src, u32 offset, u32 bytes, u32 tag) {
+    u32 to = __fx_span(offset, bytes);
+    if (tag > 65535) trap();
+    u32 q = __fx_available(0);
+    __fx_mmio_write(q, src);
+    __fx_mmio_write(q + 4, to);
+    __fx_mmio_write(q + 8, bytes);
+    __fx_mmio_write(q + 12, 1);
+    __fx_mmio_write(q + 28, tag << 16);
+}
+
+// The compiler packs (row count, row bytes) and (tag, shared pitch).
+// The private side is tightly packed. The shared side can be strided.
+void __fx_scatter(u32 src, u32 offset, u32 shape, u32 command) {
+    u32 rows = shape >> 16;
+    u32 width = shape & 65535;
+    u32 pitch = command & 65535;
+    u32 to = __fx_span(offset, (rows - 1) * pitch + width);
+    u32 q = __fx_available(0);
+    __fx_mmio_write(q, src);
+    __fx_mmio_write(q + 4, to);
+    __fx_mmio_write(q + 8, width);
+    __fx_mmio_write(q + 12, rows);
+    __fx_mmio_write(q + 16, width);
+    __fx_mmio_write(q + 20, pitch);
+    __fx_mmio_write(q + 28, command & 0xffff0000);
+}
+
+void __fx_gather(u32 dst, u32 offset, u32 shape, u32 command) {
+    u32 rows = shape >> 16;
+    u32 width = shape & 65535;
+    u32 pitch = command & 65535;
+    u32 from = __fx_span(offset, (rows - 1) * pitch + width);
+    u32 q = __fx_available(0);
+    __fx_mmio_write(q, from);
+    __fx_mmio_write(q + 4, dst);
+    __fx_mmio_write(q + 8, width);
+    __fx_mmio_write(q + 12, rows);
+    __fx_mmio_write(q + 16, pitch);
+    __fx_mmio_write(q + 20, width);
+    __fx_mmio_write(q + 28, command & 0xffff0000);
+}
+
+void dma_copy(u32 ch, u32 src, u32 dst, u32 bytes) {
+    u32 from = __fx_span(src, bytes);
+    u32 to = __fx_span(dst, bytes);
+    if (from + bytes > to && to + bytes > from) trap();
+    u32 q = __fx_available(ch);
+    __fx_mmio_write(q, from);
+    __fx_mmio_write(q + 4, to);
+    __fx_mmio_write(q + 8, bytes);
+    __fx_mmio_write(q + 12, 1);
+    __fx_mmio_write(q + 28, 0);
+}
+
+void dma_fill(u32 ch, u32 dst, u32 bytes, u32 value) {
+    u32 to = __fx_span(dst, bytes);
+    u32 q = __fx_available(ch);
+    __fx_mmio_write(q + 4, to);
+    __fx_mmio_write(q + 8, bytes);
+    __fx_mmio_write(q + 12, 1);
+    __fx_mmio_write(q + 24, value);
+    __fx_mmio_write(q + 28, 1);
+}

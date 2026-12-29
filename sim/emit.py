@@ -1,8 +1,8 @@
 """Compile the flattened Yosys word netlists to a small two-state C simulator.
 
 Supported subset: one rising clock, unsigned bit vectors <=32 bits per scalar,
-wider DFFs and ordinary muxes split into 32-bit words, single-write RAM
-with whole-word enables and asynchronous reads. DFF and memory
+wider ports, DFFs and ordinary muxes split into 32-bit words, RAM with
+disjoint write enables and asynchronous reads. DFF and memory
 updates are committed together. Unknown don't-care bits map to 0. Reject
 unexpected cells and clocks. This translator contains no artwork or shaders.
 """
@@ -78,9 +78,17 @@ def emit(top,tag):
             return a
         raise ValueError(kind)
     ports=design['ports']
-    defs.append('static struct { u32 '+','.join(ports)+'; } '+tag+';')
+    def field(name,port):
+        n=(len(port['bits'])+31)//32
+        return name if n==1 else f'{name}[{n}]'
+    def chunks(name,port):
+        bits=port['bits']
+        for i in range(0,len(bits),32):
+            yield tag+'.'+name+('' if len(bits)<=32 else f'[{i//32}]'),bits[i:i+32]
+    defs.append('static struct { u32 '+','.join(field(n,c) for n,c in ports.items())+'; } '+tag+';')
     for n,c in ports.items():
-        if c['direction']=='input':reg(tag+'.'+n,c['bits'])
+        if c['direction']=='input':
+            for word,bits in chunks(n,c):reg(word,bits)
     for i,(name,cellinfo) in enumerate(design['cells'].items()):
         kind=cellinfo['type'][1:]; co=cellinfo['connections'];p=cellinfo['parameters']
         ident=f'{tag}{i}'
@@ -109,19 +117,37 @@ def emit(top,tag):
                 comb.append((f'{ident}_word{j//32}',kind,part,p))
         elif kind=='mem_v2':
             w,depth,aw,rn,wn=[num(p[k]) for k in ['WIDTH','SIZE','ABITS','RD_PORTS','WR_PORTS']]
-            assert not num(p['OFFSET'])and not num(p['RD_CLK_ENABLE'])and wn<=1
-            array=f'm{ident}';mems.append((name,array))
-            ty='u8' if w<=8 else 'u16' if w<=16 else 'u32'
+            assert not num(p['OFFSET']) and not num(p['RD_CLK_ENABLE'])
             init=p['INIT'][::-1]
             assert len(init)==depth*w
-            values=','.join(str(num(init[j:j+w][::-1]))for j in range(0,len(init),w)) if not wn else '0'
-            defs.append(f'static {"const " if not wn else ""}{ty} {array}[{depth}]={{{values}}};')
-            for j in range(rn):
-                comb.append((array+'_'+str(j),'read',{'A':take(co['RD_ADDR'],j,aw),'Y':take(co['RD_DATA'],j,w)},(array,depth)))
             if wn:
-                assert co['WR_CLK']==ports['clk']['bits'] and num(p['WR_CLK_POLARITY']) and num(p['WR_CLK_ENABLE'])
-                assert len(set(co['WR_EN']))==1 and set(init)<=set('x0')
-                writes.append((array,co,depth))
+                assert set(init)<=set('x0')
+                assert co['WR_CLK']==ports['clk']['bits']*wn
+                assert num(p['WR_CLK_POLARITY'])==num(p['WR_CLK_ENABLE'])==(1<<wn)-1
+            # Write ports must have statically disjoint write masks.
+            # Several such writes to one row merge on the same edge.
+            for first in range(0,w,32):
+                end=min(w,first+32)
+                width=end-first
+                array=f'm{ident}'+(f'_w{first//32}' if first else '')
+                mems.append((name,array))
+                ty='u8' if width<=8 else 'u16' if width<=16 else 'u32'
+                values=','.join(str(num(init[j+first:j+end][::-1])) for j in range(0,len(init),w)) if not wn else '0'
+                defs.append(f'static {"const " if not wn else ""}{ty} {array}[{depth}]={{{values}}};')
+                for j in range(rn):
+                    y=take(co['RD_DATA'],j,w)[first:end]
+                    comb.append((array+'_'+str(j),'read',{'A':take(co['RD_ADDR'],j,aw),'Y':y},(array,depth)))
+                used=0
+                for j in range(wn):
+                    enables=take(co['WR_EN'],j,w)[first:end]
+                    active=set(enables)-{'0'}
+                    if not active:continue
+                    assert len(active)==1, name
+                    m=sum(1<<i for i,b in enumerate(enables) if b!='0')
+                    assert not used&m,name
+                    used|=m
+                    writes.append((array,take(co['WR_ADDR'],j,aw),
+                                   take(co['WR_DATA'],j,w)[first:end],list(active),depth,m,width))
         else:
             comb.append((ident,kind,co,p))
     while comb:
@@ -149,15 +175,23 @@ def emit(top,tag):
     for n,c in ports.items():
         if c['direction']=='output':
             gate='if('+gates[n]+')' if n in gates else ''
-            body.append(f'{gate}{tag}.{n}={val(c["bits"])};')
+            for word,bits in chunks(n,c):body.append(f'{gate}{word}={val(bits)};')
     # The debugger samples architectural outputs between clocks. A peek
     # recomputes only combinational logic, before any memory or DFF updates.
-    if tag in ('cpu','b32'):body.append('if(!advance)return;')
+    if tag=='cpu':body.append('if(!advance)return;')
+    if tag=='b32':
+        # Debugger stop policy runs after the current outputs are visible
+        # but before the edge. Evaluate the hardware once per step.
+        defs.append('static u32 b32_stop;')
+        body.append('if(!advance || (advance==2 && (!b32.running || b32.fault || '
+                    '(b32.valid && !b32.waiting && !b32.irq_take && b32.pc==b32_stop))))return;')
     for name,bits in dff:
         body.append(f'const u32 d{name}={val(bits)};')
         nexts.append(f'{name}=d{name};')
-    for array,co,depth in writes:
-        a=val(co['WR_ADDR']);data=val(co['WR_DATA']);en=val(co['WR_EN'][:1])
+    for array,address,bits,enables,depth,m,width in writes:
+        a=val(address);data=val(bits);en=val(enables)
+        if m!=(1<<width)-1:
+            data=f'({array}[{a}]&~{m}u)|({data}&{m}u)'
         body.append(f'if({en} && {a}<{depth}u) {array}[{a}]={data};')
     if tag=='ride':
         # Constant-fold the same synchronous netlist, guarded by the
@@ -207,8 +241,8 @@ def emit(top,tag):
         # Read-only probes on architectural state. Never substitute values
         # for CPU inputs, SRAM writes, instruction fetches or host transfers.
         defs.append('#define B32_REGS '+dict(mems)['core.regs'])
-        for i in range(4):
-            defs.append(f'#define B32_RAM{i} '+dict(mems)[f'ram.b{i}'])
+        lanes=[dict(mems)[f'ram.store.lane[{i}].words'] for i in range(4)]
+        defs.append('static const u32 *const B32_RAM[4]={'+','.join(lanes)+'};')
         return '\n'.join(defs+['static inline void b32_eval(int advance){']+body+nexts+
                          ['}', 'static inline void b32_tick(void){b32_eval(1);}'])
     if tag=='cpu':

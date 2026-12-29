@@ -1,0 +1,91 @@
+// V6.9 · 128 × 128 signed INT8 matrices, row-major INT32 output.
+// A, transposed B and C occupy 96 KiB in shared SRAM. One ticket
+// claims 16 rows. Each SHOW publishes a completed 16 × 32 tile.
+// KEY bit 5 selects host inputs. Bit 0 disables prefetch.
+use fabric;
+const u32 N = 128;
+const u32 H = 16;
+const u32 W = 32;
+const u32 A = 0;
+const u32 BT = 16384;
+const u32 C = 32768;
+const u32 NEXT = 98304;
+
+i32 result[H*W] @ 0;
+i8 a[H*N] @ 2048;
+i8 b[W*N] @ 4096;
+i8 next_b[W*N] @ 8192;
+u32 jobs @ 12288;
+u32 elapsed;
+u32 sequential;
+i32 corner;
+
+// Bootable without an external manager. Seed 13 matches the benchmark.
+void generate() {
+    u32 seed = 13;
+    for (u32 block = 0; block < 16; block++) {
+        for (u32 i = 0; i < H*N; i++) {
+            seed = seed * 1664525 + 1013904223;
+            a[i] = i8(seed >> 24);
+        }
+        dma_store(a, block * H*N, 7);
+        if (dma_wait(0) != 7) trap();
+    }
+    shared_write(NEXT, 0);
+}
+
+void fetch_next(u32 x) {
+    u32 base = BT + (x + 1)*W*N;
+    if (x & 1) dma_load(b, base, 2);
+    else dma_load(next_b, base, 2);
+}
+
+void product_even() {
+    for (u32 row = 0; row < H; row++) {
+        for (u32 col = 0; col < W; col++) {
+            i32 sum = 0;
+            for (u32 k = 0; k < N; k++) sum += a[row*N + k] * b[col*N + k];
+            result[row*W + col] = sum;
+        }
+    }
+}
+
+void product_odd() {
+    for (u32 row = 0; row < H; row++) {
+        for (u32 col = 0; col < W; col++) {
+            i32 sum = 0;
+            for (u32 k = 0; k < N; k++) sum += a[row*N + k] * next_b[col*N + k];
+            result[row*W + col] = sum;
+        }
+    }
+}
+
+void stripe(u32 ticket) {
+    dma_load(a, A + ticket*H*N, 1);
+    dma_load(b, BT, 2);
+    if (dma_wait(0) != 1 || dma_wait(0) != 2) trap();
+    for (u32 x = 0; x < 4; x++) {
+        if (!sequential && x < 3) fetch_next(x);
+        if (x & 1) product_odd();
+        else product_even();
+        if (sequential && x < 3) fetch_next(x);
+        if (x < 3 && dma_wait(0) != 2) trap();
+        if (!ticket && !x) corner = result[0];
+        dma_scatter(result, C + (ticket*H*N + x*W)*4, 3, W*4, N*4);
+        if (dma_wait(0) != 3) trap();
+        jobs++;
+        show();
+    }
+}
+
+void main() {
+    sequential = KEY & 1;
+    if (!(KEY & 32)) generate();
+    u32 start = cycles();
+    while (jobs < 32) {
+        u32 ticket = shared_ticket(NEXT);
+        if (ticket >= 8) break;
+        stripe(ticket);
+    }
+    elapsed = cycles() - start - 1;
+}

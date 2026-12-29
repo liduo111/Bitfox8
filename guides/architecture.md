@@ -1,8 +1,10 @@
-# Architecture notes · V6.8
+# Architecture notes · V6.9
+
+The [V6.9 data plane](fabric.md) has four interleaved 64 KiB banks. Two command queues move rectangles, one of them also serving private B32 SRAM. An external AXI4 target and two native request ports expose the same bytes. The graphics engine retains dedicated video memory. The [interactive scope](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&v=6.9.0) samples the B32 hardware model.
 
 [Home](../README.md) · [中文硬件手册](hardware.zh-CN.md) · [Reproduce the tests](verification.md)
 
-The [Fox 2 compiler](fox2.md) targets B32 and keeps the BFX1 toolchain for the 8-bit machine. V6.8 retains the V6.6 hardware ABI and version registers. Its [runtime](runtime.md) links selected Fox functions into the BFX2 image. A checked heap, library metadata and ordinary globals live below the descending stack in 16 KiB of local SRAM. One scheduler calls short, returning task functions. The [digit example](../site/digits.fox2) receives 64 samples through KEY, then computes the hidden layer and output scores on B32.
+The [Fox 2 compiler](fox2.md) targets B32 and keeps the BFX1 toolchain for the 8-bit machine. V6.9 preserves the V6.6 loader ABI and existing monitor versions. Bit 6 of FEATURES indicates the additional memory system. Its [runtime](runtime.md) links selected Fox functions into the BFX2 image. A checked heap, library metadata and ordinary globals live below the descending stack in 16 KiB of local SRAM. One scheduler calls short, returning task functions. The [digit example](../site/digits.fox2) receives 64 samples through KEY, then computes the hidden layer and output scores on B32.
 
 ## Two processor targets
 

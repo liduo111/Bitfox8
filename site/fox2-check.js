@@ -41,7 +41,9 @@ const Fox2Check=(()=>{
     const used=new Uint8Array(16384);
     let fn,loops=0,staticEnd=0,depth=0;
     const bounded=name=>tree.imports?.length&&name==='bounded';
-    const intrinsic=name=>bounded(name)||Object.hasOwn(arities,name)||Object.hasOwn(types,name)||ports.includes(name);
+    const fabric=tree.imports?.some(x=>x.name==='fabric');
+    const transfer=name=>fabric&&['dma_load','dma_store','dma_scatter','dma_gather'].includes(name);
+    const intrinsic=name=>transfer(name)||bounded(name)||Object.hasOwn(arities,name)||Object.hasOwn(types,name)||ports.includes(name);
     function bind(n){
       if(intrinsic(n.name)||functions.has(n.name)||scopes.at(-1).has(n.name))
         fail(n.t,'名称重复或已保留 '+n.name);
@@ -67,10 +69,39 @@ const Fox2Check=(()=>{
       else if((op==='&&'&&a.num===0)||(op==='||'&&a.num))n.num=+!!a.num;
     }
     function call(n){
+      if(transfer(n.name)){
+        // Resolve only a complete, statically placed application array.
+        // Neither a raw local pointer nor a stack object crosses this ABI.
+        const [array,offset,tag,width,pitch]=n.args;
+        const tiled=n.name==='dma_scatter'||n.name==='dma_gather';
+        if(n.args.length!==(tiled?5:3)||array.kind!=='name')
+          fail(n.t,n.name+' 需要全局数组、共享区偏移和标签'+(tiled?'，以及行宽和行距':''));
+        const v=resolve(array);
+        if(!fn||!v.global||!v.elements||v.library||v.constant||v.addr===undefined)
+          fail(array.t,'DMA 需要静态全局数组');
+        if(v.addr%16)fail(array.t,'DMA 数组地址要按 16 字节对齐');
+        const literal=value=>({kind:'num',value,t:array.t});
+        const bytes=v.width*v.elements;
+        if(tiled){
+          const cols=constant(width),step=constant(pitch),id=constant(tag);
+          if(cols<16||cols%16||bytes%cols||step<cols||step%16||step>65535)
+            fail(width.t,'DMA 行宽要整除数组，行距不能小于行宽，两者须为 16 的倍数且小于 65536');
+          if(id<0||id>65535)fail(tag.t,'DMA 标签必须在 0 到 65535 之间');
+          n.name=n.name==='dma_gather'?'__fx_gather':'__fx_scatter';
+          n.args=[literal(v.addr),offset,literal(bytes/cols*65536+cols),literal(id*65536+step)];
+        }else{
+          n.name=n.name==='dma_load'?'__fx_pull':'__fx_push';
+          n.args=[literal(v.addr),offset,literal(bytes),tag];
+        }
+      }
       n.args.forEach(expr);
       const {name,args}=n,[a,b]=args;
       function arity(k){if(args.length!==k)fail(n.t,name+' 需要 '+k+' 个参数')}
-      if(bounded(name)){
+      if(fn?.library==='fabric'&&(name==='__fx_mmio_read'||name==='__fx_mmio_write')){
+        n.mmio=true;
+        if(name==='__fx_mmio_read'){arity(1);n.size=4}
+        else{arity(2);n.size=0}
+      }else if(bounded(name)){
         arity(2);
         if(!Number.isInteger(b.num)||b.num<1||b.num>16384)
           fail(b.t,'bounded 的上界必须是 1 到 16384 的常量');

@@ -7,7 +7,7 @@ const Fox2Lab=(()=>{
   };
   const hex=n=>B32.hex(n,4);
   const con=surface(el('Screen')),picker=el('Example'),modes=el('Mode');
-  const defaults={ridge:files['ridge.fox2'],matrix:files['matrix.fox2'],
+  const defaults={tiles:files['tiles.fox2'],ridge:files['ridge.fox2'],matrix:files['matrix.fox2'],
     heap:files['heap.fox2'],buffers:files['buffers.fox2'],signal:files['signal.fox2'],digits:files['digits.fox2'],
     dot:files['dot.fox2'],stack:files['stack.fox2'],blank:'i32 result @ 0;\n\nvoid main() {\n    result = 10 + 5;\n}\n'};
   const originals=new Map(),drafts=new Map(),fileNames=new Map();
@@ -278,7 +278,7 @@ const Fox2Lab=(()=>{
   function result(){
     const target=el('Result');target.replaceChildren();
     const values=unit.layout?.filter(v=>!v.file).map(v=>Fox2Profile.read(d,v))||[];
-    const head=values.find(v=>v.name==='result')||values[0];
+    const head=(selected==='tiles'&&state.halted&&values.find(v=>v.name==='corner'))||values.find(v=>v.name==='result')||values[0];
     const top=node('div',head?head.type+'　'+head.name:'RAM　0x0000','xResultHero');
     top.append(node('b',fmt(head?head.data[0]:d.peek(0)|0)));
     target.append(top);

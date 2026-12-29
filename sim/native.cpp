@@ -28,6 +28,7 @@ int main(){
     const int seq[]={0,4,0,1,4,0,4,8,2,4,0,8,2,4,2,0,8,2,4,0,1,8,2,4,0,2,8,2,2,4,4,2,4,2,4,8,2,4,0,4,8};
     const int total=sizeof(seq)/sizeof(seq[0]);
     auto top=std::make_unique<Vbitfox_system>();auto& t=*top;
+    t.s_mem_awvalid=t.s_mem_wvalid=t.s_mem_arvalid=t.s_mem_bready=t.s_mem_rready=t.acc_valid=0;
     t.s_axi_awvalid=t.s_axi_wvalid=t.s_axi_arvalid=t.s_axi_bready=t.s_axi_rready=0;
     t.s_axi_awaddr=t.s_axi_araddr=t.s_axi_awprot=t.s_axi_arprot=t.s_axi_wdata=t.s_axi_wstrb=0;
     t.dev_present=t.dev_error=t.dev_ready=t.dev_rdata=0;

@@ -1,0 +1,43 @@
+<dialog id="socLab" aria-labelledby="sTitle">
+ <div class="sShell">
+  <div class="sHead">
+   <div class="sBrand"><!--ICON--><h2 id="sTitle">BITFOX <b>SoC</b></h2><span>V6.9</span></div>
+   <div class="sSpec"><i></i> B32 × 1　/　256 KiB SRAM　/　128-bit AXI4</div>
+   <button id="sSave" title="导出本次采样的全部请求及控制总线事务">↓ 轨迹 CSV</button>
+   <button id="sClose" data-close aria-label="关闭 SoC 实验台">×</button>
+  </div>
+  <div class="sNav" role="group" aria-label="实验">
+   <button data-soc="banks"><small>01</small>存储体冲突</button>
+   <button data-soc="copy"><small>02</small>搬运对比</button>
+   <button data-soc="tickets"><small>03</small>原子取号</button>
+   <button data-soc="matrix"><small>04</small>矩阵乘法</button>
+   <button data-soc="digits"><small>05</small>批量推理</button>
+  </div>
+  <div class="sBody">
+   <div class="sIntro">
+    <div><h3 id="sName"></h3><div id="sHint"></div></div>
+    <div id="sControls"></div>
+   </div>
+   <div id="sError" role="alert" hidden></div>
+   <div id="sMetrics"></div>
+   <div id="sScope">
+    <div id="sTrace" class="sPanel">
+     <div class="sPanelHead"><span id="sPlotTitle">存储体时序</span><small id="sWindow"></small><div id="sKey"></div></div>
+     <canvas id="sPlot" height="188" aria-label="每列为一个时钟周期。可用下方滑块或方向键逐周期检查端口"></canvas>
+     <div class="sScrub">
+      <button id="sPlay" aria-label="播放或暂停">▶</button><button id="sPrev" aria-label="前一拍">‹</button>
+      <input type="range" id="sCursor" aria-label="时钟周期" min="0" step="1">
+      <button id="sNext" aria-label="后一拍">›</button><output id="sCycle" for="sCursor"></output>
+     </div>
+     <div id="sInspector"></div>
+    </div>
+    <div id="sSide" class="sPanel"></div>
+   </div>
+   <div id="sWork" hidden>
+    <div id="sVisual" class="sPanel"></div>
+    <div id="sResults" class="sPanel"></div>
+   </div>
+   <div class="sFoot"><span id="sCheck" role="status"></span><span id="sNote"></span></div>
+  </div>
+ </div>
+</dialog>

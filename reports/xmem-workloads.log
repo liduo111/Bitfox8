@@ -1,0 +1,16 @@
+PASS 16 B setup through poll 39 -> 30 (1.30x) including input, completion and output 69 -> 58
+PASS 64 B setup through poll 111 -> 33 (3.36x) including input, completion and output 213 -> 67
+PASS 256 B setup through poll 399 -> 45 (8.87x) including input, completion and output 789 -> 103
+PASS 1024 B setup through poll 1551 -> 93 (16.68x) including input, completion and output 3093 -> 247
+PASS 2048 B setup through poll 3087 -> 156 (19.79x) including input, completion and output 6165 -> 438
+PASS dual DMA row pitch 64 cycles 519 lost grants 1514 bank beats 512/0/0/0
+PASS dual DMA row pitch 80 cycles 138 lost grants 0 bank beats 128/128/128/128
+PASS native agents one counter 64 replies 128 clocks
+PASS native agents two counters 64 replies 64 clocks
+PASS 32x32x32 serial all 16384 outputs, CPU 3277717 input 2067 dispatch 3277734 readback 4144 total 3283945 boot 6192
+PASS 32x32x32 prefetch all 16384 outputs, CPU 3277813 input 2067 dispatch 3277830 readback 4144 total 3284041 boot 6192
+PASS 16x32x128 serial all 16384 outputs, CPU 2437089 input 2067 dispatch 2437122 readback 4144 total 2443333 boot 7242
+PASS 16x32x128 prefetch all 16384 outputs, CPU 2431761 input 2067 dispatch 2431794 readback 4144 total 2438005 boot 7242
+PASS batch of 10, model and image input 170 CPU 47610 output 33 kernel 3608 and blank after nonzero input
+PASS 2000 synthetic inputs through AXI4, 48000 activations, 20000 scores, 1984 correct, CPU 9444390 total 9460655
+PASS shared input and output CLI, BFX2 and source agree, invalid ranges and alias rejected

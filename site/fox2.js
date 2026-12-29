@@ -209,6 +209,13 @@ const Fox2=(()=>{
       }
       function call(n){
         const t=n.t,name=n.name;
+        if(n.mmio){
+          const address=expr(n.args[0]);
+          const value=n.size?0:expr(n.args[1]);
+          clear();
+          return n.size?emit(t,'LW',temp(),[address],0,'device'):
+                        emit(t,'SW',0,[value,address],0,'device');
+        }
         if(n.limit){
           const r=expr(n.args[0]);
           guard(t,r,n.limit,'bounded');return r;

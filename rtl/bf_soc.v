@@ -119,6 +119,7 @@ module bf_soc(
                (slot==8'hf6)?{5'd0,last_cart}:mem[slot];
     wire [31:0] local_rd=tx_addr==`BF_PTR ? pointer : {24'd0,local_byte};
     bf_fabric fabric(
+        .x_cs(),.x_data(),.x_ready(1'b0),.x_bad(1'b0),.x_rd(32'd0),
         .clk(clk),.reset(reset),.cpu_req(active && data_op),.cpu_write(cpu_we || cpu_show),
         .cpu_indirect(indirect),.cpu_addr(cpu_addr),.cpu_data(cpu_data),.cpu_strb(lanes),
         .cpu_done(cpu_done),.cpu_status(cpu_status),.cpu_result(cpu_result),

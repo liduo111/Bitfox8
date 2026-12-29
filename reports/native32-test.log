@@ -1,1 +1,2 @@
+PASS 1677628 ordered tickets (838814 + 838814), 128 KiB DMA overlapped 7678 V6 writes and 6400 active scan clocks
 PASS B32 system, 541 AXI words, CRC B051, bad commit rejected, 921600 RGB565 pixels and 2400 PCM samples captured
