@@ -59,13 +59,14 @@ const Fox2Link=(()=>{
     }
     return {version:1,modules,tasks,bytes,lineStart};
   }
-  function annotate(runtime,{listing,layout,functions}){
+  function annotate(runtime,{listing,layout,definitions}){
     for(const item of [...listing,...layout]){
       const m=runtime.modules.find(x=>x.first<=item.line&&item.line<=x.last);
       if(m){item.file=m.file;item.fileLine=item.line-m.first+1}
     }
-    const live=new Set(functions.map(f=>f.name));
-    runtime.linked=Array.from(new Set(listing.filter(x=>x.file&&live.has(x.fn)).map(x=>x.fn)));
+    // Library data initialization is emitted inside main. The initializer
+    // has a library line, but the containing function belongs to the user.
+    runtime.linked=definitions.filter(f=>f.library).map(f=>f.name);
     if(runtime.bytes)runtime.base=layout.find(v=>v.name==='__fx_heap').addr;
   }
   return {link,annotate};

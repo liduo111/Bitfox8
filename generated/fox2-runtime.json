@@ -335,7 +335,6 @@
     "frees": 1,
     "errors": 0,
     "linked": [
-      "main",
       "alloc",
       "run_tasks",
       "free",

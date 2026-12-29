@@ -493,7 +493,7 @@ const Fox2=(()=>{
     stats.dot8=count('DOT8');stats.mac=count('MAC');
     stats.forwarded=functions.reduce((sum,f)=>sum+f.forwarded,0);
     stats.spillSlots=functions.reduce((sum,f)=>sum+f.spillSlots,0);
-    if(runtime)Lib.annotate(runtime,{listing,layout,functions});
+    if(runtime)Lib.annotate(runtime,{listing,layout,definitions:queue});
     return {language:'Fox 2.0',target:'B32',...(runtime?{runtime}:{}),optimized:optimize,vector,compact,words:program.words,entry:program.entry,
       asm,listing,functions,layout,staticEnd,ramBytes,stackBytes:functions[0].peak,stats};
   }

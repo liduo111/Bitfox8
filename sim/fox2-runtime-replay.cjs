@@ -17,6 +17,8 @@ const oracle=Array.from({length:1024},(_,i)=>fixed.peek(i*4)|0);
 
 function replay(name,source,mode={}){
   const f=F.compile(source,mode),image=B.pack(f);
+  assert(!f.runtime.linked.includes('main'));
+  if(f.runtime.tasks.length)assert(f.runtime.linked.includes('run_tasks'));
   assert.deepEqual(B.pack(B.assemble(f.asm)),image);
   for(const x of f.listing.filter(x=>x.file)){
     const m=f.runtime.modules.find(m=>m.file===x.file);
