@@ -1,6 +1,6 @@
 // The front panel supplies six bits of input per dispatch. All readings,
 // including logits and buffer addresses, come back via the real CPU SRAM.
-function fox2RuntimeUI({el,set,node,fmt,metrics,hex,download,start,rewind,stop,locate,library}){
+function fox2RuntimeUI({el,set,node,fmt,metrics,hex,download,start,rewind,stop,locate,library,compare}){
   const examples=JSON.parse(files['digit-examples.json']);
   const times={heap:10,buffers:6,signal:129};
   const pad=el('Pad'),brush=pad.getContext('2d'),history=[];
@@ -20,6 +20,7 @@ function fox2RuntimeUI({el,set,node,fmt,metrics,hex,download,start,rewind,stop,l
   const limit=()=>stock?times[kind]||0:0;
   const delay=()=>kind==='heap'||kind==='buffers'?850:kind==='digits'?0:32;
   el('RTLib').onclick=library;
+  el('CostCompare').onclick=compare;
   el('Prev').onclick=()=>rewind(Math.max(1,phase-1));
   el('Next').onclick=()=>rewind(Math.min(limit(),phase+1));
   const slider=el('Moment');
@@ -210,7 +211,7 @@ function fox2RuntimeUI({el,set,node,fmt,metrics,hex,download,start,rewind,stop,l
     const area=el('Blocks');area.replaceChildren();
     const heat=buffers&&(phase===4||phase===5)&&h.consistent&&h.blocks.some(b=>b.handle===view.first('c')&&b.size===4096);
     el('BufferResult').hidden=!heat;
-    el('HeapInspect').hidden=!h.consistent||heat;
+    el('HeapInspect').hidden=!h.consistent||heat||buffers&&phase===6;
     set('HeapLegend',h.live+' 块存活　'+h.gaps+' 段空闲　'+fmt(h.allocs)+' 次申请成功　'+fmt(h.errors)+' 次拒绝');
     if(!h.consistent)return;
     for(const b of h.regions){
@@ -266,6 +267,21 @@ function fox2RuntimeUI({el,set,node,fmt,metrics,hex,download,start,rewind,stop,l
     download('buffer-c.csv',rows.join('\n')+'\n','text/csv');
   };
   el('BackHeat').onclick=()=>{el('HeapInspect').hidden=true;el('BufferResult').hidden=false;showMatrix()};
+  function costs(state,profile){
+    // No alloc or random_i8 calls occur in the timed matmul interval.
+    const {alloc=0,random_i8=0}=profile.functionClocks;
+    const elapsed=view.first('elapsed');
+    const other=state.cycles-alloc-random_i8-elapsed;
+    const track=el('CostTrack'),legend=el('CostKeys');
+    track.replaceChildren();legend.replaceChildren();
+    const chunks=[['分配清零',alloc],['生成输入',random_i8],['矩阵计算',elapsed],['其余',other]];
+    chunks.forEach(([label,n],i)=>{
+      const bar=node('span'),key=node('div',label);
+      bar.style.width=n*100/state.cycles+'%';bar.style.background=colors[i];
+      bar.title=label+' '+fmt(n);track.append(bar);
+      key.style.setProperty('--color',colors[i]);key.append(node('b',fmt(n)));legend.append(key);
+    });
+  }
   function render(state,profile,frames){
     if(!view)return false;
     const {heap:h,scheduler:q}=view.snapshot();
@@ -281,6 +297,8 @@ function fox2RuntimeUI({el,set,node,fmt,metrics,hex,download,start,rewind,stop,l
     el('RTSignal').hidden=!wave;
     el('TaskBox').hidden=!q||!!digit;
     el('Seek').hidden=!total;
+    el('Costs').hidden=!(stock&&kind==='buffers'&&phase>=4);
+    if(!el('Costs').hidden)costs(state,profile);
     if(total){
       slider.max=total;slider.value=Math.max(1,phase);
       set('MomentLabel',phase+' / '+total);

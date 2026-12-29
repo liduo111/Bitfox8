@@ -70,7 +70,7 @@ with sync_playwright() as pw:
     assert labels('HeapStats') == ['640', '384', '256']
     assert '320 B' in text('HeapHeadline') and '失败' in text('HeapHeadline')
     assert text('Block').count(' 22') == 64
-    assert labels('RTStats')[0] == '4,170'
+    assert labels('RTStats')[0] == '2,726'
     snap('heap')
     click('Next')
     assert labels('HeapStats') == ['512', '512', '384']
@@ -90,7 +90,7 @@ with sync_playwright() as pw:
     assert labels('HeapStats') == ['0', '1,024', '1,024']
     click('Frame')
     state()
-    assert labels('RTStats')[0] == '8,031'
+    assert labels('RTStats')[0] == '6,070'
     for w in (980, 890, 880, 390, 320):
         resize(w)
         layout()
@@ -100,8 +100,8 @@ with sync_playwright() as pw:
     go('buffers', '&phase=4')
     state('已暂停')
     assert labels('HeapStats') == ['6,144', '2,048', '2,048']
-    assert '43,573' in text('BufferNote') and text('BufferValue') == '43,890'
-    assert labels('RTStats')[:2] == ['85,194', '8,192']
+    assert '43,219' in text('BufferNote') and text('BufferValue') == '43,890'
+    assert labels('RTStats')[:2] == ['60,555', '8,192']
     snap('buffers')
     loc('BufHeat').press('ArrowLeft')
     assert text('BufferValue') == '69,118' and text('BufferTitle') == 'C[31][31]'
@@ -119,6 +119,19 @@ with sync_playwright() as pw:
         resize(w)
         layout()
     resize(1360)
+    click('Frame')
+    click('Frame')
+    state()
+    assert labels('CostKeys') == ['2,760', '14,442', '43,219', '611']
+    assert labels('RTStats')[0] == '61,032'
+    snap('cost')
+    click('CostCompare')
+    assert '43,219' in labels('Bars') and len(labels('Bars')) == 8
+    click('Verify')
+    wait('$("#xVerified").textContent.includes("复测通过")')
+    assert '动态版 43,219' in text('Verified')
+    snap('compare')
+    tab('live')
     click('Dot')
     state('断点')
     assert loc('Module').input_value() == 'lib/tensor.fox2'
@@ -158,7 +171,7 @@ with sync_playwright() as pw:
     click('Play')
     state()
     assert '3 / 3 完成' in text('TaskTitle') and '18,547' in text('Samples')
-    assert labels('RTStats')[0] == '62,158' and '0 B 存活' in text('RTFoot')
+    assert labels('RTStats')[0] == '62,057' and '0 B 存活' in text('RTFoot')
     loc('Moment').press('Home')
     assert text('Tick') == 'tick 1' and '1 / 64' in text('Samples')
     data = save('Binary')

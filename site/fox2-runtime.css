@@ -7,6 +7,14 @@
 #xRuntime .xSub strong{font-size:16px}
 #xRuntime .xSub>span{font-size:12px}
 #xRTStats{margin-top:12px}
+#fox2Lab .xBar.runtime{color:var(--violet)}
+#fox2Lab .xBar.runtime i{background:var(--violet)}
+#xCosts{margin-top:12px}
+#xCostTrack{display:flex;height:13px;border-radius:4px;overflow:hidden}
+#xCostKeys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:8px}
+#xCostKeys div{color:var(--soft);font-size:12px}
+#xCostKeys div:before{content:'';display:inline-block;background:var(--color);width:7px;height:7px;border-radius:50%;margin-right:4px}
+#xCostKeys b{display:block;color:var(--ink);font:700 17px/1.5 var(--mono)}
 #xSeek{display:flex;gap:8px;align-items:center;margin-bottom:12px}
 #fox2Lab #xSeek button{font:600 21px/1 var(--mono);padding:3px 9px}
 #fox2Lab #xMoment{flex:1;min-width:0;height:24px;accent-color:var(--green);cursor:pointer;padding:0}
@@ -62,6 +70,8 @@
 #xActivations{display:grid;grid-template-columns:repeat(24,1fr);height:41px;gap:4px;margin-top:10px}
 #xActivations span{border-radius:3px;background:linear-gradient(to top,#b9a4e8 var(--level),#1d2a39 var(--level))}
 @container (max-width:510px){
+ #xCostKeys div{font-size:10px}
+ #xCostKeys b{font-size:14px}
  #xPad{max-width:100%}
  .xDigitWork{gap:9px;grid-template-columns:minmax(0,46%) minmax(0,1fr)}
  #xRuntime .xSub strong{font-size:14px}

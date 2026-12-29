@@ -23,6 +23,8 @@ for name in ['network.inc','matrix-mac.b32','matrix-dot8.b32','matrix-tiled.b32'
     files[name]=read('experiments/fox2/'+name)
 for name in fox2[:8]:files[name+'.js']=read('site/'+name+'.js')
 files['digit-examples.json']=pack(json.loads(read('experiments/digits/model.json'))['examples'])
+buffers=json.loads(read('generated/fox2-runtime.json'))['buffers']
+files['buffer-stats.json']=pack({k:buffers[k] for k in ('crc','elapsed','cycles','codeBytes','loads','retired','stalls')})
 files['shader.js']=read('site/shader.js')
 files['driver.js']=read('site/driver.js')
 files['train.py']=read('experiments/driver/train.py')

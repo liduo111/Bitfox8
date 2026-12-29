@@ -23,7 +23,8 @@ const Fox2Lab=(()=>{
   const views=fox2Views({el,set,node,fmt,download,choose:(name,m)=>safely(()=>select(name,m))});
   const runtime=fox2RuntimeUI({el,set,node,fmt,metrics:views.metrics,hex,download,
     start:()=>safely(start),rewind:n=>safely(()=>rewind(n)),stop:pause,
-    locate:a=>{addr=a&~3;tab('memory')},library:()=>safely(openLibrary)});
+    locate:a=>{addr=a&~3;tab('memory')},library:()=>safely(openLibrary),
+    compare:()=>{tab('compare');views.compare('matrix')}});
   const libraryFile=el('Module'),examples=['heap','buffers','signal','digits'];
   const recovery=new Map();
   const keys={ArrowLeft:1,ArrowRight:2,ArrowDown:32,ArrowUp:16},touches=new Map();
@@ -112,7 +113,7 @@ const Fox2Lab=(()=>{
     for(const btn of all('[data-x-tab]'))btn.setAttribute('aria-pressed',String(btn.dataset.xTab===name));
     for(const part of all('[data-x-pane]'))part.hidden=part.dataset.xPane!==name;
     $('.xGrid').classList.toggle('xSourceMode',page==='source');
-    if(name==='compare')views.compare(pair(selected)?selected:'ridge');
+    if(name==='compare')views.compare(selected==='buffers'?'matrix':pair(selected)?selected:'ridge');
     if(name==='debug'||name==='memory'){
       if(dirty||!state)boot();
       if(name==='debug')debug();else memory();
@@ -159,6 +160,7 @@ const Fox2Lab=(()=>{
         if(result.entry!==ref.entry||result.words.length!==ref.words.length||
            !result.words.every((w,i)=>w===ref.words[i]))continue;
         const {runtime,layout,staticEnd}=ref;
+        result.listing.forEach((r,i)=>r.fn=ref.listing[i].fn);
         Object.assign(result,{runtime,layout,staticEnd,recovered:name});break;
       }
     }
