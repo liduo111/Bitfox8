@@ -1,0 +1,2 @@
+PASS G7 active and idle captures are identical, 921600 pixels and 2400 samples
+PASS B32 pin-level Verilator captures match the B32 and B8 models, 921,600 pixels and 2,400 PCM samples

@@ -1,0 +1,14 @@
+PASS 66 opcodes match RTL, six binary and source round trips, symbols, bounds and CRC
+PASS append-only 256-word loader, nine faults, zero stray beats, exact deadline, abort, ACK and release
+PASS VDOT immediate wave tags and delayed 64-lane writebacks across four waves
+PASS SIMD ALU, predicate selection, wrapping INT32, signed INT16, 4xINT8 dot, shifts and lane exchange
+PASS scalar ALU, signed branches, atomic tickets and swap, two barriers, masks, 2D gaps and clean relaunch
+PASS all 66 ISA operations observed, PACK, unsigned unpack, MM/MMA, tail zeroing and K dimensions
+PASS owner isolation, CPU cause 2 handler, ACK, return, restart and retained host program
+PASS all four 256x160 Q12 fractals, atomic ticket counts, RGB and iterations, full-range matrix seeds
+PASS dense and partial batches, tied classes, blanks, extreme pixels, invalid lengths
+PASS four G7 waves and two native clients, 5120 distinct same-word atomic tickets with tagged replies
+PASS matmul four waves, 2x32 KiB DMA and 8192 atomics, 23810 clocks, 15154 denied grants
+PASS panels four waves, 2x32 KiB DMA and 8192 atomics, 21200 clocks, 19700 denied grants
+PASS stream four waves, 2x32 KiB DMA and 8192 atomics, 21900 clocks, 17834 denied grants
+PASS reset during active matrix work, invalidated descriptors and clean subsequent dispatch

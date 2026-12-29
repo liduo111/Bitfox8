@@ -1,0 +1,25 @@
+PASS matmul x1, 13597 clocks, 0 read and 1530 write overlaps, all 16384 results
+PASS matmul x2, 10297 clocks, 0 read and 4080 write overlaps, all 16384 results
+PASS matmul x3, 10312 clocks, 0 read and 4080 write overlaps, all 16384 results
+PASS matmul x4, 10327 clocks, 0 read and 4080 write overlaps, all 16384 results
+PASS stream x1, 12185 clocks, 0 read and 2880 write overlaps, all 16384 results
+PASS stream x2, 9534 clocks, 838 read and 3961 write overlaps, all 16384 results
+PASS stream x3, 9551 clocks, 856 read and 3965 write overlaps, all 16384 results
+PASS stream x4, 9374 clocks, 933 read and 4069 write overlaps, all 16384 results
+PASS panels x1, 12308 clocks, 0 read and 2844 write overlaps, all 16384 results
+PASS panels x2, 9425 clocks, 1090 read and 3772 write overlaps, all 16384 results
+PASS panels x3, 9113 clocks, 1482 read and 3835 write overlaps, all 16384 results
+PASS panels x4, 8802 clocks, 1643 read and 3962 write overlaps, all 16384 results
+PASS 1 images x1, 397 clocks, 24 activations, 10 scores, 1 correct
+PASS 1 images x2, 418 clocks, 24 activations, 10 scores, 1 correct
+PASS 1 images x3, 440 clocks, 24 activations, 10 scores, 1 correct
+PASS 1 images x4, 463 clocks, 24 activations, 10 scores, 1 correct
+PASS 10 images x1, 620 clocks, 240 activations, 100 scores, 10 correct
+PASS 10 images x2, 593 clocks, 240 activations, 100 scores, 10 correct
+PASS 10 images x3, 615 clocks, 240 activations, 100 scores, 10 correct
+PASS 10 images x4, 638 clocks, 240 activations, 100 scores, 10 correct
+PASS 2000 images x1, 54955 clocks, 48000 activations, 20000 scores, 1984 correct
+PASS 2000 images x2, 44722 clocks, 48000 activations, 20000 scores, 1984 correct
+PASS 2000 images x3, 39193 clocks, 48000 activations, 20000 scores, 1984 correct
+PASS 2000 images x4, 37555 clocks, 48000 activations, 20000 scores, 1984 correct
+PASS Verilator G7, 24 independent AXI executions with exact cycle and output checks

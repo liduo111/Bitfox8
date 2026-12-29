@@ -1,0 +1,5 @@
+PASS panels 128 W4 boot 4758 first 9647 repeat 8855 G7 8802 I/O 6211 cold 20616 repeat with I/O 15066
+PASS digits 1 W1 boot 5847 first 3797 repeat 449 G7 397 I/O 140 cold 9784 repeat with I/O 589
+PASS digits 10 W2 boot 5847 first 3995 repeat 647 G7 593 I/O 203 cold 10045 repeat with I/O 850
+PASS digits 2000 W4 boot 5847 first 40958 repeat 37610 G7 37555 I/O 14264 cold 61069 repeat with I/O 51874
+PASS twelve B32-owned jobs with four uploads, new inputs, guarded outputs and clean release
