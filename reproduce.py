@@ -1,4 +1,4 @@
-"""Rebuild and test Bitfox V6.9. See README.md for the command-line prerequisites."""
+"""Rebuild and test Bitfox V7.0. See README.md for the command-line prerequisites."""
 import argparse,os,subprocess,sys,shutil
 from pathlib import Path
 root=Path(__file__).resolve().parent
@@ -12,7 +12,11 @@ p.add_argument('--rtl',action='store_true',help='Verilator full simulation and I
 p.add_argument('--browser',action='store_true',help='local Chrome UI test')
 p.add_argument('--b32-only',action='store_true',help='run the independent B32 top level only, with --rtl')
 p.add_argument('--fabric-only',action='store_true',help='run V6.9 data-plane checks on the current model')
+p.add_argument('--g7-only',action='store_true',help='run G7, B32 comparison and graphics coexistence checks')
 args=p.parse_args()
+if args.g7_only:
+    if args.fabric_only or args.b32_only:p.error('use --g7-only separately')
+    args.rtl=True
 if args.b32_only and not args.rtl:p.error('--b32-only requires --rtl')
 if args.fabric_only:
     if args.b32_only or args.browser:p.error('use --fabric-only separately')
@@ -35,16 +39,23 @@ if args.rebuild:
     run(sys.executable,'sim/emit.py')
     run('zig','cc','-target','wasm32-freestanding','-fno-builtin','-fwrapv','-O3','-g0','-nostdlib',
         '-Wl,--strip-all','-Wl,--no-entry','-Wl,--export-dynamic','-Wl,--export-memory','generated/engine.c','-o','generated/bitfox.wasm')
-if not (args.b32_only or args.fabric_only):run(sys.executable,'build.py')
+full=not (args.b32_only or args.fabric_only or args.g7_only)
+if full or args.browser:run(sys.executable,'build.py')
+def compute(stress):
+    run('node','sim/g7-check.cjs',*(['--stress'] if stress else []),log='g7-stress.log' if stress else 'g7-check.log')
+    run('node','sim/g7-cli.cjs',log='g7-cli.log')
+    run('node','sim/g7-bench.cjs',*(['--native'] if stress else []),log='g7-bench.log' if stress else 'g7-sample.log')
 if args.rtl:
     sources=[p.name for p in sorted(rtl.glob('*.v'))]
-    benches=['b32','banks']
-    if not (args.b32_only or args.fabric_only):
+    benches=['b32'] if args.g7_only else ['b32','banks']
+    if full:
         run('node','sim/fragment-ref.cjs')
         benches+=['serial','edges','isa','program65','dashboard','bus','gameplay','raster','wide','depth','shader','ridge','course','motor']
     for n in benches:
         run('iverilog','-g2012','-s',n,'-o',gen/(n+'.vvp'),*sources,'../sim/'+n+'.sv',cwd=rtl)
         if n=='b32':
+            if full or args.g7_only:run('vvp',gen/'b32.vvp','+g7',cwd=rtl,log='g7.log')
+            if args.g7_only:continue
             run('vvp',gen/'b32.vvp','+fabric',cwd=rtl,log='fabric.log')
             if args.fabric_only:continue
         run('vvp',gen/(n+'.vvp'),cwd=rtl,log=n+'.log')
@@ -72,8 +83,17 @@ if args.rtl:
             run('zig','c++','-std=c++20','-O2','-DNDEBUG','-Igenerated/'+obj.name,'-I'+str(inc),'-I'+str(inc/'vltstd'),
                 *sorted(obj.glob('V'+top+'*.cpp')),inc/'verilated.cpp',inc/'verilated_threads.cpp','sim/native'+suffix+'.cpp','-o',exe,log='native'+suffix+'.log')
         run(exe,'--test',cwd=rtl,log='native'+suffix+'-test.log')
-    if not (args.b32_only or args.fabric_only):native()
+        if suffix=='32' and (full or args.g7_only):
+            run(exe,'--g7',cwd=rtl,log='native32-g7.log')
+    if full:native()
     if not args.fabric_only:native('32')
+    if full or args.g7_only:
+        run('node','sim/b32-capture.cjs','--g7',log='b32-g7.log')
+        native('g7')
+        compute(True)
+        if args.g7_only:
+            if args.browser:run(sys.executable,'sim/g7-ui.py',log='g7-ui.log')
+            sys.exit(0)
     native('mem')
     run('node','sim/xmem-axi.cjs','--stress',log='xmem-axi.log')
     if args.fabric_only:
@@ -82,7 +102,9 @@ if args.rtl:
         sys.exit(0)
     run('node','sim/b32-capture.cjs',log='b32-capture.log')
     if args.b32_only:sys.exit(0)
-if not args.rtl:run('node','sim/xmem-axi.cjs',log='xmem-axi-sample.log')
+if not args.rtl:
+    compute(False)
+    run('node','sim/xmem-axi.cjs',log='xmem-axi-sample.log')
 run('node','sim/xmem-check.cjs',*(['--stress'] if args.rtl else []),log='xmem-stress.log' if args.rtl else 'xmem-check.log')
 run('node','sim/xmem-workloads.cjs',*(['--stress'] if args.rtl else []),log='xmem-workloads.log' if args.rtl else 'xmem-sample.log')
 run('node','sim/b32-check.cjs',*(['--stress'] if args.rtl else []),log='b32-stress.log' if args.rtl else 'b32-check.log')
@@ -117,4 +139,5 @@ if args.browser:
     run(sys.executable,'sim/fox2-ui.py',log='fox2-ui.log')
     run(sys.executable,'sim/runtime-ui.py',log='runtime-ui.log')
     run(sys.executable,'sim/soc-ui.py',log='soc-ui.log')
-print('PASS  generated/Bitfox8-V6.9.html')
+    run(sys.executable,'sim/g7-ui.py',log='g7-ui.log')
+print('PASS  generated/Bitfox8-V7.0.html')

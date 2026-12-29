@@ -23,8 +23,39 @@ jobs:
           package-manager-cache: false
       - name: Verify both CPUs, toolchains, race replays, graphics, web builds and links
         run: python3 scripts/check.py
-      - name: Build, unpack and execute all 25 release cartridges
+      - name: Build, unpack and execute all 26 release cartridges
         run: python3 scripts/cartridges.py
+  compute:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install RTL tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends iverilog verilator
+      - name: Run G7 assembly, vector, tile and IRQ tests on the B32 top
+        working-directory: rtl
+        run: |
+          iverilog -g2012 -s b32 -o /tmp/g7.vvp *.v ../sim/b32.sv
+          vvp /tmp/g7.vvp +g7
+      - name: Measure all 24 launch configurations on independent AXI pins
+        working-directory: rtl
+        run: |
+          verilator --cc --exe --build -j 2 -Wno-WIDTH --top-module bf_b32_soc --Mdir ../generated/objg7 ../sim/verilator.vlt *.v "$PWD/../sim/nativeg7.cpp"
+          ../generated/objg7/Vbf_b32_soc
+      - name: Check ISA coverage, equal work, exact counters, exported data and CLI
+        run: |
+          node sim/g7-check.cjs --stress
+          node sim/g7-cli.cjs
+          node sim/g7-bench.cjs --native
+          python3 scripts/g7_kit.py
   fabric:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
@@ -82,9 +113,10 @@ jobs:
           vvp /tmp/b32.vvp +cross
           verilator --cc --exe --build -j 2 -Wno-WIDTH --top-module bitfox_system -GB32=1 --Mdir ../generated/obj32 ../sim/verilator.vlt *.v "$PWD/../sim/native32.cpp"
           ../generated/obj32/Vbitfox_system
+          ../generated/obj32/Vbitfox_system --g7
       - name: Compare native display and PCM, arithmetic vectors and four neural racers
         run: |
-          node sim/b32-capture.cjs
+          node sim/b32-capture.cjs --g7
           node sim/b32-check.cjs --stress
           node sim/b32-race.cjs --video
   fox2:
@@ -157,6 +189,7 @@ jobs:
           "$RUNNER_TEMP/fox/bin/python" sim/fox2-ui.py
           "$RUNNER_TEMP/fox/bin/python" sim/runtime-ui.py
           "$RUNNER_TEMP/fox/bin/python" sim/soc-ui.py
+          "$RUNNER_TEMP/fox/bin/python" sim/g7-ui.py
   rtl:
     runs-on: ubuntu-24.04
     timeout-minutes: 30
