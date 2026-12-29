@@ -71,7 +71,10 @@ jobs:
           node sim/fox2-cli.cjs
           node sim/fox2-random.cjs --stress
       - name: Compare B32 kernels, race decisions, every pixel and PCM sample
-        run: node sim/fox2-bench.cjs --video
+        run: |
+          node sim/fox2-bench.cjs --video
+          node sim/fox2-timeline.cjs
+          python3 scripts/benchmarks.py
       - name: Execute compiled programs in the independent Verilog model
         run: |
           sudo apt-get update -qq

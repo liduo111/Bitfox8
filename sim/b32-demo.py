@@ -197,7 +197,7 @@ def render(folder,face,mono,still):
     samples=(folder/'motor.s16').read_bytes()+bytes(tail*800*2)
     audio=OUT/'b32-demo.s16'
     audio.write_bytes(samples)
-    movie=OUT/'Bitfox8-V6.7-demo.mp4'
+    movie=OUT/'Bitfox8-V6.7-b32.mp4'
     cmd=[imageio_ffmpeg.get_ffmpeg_exe(),'-hide_banner','-loglevel','error','-y',
          '-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r',str(FPS),'-i','pipe:0',
          '-f','s16le','-ar',str(RATE),'-ac','1','-i',str(audio),
