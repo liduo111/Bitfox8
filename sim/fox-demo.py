@@ -35,7 +35,7 @@ def workbench():
         page.add_init_script('window.requestAnimationFrame=()=>1')
         errors=[]
         page.on('pageerror',lambda e:errors.append(str(e)))
-        page.goto((OUT/'Bitfox8-V7.4.html').resolve().as_uri()+'?lab=fox')
+        page.goto((OUT/'Bitfox8-V7.5.html').resolve().as_uri()+'?lab=fox')
         def click(s):page.evaluate('s=>document.querySelector(s).click()',s)
         def pos(s):
             r=page.locator(s).bounding_box()
@@ -92,7 +92,7 @@ def render(folder,face,mono,still=False):
     draw=ImageDraw.Draw(base)
     label(49,39,'BITFOX',31)
     label(177,39,'8',31,A)
-    label(220,42,'V7.4',19,SOFT,code=True)
+    label(220,42,'V7.5',19,SOFT,code=True)
     draw.line((299,24,299,57),RULE,2)
     label(335,40,'云脊竞速    /    改一行代码，两路仿真同步发车',23)
     label(1390,42,'FOX   /   CPU + GPU   /   RTL',18,B,'rm',True)
@@ -162,7 +162,7 @@ def render(folder,face,mono,still=False):
     cover=race(69)
     cover.save(OUT/'fox-tunes.png')
     if still:return
-    movie=OUT/'Bitfox8-V7.4-fox.mp4'
+    movie=OUT/'Bitfox8-V7.5-fox.mp4'
     args=[imageio_ffmpeg.get_ffmpeg_exe(),'-hide_banner','-loglevel','error','-y',
           '-f','rawvideo','-pix_fmt','rgb24','-s',f'{W}x{H}','-r','30','-i','pipe:0',
           '-f','s16le','-ar','24000','-ac','2','-i',str(audio),

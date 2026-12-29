@@ -1,6 +1,6 @@
-# Architecture notes · V7.0
+# Architecture notes · V7.5
 
-The B32 variant combines one CPU, the [G7 compute unit](g7.md) and the original V6 graphics path. G7 executes an independent 66-opcode program uploaded over the control fabric. Its two coalesced ports share the external sockets. V6 retains dedicated display memory. A [concurrency test](../reports/native32-g7.log) runs both while two clients issue atomics and a 128 KiB DMA is in progress.
+The B32 build couples one CPU to the [G7 programmable GPU](g7.md), [N75 neural processor](n75.md) and V6 graphics pipeline. B32 can issue MMIO commands while AXI4 moves input. G7 runs uploaded instructions on P6 and P7. N75 takes a descriptor at `0x40006400` and shares P1 through P4 with DMA. Each bank accepts a single 16-byte transfer per clock. N75 reassembles four independently granted stripes and retains its weights and hidden activations locally. A [contention test](../reports/n75-check.log) runs G7 and N75 concurrently with both DMA channels, two atomic clients and AXI4. The display path keeps its own memory.
 
 The [V6.9 data plane](fabric.md) has four interleaved 64 KiB banks. Two command queues move rectangles, one of them also serving private B32 SRAM. An external AXI4 target and two native request ports expose the same bytes. The graphics engine retains dedicated video memory. The [interactive scope](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&v=7.0.0) samples the B32 hardware model.
 

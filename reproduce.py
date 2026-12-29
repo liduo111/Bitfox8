@@ -1,4 +1,4 @@
-"""Rebuild and test Bitfox V7.4. See README.md for the command-line prerequisites."""
+"""Rebuild and test Bitfox V7.5. See README.md for the command-line prerequisites."""
 import argparse,os,subprocess,sys,shutil
 from pathlib import Path
 root=Path(__file__).resolve().parent
@@ -76,13 +76,18 @@ if args.rtl:
     def native(suffix=''):
         extra=['-GB32=1'] if suffix=='32' else []
         top='bf_b32_soc' if suffix in ('mem','g7') else 'bitfox_system'
+        inputs=sources
+        if suffix=='n75':
+            top='bf_n75_array'
+            extra=['-GR=1']
+            inputs=['bf_n75_array.v']
         with TemporaryDirectory(prefix='rtl-',dir=gen) as temp:
             obj=Path(temp)
             ver=shutil.which('verilator_bin') or shutil.which('verilator')
             if not ver or not os.getenv('VERILATOR_ROOT'):
                 raise RuntimeError('Add Verilator to PATH and set VERILATOR_ROOT to its share directory')
             inc=Path(os.environ['VERILATOR_ROOT'])/'include'
-            run(ver,'--cc',*extra,'-Wno-WIDTHEXPAND','-Wno-WIDTHTRUNC','--top-module',top,'--Mdir','../generated/'+obj.name,'../sim/verilator.vlt',*sources,cwd=rtl,log='verilator'+suffix+'.log')
+            run(ver,'--cc',*extra,'-Wno-WIDTHEXPAND','-Wno-WIDTHTRUNC','--top-module',top,'--Mdir','../generated/'+obj.name,'../sim/verilator.vlt',*inputs,cwd=rtl,log='verilator'+suffix+'.log')
             exe=gen/('native'+suffix+('.exe' if os.name=='nt' else ''))
             cxx=['zig','c++','-std=c++20','-O2','-DNDEBUG','-Igenerated/'+obj.name,'-I'+str(inc),'-I'+str(inc/'vltstd')]
             units=[*sorted(obj.glob('V'+top+'*.cpp')),inc/'verilated.cpp',inc/'verilated_threads.cpp',root/'sim'/('native'+suffix+'.cpp')]
@@ -112,6 +117,13 @@ if args.rtl:
     if full:native()
     if not args.fabric_only:native('32')
     if full or args.g7_only:
+        native('n75')
+        run('iverilog','-g2012','-s','n75_array','-o',gen/'n75-array.vvp',
+            'rtl/bf_n75_array.v','sim/n75_array.sv')
+        run('vvp',gen/'n75-array.vvp',log='n75-array.log')
+        run('node','sim/n75-vectors.cjs')
+        run('iverilog','-g2012','-s','n75','-o',gen/'n75.vvp',*sorted(rtl.glob('bf_n75*.v')),'sim/n75.sv')
+        run('vvp',gen/'n75.vvp',log='n75-r4.log')
         run('node','sim/b32-capture.cjs','--g7',log='b32-g7.log')
         for name in ['panels','digits']:
             run('node','tools/fox3.cjs','build','site/'+name+'.fox3','-o','generated/g7-fox3-'+name)
@@ -134,8 +146,17 @@ if args.rtl:
         run('node','sim/fox3-check.cjs','--stress',log='fox3-check.log')
         run('node','sim/fox3-bench.cjs','--native',log='fox3-bench.log')
         compute(True)
+        # The G7 native suite above has already replayed both long B32
+        # fixtures. Repeat the accelerator comparisons and check native pins.
+        run('node','sim/n75-check.cjs','--stress',log='n75-check.log')
+        run('node','sim/n75-tensors.cjs','--stress',log='n75-tensors.log')
+        run('node','sim/n75-vision.cjs','--stress',*(['--native'] if full else []),log='n75-vision.log')
+        run('node','sim/n75-bench.cjs',log='n75-sample.log')
+        run(gen/('nativeg7.exe' if os.name=='nt' else 'nativeg7'),'--npu','../generated/n75-native.bin',
+            cwd=rtl,log='n75-native.log')
         if args.g7_only:
             if args.browser:
+                run(sys.executable,'sim/n75-ui.py',log='n75-ui.log')
                 run(sys.executable,'sim/fox3-ui.py',log='fox3-ui.log')
                 run(sys.executable,'sim/g7-ui.py',log='g7-ui.log')
             sys.exit(0)
@@ -149,6 +170,10 @@ if args.rtl:
     if args.b32_only:sys.exit(0)
 if not args.rtl:
     compute(False)
+    run('node','sim/n75-check.cjs',log='n75-quick.log')
+    run('node','sim/n75-tensors.cjs',log='n75-tensor-quick.log')
+    run('node','sim/n75-vision.cjs',log='n75-vision-quick.log')
+    run('node','sim/n75-bench.cjs',log='n75-sample.log')
     run('node','sim/fp-check.cjs',log='fp-quick.log')
     run('node','sim/mixed-check.cjs',log='mixed-quick.log')
     run('node','sim/library-check.cjs',log='library-quick.log')
@@ -184,6 +209,8 @@ run('node','sim/race-check.cjs',*(['--native','--all'] if args.rtl else []),log=
 if args.rtl:
     run('node','sim/ridge-duel.cjs',log='duel.log')
 if args.browser:
+    run(sys.executable,'sim/n75-ui.py',log='n75-ui.log')
+    run(sys.executable,'sim/fox3-ui.py',log='fox3-ui.log')
     run(sys.executable,'sim/ui.py',log='ui.log')
     run(sys.executable,'sim/ridge-ui.py',log='ridge-ui.log')
     run(sys.executable,'sim/fox-ui.py',log='fox-ui.log')
@@ -192,4 +219,4 @@ if args.browser:
     run(sys.executable,'sim/runtime-ui.py',log='runtime-ui.log')
     run(sys.executable,'sim/soc-ui.py',log='soc-ui.log')
     run(sys.executable,'sim/g7-ui.py',log='g7-ui.log')
-print('PASS  generated/Bitfox8-V7.4.html')
+print('PASS  generated/Bitfox8-V7.5.html')

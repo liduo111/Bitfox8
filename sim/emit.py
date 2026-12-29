@@ -133,6 +133,16 @@ def emit(top,tag):
                 part={k:co[k][j:j+32] for k in ('A','B','Y')}
                 part['S']=co['S']
                 comb.append((f'{ident}_word{j//32}',kind,part,p))
+        elif kind=='pmux' and len(co['Y'])>32:
+            # Preserve the select order, slicing every alternative at
+            # identical bit positions (e.g. the 48-byte record coalescer).
+            width=len(co['Y'])
+            assert len(co['A'])==width and len(co['B'])==width*len(co['S'])
+            for j in range(0,width,32):
+                part={k:co[k][j:j+32] for k in ('A','Y')}
+                part['B']=[bit for i in range(len(co['S'])) for bit in take(co['B'],i,width)[j:j+32]]
+                part['S']=co['S']
+                comb.append((f'{ident}_word{j//32}',kind,part,p))
         elif kind=='mem_v2':
             w,depth,aw,rn,wn=[num(p[k]) for k in ['WIDTH','SIZE','ABITS','RD_PORTS','WR_PORTS']]
             assert not num(p['OFFSET']) and not num(p['RD_CLK_ENABLE'])
@@ -196,7 +206,8 @@ def emit(top,tag):
     # architectural register, including the strobe itself, is evaluated.
     gates={}
     if tag=='b32':
-        for n,strobe in [('g7_lanes','g7_vwrite'),('g7_bytes','g7_pack'),('g7_events','g7_busy')]:
+        for n,strobe in [('g7_lanes','g7_vwrite'),('g7_bytes','g7_pack'),('g7_events','g7_busy'),
+                         ('npu_events','npu_busy'),('npu_hidden','npu_quant')]:
             gates[n]=val(ports[strobe]['bits'])
     if tag=='ride':
         for strobe,names in [('issue','command xy0 xy1 xy2 guard_bits'),
@@ -274,15 +285,17 @@ def emit(top,tag):
         defs.append('#define B32_REGS '+dict(mems)['core.regs'])
         lanes=[dict(mems)[f'ram.store.lane[{i}].words'] for i in range(4)]
         defs.append('static const u32 *const B32_RAM[4]={'+','.join(lanes)+'};')
-        # Specialize the idle case using only the real G7 busy DFF. The
-        # command registers still decode every clock including START.
+        # Specialize only on the real busy DFFs. Both register ports still
+        # decode every clock, including START and concurrent commands.
         busy,offset,width=wires[ports['g7_busy']['bits'][0]]
+        assert offset==0 and width==1
+        npu,offset,width=wires[ports['npu_busy']['bits'][0]]
         assert offset==0 and width==1
         return '\n'.join(defs+['static inline __attribute__((always_inline)) void b32_logic(int advance){']+
             body+nexts+['}',
-            'static __attribute__((noinline)) void b32_idle(int a){'+busy+'=0;b32_logic(a);}',
+            'static __attribute__((noinline)) void b32_idle(int a){'+npu+'='+busy+'=0;b32_logic(a);}',
             'static __attribute__((noinline)) void b32_compute(int a){b32_logic(a);}',
-            'static inline void b32_eval(int a){if('+busy+')b32_compute(a);else b32_idle(a);}',
+            'static inline void b32_eval(int a){if('+busy+'||'+npu+')b32_compute(a);else b32_idle(a);}',
             'static inline void b32_tick(void){b32_eval(1);}'])
     if tag=='cpu':
         defs.append('#define CPU_RAM '+dict(mems)['mem'])

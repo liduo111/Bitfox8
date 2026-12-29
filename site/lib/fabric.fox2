@@ -171,3 +171,46 @@ u32 gpu_wait() {
 void gpu_release() {
     __fx_mmio_write(__fx_g7 + 12, 16);
 }
+
+// N75 ABI 1. Addresses are byte offsets in XMEM. START reloads
+// parameters. REUSE explicitly requests the last resident snapshot.
+const u32 __fx_n75 = 0x40006400;
+
+void npu_begin(u32 flags, u32 budget) {
+    if (__fx_mmio_read(__fx_n75) != 0x4e373501) trap();
+    if (__fx_mmio_read(__fx_n75 + 16) & 9) trap();
+    if (!budget || budget > 16777215) trap();
+    __fx_mmio_write(__fx_n75 + 12, 8);
+    __fx_mmio_write(__fx_n75 + 24, flags);
+    __fx_mmio_write(__fx_n75 + 52, budget);
+}
+
+void npu_shape(u32 m, u32 k, u32 h, u32 n) {
+    if (!m || m > 4096 || !k || k > 256 || h > 64 || !n || n > 128) trap();
+    __fx_mmio_write(__fx_n75 + 28, (k << 16) | m);
+    __fx_mmio_write(__fx_n75 + 32, (h << 16) | n);
+}
+
+void npu_buffers(u32 a, u32 w, u32 b, u32 y) {
+    if ((a | w | b | y) & 0xfffc003f) trap();
+    __fx_mmio_write(__fx_n75 + 36, a);
+    __fx_mmio_write(__fx_n75 + 40, w);
+    __fx_mmio_write(__fx_n75 + 44, b);
+    __fx_mmio_write(__fx_n75 + 48, y);
+}
+
+void npu_launch() { __fx_mmio_write(__fx_n75 + 12, 1); }
+void npu_reuse() { __fx_mmio_write(__fx_n75 + 12, 32); }
+u32 npu_status() { return __fx_mmio_read(__fx_n75 + 16); }
+
+u32 npu_wait() {
+    u32 state = npu_status();
+    if (!(state & 3)) trap();
+    while (!(state & 2)) state = npu_status();
+    u32 elapsed = __fx_mmio_read(__fx_n75 + 64);
+    __fx_mmio_write(__fx_n75 + 12, 2);
+    if (state & 0xf00) trap();
+    return elapsed;
+}
+
+void npu_release() { __fx_mmio_write(__fx_n75 + 12, 16); }

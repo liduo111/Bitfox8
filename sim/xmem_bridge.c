@@ -8,8 +8,10 @@ EXPORT u32 xmem_capture(u32 start){
     return (u32)xtap;
 }
 #include "g7_bridge.c"
+#include "n75_bridge.c"
 static inline void observe32(void){
     if(record_g7 && b32.g7_busy)observe_g7();
+    if(record_n75 && b32.npu_busy)observe_n75();
     if(!record_x)return;
     u32 cycle=xtap[0]++;
     if(record_x==2)return;

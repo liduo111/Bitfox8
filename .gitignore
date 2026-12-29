@@ -36,6 +36,7 @@ generated/*
 !generated/fox2-tiles.bfx2
 !generated/fox2-dispatch.bfx2
 !generated/g7.json
+!generated/n75.json
 !generated/g7-*.bfg7
 generated/g7-fox3-*.bfg7
 !generated/g7-examples.bin
@@ -48,7 +49,7 @@ generated/g7-fox3-*.bfg7
 !generated/bitfox.wasm
 !generated/b32-stats.json
 !generated/ridge32.bfx2
-!generated/Bitfox8-V7.4.html
+!generated/Bitfox8-V7.5.html
 !generated/golden.csv
 !generated/screen.bin
 !generated/gpu.bin

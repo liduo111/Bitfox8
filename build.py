@@ -1,4 +1,5 @@
 from pathlib import Path
+from scripts.n75_report import combined
 import os,json,base64
 os.chdir(Path(__file__).resolve().parent)
 def read(f):return Path(f).read_text(encoding='utf8')
@@ -32,6 +33,13 @@ fc=['fox3-ir','fox3','fox-compute','fp-runs','half','mixed-runs','fox-profile','
 for path in sorted(Path('site').glob('*.fox3')):files[path.name]=read(path)
 for name in fc+['fox3-worker']:files[name+'.js']=read('site/'+name+'.js')
 files['g7.json']=read('generated/g7.json')
+files['n75.json']=read('generated/n75.json')
+files['n75-waves.json']=read('reports/n75-waves.json')
+files['n75-batch.html']=read('docs/n75-batch.html')
+files['n75-area.json']=pack(combined(Path('reports')))
+files['n75.fox2']=read('site/n75.fox2')
+for path in sorted(Path('rtl').glob('bf_n75*.v')):files[path.name]=read(path)
+for name in ['n75','n75-host','n75-runs','n75-tensors','n75-vision','n75-worker']:files[name+'.js']=read('site/'+name+'.js')
 digits=base64.b64encode(Path('experiments/digits/test.bin').read_bytes()).decode()
 files['digit-examples.json']=pack(json.loads(read('experiments/digits/model.json'))['examples'])
 buffers=json.loads(read('generated/fox2-runtime.json'))['buffers']
@@ -41,6 +49,6 @@ files['driver.js']=read('site/driver.js')
 files['train.py']=read('experiments/driver/train.py')
 files['draw.cjs']=read('site/draw.cjs')
 wasm=base64.b64encode(Path('generated/bitfox.wasm').read_bytes()).decode()
-app='const DIGIT_TEST='+pack(digits)+',B64='+pack(wasm)+',ASM='+pack(json.loads(read('generated/asm.json')))+',MESHES='+pack(json.loads(read('generated/meshes.json')))+',INT8_MODEL='+read('experiments/driver/driver.json').strip()+',B32_STATS='+read('generated/b32-stats.json').strip()+',FOX_STATS='+read('generated/fox-stats.json').strip()+',FOX2_STATS='+read('generated/fox2-stats.json').strip()+',files='+pack(files)+';\n'+read('site/app.js').replace('/*DUAL*/','\n'.join(read('site/'+s+'.js') for s in ['machine','program','fox-parse','fox-check','fox','controller','shader','driver','ridge','dual','bus','studio','obj','mesh','bench','b32','b32-host','b32-lab']+fox2+['xmem','fabric-runs','soc-lab','g7','g7-host','g7-runs','g7-lab']+fc+['fox-scope','fox3-lab']))
-out=read('site/index.html').replace('/*CSS*/',read('site/style.css')+read('site/dual.css')+read('site/bus.css')+read('site/studio.css')+read('site/ridge.css')+read('site/bench.css')+read('site/b32-lab.css')+read('site/fox2-lab.css')+read('site/fox2-runtime.css')+read('site/soc-lab.css')+read('site/g7-lab.css')+read('site/fox3-lab.css')).replace('<!--G7-->',read('site/g7-lab.html')+read('site/fox3-lab.html')).replace('<!--SOC-->',read('site/soc-lab.html')).replace('<!--FOX2-->',read('site/fox2-lab.html').replace('<!--RUNTIME-->',read('site/fox2-runtime.html'))).replace('<!--B32-->',read('site/b32-lab.html')).replace('<!--FOX-->',read('site/bench.html')).replace('<!--ICON-->',read('site/fox.svg')).replace('/*APP*/',app)
-Path('generated/Bitfox8-V7.4.html').write_bytes(out.encode())
+app='const DIGIT_TEST='+pack(digits)+',B64='+pack(wasm)+',ASM='+pack(json.loads(read('generated/asm.json')))+',MESHES='+pack(json.loads(read('generated/meshes.json')))+',INT8_MODEL='+read('experiments/driver/driver.json').strip()+',B32_STATS='+read('generated/b32-stats.json').strip()+',FOX_STATS='+read('generated/fox-stats.json').strip()+',FOX2_STATS='+read('generated/fox2-stats.json').strip()+',files='+pack(files)+';\n'+read('site/app.js').replace('/*DUAL*/','\n'.join(read('site/'+s+'.js') for s in ['machine','program','fox-parse','fox-check','fox','controller','shader','driver','ridge','dual','bus','studio','obj','mesh','bench','b32','b32-host','b32-lab']+fox2+['xmem','fabric-runs','soc-lab','g7','g7-host','g7-runs','g7-lab']+fc+['fox-scope','fox3-lab','n75-lab']))
+out=read('site/index.html').replace('/*CSS*/',read('site/style.css')+read('site/dual.css')+read('site/bus.css')+read('site/studio.css')+read('site/ridge.css')+read('site/bench.css')+read('site/b32-lab.css')+read('site/fox2-lab.css')+read('site/fox2-runtime.css')+read('site/soc-lab.css')+read('site/g7-lab.css')+read('site/fox3-lab.css')+read('site/n75-lab.css')).replace('<!--G7-->',read('site/g7-lab.html')+read('site/fox3-lab.html')+read('site/n75-lab.html')).replace('<!--SOC-->',read('site/soc-lab.html')).replace('<!--FOX2-->',read('site/fox2-lab.html').replace('<!--RUNTIME-->',read('site/fox2-runtime.html'))).replace('<!--B32-->',read('site/b32-lab.html')).replace('<!--FOX-->',read('site/bench.html')).replace('<!--ICON-->',read('site/fox.svg')).replace('/*APP*/',app)
+Path('generated/Bitfox8-V7.5.html').write_bytes(out.encode())

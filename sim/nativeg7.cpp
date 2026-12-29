@@ -13,7 +13,7 @@
 double sc_time_stamp(){return 0;}
 using Words=std::vector<uint32_t>;
 static void check(bool ok,const char *why){
-    if(!ok){std::fprintf(stderr,"FAIL G7: %s\n",why);std::exit(1);}
+    if(!ok){std::fprintf(stderr,"FAIL B32 SoC: %s\n",why);std::exit(1);}
 }
 static Words file(const std::string& path){
     auto *fp=std::fopen(path.c_str(),"rb");
@@ -67,6 +67,10 @@ struct Device{
     std::vector<int> activations;
     void low(){
         t.clk=0;t.eval();
+        if(watchN75){
+            if(t.npu_busy)sampleN75();
+            if(streamN75)sampleN75Readback();
+        }
         if(!t.g7_busy)return;
         const auto flags=t.g7_events[2];
         check(t.g7_events[0]==events++ && (flags&1),"out-of-order event");
@@ -324,9 +328,13 @@ struct Device{
                         n,waves,events,n*24,n*10,correct);
         }
     }
+#include "native_n75.h"
 };
 int main(int argc,char **argv){
     auto model=std::make_unique<Device>();
+    if(argc==3&&std::string(argv[1])=="--npu"){
+        model->npuReplay(argv[2]);model->t.final();return 0;
+    }
     if(argc==3&&std::string(argv[1])=="--replay"){
         model->replay(argv[2]);model->t.final();return 0;
     }

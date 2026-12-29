@@ -13,6 +13,9 @@ names.extend('runtime-stress runtime-replay runtime-digits runtime-vectors runti
 names.extend('banks fabric xmem-axi xmem-stress xmem-workloads nativemem-test soc-ui'.split())
 names.extend('g7 g7-stress g7-cli g7-bench g7-offload nativeg7-test native32-g7 b32-g7 g7-ui'.split())
 
+names.extend('n75-array nativen75-test n75-check n75-native n75-tensors n75-ui'.split())
+
+
 def get(name):
     return (src/name).read_bytes().decode('utf8').replace('\r\r\n','\n').replace('\r\n','\n')
 
@@ -52,6 +55,11 @@ if __name__=='__main__':
                          ('g7-offload','twelve B32-owned jobs'),
                          ('native32-g7','131072 MAC beats'),('b32-g7','921600 pixels and 2400 samples')]:
         if needle not in reports[name+'.log']:raise ValueError(name+' coverage')
+    if reports['nativen75-test.log'].count('16777216 signed INT8 triples')!=2:
+        raise ValueError('N75 packed product coverage')
+    if reports['n75-native.log'].count('PASS N75 pins job')!=19:
+        raise ValueError('N75 native packet coverage')
+    reports['n75.csv']=get('n75.csv')
     summaries=[]
     for n in 'bf_ppu bf_gpu bf_fragment bf_gpu6 bf_ride bf_motor6 bf_scan8 bf_scan bf_serial bf_soc bf_b32_soc bf_tmds bitfox_system bitfox_system_b32'.split():
         log=get(n+'.log')

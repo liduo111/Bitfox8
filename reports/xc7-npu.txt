@@ -1,0 +1,149 @@
+Xilinx 7-series out-of-context mapping with ABC9. No placement, routing, Fmax or power.
+Kernels exclude shared XMEM. bf_b32_soc includes the controllers and R16 once.
+
+bitfox32
+read_verilog -sv bitfox32.v b32_math.v; synth_xilinx -family xc7 -top bitfox32 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 1634
+  CARRY4        198
+  DSP48E1       8
+  FDRE          436
+  INV           170
+  LUT2          592
+  LUT3          284
+  LUT4          368
+  LUT5          713
+  LUT6          269
+  RAM32M        16
+
+bf_g7
+read_verilog -sv bf_g7.v bf_g7_core.v bf_g7_fp.v bf_g7_fp_lane.v bf_g7_convert.v bf_g7_lanes.v bf_g7_lsu.v bf_g7_tile.v; synth_xilinx -family xc7 -top bf_g7 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 95960
+  CARRY4        4890
+  DSP48E1       356
+  FDRE          20077
+  FDSE          128
+  INV           870
+  LUT1          2
+  LUT2          22361
+  LUT3          25461
+  LUT4          13342
+  LUT5          29329
+  LUT6          27828
+  MUXF7         3290
+  MUXF8         1593
+  RAM32M        52
+  RAM64M        2168
+  RAMB36E1      32
+  SRL16E        537
+
+bf_n75-r4
+read_verilog -sv bf_n75.v bf_n75_core.v bf_n75_store.v bf_n75_sink.v bf_n75_hidden.v bf_n75_array.v bf_n75_ports.v; chparam -set LG 2 bf_n75; synth_xilinx -family xc7 -top bf_n75 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 18058
+  CARRY4        2144
+  DSP48E1       128
+  FDRE          16535
+  FDSE          33
+  INV           86
+  LUT1          6
+  LUT2          7845
+  LUT3          6651
+  LUT4          2361
+  LUT5          6401
+  LUT6          2645
+  MUXF7         17
+  MUXF8         7
+  RAM32M        565
+  RAMB36E1      8
+  SRL16E        2
+
+bf_n75-r8
+read_verilog -sv bf_n75.v bf_n75_core.v bf_n75_store.v bf_n75_sink.v bf_n75_hidden.v bf_n75_array.v bf_n75_ports.v; chparam -set LG 3 bf_n75; synth_xilinx -family xc7 -top bf_n75 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 22491
+  CARRY4        3506
+  DSP48E1       256
+  FDRE          23882
+  FDSE          33
+  INV           89
+  LUT1          6
+  LUT2          12629
+  LUT3          8326
+  LUT4          2604
+  LUT5          7143
+  LUT6          3568
+  MUXF7         13
+  MUXF8         4
+  RAM32M        781
+  RAM64M        176
+  RAMB36E1      8
+  SRL16E        2
+
+bf_n75-r16
+read_verilog -sv bf_n75.v bf_n75_core.v bf_n75_store.v bf_n75_sink.v bf_n75_hidden.v bf_n75_array.v bf_n75_ports.v; chparam -set LG 4 bf_n75; synth_xilinx -family xc7 -top bf_n75 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 32707
+  CARRY4        6225
+  DSP48E1       512
+  FDRE          39089
+  FDSE          33
+  INV           90
+  LUT1          2
+  LUT2          22295
+  LUT3          12568
+  LUT4          3532
+  LUT5          9459
+  LUT6          4050
+  MUXF7         13
+  MUXF8         3
+  RAM32M        1389
+  RAM64M        352
+  RAMB36E1      8
+  SRL16E        2
+
+bf_n75-r32
+read_verilog -sv bf_n75.v bf_n75_core.v bf_n75_store.v bf_n75_sink.v bf_n75_hidden.v bf_n75_array.v bf_n75_ports.v; chparam -set LG 5 bf_n75; synth_xilinx -family xc7 -top bf_n75 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 56063
+  CARRY4        11664
+  DSP48E1       1024
+  FDRE          69504
+  FDSE          33
+  INV           90
+  LUT1          6
+  LUT2          41428
+  LUT3          20837
+  LUT4          4523
+  LUT5          18350
+  LUT6          4319
+  MUXF7         16
+  MUXF8         6
+  RAM32M        2605
+  RAM64M        704
+  RAMB36E1      8
+  SRL16E        2
+
+bf_b32_soc
+read_verilog -sv bf_b32_soc.v bitfox32.v b32_math.v b32_program.v b32_sram.v bf_fabric.v bf_axil.v bf_dma.v bf_shader_regs.v bf_xmem.v bf_xdma.v bf_axi128.v bf_banks.v bf_line_ram.v bf_fifo4.v bf_g7_ports.v bf_g7.v bf_g7_core.v bf_g7_fp.v bf_g7_fp_lane.v bf_g7_convert.v bf_g7_lanes.v bf_g7_lsu.v bf_g7_tile.v bf_n75.v bf_n75_core.v bf_n75_store.v bf_n75_sink.v bf_n75_hidden.v bf_n75_array.v bf_n75_ports.v; synth_xilinx -family xc7 -top bf_b32_soc -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 137416
+  CARRY4        12030
+  DSP48E1       880
+  FDRE          63848
+  FDSE          198
+  INV           1402
+  LUT1          4
+  LUT2          48289
+  LUT3          39650
+  LUT4          19633
+  LUT5          42700
+  LUT6          35433
+  MUXF7         3302
+  MUXF8         1598
+  RAM256X1S     128
+  RAM32M        1688
+  RAM64M        2520
+  RAMB36E1      140
+  SRL16E        539

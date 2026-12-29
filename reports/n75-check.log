@@ -1,0 +1,7 @@
+PASS readback prefix in physical panel order, 90024 commit boundaries
+PASS descriptor validation, misalignment, overlap, wide endpoints, masks, illegal commands
+PASS exact deadline, abort while draining, sticky IRQ, reset, BXF9 header, count and pixel faults
+PASS randomized dense and fused layouts, poisoned tails, signed wrap, blank and tied IDs, last XMEM row, 192 runs 49803450 MACs
+PASS changed A, resident weight snapshot, explicit refresh, layout invalidation
+PASS B32 Fox offload, concurrent arithmetic, CPU owner isolation, cause 2, ACK, IRET and relaunch
+PASS N75 + G7 concurrent GEMM, two DMA copies, 1024 atomics and AXI4, stalls 5917 5298

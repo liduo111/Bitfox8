@@ -27,4 +27,4 @@ PASS Fox 2 tiles generation 15 words 1041
 PASS Fox 2 batch generation 16 words 386
 PASS Fox 2 dispatch generation 17 words 331
 PASS 17 BFX2 files match sources and disassembly and execute on one B32 model
-PASS Bitfox8-V7.4-cartridges.zip 26 compiled programs and sources, two CPUs
+PASS Bitfox8-V7.5-cartridges.zip 26 compiled programs and sources, two CPUs

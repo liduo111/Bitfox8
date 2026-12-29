@@ -1,0 +1,31 @@
+PASS N75 + B32 2 4 3 2 41 core clocks, 110 with transfers, 32 checked words, 6 hidden bytes
+N75 conv2d 1x4x4x2 1 jobs, 31 core clocks, 132 summed device windows, 32 logical words
+PASS overlapped download 2560 contended core clocks, 6706 with transfers, 32768 bytes before done poll
+PASS N75 + B32 128 128 0 128 2141 core clocks, 8356 with transfers, 16384 checked words, 0 hidden bytes
+PASS N75 + B32 10 64 24 10 108 core clocks, 317 with transfers, 120 checked words, 240 hidden bytes
+PASS N75 tensor 513 17 0 129 jobs 4 resident W 1 resident A 2 output words 66177 core 5786 sum of cold windows 27250
+PASS N75 tensor 541 11 7 127 jobs 4 resident W 1 resident A 2 output words 68707 core 6127 sum of cold windows 28836
+PASS N75 conv2d 2x11x13x13 core 419 logical im2col bytes 7722 largest A panel 3584 output words 3718
+PASS N75 conv2d 1x9x9x9 core 110 logical im2col bytes 2430 largest A panel 1728 output words 729
+PASS V6 spatial 80 3x2 bytes 614912 -> 207872 core 17842 -> 6203 device 40099 -> 13389 descriptor MACs 2304000 logical MACs 1036800
+PASS V6 frame 0 N75 80x60x8 1036800 MACs 6203 core 13389 device clocks
+PASS readback prefix in physical panel order, 90024 commit boundaries
+PASS descriptor validation, misalignment, overlap, wide endpoints, masks, illegal commands
+PASS exact deadline, abort while draining, sticky IRQ, reset, BXF9 header, count and pixel faults
+PASS randomized dense and fused layouts, poisoned tails, signed wrap, blank and tied IDs, last XMEM row, 18 runs 6267294 MACs
+PASS changed A, resident weight snapshot, explicit refresh, layout invalidation
+PASS B32 Fox offload, concurrent arithmetic, CPU owner isolation, cause 2, ACK, IRET and relaunch
+PASS streamed gemm-128 6706 with I/O, 2560 under contention, 32768 early bytes, 1728 concurrent write and read clocks
+PASS gemm-128 core 2431761 8799 2141 with I/O 2438005 15016 8356 cold 2445247 15538 8383 resident 2109
+PASS 1 images 24 hidden bytes, 10 logits, 1 IDs, 1 correct
+PASS digits-1 core 5112 373 90 with I/O 5254 518 236 cold 10531 1442 263 resident 60
+PASS 10 images 240 hidden bytes, 100 logits, 10 IDs, 10 correct
+PASS digits-10 core 47610 565 108 with I/O 47824 773 317 cold 53101 1697 344 resident 78
+PASS streamed digits-2000 14859 with I/O, 6500 under contention, 94080 early bytes, 2632 concurrent write and read clocks
+PASS 2000 images 48000 hidden bytes, 20000 logits, 2000 IDs, 1984 correct
+PASS digits-2000 core 9444390 30142 3836 with I/O 9460655 44411 18104 cold 9465932 45299 18131 resident 3806
+PASS 19 pin replay packets. B32 long runs previously measured
+PASS B32, G7 × 4, N75 × 4, 208 images in 6 batches
+PASS B32, G7 × 4, N75 × 4, 216 images in 6 batches
+PASS Bitfox8-V7.5-batch.html 150 sizes, 22752 images with repeats
+PASS Bitfox8-V7.5-npu.zip 98 files, CLI, B32, G7, N75, batch sweep, tensor plans, race vision and RTL

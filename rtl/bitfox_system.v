@@ -1,6 +1,6 @@
 // Board-independent V7 top. Provide a 25.2 MHz pixel clock and synchronous
 // active-high reset. Buttons [5:0] brake, boost, B/back, A/ok, next, previous.
-module bitfox_system #(parameter integer STABLE=100800, B32=0)(
+module bitfox_system #(parameter integer STABLE=100800, B32=0, NPU_LG=4)(
     // B32 only. Tie unused request inputs low. Native port 0 occupies
     // the low slice of each acc_* bus, port 1 the high slice.
     input wire [3:0] s_mem_awid, input wire [31:0] s_mem_awaddr, input wire [7:0] s_mem_awlen,
@@ -105,8 +105,9 @@ module bitfox_system #(parameter integer STABLE=100800, B32=0)(
         assign x=0;
         assign insn=0;
         assign din=0;
-        bf_b32_soc cpu(
+        bf_b32_soc #(.NPU_LG(NPU_LG)) cpu(
             .g7_busy(g7_busy),.g7_irq(g7_irq),.g7_mac(g7_mac),.g7_vwrite(),.g7_pack(),
+            .npu_busy(),.npu_irq(),.npu_quant(),.npu_events(),.npu_hidden(),
             .g7_lanes(),.g7_bytes(),.g7_events(),
             .s_mem_awid(s_mem_awid), .s_mem_awaddr(s_mem_awaddr), .s_mem_awlen(s_mem_awlen),
             .s_mem_awsize(s_mem_awsize), .s_mem_awburst(s_mem_awburst), .s_mem_awlock(s_mem_awlock),

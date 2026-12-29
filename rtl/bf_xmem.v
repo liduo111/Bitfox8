@@ -1,8 +1,10 @@
-// V7 data subsystem, B32 build. The control-plane requester makes only
-// one ordered scalar access at a time. Ports 1..4 move lines. Port 5
+// V7.5 data subsystem, B32 build. The control-plane requester makes only
+// one ordered scalar access at a time. DMA and N75 share P1..4. P5
 // terminates AXI4 bursts. G7 shares P6/P7 with the native sockets.
 `include "bf_map.vh"
-module bf_xmem(
+module bf_xmem #(parameter integer NPU_LG=4)(
+    output wire npu_busy,npu_irq,npu_quant,
+    output wire [127:0] npu_events,output wire [255:0] npu_hidden,
     output wire g7_busy,g7_irq,g7_mac,g7_vwrite,g7_pack,
     output wire [127:0] g7_events,output wire [2047:0] g7_lanes,
     output wire [511:0] g7_bytes,
@@ -41,6 +43,7 @@ module bf_xmem(
                           addr[3:2]==2 ? values[95:64] : values[127:96];
     assign ready=regs || illegal || (wr ? mem_take[0] : returned[0]);
 
+    wire [3:0] dma_take;
     wire [1:0] rq,wq,rl,wl,invalid;
     wire [13:0] ra[0:1],wa[0:1];
     wire [15:0] be[0:1];
@@ -54,8 +57,8 @@ module bf_xmem(
             .result(status[i]),.bad(invalid[i]),.busy(xbusy[i]),.irq(xirq[i]),
             .read_req(rq[i]),.write_req(wq[i]),.read_line(ra[i]),.write_line(wa[i]),
             .read_local(rl[i]),.write_local(wl[i]),.write_be(be[i]),
-            .read_grant(rl[i] ? local_grant : mem_take[1+i*2]),
-            .write_grant(wl[i] ? local_grant : mem_take[2+i*2]),
+            .read_grant(rl[i] ? local_grant : dma_take[i*2]),
+            .write_grant(wl[i] ? local_grant : dma_take[1+i*2]),
             .read_data(rl[i] ? local_dout : values[(1+i*2)*128+:128]),
             .write_data(data[i])
         );
@@ -111,15 +114,38 @@ module bf_xmem(
         .valid(shared_req),.op(shared_op),.word_addr(shared_addr),.be(shared_be),
         .data(shared_data),.accepted(mem_take[7:6]),.returned(returned[7:6])
     );
-    assign mem_req={shared_req,axi_req,wq[1] && !wl[1],rq[1] && !rl[1],
-                    wq[0] && !wl[0],rq[0] && !rl[0],scalar};
-    assign mem_op={shared_op,1'b0,axi_wr,2'd1,2'd0,2'd1,2'd0,scalar_op};
-    assign mem_addr={shared_addr,axi_line,2'd0,wa[1],2'd0,ra[1],2'd0,
-                     wa[0],2'd0,ra[0],2'd0,addr[17:2]};
+    wire neural=(addr & 32'hffffff00)==`BF_NPU;
+    wire n_bad,n_store;
+    wire [31:0] n_result;
+    wire [3:0] n_req,n_take,stripe_valid;
+    wire [7:0] stripe_op;
+    wire [11:0] n_row;
+    wire [511:0] n_data,stripe_data;
+    wire [63:0] stripe_addr,stripe_be;
+    bf_n75 #(.LG(NPU_LG)) compute_npu(
+        .clk(clk),.reset(reset),.relaunch(relaunch),.cs(cs && neural),.wr(wr),
+        .host(host),.regno(addr[7:2]),.payload(payload),.lanes(lanes),
+        .result(n_result),.bad(n_bad),.busy(npu_busy),.irq(npu_irq),
+        .request(n_req),.store(n_store),.row(n_row),.wdata(n_data),
+        .grant(n_take),.values(values[639:128]),.events(npu_events),
+        .quant(npu_quant),.hidden(npu_hidden)
+    );
+    bf_n75_ports stripes(
+        .clk(clk),.reset(reset),
+        .dma_req({wq[1] && !wl[1],rq[1] && !rl[1],wq[0] && !wl[0],rq[0] && !rl[0]}),
+        .dma_addr({wa[1],2'd0,ra[1],2'd0,wa[0],2'd0,ra[0],2'd0}),
+        .dma_be({be[1],be[0]}),.dma_data({data[1],data[0]}),.dma_take(dma_take),
+        .req(n_req),.store(n_store),.row(n_row),.wdata(n_data),.take(n_take),
+        .valid(stripe_valid),.op(stripe_op),.addr(stripe_addr),.be(stripe_be),
+        .data(stripe_data),.accepted(mem_take[4:1])
+    );
+    assign mem_req={shared_req,axi_req,stripe_valid,scalar};
+    assign mem_op={shared_op,1'b0,axi_wr,stripe_op,scalar_op};
+    assign mem_addr={shared_addr,axi_line,2'd0,stripe_addr,addr[17:2]};
     bf_banks memory(
         .clk(clk),.reset(reset),.valid(mem_req),.op(mem_op),.word_addr(mem_addr),
-        .be({shared_be,axi_be,be[1],16'd0,be[0],16'd0,scalar_be}),
-        .din({shared_data,axi_data,data[1],128'd0,data[0],128'd0,scalar_data}),
+        .be({shared_be,axi_be,stripe_be,scalar_be}),
+        .din({shared_data,axi_data,stripe_data,scalar_data}),
         .grant(mem_take),.reply(returned),.dout(values),.used(used),.locked(mem_lock)
     );
     assign acc_dout=values[1023:768];
@@ -208,8 +234,8 @@ module bf_xmem(
             default:error=1;
         endcase
     end
-    assign bad=compute ? gpu_bad : !regs ? illegal : addr[11:8]==0 ? error :
+    assign bad=neural ? n_bad : compute ? gpu_bad : !regs ? illegal : addr[11:8]==0 ? error :
                addr[11:8]==1 ? invalid[0] : addr[11:8]==2 ? invalid[1] : 1'b1;
-    assign result=compute ? gpu_result : !regs ? word_out : addr[11:8]==0 ? monitor :
+    assign result=neural ? n_result : compute ? gpu_result : !regs ? word_out : addr[11:8]==0 ? monitor :
                   addr[11:8]==1 ? status[0] : status[1];
 endmodule
