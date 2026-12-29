@@ -202,6 +202,21 @@ with sync_playwright() as pw:
     go('&decision=30')
     expect('RunState','已暂停')
     assert picture()==first and pg.locator('.bScores b').all_text_contents()==scores
+    click('#bPlay')
+    wait('$("#bNote").textContent.includes("完赛 · P1 · HP 3")',timeout=120000)
+    expect('FrameNo','更新 476 · 475 次决策')
+    assert '332,907' in label('Note')
+    expect('Play','重跑')
+    pg.keyboard.press('z')
+    wait('$("#bRunState").textContent==="运行中"&&$("#bCover").hidden')
+    assert '476' not in label('FrameNo')
+    # Reproduce a quick guardrail loss and leave via the B shortcut.
+    pg.keyboard.down('ArrowLeft')
+    wait('$("#bNote").textContent.includes("本场结束")',timeout=30000)
+    pg.keyboard.up('ArrowLeft')
+    pg.keyboard.press('x')
+    wait('!$("#b32Lab").open')
+    print('PASS B32 complete browser race, 475 decisions, first place with 3 HP, retry, manual loss and exit')
     go('&example=scalar&tab=compare')
     assert pg.input_value('#bExample')=='scalar' and pg.locator('#bCompare').is_visible()
     # Two independent pointer IDs must survive a slide off the button,

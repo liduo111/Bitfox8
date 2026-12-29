@@ -351,6 +351,7 @@ const B32Lab=(()=>{
       const pane=link?query.get('tab'):null;
       if(['debug','compare','manual'].includes(pane)){pause();switchView(pane)}
     }else{lines();controls()}
+    if(tab==='live')el('Play').focus({preventScroll:true});
   }
   function save(filename,data,mime){
     const url=URL.createObjectURL(new Blob([data],{type:mime}));
@@ -447,6 +448,11 @@ const B32Lab=(()=>{
       if(e.key.toLowerCase()==='s'){e.preventDefault();saveSource()}
     }else if(e.key==='F10'){e.preventDefault();protect(()=>step('step'))()}
     else if(e.key==='F9'){e.preventDefault();breakpoint(lineCursor())}
+    else if(tab==='live'&&isRace()&&d?.scene[14]&&!e.target.matches('input,textarea,select')&&!e.repeat&&
+            ['KeyZ','KeyX'].includes(e.code)){
+      e.preventDefault();
+      if(e.code==='KeyZ')protect(start)();else panel.close();
+    }
     else if(active&&tab==='live'&&arrows[e.key]&&!e.altKey&&!e.target.matches('input,textarea,select')){
       e.preventDefault();
       if(!e.repeat)edges|=arrows[e.key];
