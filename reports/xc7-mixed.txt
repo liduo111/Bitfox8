@@ -1,0 +1,83 @@
+Standalone Xilinx 7-series synthesis. No physical timing, placement, routing or power data.
+
+bf_g7_fp_lane
+read_verilog -sv bf_g7_fp_lane.v bf_g7_convert.v; synth_xilinx -family xc7 -top bf_g7_fp_lane -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 1340
+  CARRY4        118
+  DSP48E1       2
+  FDRE          294
+  FDSE          6
+  INV           50
+  LUT2          292
+  LUT3          428
+  LUT4          263
+  LUT5          478
+  LUT6          171
+  SRL16E        33
+
+bf_g7
+read_verilog -sv bf_g7.v bf_g7_core.v bf_g7_fp.v bf_g7_fp_lane.v bf_g7_convert.v bf_g7_lanes.v bf_g7_lsu.v bf_g7_tile.v; synth_xilinx -family xc7 -top bf_g7 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 94554
+  CARRY4        4890
+  DSP48E1       356
+  FDRE          19947
+  FDSE          128
+  INV           870
+  LUT1          2
+  LUT2          22185
+  LUT3          25483
+  LUT4          13040
+  LUT5          28894
+  LUT6          27137
+  MUXF7         3285
+  MUXF8         1592
+  RAM32M        20
+  RAM64M        2168
+  RAMB36E1      32
+  SRL16E        537
+
+bf_xmem
+read_verilog -sv bf_xmem.v bf_xdma.v bf_axi128.v bf_banks.v bf_line_ram.v bf_fifo4.v bf_g7_ports.v bf_g7.v bf_g7_core.v bf_g7_fp.v bf_g7_fp_lane.v bf_g7_convert.v bf_g7_lanes.v bf_g7_lsu.v bf_g7_tile.v; synth_xilinx -family xc7 -top bf_xmem -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 102344
+  CARRY4        5495
+  DSP48E1       360
+  FDRE          22641
+  FDSE          162
+  INV           1121
+  LUT2          25066
+  LUT3          26473
+  LUT4          14962
+  LUT5          31246
+  LUT6          29663
+  MUXF7         3295
+  MUXF8         1593
+  RAM32M        251
+  RAM64M        2168
+  RAMB36E1      96
+  SRL16E        537
+
+bf_b32_soc
+read_verilog -sv bf_b32_soc.v bitfox32.v b32_math.v b32_program.v b32_sram.v bf_fabric.v bf_axil.v bf_dma.v bf_shader_regs.v bf_xmem.v bf_xdma.v bf_axi128.v bf_banks.v bf_line_ram.v bf_fifo4.v bf_g7_ports.v bf_g7.v bf_g7_core.v bf_g7_fp.v bf_g7_fp_lane.v bf_g7_convert.v bf_g7_lanes.v bf_g7_lsu.v bf_g7_tile.v; synth_xilinx -family xc7 -top bf_b32_soc -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 105680
+  CARRY4        5789
+  DSP48E1       368
+  FDRE          24561
+  FDSE          165
+  INV           1309
+  LUT1          14
+  LUT2          25885
+  LUT3          26991
+  LUT4          15610
+  LUT5          32663
+  LUT6          30416
+  MUXF7         3312
+  MUXF8         1598
+  RAM256X1S     128
+  RAM32M        267
+  RAM64M        2168
+  RAMB36E1      132
+  SRL16E        537

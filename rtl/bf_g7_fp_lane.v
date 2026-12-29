@@ -44,9 +44,16 @@ module bf_g7_fp_lane(
                    ea>=158 ? (x[31] ? 32'h80000000 : 32'h7fffffff) :
                    x[31] ? -integer_bits : integer_bits;
     wire cmp=op==`G7_VFEQ || op==`G7_VFLT || op==`G7_VFLE;
-    wire bypass=op==`G7_VFTOI || cmp || op==`G7_VFMAX || op==`G7_VFMIN ||
+    wire cast=op>=`G7_VPKH && op<=`G7_VHIB;
+    wire [31:0] expanded;
+    wire [15:0] half_lo,half_hi;
+    bf_g7_expand expand(.half(op[0] ? x[31:16] : x[15:0]),.bf(op[2]),.value(expanded));
+    bf_g7_narrow pack_lo(.value(x),.bf(op[0]),.half(half_lo));
+    bf_g7_narrow pack_hi(.value(y),.bf(op[0]),.half(half_hi));
+    wire [31:0] cast_result=op<=`G7_VPKB ? {half_hi,half_lo} : expanded;
+    wire bypass=cast || op==`G7_VFTOI || cmp || op==`G7_VFMAX || op==`G7_VFMIN ||
                 (!itof && (pinf || &ec));
-    wire [31:0] other=op==`G7_VFTOI ? converted :
+    wire [31:0] other=cast ? cast_result : op==`G7_VFTOI ? converted :
                    cmp ? {31'd0,ordered && (op==`G7_VFEQ ? equal : op==`G7_VFLT ? less : less || equal)} :
                    op==`G7_VFMAX || op==`G7_VFMIN ? extreme : exceptional;
 

@@ -78,7 +78,17 @@ VFEQ 56 vd va vb
 VFLT 57 vd va vb
 VFLE 58 vd va vb
 VITOF 59 vd va
-VFTOI 5a vd va`.split('\n')){
+VFTOI 5a vd va
+VPKH 60 vd va vb
+VPKB 61 vd va vb
+VLOH 62 vd va
+VHIH 63 vd va
+VLOB 64 vd va
+VHIB 65 vd va
+HMM 68 vd sa sb halfk
+HMMA 69 vd sa sb halfk
+BMM 6a vd sa sb halfk
+BMMA 6b vd sa sb halfk`.split('\n')){
     const [name,hex,...fields]=row.split(' ');
     const item={name,opcode:parseInt(hex,16),fields};
     ops.set(name,item);codes.set(item.opcode,item);
@@ -98,7 +108,7 @@ VFTOI 5a vd va`.split('\n')){
     return v;
   }
   const limits={lit:[0,1048575],shift:[0,31],simm:[-2048,2047],arg:[0,7],bits:[0,4095],
-                pitch:[8,128],part:[0,15],width:[4,128],xor:[1,32]};
+                pitch:[8,128],part:[0,15],halfk:[1,64],width:[4,128],xor:[1,32]};
   function assemble(source){
     if(typeof source!=='string'||source.length>65536)reject(0,'G7 源程序上限为 64 KiB 字符');
     const labels=new Map(),defs=new Map(),records=[];

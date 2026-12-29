@@ -6,7 +6,7 @@ import subprocess
 
 ROOT=Path(__file__).resolve().parents[1]
 GEN=ROOT/'generated'
-G7='bf_g7.v bf_g7_core.v bf_g7_fp.v bf_g7_fp_lane.v bf_g7_lanes.v bf_g7_lsu.v bf_g7_tile.v'
+G7='bf_g7.v bf_g7_core.v bf_g7_fp.v bf_g7_fp_lane.v bf_g7_convert.v bf_g7_lanes.v bf_g7_lsu.v bf_g7_tile.v'
 XMEM='bf_xmem.v bf_xdma.v bf_axi128.v bf_banks.v bf_line_ram.v bf_fifo4.v bf_g7_ports.v '+G7
 SOURCES={
     'bitfox8':'bitfox8.v',
@@ -14,7 +14,7 @@ SOURCES={
     'b32_program':'b32_program.v',
     'b32_sram':'b32_sram.v bf_line_ram.v',
     'bf_banks':'bf_banks.v bf_line_ram.v',
-    'bf_g7_fp_lane':'bf_g7_fp_lane.v',
+    'bf_g7_fp_lane':'bf_g7_fp_lane.v bf_g7_convert.v',
     'bf_g7':G7,
     'bf_xmem':XMEM,
     'bf_b32_soc':'bf_b32_soc.v bitfox32.v b32_math.v b32_program.v b32_sram.v bf_fabric.v bf_axil.v bf_dma.v bf_shader_regs.v '+XMEM,

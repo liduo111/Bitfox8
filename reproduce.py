@@ -1,4 +1,4 @@
-"""Rebuild and test Bitfox V7.2. See README.md for the command-line prerequisites."""
+"""Rebuild and test Bitfox V7.3. See README.md for the command-line prerequisites."""
 import argparse,os,subprocess,sys,shutil
 from pathlib import Path
 root=Path(__file__).resolve().parent
@@ -115,12 +115,17 @@ if args.rtl:
         run('node','sim/b32-capture.cjs','--g7',log='b32-g7.log')
         for name in ['panels','digits']:
             run('node','tools/fox3.cjs','build','site/'+name+'.fox3','-o','generated/g7-fox3-'+name)
+        run('node','sim/mixed-vectors.cjs')
+        run('iverilog','-g2012','-s','convert','-o',gen/'convert.vvp','bf_g7_convert.v','../sim/convert.sv',cwd=rtl)
+        run('vvp',gen/'convert.vvp',cwd=rtl,log='convert.log')
+        run('node','sim/mixed-check.cjs','--stress',log='mixed-check.log')
         run('node','sim/fp-vectors.cjs','--stress')
-        run('iverilog','-g2012','-s','fp_lane','-o',gen/'fp_lane.vvp','bf_g7_fp_lane.v','../sim/fp_lane.sv',cwd=rtl)
+        run('iverilog','-g2012','-s','fp_lane','-o',gen/'fp_lane.vvp','bf_g7_fp_lane.v','bf_g7_convert.v','../sim/fp_lane.sv',cwd=rtl)
         run('vvp',gen/'fp_lane.vvp',cwd=rtl,log='fp-lane.log')
         run('node','sim/fp-check.cjs','--stress',log='fp-check.log')
         native('g7')
         run(gen/('nativeg7.exe' if os.name=='nt' else 'nativeg7'),'--replay','../generated/fp32-native.bin',cwd=rtl,log='fp-native.log')
+        run(gen/('nativeg7.exe' if os.name=='nt' else 'nativeg7'),'--replay','../generated/mixed-native.bin',cwd=rtl,log='mixed-native.log')
         run(gen/('nativeg7.exe' if os.name=='nt' else 'nativeg7'),'--fox',cwd=rtl,log='fox3-native.log')
         run('node','sim/fox3-check.cjs','--stress',log='fox3-check.log')
         run('node','sim/fox3-bench.cjs','--native',log='fox3-bench.log')
@@ -141,6 +146,7 @@ if args.rtl:
 if not args.rtl:
     compute(False)
     run('node','sim/fp-check.cjs',log='fp-quick.log')
+    run('node','sim/mixed-check.cjs',log='mixed-quick.log')
     run('node','sim/fox3-check.cjs',log='fox3-quick.log')
     run('node','sim/fox3-bench.cjs',log='fox3-sample.log')
     run('node','sim/xmem-axi.cjs',log='xmem-axi-sample.log')
@@ -179,4 +185,4 @@ if args.browser:
     run(sys.executable,'sim/runtime-ui.py',log='runtime-ui.log')
     run(sys.executable,'sim/soc-ui.py',log='soc-ui.log')
     run(sys.executable,'sim/g7-ui.py',log='g7-ui.log')
-print('PASS  generated/Bitfox8-V7.2.html')
+print('PASS  generated/Bitfox8-V7.3.html')

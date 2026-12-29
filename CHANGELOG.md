@@ -2,6 +2,11 @@
 
 [Downloads · 下载](https://github.com/liduo111/Bitfox8/releases) · [Roadmap · 计划](ROADMAP.md)
 
+## V7.3.0 · Mixed precision / 混合精度
+
+- [Ten instructions](guides/mixed.md) cover two 16-bit storage formats, full conversion and 8×8 outer products with a binary32 accumulator. The next operand read can overlap the last feed clock. 新增两种矩阵程序、输出热图、逐元素误差和矩阵专用计数器。
+- [Measured](reports/mixed.csv) 132,653 core clocks for 128³, 140,929 including transfer, 141,451 cold. 仿真覆盖两种格式的全部 16 位输入、舍入边界、1 至 64 的所有 K 长度、末组缺行、超时和跨线程组连续发射。
+
 ## V7.2.0 · FP32 / 浮点流水线
 
 - [11 new vector instructions](guides/fp32.md) include a single-rounding FMA. Four tagged pipeline stages feed 16 FP32 lanes. The compiler accepts f32, exact decimal parsing, explicit conversion, comparisons and selection. 保留原有的 66 条整数指令、G7 程序格式与图形通路。

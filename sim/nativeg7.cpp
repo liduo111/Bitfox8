@@ -198,7 +198,7 @@ struct Device{
         };
         unsigned checked=0;
         for(unsigned job=0;job<packet[1];job++){
-            const auto h=take(12),image=take(h[0]),args=take(h[1]);
+            const auto h=take(15),image=take(h[0]),args=take(h[1]);
             auto input=take(h[2]),expected=take(h[4]);
             Words result(expected.size()+4,0xdecafbad);
             reset();loadImage(image,(image.at(1)>>16)&255);
@@ -212,6 +212,7 @@ struct Device{
             check(events==h[5]&&rd(12)==h[5]&&rd(13)==h[6],"compute issue timing");
             check(rd(16)==h[7]&&rd(17)==h[8],"compute traffic");
             check(rd(49)==h[9]&&rd(50)==h[10]&&rd(51)==h[11],"FP timing");
+            check(rd(52)==h[12]&&rd(53)==h[13]&&rd(54)==h[14],"mixed timing");
             for(unsigned i=0;i<result.size();i++){
                 if(result[i]!=(i<expected.size()?expected[i]:0xdecafbad)){
                     std::fprintf(stderr,"mismatch job %u, word %u, result %08x\n",job,i,result[i]);

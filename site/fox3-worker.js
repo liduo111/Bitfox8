@@ -10,7 +10,12 @@ self.onmessage=event=>{
     const g=G7Host.attach(new WebAssembly.Instance(chip).exports);
     const Z=G7Runs;
     let result,control,reference,splitDiff=0,errors=0,compared=0,extra='',width=0,height=0;
-    if(name==='float'||name==='polynomial'){
+    if(name==='mixed'||name==='bfloat'){
+      result=MixedRuns.run(g,k,name==='bfloat');
+      width=height=128;reference=result.reference;
+      compared=result.raw.length;errors=result.errors;
+      extra='对原始输入的双精度参考，相对 L2 误差 '+(100*result.relative).toFixed(4)+'%，最大绝对误差 '+result.peak.toPrecision(4)+'。';
+    }else if(name==='float'||name==='polynomial'){
       const original=Fox3.compile(hand).gpu;
       control=FPRuns.run(g,Fox3.compile(FPRuns.split(hand)).gpu,name);
       const baseline=original.words.length===k.words.length&&original.words.every((v,i)=>v===k.words[i])?null:FPRuns.run(g,original,name);

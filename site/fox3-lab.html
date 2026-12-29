@@ -3,6 +3,8 @@
   <div class="fcId"><!--ICON--><h2 id="fcTitle">FOX <strong>COMPUTE</strong></h2><small>Fox 3 · G7</small></div>
   <div class="fcTools">
    <select id="fcPreset" aria-label="实验">
+    <option value="mixed">FP16 → FP32 · 128³</option>
+    <option value="bfloat">BF16 → FP32 · 128³</option>
     <option value="float">FP32 · 融合乘加</option>
     <option value="polynomial">FP32 · 五次多项式</option>
     <option value="panels">矩阵乘法 · 128³</option>
@@ -37,7 +39,7 @@
     <div class="fcMetrics" id="fcMetrics"></div>
     <section class="fcOutput">
      <div class="fcPlot"><canvas id="fcPlot" width="256" height="160" aria-label="共享内存读回的计算结果"></canvas></div>
-     <div class="fcReadout"><h3 id="fcCaption"></h3>
+     <div class="fcReadout"><div class="fcLegend"><h3 id="fcCaption"></h3><button id="fcDiff" aria-pressed="false" hidden>显示误差</button></div>
       <output id="fcValue"></output>
       <input id="fcIndex" type="range" value="0" min="0" max="255" aria-label="选择输出元素">
       <p id="fcNotes"></p>

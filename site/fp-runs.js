@@ -21,7 +21,7 @@ const FPRuns=(()=>{
   function counters(g){
     const cap=g.read(48);
     if((cap&65536)===0)throw Error('模型缺少 FP32 硬件');
-    return {lanes:cap&255,depth:cap>>8&255,beats:g.read(49),writes:g.read(50),fmas:g.read(51)};
+    return {lanes:cap&255,depth:cap>>8&255,beats:g.read(49),writes:g.read(50),fmas:g.read(51),mixed:g.read(52),tiles:g.read(53),overlap:g.read(54)};
   }
   function run(g,k,name){
     const {input,at}=fixture(name);

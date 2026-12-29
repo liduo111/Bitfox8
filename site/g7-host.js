@@ -88,7 +88,7 @@ const G7Host=(()=>{
       return {clock:timeline[i],word:timeline[i+1],issue:!!(bits&2),mac:!!(bits&4),dot:!!(bits&8),
           read:!!(bits&16),store:!!(bits&32),reader:!!(bits&64),writer:!!(bits&128),
           stalled:!!(bits&256),write:!!(bits&512),pack:!!(bits&1024),bar:!!(bits&2048),
-          fpFeed:!!(bits&0x10000000),fpWrite:!!(bits&0x20000000),op:bits>>>12&255,wave:bits>>>26&3,pc:extra>>>4&255,vd:extra>>>12&15,
+          mixed:!!(bits&0x40000000),fpFeed:!!(bits&0x10000000),fpWrite:!!(bits&0x20000000),op:bits>>>12&255,wave:bits>>>26&3,pc:extra>>>4&255,vd:extra>>>12&15,
           writeWave:extra>>>16&3,mathWave:extra>>>18&3,ready:extra>>>20&15,
           barrier:extra>>>24&15,active:extra>>>28,exception:extra&15,
           lanes:j<0?null:data.subarray(j*65+1,j*65+65)};

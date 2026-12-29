@@ -1,7 +1,8 @@
 # Bitfox 8 project context
 
-- Start with git status, the relevant issue or latest request, CHANGELOG.md and the code touched by the task. Preserve unrelated user changes. The main tree is the V7.2 engineering project. V1 and combined V2/V3 are historical tags.
+- Start with git status, the relevant issue or latest request, CHANGELOG.md and the code touched by the task. Preserve unrelated user changes. The main tree is the V7.3 engineering project. V1 and combined V2/V3 are historical tags.
 - Work in small, reviewable changes. For a new feature, state the observable outcome, the existing behavior to preserve and a focused test. The user can work in Chinese. Keep the public README pair consistent when claims, controls, setup or entry points change.
+- [Mixed precision](guides/mixed.md) uses the same pipelines and operand banks. Run node sim/mixed-check.cjs --stress, the standalone conversion bench and the native replay. Keep both precision and utilization visible.
 - [Floating point](guides/fp32.md) uses per-lane RTL and the existing native G7 build. Run node sim/fp-check.cjs --stress, the native reproduction and both browser labs. Keep the integer tables stable and supply independent exact arithmetic for new operators.
 - [Fox Compute](guides/fox3.md) shares the parser with the earlier compilers. Run node sim/fox3-check.cjs --stress, node sim/fox3-bench.cjs --stress, python sim/fox3-ui.py and python scripts/fox3_kit.py. Keep hand-written controls independent. The native G7 reproduction also checks the compiled programs.
 - The [G7 contract](guides/g7.md) covers compute RTL, assembly and dispatch. Run `python reproduce.py --g7-only --browser` and `python scripts/g7_kit.py`. Compare all 24 native timing rows and both video captures. Check images and counts before updating references. Rebuild the Wasm model for circuit or bridge changes.

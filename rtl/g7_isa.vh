@@ -79,4 +79,14 @@
 `define G7_VFLE     8'h58  // binary32
 `define G7_VITOF    8'h59  // binary32
 `define G7_VFTOI    8'h5a  // binary32
+`define G7_VPKH     8'h60  // mixed precision
+`define G7_VPKB     8'h61  // mixed precision
+`define G7_VLOH     8'h62  // mixed precision
+`define G7_VHIH     8'h63  // mixed precision
+`define G7_VLOB     8'h64  // mixed precision
+`define G7_VHIB     8'h65  // mixed precision
+`define G7_HMM      8'h68  // mixed precision
+`define G7_HMMA     8'h69  // mixed precision
+`define G7_BMM      8'h6a  // mixed precision
+`define G7_BMMA     8'h6b  // mixed precision
 `endif

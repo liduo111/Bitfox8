@@ -6,7 +6,7 @@
 
 [![Fox Compute workbench with source, output, linked instructions and clocks](../docs/images/fox3-panels.png)](https://liduo111.github.io/Bitfox8/?lab=compute)
 
-See also the [FP32 extension](fp32.md) for per-lane f32, decimal constants, conversions and fused multiply-add.
+See also the [FP32 extension](fp32.md) for per-lane f32, decimal constants, conversions and fused multiply-add. The [mixed extension](mixed.md) covers storage conversion and FP32 accumulation on tiles.
 
 ## Build and run / 构建和运行
 
