@@ -30,6 +30,8 @@ Bitfox 8 connects Verilog, two CPU targets, a compiler, graphics and programmabl
 
 These are **simulated clock counts** at equal frequency. I/O covers input, submission through completion and readback. Program loading is separate. Choose **含装载** to include it. The CPU controls are the existing Fox 2 programs using packed DOT8. The GPU runs [hand-written kernels](site/panels.g7). The initial CPU numbers come from the checked replay. **重跑 B32** runs the CPU locally and compares its output with the GPU's. [All 24 configurations](reports/g7-timings.csv) matched an [independent Verilator run](reports/nativeg7-test.log).
 
+**What if B32 submits the work?** The table uses direct host submission. In a [separate driver test](guides/g7.md#offload), B32 uploads one G7 kernel and runs three jobs. With both programs loaded from scratch, one digit gets a **1.08×** speedup over B32 alone. Reusing the programs delivers **8.92×** for one digit, **161.82×** for the matrix and **182.38×** for 2,000 images, including input and readback. [See every stage](reports/g7-offload.csv).
+
 **Why does the gap grow with the batch?** One wave can process eight images. A single image still pays for loading the weights and leaves most rows unused. On 2,000 images, four waves reuse the weights and keep the next work ready. All 48,000 hidden activations and 20,000 scores agree with B32. The model gets 1,984 labels right. Select **看错例** to inspect the other sixteen.
 
 | [Neural inference](https://liduo111.github.io/Bitfox8/?lab=g7&mode=digits&v=7.0.0) | [Integer fractals](https://liduo111.github.io/Bitfox8/?lab=g7&mode=fractal&width=256&v=7.0.0) |

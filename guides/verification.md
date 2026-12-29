@@ -45,7 +45,7 @@ ROM files are supplied. The main assembler also runs [the display-list builder](
 
 [The full B32 system](../sim/native32.cpp) also runs with `--g7`. [Capture checks](../sim/b32-capture.cjs) compare it to the quiet reference. [Chrome](../sim/g7-ui.py) tests the local file or accepts a Pages URL. [Recording](../sim/g7-demo.py) uses Playwright, Chrome and imageio-ffmpeg. The silent 48-second clip adds captions and moves the cursor through the real trace.
 
-The [experiment kit](../scripts/g7_kit.py) packages outputs and clock tables from a completed native replay. Its [verifier](../experiments/g7/verify.py) recomputes all matrix entries, 2,000 predictions and 10,240 pixels without the JavaScript model.
+The [experiment kit](../scripts/g7_kit.py) packages outputs and clock tables from a completed native replay. Its [verifier](../experiments/g7/verify.py) recomputes all matrix entries, 2,000 predictions and 10,240 pixels without the JavaScript model. Run `node sim/g7-offload.cjs` to check [four B32 submissions with program reuse](../reports/g7-offload.log). Each test replaces the input between jobs and repeats its first dataset before releasing the device. The verifier also checks both packaged driver CRCs, their embedded G7 instructions and the separate [offload timing table](../reports/g7-offload.csv).
 
 ## V6.9 shared-memory tests
 
