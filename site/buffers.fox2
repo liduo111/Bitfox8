@@ -1,0 +1,47 @@
+// Fox 2.0 · 用动态缓冲区计算同一个 32 × 32 矩阵。
+// 两个输入的生成顺序、种子和结果均与 matrix.fox2 相同。
+use memory(8192);
+use tensor;
+
+u32 phase;
+u32 elapsed;
+i32 first;
+i32 last;
+u32 a;
+u32 bt;
+u32 c;
+
+void main() {
+    a = alloc(1024);
+    u32 seed = random_i8(a, 13);
+    phase = 1;
+    show();
+
+    bt = alloc(1024);
+    random_i8(bt, seed);
+    phase = 2;
+    show();
+
+    c = alloc(4096);
+    if (!a || !bt || !c) trap();
+    phase = 3;
+    show();
+
+    u32 start = cycles();
+    u32 ok = matmul_i8(c, a, bt, 32);
+    elapsed = cycles() - start - 1;
+    if (!ok) trap();
+    phase = 4;
+    show();
+
+    first = i32(load32(c, 0));
+    last = i32(load32(c, 4092));
+    free(a);
+    free(bt);
+    phase = 5;
+    show();
+
+    free(c);
+    phase = 6;
+    show();
+}

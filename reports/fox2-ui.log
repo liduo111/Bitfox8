@@ -1,4 +1,5 @@
 PASS 30th decision at 380, 377 and 550 clocks, three identical GPU frames, manual override, engine audio and race re-measurement
+PASS 31x31 dense and padded source, all 961 outputs, zero borders and 206729 vs 59998 total clocks
 PASS 32x32 and 31x31, selectable terms, CSV, SRAM, source map, 3 file types, bad CRC, drafts and matrix re-measurement
 PASS source breakpoints, single retirement, signed DOT8 lanes, stack recursion, syntax and runtime faults, literal comments
 PASS 13 widths from 320 to 1360, touch steering and boost together, reopen and close, no page errors

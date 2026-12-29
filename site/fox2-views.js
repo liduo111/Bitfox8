@@ -1,7 +1,9 @@
 // Read-only views of recorded regressions and of live B32 SRAM.
 function fox2Views({el,set,node,fmt,download,choose}){
   const names={handScalar:'V6.6 · 标量',hand:'V6.6 · DOT8',tuned:'手写 · 展开',
-    plain:'Fox · 关闭优化',scalar:'Fox · 标量',compact:'Fox · 紧凑',fast:'Fox · 快速'};
+    plain:'Fox · 关闭优化',scalar:'Fox · 标量',compact:'Fox · 紧凑',fast:'Fox · 快速',buffers:'动态 · 运行库'};
+  const dynamic=JSON.parse(files['buffer-stats.json']);
+  dynamic.kernel=dynamic.elapsed;
   let bench='ridge',runId=0,checking=false;
   const metric=el('Metric'),ref=el('Reference');
   const labels={kernel:'核心计算',cycles:'程序总计',codeBytes:'程序大小',loads:'数据读取',stalls:'等待',retired:'提交指令'};
@@ -15,7 +17,7 @@ function fox2Views({el,set,node,fmt,download,choose}){
     if(which!==bench){
       cancel();set('Verified','');bench=which;
     }
-    const ridge=bench==='ridge',stats=FOX2_STATS[bench],key=metric.value;
+    const ridge=bench==='ridge',stats={...FOX2_STATS[bench],buffers:dynamic},key=metric.value;
     const avg=ridge&&key==='kernel';
     const val=k=>stats[k][key]/(avg?475:1);
     const label=k=>avg?val(k).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):fmt(val(k));
@@ -28,14 +30,15 @@ function fox2Views({el,set,node,fmt,download,choose}){
     set('MetricUnit',units[key]+'　·　数值越小，横条越短');
     const barlist=el('Bars');barlist.replaceChildren();
     const order=['fast','tuned','hand','compact','scalar','handScalar','plain'];
+    if(!ridge)order.splice(3,0,'buffers');
     const max=Math.max(...order.map(val),1);
     for(const k of order){
-      const button=node('button','','xBar'+(k==='fast'?' best':k===base?' ref':''));
+      const button=node('button','','xBar'+(k==='fast'?' best':k===base?' ref':k==='buffers'?' runtime':''));
       const track=node('div','','xTrack'),bar=node('i');
       bar.style.width=100*val(k)/max+'%';track.append(bar);
       button.append(node('span',names[k]),track,node('b',label(k)));
       button.title='运行这份实现 · '+fmt(stats[k].codeBytes)+' 字节 · '+fmt(stats[k].cycles)+' CPU 周期';
-      button.onclick=()=>choose(bench,k);barlist.append(button);
+      button.onclick=()=>k==='buffers'?choose('buffers','fast'):choose(bench,k);barlist.append(button);
     }
     set('Evidence',ridge?'475 次决策一致　·　476 次更新　·　第 1 名　·　3 HP':
       '1,024 个结果逐项一致　·　INT8 输入　·　INT32 累加');
@@ -43,9 +46,9 @@ function fox2Views({el,set,node,fmt,download,choose}){
       key==='kernel'?(ridge?'从特征提取到按键返回，包含调用与返回。':'包含地址计算、访存、乘加和循环，排除输入生成。'):
       '完整程序，含初始化。排除 AXI 上传和 GPU 绘制。';
     set('Explain','随版本保存的原始样例回归结果。'+boundary+
-      (ridge?'手写展开版固定使用 DOT8，复用输入并保留输出分数。':'手写展开版与快速版均一次计算四列。')+
+      (ridge?'手写展开版固定使用 DOT8，复用输入并保留输出分数。':'动态版使用 8 KiB 堆，总计还包括分配、清零和释放。')+
       '点横条可以切换实现。差距按 Fox 除以手写值再减一计算。');
-    if(!el('Verified').textContent)set('Verified','重新编译原始样例，复测快速版和两份手写 DOT8 程序。');
+    if(!el('Verified').textContent)set('Verified','重新编译样例，复测快速版、两份手写 DOT8 程序'+(ridge?'。':'及动态版。'));
   }
   async function verify(){
     if(checking){cancel();return}
@@ -90,7 +93,26 @@ function fox2Views({el,set,node,fmt,download,choose}){
       for(const {d,mode,sum} of tests){
         check(d.status().cycles===stats[mode].cycles&&sum===stats[mode].kernel,'与回归计数不同');
       }
-      set('Verified','复测通过 · 快速 / 手写展开 / V6.6　'+tests.map(x=>race?(x.sum/475).toFixed(2):fmt(x.sum)).join(' / '));
+      let extra='';
+      if(!race){
+        const program=Fox2.compile(files['buffers.fox2']),d=B32Host.attach(new WebAssembly.Instance(model).exports);
+        d.power();check(d.load(program).crc===dynamic.crc,'动态版 CRC 已变化');d.launch();
+        const view=Fox2Inspect.attach(d,program);
+        for(let j=0;j<4;j++)check(d.run().rc===1,'动态版未到达输出检查点');
+        const heap=view.snapshot().heap;
+        check(heap.consistent&&heap.live===3,'动态版缓冲区无效');
+        for(const [key,base] of [['a',4096],['bt',5120],['c',0]]){
+          const block=heap.blocks.find(x=>x.handle===view.first(key));
+          check(block?.size===(key==='c'?4096:1024),'动态版尺寸错误');
+          for(let i=0;i<block.size;i+=4)check(d.peek(block.addr+i)===tests[0].d.peek(base+i),'动态版输入或结果不同');
+        }
+        const kernel=view.first('elapsed');
+        check(kernel===dynamic.kernel,'动态版计数不同');
+        check(d.run().rc===1&&d.run().rc===1&&d.run().rc===2&&
+          d.status().cycles===dynamic.cycles&&!view.snapshot().heap.live,'动态版未完整释放');
+        extra='　动态版 '+fmt(kernel);
+      }
+      set('Verified','复测通过 · 快速 / 手写展开 / V6.6　'+tests.map(x=>race?(x.sum/475).toFixed(2):fmt(x.sum)).join(' / ')+extra);
     }catch(e){if(token===runId)set('Verified','复测失败 · '+e.message)}
     finally{if(token===runId){checking=false;set('Verify','再次复测');progress.hidden=true}}
   }

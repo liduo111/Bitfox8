@@ -1,0 +1,28 @@
+// Signed fixed-point helpers. Q15 products round ties away from zero
+// and saturate. Inputs are signed 16-bit fractions with 15 fractional bits.
+i32 clamp(i32 x, i32 low, i32 high) {
+    return min(max(x, low), high);
+}
+
+i32 abs_sat(i32 x) {
+    if (x == -2147483648) return 2147483647;
+    return x < 0 ? -x : x;
+}
+
+i8 sat8(i32 x) { return clamp(x, -128, 127); }
+i16 sat16(i32 x) { return clamp(x, -32768, 32767); }
+i8 relu8(i32 x) { return clamp(x, 0, 127); }
+
+i16 q15_mul(i16 a, i16 b) {
+    i32 x = a * b;
+    if (x < 0) return -((-x + 16384) >> 15);
+    return min(32767, (x + 16384) >> 15);
+}
+
+i16 q15_add(i16 a, i16 b) {
+    return sat16(a + b);
+}
+
+i16 q15_sub(i16 a, i16 b) {
+    return sat16(a - b);
+}

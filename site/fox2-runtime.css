@@ -1,0 +1,97 @@
+/* Fox 2 runtime panels. All regions and chart scales are derived from SRAM. */
+#fox2Lab #xLib{
+ background:transparent;border:0;border-radius:0;border-bottom:2px solid transparent;color:var(--soft);padding:12px 0;
+}
+#fox2Lab #xModule{min-width:0;max-width:45%;margin-left:auto;padding:6px;font-size:12px}
+#xRuntime{flex:none;container-type:inline-size}
+#xRuntime .xSub strong{font-size:16px}
+#xRuntime .xSub>span{font-size:12px}
+#xRTStats{margin-top:12px}
+#fox2Lab .xBar.runtime{color:var(--violet)}
+#fox2Lab .xBar.runtime i{background:var(--violet)}
+#xCosts{margin-top:12px}
+#xCostTrack{display:flex;height:13px;border-radius:4px;overflow:hidden}
+#xCostKeys{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:8px}
+#xCostKeys div{color:var(--soft);font-size:12px}
+#xCostKeys div:before{content:'';display:inline-block;background:var(--color);width:7px;height:7px;border-radius:50%;margin-right:4px}
+#xCostKeys b{display:block;color:var(--ink);font:700 17px/1.5 var(--mono)}
+#xSeek{display:flex;gap:8px;align-items:center;margin-bottom:12px}
+#fox2Lab #xSeek button{font:600 21px/1 var(--mono);padding:3px 9px}
+#fox2Lab #xMoment{flex:1;min-width:0;height:24px;accent-color:var(--green);cursor:pointer;padding:0}
+#xMomentLabel{font:700 14px var(--mono);color:var(--green);text-align:right;min-width:60px}
+#xHeapHeadline{
+ padding:12px 15px;background:#122e2f;border-left:3px solid var(--green);border-radius:0 7px 7px 0;
+ line-height:1.6;color:#b0eadf;font-size:14px;margin-bottom:12px
+}
+#xHeapHeadline.xWarn{background:#33271f;border-left-color:var(--fire);color:#ffd4ad}
+#xBlocks{display:flex;height:64px;gap:0;width:100%}
+#fox2Lab #xBlocks button{
+ flex:none;min-width:0;padding:0 0 0 1px;border:2px solid var(--bg);border-radius:7px;
+ color:#0d2130;background:var(--swatch);overflow:hidden;white-space:nowrap;font:700 14px/1.25 var(--mono)
+}
+#fox2Lab #xBlocks button.xGap{background:repeating-linear-gradient(-50deg,#243444 0 7px,#1b2937 7px 13px);color:var(--soft)}
+#fox2Lab #xBlocks button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px #0d2130 inset}
+#fox2Lab #xBlocks button:hover{filter:brightness(1.12)}
+#xHeapLegend{margin:9px 0 12px;font-size:12px;color:var(--soft)}
+#fox2Lab #xBlock{height:auto;color:#b3cbe1;overflow:auto;white-space:pre;font:13px/1.7 var(--mono);min-height:108px}
+#xBufferResult{display:grid;grid-template-columns:minmax(130px,min(33%,20dvh)) 1fr;gap:18px;align-items:center}
+#xBufferResult strong{display:block;font:700 27px/1.4 var(--mono);color:var(--green);margin-top:6px}
+#xBufferTitle{color:var(--soft);font:15px var(--mono)}
+#xBufHeat,#xWave,#xPad{display:block;width:100%;height:auto;max-width:100%;border-radius:7px}
+#xBufHeat{cursor:crosshair}
+#xWave{border:1px solid var(--edge);image-rendering:auto}
+#xTaskBox{margin-top:10px}
+.xRaw{color:var(--fire);margin-left:auto}
+#xRTSignal .xFiltered{color:var(--green);margin-left:5px}
+#xTasks>div{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(100px,1fr) 72px;gap:5px;align-items:center;padding:10px 13px;background:var(--panel);border-bottom:1px solid var(--edge)}
+#xTasks b{font:700 14px/1.35 var(--mono);overflow:hidden;text-overflow:ellipsis;color:var(--blue)}
+#xTasks span{font-size:12px;color:var(--soft)}
+#xTasks em{font-style:normal;text-align:right;color:var(--fire)}
+#xTasks .xDone em{color:var(--green)}
+.xDigitWork{display:grid;grid-template-columns:minmax(0,44%) minmax(0,1fr);gap:18px;align-items:center}
+#xPad{touch-action:none;cursor:crosshair;aspect-ratio:1;user-select:none;max-width:min(350px,33dvh);margin:auto;image-rendering:auto}
+.xPen{display:grid;grid-template-columns:1fr 1fr 1.25fr;gap:6px;max-width:350px;margin:10px auto 0}
+#fox2Lab #xPredict{background:var(--green);border-color:transparent;color:#0c2827}
+#xAnswer{display:flex;align-items:center;background:#152f34;padding:6px 14px;border-radius:8px;gap:12px;margin-bottom:8px}
+#xAnswer b{color:var(--green);font:800 43px/1.1 var(--mono)}
+#xReceived{font-weight:600;color:#b2d9da;font-size:13px}
+#xLogits{display:grid;gap:2px}
+#xLogits>div{display:grid;grid-template-columns:24px 1fr 75px;align-items:center;color:var(--soft);font:14px/1 var(--mono);min-height:clamp(20px,2.8dvh,31px);padding:0 5px}
+#xLogits b{text-align:left;font-size:16px}
+#xLogits em{text-align:right;font-style:normal}
+#xLogits span{position:relative;height:10px;background:#192937;border-radius:3px}
+#xLogits span:after{content:"";position:absolute;top:-2px;height:14px;left:50%;border-left:1px solid #6d8ba2}
+#xLogits i{position:absolute;height:100%;left:50%;background:var(--blue);border-radius:0 3px 3px 0}
+#xLogits i.xMinus{right:50%;left:auto;background:#dd9365;border-radius:3px 0 0 3px}
+#xLogits .xBest{color:var(--green);background:#123534;border-radius:4px}
+#xLogits .xBest i{background:var(--green)}
+#xExamples{display:flex;flex:1;gap:4px}
+#fox2Lab #xExamples button{flex:1;min-width:0;padding:6px 0;margin:0!important;font:700 14px/1.1 var(--mono)}
+#xActivations{display:grid;grid-template-columns:repeat(24,1fr);height:41px;gap:4px;margin-top:10px}
+#xActivations span{border-radius:3px;background:linear-gradient(to top,#b9a4e8 var(--level),#1d2a39 var(--level))}
+@container (max-width:510px){
+ #xCostKeys div{font-size:10px}
+ #xCostKeys b{font-size:14px}
+ #xPad{max-width:100%}
+ .xDigitWork{gap:9px;grid-template-columns:minmax(0,46%) minmax(0,1fr)}
+ #xRuntime .xSub strong{font-size:14px}
+ #xRuntime .xSub>span,#xReceived{font-size:11px}
+ #xAnswer{padding:4px 7px;gap:6px}
+ #xAnswer b{font-size:29px}
+ #xLogits>div{grid-template-columns:17px 1fr 53px;font-size:11px;min-height:17px;padding:0 3px}
+ #xLogits b{font-size:13px}
+ #xLogits span{height:7px}
+ #xLogits span:after{height:11px}
+ #fox2Lab .xPen button{padding:7px 1px;font-size:11px}
+ .xPen{gap:3px;margin-top:7px}
+ #xExamples{gap:3px;min-width:100%;order:2}
+ #xActivations{gap:2px;height:34px}
+ #xHeapHeadline{font-size:12px}
+ #xTasks>div{grid-template-columns:minmax(0,1fr) 90px 47px;padding:8px}
+ #xTasks b,#xTasks span,#xTasks em{font-size:11px}
+ #xBufferResult{gap:10px}
+ #xBufferResult strong{font-size:20px}
+ #fox2Lab #xBlock{font-size:11px}
+ #fox2Lab #xBlocks button{font-size:10px}
+ #xBlocks{height:50px}
+}

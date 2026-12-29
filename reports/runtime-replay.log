@@ -1,0 +1,6 @@
+PASS heap code 3552 total 6070 SHOW 10 heap peak 896 stack peak 96 live on exit 0
+PASS buffers code 3904 total 61032 SHOW 6 heap peak 6144 stack peak 96 live on exit 0
+PASS exclusive alloc 2760 random_i8 14442 timed kernel 43219 remaining 611 Clocks sum to 61032
+PASS 1024 identical outputs before and after releasing inputs, dynamic matmul 43219 compact 76437 packed ops 8192
+PASS signal code 2876 total 62057 SHOW 129 heap peak 64 stack peak 96 live on exit 0
+PASS all runtime counters, tags, Q15 samples and 145 SHOW points

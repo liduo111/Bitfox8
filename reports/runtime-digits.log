@@ -1,0 +1,6 @@
+PASS fast class 7, kernel 3608 total 11669 DOT8 444 code 6828
+PASS compact class 7, kernel 3608 total 11669 DOT8 444 code 6828
+PASS scalar class 7, kernel 11600 total 19661 DOT8 0 code 7620
+PASS plain class 7, kernel 42411 total 52894 DOT8 0 code 6980
+PASS 10 templates, blank sentinel, uniform white, both KEY ramps, both input modes
+PASS 1984/2000 held-out synthetic digits, 2000 images through B32 KEY input, all 24 hidden values and 10 scores per image checked

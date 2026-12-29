@@ -1,4 +1,4 @@
-"""Rebuild and test Bitfox V6.7. See README.md for the command-line prerequisites."""
+"""Rebuild and test Bitfox V6.8. See README.md for the command-line prerequisites."""
 import argparse,os,subprocess,sys,shutil
 from pathlib import Path
 root=Path(__file__).resolve().parent
@@ -43,6 +43,8 @@ if args.rtl:
             run('vvp',gen/'b32.vvp','+cross',cwd=rtl,log='b32-cross.log')
             run('node','sim/fox2-vectors.cjs',log='fox2-vectors.log')
             run('vvp',gen/'b32.vvp','+cross','+fox2',cwd=rtl,log='fox2-cross.log')
+            run('node','sim/fox2-vectors.cjs','--runtime',log='runtime-vectors.log')
+            run('vvp',gen/'b32.vvp','+cross','+runtime',cwd=rtl,log='runtime-cross.log')
     # A fresh output directory prevents stale translation units from older
     # Verilator partitioning decisions being linked into the test executable.
     from tempfile import TemporaryDirectory
@@ -70,6 +72,9 @@ run('node','sim/fox2-check.cjs',log='fox2-check.log')
 run('node','sim/fox2-cli.cjs',log='fox2-cli.log')
 run('node','sim/fox2-random.cjs',*(['--stress'] if args.rtl else []),log='fox2-stress.log' if args.rtl else 'fox2-random.log')
 run('node','sim/fox2-bench.cjs',*(['--video'] if args.rtl else []),log='fox2-video.log' if args.rtl else 'fox2-bench.log')
+run('node','sim/fox2-runtime.cjs',*(['--stress'] if args.rtl else []),log='runtime-stress.log' if args.rtl else 'runtime-check.log')
+run('node','sim/fox2-runtime-replay.cjs',log='runtime-replay.log')
+run('node','sim/fox2-digits.cjs',*(['--stress'] if args.rtl else []),log='runtime-digits.log' if args.rtl else 'runtime-sample.log')
 run('node','sim/isa-check.cjs',log='isa-check.log')
 run('node','sim/fox-check.cjs',log='fox-check.log')
 run('node','sim/cli-check.cjs',log='cli-check.log')
@@ -90,4 +95,5 @@ if args.browser:
     run(sys.executable,'sim/fox-ui.py',log='fox-ui.log')
     run(sys.executable,'sim/b32-ui.py',log='b32-ui.log')
     run(sys.executable,'sim/fox2-ui.py',log='fox2-ui.log')
-print('PASS  generated/Bitfox8-V6.7.html')
+    run(sys.executable,'sim/runtime-ui.py',log='runtime-ui.log')
+print('PASS  generated/Bitfox8-V6.8.html')

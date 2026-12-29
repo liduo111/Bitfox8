@@ -9,6 +9,7 @@ names='isa program65 dashboard lab isa-check fox-check cli-check fox-stress fox-
 
 names.extend('b32 b32-stress b32-video b32-cli b32-capture native32-test b32-ui b32-vectors b32-cross'.split())
 names.extend('fox2-check fox2-cli fox2-stress fox2-video fox2-vectors fox2-cross fox2-ui'.split())
+names.extend('runtime-stress runtime-replay runtime-digits runtime-vectors runtime-cross runtime-ui'.split())
 
 def get(name):
     return (src/name).read_bytes().decode('utf8').replace('\r\r\n','\n').replace('\r\n','\n')
@@ -33,6 +34,10 @@ if __name__=='__main__':
     if '29245440 pixels per mode' not in reports['b32-video.log']:raise ValueError('B32 GPU replay')
     if '29,245,440 RGB565 pixels and 380,800 PCM samples' not in reports['fox2-video.log']:raise ValueError('Fox 2 GPU replay')
     if '1024 full results' not in reports['fox2-video.log']:raise ValueError('Fox 2 matrix product')
+    if '2048 seeded' not in reports['runtime-stress.log']:raise ValueError('Fox allocator coverage')
+    if '2000 images through B32' not in reports['runtime-digits.log']:raise ValueError('Fox digit input coverage')
+    if '214 full SRAM' not in reports['runtime-cross.log']:raise ValueError('Fox runtime RTL coverage')
+    if 'zero page errors' not in reports['runtime-ui.log']:raise ValueError('Fox runtime browser coverage')
     summaries=[]
     for n in 'bf_ppu bf_gpu bf_fragment bf_gpu6 bf_ride bf_motor6 bf_scan8 bf_scan bf_serial bf_soc bf_b32_soc bf_tmds bitfox_system bitfox_system_b32'.split():
         log=get(n+'.log')

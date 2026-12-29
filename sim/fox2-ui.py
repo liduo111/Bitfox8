@@ -3,7 +3,7 @@ import json,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V6.7.html'
+target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V6.8.html'
 local=not target.startswith('https://')
 url=Path(target).resolve().as_uri() if local else target
 with sync_playwright() as pw:
@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     def go(args=''):
         pg.goto(url+('&' if '?' in url else '?')+'lab=fox2'+args,timeout=90000)
         wait('$("#fox2Lab").open')
-        assert pg.inner_text('.version')=='V6.7'
+        assert pg.inner_text('.version')=='V6.8'
     def touch(x):pg.locator('#x'+x).click()
     def tab(v):pg.locator('[data-x-tab='+v+']').click()
     def txt(x):return pg.text_content('#x'+x)
@@ -142,7 +142,18 @@ with sync_playwright() as pw:
     edit(src.replace('N = 32','N = 31'))
     halted()
     expect('Hits','961 / 961 一致')
-    assert labels('MatMetrics')[2]=='0'
+    assert labels('MatMetrics')==['191,335','206,729','0']
+    dense=[list(map(int,line.split(','))) for line in save('CSV').decode().splitlines()]
+    assert len(dense)==31 and all(len(row)==31 for row in dense)
+    edit(Path('experiments/fox2/pad31.fox2').read_text(encoding='utf8'))
+    halted()
+    expect('Hits','1,024 / 1,024 一致')
+    assert labels('MatMetrics')==['40,161','59,998','8,192']
+    padded=[list(map(int,line.split(','))) for line in save('CSV').decode().splitlines()]
+    assert padded==[row+[0] for row in dense]+[[0]*32]
+    print('PASS 31x31 dense and padded source, all 961 outputs, zero borders and 206729 vs 59998 total clocks')
+    edit(src.replace('N = 32','N = 31'))
+    halted()
     mode('compact')
     halted()
     expect('Hits','961 / 961 一致')

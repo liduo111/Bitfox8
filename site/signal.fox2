@@ -1,0 +1,50 @@
+// Fox 2.0 · 三个协作任务生成、滤波和采集信号。
+// 绿色曲线来自 Q15 低通滤波器。第一个任务每两个 tick 采样一次。
+use memory(512);
+use math;
+use tasks;
+
+const u32 SAMPLES = 64;
+i16 raw[SAMPLES];
+i16 filtered[SAMPLES];
+u32 queue;
+u32 produced;
+u32 consumed;
+u32 collected;
+u32 peak;
+i16 state;
+
+u32 task_source(u32 step) {
+    i16 sample = (i32(sin8(step * 7)) - 128) * 160;
+    sample = q15_add(sample, step & 1 ? 6500 : -6500);
+    store32(queue, (step & 7) * 4, sample);
+    produced++;
+    return produced == SAMPLES ? 0 : 2;
+}
+
+u32 task_filter(u32 step) {
+    if (consumed == produced) return 1;
+    u32 slot = (consumed & 7) * 4;
+    i16 x = i16(load32(queue, slot));
+    state = q15_add(q15_mul(state, 24576), q15_mul(x, 8192));
+    store32(queue, slot + 32, state);
+    consumed++;
+    return consumed == SAMPLES ? 0 : 1;
+}
+
+u32 task_scope(u32 step) {
+    while (collected < consumed) {
+        u32 slot = (collected & 7) * 4;
+        raw[collected] = i16(load32(queue, slot));
+        filtered[collected] = i16(load32(queue, slot + 32));
+        peak = max(peak, u32(abs_sat(filtered[collected])));
+        collected++;
+    }
+    return collected == SAMPLES ? 0 : 4;
+}
+
+void main() {
+    queue = alloc(64);
+    if (!queue || !run_tasks(160)) trap();
+    free(queue);
+}

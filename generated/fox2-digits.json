@@ -1,0 +1,193 @@
+{
+  "fast": {
+    "prediction": 7,
+    "cycles": 11669,
+    "retired": 8399,
+    "stalls": 2273,
+    "elapsed": 3608,
+    "crc": 62354,
+    "codeBytes": 6828,
+    "stackPeak": 80,
+    "spills": 0,
+    "dot8": 444,
+    "mac": 0
+  },
+  "compact": {
+    "prediction": 7,
+    "cycles": 11669,
+    "retired": 8399,
+    "stalls": 2273,
+    "elapsed": 3608,
+    "crc": 62354,
+    "codeBytes": 6828,
+    "stackPeak": 80,
+    "spills": 0,
+    "dot8": 444,
+    "mac": 0
+  },
+  "scalar": {
+    "prediction": 7,
+    "cycles": 19661,
+    "retired": 12395,
+    "stalls": 6269,
+    "elapsed": 11600,
+    "crc": 63857,
+    "codeBytes": 7620,
+    "stackPeak": 80,
+    "spills": 0,
+    "dot8": 0,
+    "mac": 1776
+  },
+  "plain": {
+    "prediction": 7,
+    "cycles": 52894,
+    "retired": 41915,
+    "stalls": 8036,
+    "elapsed": 42411,
+    "crc": 59681,
+    "codeBytes": 6980,
+    "stackPeak": 80,
+    "spills": 0,
+    "dot8": 0,
+    "mac": 0
+  },
+  "default": {
+    "prediction": 7,
+    "cycles": 5614,
+    "retired": 3889,
+    "stalls": 1501,
+    "elapsed": 3608,
+    "crc": 62354,
+    "codeBytes": 6828,
+    "stackPeak": 80,
+    "spills": 0,
+    "dot8": 444,
+    "mac": 0
+  },
+  "validation": {
+    "correct": 1984,
+    "count": 2000,
+    "confusion": [
+      [
+        200,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        199,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        1,
+        1,
+        197,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        198,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        199,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        199,
+        1,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        198,
+        1,
+        0,
+        0
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        0,
+        198,
+        0,
+        1
+      ],
+      [
+        0,
+        1,
+        0,
+        0,
+        0,
+        0,
+        2,
+        0,
+        197,
+        0
+      ],
+      [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1,
+        0,
+        199
+      ]
+    ]
+  }
+}

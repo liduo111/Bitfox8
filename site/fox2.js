@@ -7,6 +7,7 @@ const Fox2=(()=>{
   const C=web?Fox2Check:require('./fox2-check.js');
   const R=web?Fox2Regs:require('./fox2-regs.js');
   const L=web?Fox2Loops:require('./fox2-loops.js');
+  const Lib=web?Fox2Link:require('./fox2-link.js');
   const {fail}=P;
   const loadOp=t=>t===-1?'LB':t===1?'LBU':t===-2?'LH':t===2?'LHU':'LW';
   const storeOp=t=>['','SB','SH','','SW'][Math.abs(t)];
@@ -15,7 +16,7 @@ const Fox2=(()=>{
 
   function compile(source,options={}){
     const optimize=options.optimize!==false,vector=optimize&&options.vector!==false;
-    const tree=P.parse(source,{b32:true}),model=C.check(tree);
+    const tree=P.parse(source,{b32:true}),runtime=Lib.link(tree),model=C.check(tree);
     const compact=!!options.compact;
     const stats={checks:0,proved:0,unrolled:0,reused:0,tiled:0,hoisted:0,inlined:0,reductions:[]};
     const output=[],functions=[],queue=[model.main],needed=new Set(queue);
@@ -38,11 +39,11 @@ const Fox2=(()=>{
     function compileFunction(fn){
       const entry=fn===main;
       const code=[],locals=new Map(),ranges=new Map(),loops=[],traps=[];
-      const constants=new Map(),reads=new Map();
+      const constants=new Map(),reads=new Map(),scaled=new Map();
       let next=16,serial=0,depth=0;
       const label=()=>'L'+fn.label.slice(1).split('_')[0]+'_'+serial++;
       const temp=()=>next++;
-      const clear=()=>{constants.clear();reads.clear()};
+      const clear=()=>{constants.clear();reads.clear();scaled.clear()};
       function emit(t,op,d=0,r=[],k,kind='',detail=''){
         if(++effort>56000)fail(t,'程序展开超出限制，请拆分计算');
         code.push({op,d,r,k,kind,line:t.line,depth,detail});
@@ -88,11 +89,31 @@ const Fox2=(()=>{
         let base=v.global?0:13;
         if(!i)return {v,base,offset:origin,fixed:true};
         const val=known(i);
-        if(val!==undefined){
-          if(val<0||val>=v.elements)fail(i.t,'数组下标越界 '+v.name);
+        if(val!==undefined&&val>=0&&val<v.elements){
           return {v,base,offset:origin+v.width*val,fixed:true};
         }
+        // An out-of-range literal is a source error. A constant discovered
+        // by specialization may belong to an unreachable iteration. Keep
+        // its runtime guard, just like the non-expanded loop.
+        if(i.num!==undefined)fail(i.t,'数组下标越界 '+v.name);
         const range=optimize?L.interval(i,ranges):null;
+        // A single dynamic check can establish a range for an immutable
+        // local. Fold constant byte offsets into later load/store fields.
+        // Only accept non-wrapping affine expressions verified by interval().
+        if(range&&range.lo>=0&&range.hi<v.elements&&v.global){
+          let term=i,extra=0;
+          while(term.op==='+'){
+            if(known(term.right)!==undefined){extra+=known(term.right);term=term.left}
+            else if(known(term.left)!==undefined){extra+=known(term.left);term=term.right}
+            else break;
+          }
+          if(term.kind==='name'&&term.ref.bounded){
+            const reg=locals.get(term.ref),key=reg+','+v.width;
+            if(!scaled.has(key))scaled.set(key,v.width===1?reg:calc(t,'SHLI',[reg],loadBits(v.size)));
+            stats.proved++;
+            return {v,base:scaled.get(key),offset:origin+v.width*extra,fixed:false};
+          }
+        }
         let off=expr(i);
         if(range&&range.lo>=0&&range.hi<v.elements)stats.proved++;
         else guard(i.t,off,v.elements,v.name);
@@ -169,6 +190,7 @@ const Fox2=(()=>{
             return calc(t,op==='&'?'ANDI':op==='|'?'ORI':'XORI',[a],k);
           if(op==='*'&&k>0&&(k&(k-1))===0)return k===1?a:calc(t,'SHLI',[a],Math.log2(k));
         }
+        if(optimize&&(op==='<<'||op==='>>')&&k===0)return a;
         if((op==='<<'||op==='>>')&&k!==undefined)
           return calc(t,op==='<<'?'SHLI':unsigned?'SHRI':'SARI',[a],k&31);
         const b=expr(n.right);
@@ -187,6 +209,10 @@ const Fox2=(()=>{
       }
       function call(n){
         const t=n.t,name=n.name;
+        if(n.limit){
+          const r=expr(n.args[0]);
+          guard(t,r,n.limit,'bounded');return r;
+        }
         if(Object.hasOwn(C.types,name))return narrow(t,expr(n.args[0]),n.size,n.args[0].size);
         if(name==='out')return emit(t,'OUT',0,[expr(n.args[1])],n.args[0].num);
         if(name==='halt'||name==='show'||name==='trap')return emit(t,name.toUpperCase());
@@ -235,7 +261,12 @@ const Fox2=(()=>{
           const r=temp();
           if(n.value)move(n.t,r,narrow(n.t,expr(n.value),n.size,n.value.size));
           else move(n.t,r,0);
-          locals.set(n,r);return;
+          locals.set(n,r);
+          if(optimize&&n.size===4&&!n.mutated&&n.value?.limit){
+            n.bounded=true;
+            ranges.set(n,{lo:0,hi:n.value.limit-1,stride:1});
+          }
+          return;
         }
         // Initialization is repeated at every entry to the declaration,
         // including in a recursive frame. Zero the tail with a short loop.
@@ -267,6 +298,12 @@ const Fox2=(()=>{
         const {t,left:a,right:b}=s,v=a.ref;
         const local=!v.global&&!v.elements;
         const addr=local?null:address(v,a.index,t);
+        // An explicit accumulate into the same full-width local has no
+        // intervening writes. Fox passes arguments by value.
+        if(optimize&&local&&s.op==='='&&Math.abs(v.size)===4&&b.kind==='call'&&
+           (b.name==='dot8'||b.name==='mac')&&b.args[0].kind==='name'&&b.args[0].ref===v){
+          emit(t,b.name.toUpperCase(),locals.get(v),[expr(b.args[1]),expr(b.args[2])]);return;
+        }
         const old=s.calc?read(a,addr):null;
         if(optimize&&local&&s.op==='+='&&b.op==='*'&&Math.abs(v.size)===4){
           emit(t,'MAC',old,[expr(b.left),expr(b.right)]);return;
@@ -356,6 +393,10 @@ const Fox2=(()=>{
           }
         }
         const test=label(),body=label(),step=label(),end=label();
+        // Keep the entry test for a possibly empty loop. A simple local
+        // comparison can also serve as the back edge, saving a jump.
+        const rotate=optimize&&!compact&&s.kind==='while'&&C.compare.has(s.test.op)&&
+          [s.test.left,s.test.right].every(x=>x.kind==='name'&&!x.ref.global&&!x.ref.io);
         if(s.init)walk(s.init);
         const start=code.length;
         if(counted){
@@ -363,13 +404,14 @@ const Fox2=(()=>{
           mark(t,body);
         }else{
           mark(t,test);jumpIf(s.test,false,end);
+          if(rotate)mark(t,body);
         }
         depth++;loops.push({end,step});
         walk(s.body);
         loops.pop();mark(t,step);
         if(counted)ranges.delete(counted.v);
         if(s.step)walk(s.step);
-        if(counted)jumpIf(s.test,true,body);else jump(t,test);
+        if(counted||rotate)jumpIf(s.test,true,body);else jump(t,test);
         if(counted)hoist(start);
         depth--;mark(t,end);
       }
@@ -451,7 +493,8 @@ const Fox2=(()=>{
     stats.dot8=count('DOT8');stats.mac=count('MAC');
     stats.forwarded=functions.reduce((sum,f)=>sum+f.forwarded,0);
     stats.spillSlots=functions.reduce((sum,f)=>sum+f.spillSlots,0);
-    return {language:'Fox 2.0',target:'B32',optimized:optimize,vector,compact,words:program.words,entry:program.entry,
+    if(runtime)Lib.annotate(runtime,{listing,layout,definitions:queue});
+    return {language:'Fox 2.0',target:'B32',...(runtime?{runtime}:{}),optimized:optimize,vector,compact,words:program.words,entry:program.entry,
       asm,listing,functions,layout,staticEnd,ramBytes,stackBytes:functions[0].peak,stats};
   }
   return {compile};

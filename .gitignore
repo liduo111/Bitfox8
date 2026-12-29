@@ -25,6 +25,12 @@ generated/*
 !generated/fox2-stats.json
 !generated/fox2-ridge.bfx2
 !generated/fox2-matrix.bfx2
+!generated/fox2-runtime.json
+!generated/fox2-heap.bfx2
+!generated/fox2-buffers.bfx2
+!generated/fox2-signal.bfx2
+!generated/fox2-digits.bfx2
+!generated/fox2-digits.json
 !generated/ridge65.bfx
 !generated/ridge65.asm
 !generated/ridge65.map.json
@@ -34,7 +40,7 @@ generated/*
 !generated/bitfox.wasm
 !generated/b32-stats.json
 !generated/ridge32.bfx2
-!generated/Bitfox8-V6.7.html
+!generated/Bitfox8-V6.8.html
 !generated/golden.csv
 !generated/screen.bin
 !generated/gpu.bin

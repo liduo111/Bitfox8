@@ -8,25 +8,26 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
 GEN=ROOT/'generated'
-NAME='Bitfox8-V6.7-cartridges'
+NAME='Bitfox8-V6.8-cartridges'
 GAMES=['road','orbit','bloom','sky','guard','ridge','ridge-fox','ridge-turbo','dot']
 B32=['ridge','scalar','packed','stack','interrupt','copy']
-FOX2=['ridge','matrix','dot','stack']
-README="""BITFOX 8   /   V6.7   /   BFX1 + BFX2
+FOX2=['ridge','matrix','dot','stack','heap','buffers','signal','digits']
+LIBRARIES=['memory','math','tensor','tasks']
+README="""BITFOX 8   /   V6.8   /   BFX1 + BFX2
 
-19 份可装载程序及源码  /  Nineteen loadable programs with sources
+23 份可装载程序及源码  /  Twenty-three loadable programs with sources
 
-打开下载的 Bitfox8-V6.7.html 或进入对应网页。先解压程序包。
+打开下载的 Bitfox8-V6.8.html 或进入对应网页。先解压程序包。
 01..09  在 Fox 编译器用「打开文件」选择 .bfx，预览后点「装载并运行」。
 10..15  在 B32 CPU 用「打开文件」选择 .bfx2，点「继续」。可直接打开 source 里的 .b32。
-16..19  在 Fox 2.0 打开 source 里的 .fox2 可以编辑源码，或直接装载 .bfx2 运行。
+16..23  在 Fox 2.0 打开 source 里的 .fox2 可以编辑源码，或直接装载 .bfx2 运行。
 按 Esc 关闭实验台。按 Ctrl + Enter 重新编译或汇编当前源码。
 两种 CPU 采用独立的指令编码和装载地址。BFX1 与 BFX2 不可混用。
 
-Unzip, then use the offline V6.7 HTML or one of these links.
-01..09  Fox + BFX1   https://liduo111.github.io/Bitfox8/?lab=fox&v=6.7.0
-10..15  B32 + BFX2   https://liduo111.github.io/Bitfox8/?lab=b32&v=6.7.0
-16..19  Fox 2.0      https://liduo111.github.io/Bitfox8/?lab=fox2&v=6.7.0
+Unzip, then use the offline V6.8 HTML or one of these links.
+01..09  Fox + BFX1   https://liduo111.github.io/Bitfox8/?lab=fox&v=6.8.0
+10..15  B32 + BFX2   https://liduo111.github.io/Bitfox8/?lab=b32&v=6.8.0
+16..23  Fox 2.0      https://liduo111.github.io/Bitfox8/?lab=fox2&v=6.8.0
 Choose 打开文件 and select an image for that CPU. In Fox, choose 装载并运行
 after previewing. In B32, press 继续. Use source/ for editable originals.
 The six .asm files target Bitfox 8. Assemble these using tools/fox.cjs.
@@ -44,10 +45,21 @@ Fox 1.0 emits BFX1. Fox 2.0 and B32 assembly emit BFX2.
 17      矩阵乘法 / 32 x 32 signed product, C[0,0] = 43890
 18      点积与尾项 / Signed dot and a scalar tail, 16108
 19      递归与栈 / 10! = 3628800, ten calls
+20      堆与碎片 / 10 heap checkpoints, two intentional failures
+21      动态矩阵 / 8 KiB heap, same 1,024 results as 17
+22      定点滤波 / Three tasks, 64 samples, 129 logical ticks
+23      手写数字 / 64-24-10 INT8 network with a live 8 x 8 sketchpad
+
+20..23 的标准库随编译器提供。source/lib/ 供查阅。第 23 例可从画板导出输入。
+The compiler bundles the libraries shown under source/lib/. Program 23
+uses a built-in 7 at reset without an input stream. The Fox 2 workbench
+supplies a live canvas. To replay the included digit 3 with the source
+checkout's CLI, pass the full paths to the two files from this archive.
+node tools/fox.cjs run source/digits.fox2 --keys digit-3.bin --profile
 
 在完整源码目录下可以复验每个文件。Node.js 20+ 即可。
 To reassemble and execute every image from the separate source root, run
-node /path/to/Bitfox8-V6.7-cartridges/verify.cjs
+node /path/to/Bitfox8-V6.8-cartridges/verify.cjs
 
 File                         CPU    Words      CRC
 """
@@ -97,10 +109,15 @@ def build(temp):
         out=temp/f'{i+16}-fox2-{name}.bfx2'
         info=compile_program('fox','compile',f,'-o',out)
         assert info['bytes']==out.stat().st_size and info['target']=='B32'
-        if i<2:assert out.read_bytes()==(GEN/('fox2-'+name+'.bfx2')).read_bytes()
+        if i<2 or i>=4:assert out.read_bytes()==(GEN/('fox2-'+name+'.bfx2')).read_bytes()
         assets['source/'+file]=src
         assets[out.name]=out.read_bytes()
         rows.append(f"{out.name:<29} B32  {info['words']:>6}     {info['crc']:04X}")
+    for name in LIBRARIES:
+        file='lib/'+name+'.fox2'
+        assets['source/'+file]=(ROOT/'site'/file).read_bytes()
+    glyphs=json.loads((ROOT/'experiments/digits/model.json').read_bytes())['examples']
+    assets['digit-3.bin']=bytes([32]+glyphs[3])
     assets['README.txt']=(README+'\n'.join(rows)+'\n').encode()
     assets['verify.cjs']=(ROOT/'sim/verify-cartridges.cjs').read_bytes()
     assets['SHA256SUMS.txt']=''.join(hashlib.sha256(v).hexdigest()+'  '+k+'\n'
@@ -120,7 +137,7 @@ def main():
                 z.writestr(info,v)
         with zipfile.ZipFile(archive) as z:
             assert z.testzip() is None
-            assert len(z.infolist())==len(assets)==2*(len(GAMES)+len(B32)+len(FOX2))+3
+            assert len(z.infolist())==len(assets)==2*(len(GAMES)+len(B32)+len(FOX2))+4+len(LIBRARIES)
             z.extractall(temp)
         for k,v in assets.items():assert (temp/NAME/k).read_bytes()==v
         subprocess.run(['node',temp/NAME/'verify.cjs'],cwd=ROOT,check=True)

@@ -32,8 +32,9 @@ const FoxParse=(()=>{
     tokens.push({s:'<EOF>',line,col});
     return tokens;
   }
-  function parse(source,{b32=false}={}){
+  function parse(source,{b32=false,lineOffset=0}={}){
     const tokens=lex(source.replace(/\r\n?/g,'\n'));
+    if(lineOffset)for(const token of tokens)token.line+=lineOffset;
     // Width in bytes. A negative width is signed. The default vocabulary,
     // including names such as "i32" in a Fox 1 program, is unchanged.
     const types=b32?{u8:1,u16:2,u32:4,i8:-1,i16:-2,i32:-4}:{u8:1,u16:2};
@@ -157,7 +158,23 @@ const FoxParse=(()=>{
       else{stmt=action(true);need(';')}
       depth--;return stmt;
     }
-    const vars=[],functions=[];
+    const vars=[],functions=[],imports=[];
+    if(b32){
+      while(peek().s==='use'){
+        const t=take(),name=identifier();
+        let capacity;
+        if(eat('(')){
+          const size=peek();
+          if(!/^\d/.test(size.s))fail(size,'容量必须是整数');
+          capacity=Number(take().s);need(')');
+        }
+        need(';');imports.push({t,name,capacity});
+      }
+      if(imports.length){
+        const internal=tokens.find(t=>t.s.startsWith('__fx_'));
+        if(internal)fail(internal,'__fx_ 是运行时保留前缀');
+      }
+    }
     while(peek().s!=='<EOF>'){
       const t=peek(),constant=!!eat('const'),size=type(!constant),name=identifier();
       if(!constant&&eat('(')){
@@ -175,7 +192,7 @@ const FoxParse=(()=>{
         vars.push(binding(t,name,size,true,constant));need(';');
       }
     }
-    return {functions,vars,eof:peek()};
+    return {functions,vars,eof:peek(),imports};
   }
   return {parse,fail};
 })();

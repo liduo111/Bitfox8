@@ -6,6 +6,10 @@ const Fox2Profile=(()=>{
     const profile={retired:0,stackPeak:0,loads:0,stores:0,bytesRead:0,bytesWritten:0,
       mac:0,dot8:0,mul:0,spills:0,reloads:0,saves:0,restores:0,calls:0,cyclesReads:[]};
     const lines=new Map();
+    // Charge the clocks since the preceding retirement to this instruction.
+    // Callees have their own totals, including their first fetch after a call.
+    let previous=d.status().cycles;
+    if(build.runtime)profile.functionClocks=Object.create(null);
     function run({budget=4194304,clocks=4194304,...options}={}){
       let s=d.status(),left=budget,remaining=clocks;
       do{
@@ -17,6 +21,11 @@ const Fox2Profile=(()=>{
         left-=n;remaining-=(s.cycles-before.cycles)>>>0;
         for(const e of d.trace(n)){
           const op=B.names[e.word>>>24],item=build.listing?.[e.pc>>>2];
+          if(profile.functionClocks){
+            const bucket=item?.fn||'(assembly)';
+            profile.functionClocks[bucket]=(profile.functionClocks[bucket]||0)+((e.cycle-previous)>>>0);
+            previous=e.cycle;
+          }
           if(item&&item.word!==e.word)throw Error('Source map does not match the program');
           if(item?.line)lines.set(item.line,(lines.get(item.line)||0)+1);
           profile.retired++;

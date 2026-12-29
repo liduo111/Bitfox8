@@ -1,0 +1,45 @@
+// Fox 2.0 · 31 x 31 stored in 32 x 32 arrays.
+// 有效输出为左上角 31 × 31。最后一行、一列必须等于零。
+// 只为有效输入推进随机数生成器，保留紧密排列时的输入值和顺序。
+// A and transposed B use the same row-major input stream as the unpadded
+// product. Do not advance the generator for the extra row or column.
+// Read output [row * N + column] for 0 <= row, column < SIZE.
+const i32 SIZE = 31;
+const i32 N = 32;
+i32 c[N*N] @ 0;
+i8 a[N*N] @ 4096;
+i8 bt[N*N] @ 5120;
+u32 elapsed @ 6144;
+
+void main() {
+    u32 seed = 13;
+    for (i32 row = 0; row < SIZE; row++) {
+        for (i32 col = 0; col < SIZE; col++) {
+            seed = seed * 1664525 + 1013904223;
+            a[row*N + col] = i8(seed >> 24);
+        }
+        a[row*N + SIZE] = 0;
+    }
+    for (i32 row = 0; row < SIZE; row++) {
+        for (i32 col = 0; col < SIZE; col++) {
+            seed = seed * 1664525 + 1013904223;
+            bt[row*N + col] = i8(seed >> 24);
+        }
+        bt[row*N + SIZE] = 0;
+    }
+    for (i32 col = 0; col < N; col++) {
+        a[SIZE*N + col] = 0;
+        bt[SIZE*N + col] = 0;
+    }
+    u32 start = cycles();
+    for (i32 row = 0; row < N; row++) {
+        for (i32 col = 0; col < N; col++) {
+            i32 sum = 0;
+            for (i32 k = 0; k < N; k++) {
+                sum += a[row*N + k] * bt[col*N + k];
+            }
+            c[row*N + col] = sum;
+        }
+    }
+    elapsed = cycles() - start - 1;
+}

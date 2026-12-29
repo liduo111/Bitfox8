@@ -71,7 +71,20 @@ const Fox2Loops=(()=>{
     return {stmt,inputs,n,lanes:vector&&aligned&&n>=4?4:1,aligned};
   }
   function expand(s,loop,ranges,vector){
-    if(!vector||!loop||loop.n>16||s.body.kind!=='block'||s.body.body.length>6)return false;
+    if(!loop||loop.n>16||s.body.kind!=='block'||s.body.body.length>6)return false;
+    // A short constant fill can share one scaled base. Byte packers can
+    // use immediate shifts. Preserve assignment order and all side effects.
+    const body=s.body.body;
+    if(body.length===1&&body[0].kind==='assign'&&body[0].op==='='&&
+       body[0].left.kind==='index'&&body[0].right.num!==undefined)return true;
+    if(loop.n===4&&body.length<=3&&body.every(x=>x.kind==='assign'&&x.left.kind==='name')&&
+       body.some(x=>x.op==='|='&&x.right.op==='<<'))return true;
+    if(!vector)return false;
+    // Expand explicit four-lane streams too. These bodies cannot jump,
+    // mutate the induction variable or change the number of iterations.
+    if(loop.n<=8&&s.body.body.some(x=>x.kind==='assign'&&x.right.name==='dot8')&&
+       s.body.body.every(x=>x.kind==='var'&&!x.elements||x.kind==='assign'&&x.right.name==='dot8'))
+      return true;
     const inner=s.body.body.filter(x=>x.kind==='for');
     if(inner.length!==1||s.body.body.some(x=>!['assign','var','for'].includes(x.kind)))return false;
     const r=new Map(ranges);r.set(loop.v,loop.range);
