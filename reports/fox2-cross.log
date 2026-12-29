@@ -1,0 +1,2 @@
+PASS Fox 2 Icarus vs WebAssembly, 476 race updates, all GPRs, scores and scene writes, 3 full SRAM images
+../sim/b32.sv:130: $finish called at 690054 (1s)

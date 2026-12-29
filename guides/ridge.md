@@ -1,6 +1,8 @@
 # Ridgeline · 云脊竞速
 
-V6.6 adds a [B32 neural racer](https://liduo111.github.io/Bitfox8/?lab=b32&v=6.6.0) with its own [assembly firmware](../site/ridge.b32). It computes the 8 → 16 → 4 model on the 32-bit CPU and sends the same scene fields to the GPU. The [four-path replay](../reports/b32-video.log) compares two B32 arithmetic paths with two B8 neural implementations. 下面保留默认 8 位游戏和主机端 AI 试驾的说明。新 CPU 的计数范围、按键和得分布局见 [B32 手册](b32.md)。
+V6.7 · [Fox 2.0](fox2.md) compiles the full neural racer and a 32 × 32 matrix product for B32. [Seven builds](../reports/fox2-video.log) exercise both workloads. 原始的主机端实验保留作参考，编译版由 B32 完成全部推理。
+
+V6.6 adds a [B32 neural racer](https://liduo111.github.io/Bitfox8/?lab=b32&v=6.7.0) with its own [assembly firmware](../site/ridge.b32). It computes the 8 → 16 → 4 model on the 32-bit CPU and sends the same scene fields to the GPU. The [four-path replay](../reports/b32-video.log) compares two B32 arithmetic paths with two B8 neural implementations. 下面保留默认 8 位游戏和主机端 AI 试驾的说明。新 CPU 的计数范围、按键和得分布局见 [B32 手册](b32.md)。
 
 [Drive / 手动发车](https://liduo111.github.io/Bitfox8/?game=ridge&drive=manual) · [CPU / 自动跑](https://liduo111.github.io/Bitfox8/?game=ridge) · [Wire / 看三角形](https://liduo111.github.io/Bitfox8/?game=ridge&lab=race&slice=wire) · [INT8 / AI 试驾](https://liduo111.github.io/Bitfox8/?game=ridge&drive=int8)
 

@@ -1,0 +1,5 @@
+ridge 677 words, 268718 clocks, CRC 0x199D
+matrix 123 words, 56563 clocks, CRC 0x46A1
+stack 28 words, 251 clocks, CRC 0x7749
+dot 17 words, 22 clocks, CRC 0xFC96
+PASS Fox 2 program vectors, 476 game updates and full SRAM for each halted program

@@ -1,0 +1,3 @@
+PASS 31 Fox 2 source diagnostics, line and column, static data and stack layout
+PASS ABI, signed subwords, recursive frames, argument order, live spills, stack guard, nested SHOW and resumption
+PASS 71 aligned, misaligned, remainder, scalar and mutated-counter reductions, blocked transpose and stack output

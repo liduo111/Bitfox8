@@ -1,6 +1,8 @@
-# Architecture notes · V6.6
+# Architecture notes · V6.7
 
 [Home](../README.md) · [中文硬件手册](hardware.zh-CN.md) · [Reproduce the tests](verification.md)
+
+The [Fox 2 compiler](fox2.md) targets B32 and keeps the BFX1 toolchain for the 8-bit machine. V6.7 retains the V6.6 hardware ABI and version registers.
 
 ## Two processor targets
 
