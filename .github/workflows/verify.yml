@@ -39,26 +39,49 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Install RTL tools
+      - name: Check out the NPU reference simulator
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: steveicarus/iverilog
+          ref: dfeee909ed9f20b4870dd93423156c0170c0e1ff # v13_0
+          path: generated/iverilog-src
+          persist-credentials: false
+      - name: Build Icarus 13 for the four parallel array simulations
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends iverilog verilator yosys
+          sudo apt-get install -y --no-install-recommends verilator yosys autoconf bison flex gperf libreadline-dev libbz2-dev zlib1g-dev
+          cd generated/iverilog-src
+          sh autoconf.sh
+          ./configure --prefix="$RUNNER_TEMP/icarus13" CXXFLAGS="-O2" CFLAGS="-O2"
+          make -j 4 > "$RUNNER_TEMP/build-iverilog.log" 2>&1 || {
+            tail -n 80 "$RUNNER_TEMP/build-iverilog.log"
+            exit 1
+          }
+          make install
+          echo "$RUNNER_TEMP/icarus13/bin" >> "$GITHUB_PATH"
       - name: Prove arbitration and fragment capture, including negative controls
         run: |
           set -o pipefail
           python3 scripts/n75_proof.py | tee generated/n75-proof.log
           diff -u reports/n75-proof.log generated/n75-proof.log
-      - name: Check packed arithmetic, all four N75 sizes and the measurement table
+      - name: Check signed packing, the reduction tree and the accumulator
         run: |
+          test "$(command -v iverilog)" = "$RUNNER_TEMP/icarus13/bin/iverilog"
+          test "$(command -v vvp)" = "$RUNNER_TEMP/icarus13/bin/vvp"
+          iverilog -V
           verilator --cc --exe --build -j 2 -Wno-WIDTH -GR=1 --top-module bf_n75_array --Mdir generated/objn75 rtl/bf_n75_array.v "$PWD/sim/nativen75.cpp"
           generated/objn75/Vbf_n75_array
           iverilog -g2012 -s n75_array -o /tmp/array.vvp rtl/bf_n75_array.v sim/n75_array.sv
           vvp /tmp/array.vvp
+      - name: Simulate all four N75 sizes with Icarus 13
+        run: |
           # Each elaboration has a private VCD, executable and log.
           python3 scripts/n75_report.py --simulate --waves --jobs 4 || {
             tail -n 8 generated/n75-r{2,3,4,5}.log
             exit 1
           }
+      - name: Compare all waveform samples and resource tables
+        run: |
           node sim/n75-events.cjs
           python3 scripts/n75_waves.py --pack
           diff -u reports/n75-waves.json generated/n75-waves.json
@@ -73,7 +96,7 @@ jobs:
           node sim/n75-bench.cjs --stress
           diff -u reports/n75.csv generated/n75.csv
           python3 scripts/n75_summary.py
-      - name: Build, unpack and run the N75 SDK
+      - name: Build the N75 SDK and replay batch boundaries after extraction
         run: |
           set -o pipefail
           python3 scripts/n75_kit.py | tee generated/n75-kit.log
@@ -259,7 +282,7 @@ jobs:
           vvp /tmp/runtime.vvp +cross +runtime
   workbench:
     runs-on: ubuntu-24.04
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -276,6 +299,7 @@ jobs:
           "$RUNNER_TEMP/fox/bin/python" sim/g7-ui.py
           "$RUNNER_TEMP/fox/bin/python" sim/fox3-ui.py
           "$RUNNER_TEMP/fox/bin/python" sim/n75-ui.py
+          "$RUNNER_TEMP/fox/bin/python" sim/n75-batch-ui.py
   rtl:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

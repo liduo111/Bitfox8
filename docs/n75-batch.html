@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="Compare 150 batch sizes across B32, G7 and N75. Find the best measured throughput within a device latency budget.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BITFOX 8 · N75 / 批量与吞吐</title>
+<style>
+:root{color-scheme:dark;--ink:#edf4f7;--base:#091217;--panel:#121f26;--dim:#adc1ca;--line:#30444e;--mint:#77efc7;--blue:#9cbaff;--orange:#ffbd86;--digits:Consolas,"SFMono-Regular",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--base);color:var(--ink);font:15px/1.55 system-ui,"Microsoft Yahei",sans-serif}
+main{max-width:1380px;padding:0 34px 30px;margin:auto}
+header,.row,.group,.picker,nav,.key,.label,.budget,.stats,.modes{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{min-height:68px;border-bottom:1px solid var(--line);gap:20px}
+header strong{font:bold 22px var(--digits);letter-spacing:.5px}
+header svg{width:34px;height:auto}
+header button:first-of-type,.push{margin-left:auto}
+b,em,.num{font-family:var(--digits);font-variant-numeric:tabular-nums;font-style:normal}
+em,.active{color:var(--mint)}
+a{color:var(--mint);text-underline-offset:4px}
+button,select,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:7px;padding:6px 12px;background:#1c303a;cursor:pointer}
+button:hover,select:hover{background:#2b4350}
+:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+button:disabled{opacity:.46;cursor:default}
+nav{gap:0;background:#0a151b;padding:3px;border-radius:8px;border:1px solid #30464f}
+nav button{font-size:14px;border:0;color:var(--dim);padding:5px 10px;background:transparent}
+nav [aria-pressed=true]{background:#22463f;color:var(--mint);font-weight:650}
+p,h1,h2,h3{margin:0}
+h1{font-size:clamp(26px,2.8vw,40px);letter-spacing:-.02em;line-height:1.3;margin:5px 0 8px}
+h2{font-size:20px}h3{font-size:16px}
+.lead{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:26px 0 22px}
+.lead p,.fine,small,.label,th{color:var(--dim)}
+.eyebrow{font:bold 13px var(--digits);color:var(--mint);letter-spacing:1.6px}
+.fine,small,.label{font-size:13px}
+.lead .row{flex-wrap:nowrap;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,2.26fr) minmax(320px,1fr);gap:16px}
+section,aside{min-width:0;padding:20px;border-radius:13px;background:var(--panel);border:1px solid var(--line)}
+aside{background:#102423;border-color:#2e5148;display:flex;flex-direction:column;gap:13px}
+aside h2{line-height:1.35}
+.side{font-size:14px;color:#c8ded7}
+.budget{justify-content:space-between}
+.budget label{font-size:14px}
+input[type=number]{width:116px;padding:6px 10px;background:#0b191c;font:bold 19px/1.45 var(--digits);cursor:text}
+select{font-size:14px;max-width:69%;background:#172f31}
+.pick{padding:14px 0 0;border-top:1px solid #2d4c46}
+#choice{font:bold 42px/1.1 var(--digits);color:var(--mint);margin:0 8px 0 0}
+#detail{font-size:14px;color:#cbe8df;margin:6px 0}
+#apply{background:var(--mint);color:#0a241c;font-weight:bold;min-height:38px;margin-top:auto}
+#apply:hover{background:#a6ffdf}
+#scope,.modes,.picker{justify-content:space-between}
+.big{font:bold 34px/1 var(--digits);margin-right:7px;letter-spacing:-1px}
+#ratio{color:var(--mint)}
+.label{gap:4px;flex-wrap:nowrap}
+#ratioLabel{color:#c7d7df}
+.stats{margin:16px 0 4px;justify-content:space-between;gap:14px}
+.key{font:13px var(--digits);color:var(--dim)}
+.key i{display:inline-block;width:9px;height:9px;border-radius:100%;margin:0 4px 0 9px}
+#plot{display:block;width:100%;height:228px;touch-action:pan-y;cursor:crosshair;overflow:visible}
+#plot text{font:12px var(--digits);fill:var(--dim)}
+#slide{accent-color:var(--mint);padding:0;width:calc(100% - 44px);display:block;margin:4px 11px 13px 33px}
+.picker{gap:5px}
+.picker button{padding:4px 11px;font:14px/1.5 var(--digits)}
+.picker [aria-pressed=true]{color:var(--mint);border-color:#47b38f;background:#193d35}
+#select{font:700 19px/1.2 var(--digits);color:var(--mint)}
+#caption{color:var(--dim);font-size:13px;margin-top:12px}
+.data{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;margin-top:16px}
+table{width:100%;border-collapse:collapse;text-align:right;margin-top:10px}
+th{font-weight:500;font-size:13px}
+td{font:16px var(--digits)}
+th,td{padding:8px 5px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+tr:last-child td{border:0}
+td:first-child{font-weight:bold}
+#gains{display:grid;gap:15px;margin:16px 0 10px}
+.bar{height:8px;display:flex;gap:2px;background:#22323d;border-radius:2px;overflow:hidden;margin-top:5px}
+.bar i{background:var(--mint)}
+.bar .stage{background:var(--blue)}
+.bar .pad{background:#3b5560}
+.swatches{display:flex;gap:5px;margin-top:6px}
+.swatches span{flex:1;line-height:26px;text-align:center;border-radius:4px;background:#21333e;color:var(--dim);font:14px/28px var(--digits)}
+.swatches .win{color:#132638;background:var(--blue);font-weight:bold}
+#transfer{color:var(--orange)}
+footer{padding-top:22px;font-size:13px;color:var(--dim);line-height:1.8}
+footer p{margin-top:4px}
+@media(max-width:1100px){main{padding-inline:20px}.lead{align-items:start;flex-direction:column}.data{grid-template-columns:1fr 1fr}.layout{grid-template-columns:minmax(0,1fr) 315px}td{font-size:14px}.stats{gap:8px}}
+@media(max-width:890px){.layout,.data{grid-template-columns:1fr}aside{gap:12px}.lead{margin-top:18px}section,aside{padding:16px}#plot{height:205px}header{gap:12px}.lead .row{flex-wrap:wrap}}
+@media(max-width:520px){main{padding-inline:12px}body{font-size:14px}header strong{font-size:18px}header{min-height:58px;gap:7px}header svg{width:27px}header .fine{display:none}button{padding:5px 9px}header a,header button{font-size:13px}h2{font-size:17px}section,aside{padding:14px}.lead{margin-bottom:14px}.lead p{font-size:13px}.big{font-size:27px}nav button{font-size:13px;padding:4px 7px}.picker button{padding:4px 9px}#plot{height:184px}#select{font-size:17px}td,th{font-size:12px;padding:7px 2px}td:first-child{font-size:12px}.label{font-size:12px}.stats{justify-content:space-between}.swatches span{font-size:13px}.key{font-size:12px}.row{gap:6px}#caption{font-size:12px}.budget label{font-size:13px}#choice{font-size:36px}}
+@media(max-width:370px){th,td,td:first-child{font-size:11px}.layout,.data{gap:12px}section,aside{padding:10px}header strong{font-size:16px}.label{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <svg width="46" height="42" viewBox="0 0 24 22" shape-rendering="crispEdges" aria-hidden="true">
+ <path fill="#22292a" d="M0 0h3v2h3v2h3v2h6V4h3V2h3V0h3v12h-2v4h-3v2h-4v2h-2v2h-2v-2H9v-2H5v-2H2v-4H0z"/>
+ <path fill="#ee5427" d="M2 3h2v2h3v2h10V5h3V3h2v8h-3v2h-4v3H9v-3H5v-2H2z"/>
+ <path fill="#fff2d5" d="M3 12h4v2h3v2h4v-2h3v-2h4v3h-4v2h-3v1h-4v-1H7v-2H3z"/>
+ <path fill="#1d2426" d="M5 10h3v2h2v2H7v-2H5zm14 0h-3v2h-2v2h3v-2h2zm-9 6h4v3h-4z"/>
+ </svg>
+ <strong>BITFOX <em>N75</em></strong><span class="fine num">V7.5.0 / RTL</span>
+ <button id="language">English</button>
+ <a href="https://liduo111.github.io/Bitfox8/?lab=npu&amp;v=7.5.0" data-en="Open lab ↗">打开实验台 ↗</a>
+</header>
+<div class="lead">
+ <div>
+  <div class="eyebrow">BXF9 / INT8　64 → 24 → 10</div>
+  <h1 data-en="How many images per batch?">一次跑多少张最合适？</h1>
+  <p data-en="150 measured batch sizes. Each point runs B32, four G7 schedules and four N75 modes.">实测 150 种批量。每一点都运行 B32、4 种 G7 并发配置和 4 种 N75 调度组合。</p>
+ </div>
+ <div class="row"><button id="csv" data-en="↓ Download CSV">↓ 导出原始 CSV</button></div>
+</div>
+<div class="layout">
+ <section>
+  <div class="modes">
+   <nav aria-label="Metric">
+    <button data-view="ratio" data-en="Speedup">加速比</button>
+    <button data-view="dsp" data-en="Per DSP">每个 DSP</button>
+    <button data-view="mac" data-en="Throughput">有效吞吐</button>
+   </nav>
+   <nav aria-label="Measurement">
+    <button data-time="core" data-en="Core">核心</button>
+    <button data-time="io" data-en="With transfers">含传输</button>
+   </nav>
+  </div>
+  <div class="stats" aria-live="polite">
+   <div><b id="ratio" class="big"></b><span id="ratioLabel"></span></div>
+   <div class="key" id="legend"></div>
+  </div>
+  <svg id="plot" role="img" aria-label="Measured batch sizes"></svg>
+  <input type="range" min="0" max="149" step="1" value="63" id="slide" aria-label="Batch size">
+  <div class="picker">
+   <span id="select"></span>
+   <div class="group" id="shortcuts"></div>
+   <nav aria-label="Range"><button data-axis="small">1–129</button><button data-axis="full">1–2,000</button></nav>
+  </div>
+  <p id="caption"></p>
+ </section>
+ <aside>
+  <div>
+   <h2 data-en="N75 latency budget">N75 单批时延预算</h2>
+   <p class="side" data-en="Minimize clocks per image within the budget, including transfers.">在含传输的预算内，找平均每张耗时最少的实测配置。</p>
+  </div>
+  <div class="budget"><label for="limit" data-en="Max clocks">最多用多少拍</label><input type="number" id="limit" value="1000" min="1" max="1000000000" step="1" inputmode="numeric"></div>
+  <div class="budget"><label for="reuse" data-en="Weights">权重</label>
+   <select id="reuse"><option value="0" data-en="First load">首次装载</option><option value="1" data-en="Resident">已驻留</option></select>
+  </div>
+  <div class="budget"><label for="drain" data-en="Readback">读回</label>
+   <select id="drain"><option value="auto" data-en="Faster per point">逐点选快的</option><option value="seq" data-en="Sequential">顺序读回</option><option value="flow" data-en="Overlapped">提前读回</option></select>
+  </div>
+  <div class="pick" aria-live="polite">
+   <div><b id="choice"></b><span id="unit"></span></div>
+   <div id="detail"></div>
+   <p class="fine" data-en="Excludes queueing, batch formation and device configuration. No interpolation.">不含请求排队、攒满一批和配置设备的时间。只在这 150 个实测点里选择。</p>
+  </div>
+  <button id="apply" data-en="Locate in comparison →">在对照图中定位 →</button>
+ </aside>
+</div>
+<div class="data">
+ <section>
+  <div class="row"><h2 id="results"></h2><small class="push" data-en="First load · Sequential">首次装载 · 顺序读回</small></div>
+  <table>
+   <thead><tr><th data-en="Unit">处理器</th><th data-en="Core">核心周期</th><th data-en="With I/O">含传输</th><th data-en="Per img¹">每张¹</th><th>DSP48</th></tr></thead>
+   <tbody id="table"></tbody>
+  </table>
+  <p class="fine" data-en="¹ Average clocks per image with transfers.">¹ 每张的平均周期包含传输。</p>
+  <div class="row" style="margin-top:14px"><h3 data-en="G7 core clocks">G7 核心周期</h3><small class="push" data-en="1 to 4 waves · best highlighted">1 到 4 组并发 · 高亮最优</small></div>
+  <div class="swatches" id="waves"></div>
+ </section>
+ <section>
+  <div class="row"><h2 data-en="Inside N75 R16">N75 R16 内部</h2><small class="push" id="blocks"></small></div>
+  <div id="gains">
+   <div>
+    <div class="row"><span data-en="Useful MACs / peak">有效乘加占峰值</span><b class="push active" id="peak"></b></div>
+    <div class="bar"><i id="useful"></i><i class="pad" id="waste"></i></div>
+   </div>
+   <div>
+    <div class="row"><span data-en="Issue clocks / total">发射周期占比</span><b class="push" id="issue"></b></div>
+    <div class="bar"><i class="stage" id="issued"></i></div>
+   </div>
+   <div>
+    <div class="row"><span data-en="Readback effect">提前读回的效果</span><b id="transfer" class="push"></b></div>
+    <p class="fine" id="explain"></p>
+   </div>
+  </div>
+ </section>
+</div>
+<footer>
+ <p data-en="All points come from RTL simulation. Compare at equal clock rates. DSP counts include all mapped multipliers in each core, including floating point in G7. Board timing and power remain unmeasured.">所有点都来自 RTL 仿真，速度比假设同频。DSP 数取自 XC7 单核独立综合，G7 包含浮点通路。尚无实板时序或功耗数据。</p>
+ <p data-en="Each size uses the same inputs across processors. Up to ten images use the model examples. Larger batches start at the beginning of the synthetic test set. All hidden values, scores and classes are checked.">同一批量下三颗处理器使用相同输入。1 到 10 张取模型示例，更多时取合成测试集前若干张。每次核对全部隐藏值、分数和类别。</p>
+ <p><a data-en="Measurement guide ↗" href="https://github.com/liduo111/Bitfox8/blob/v7.5.0/guides/n75.md">测量方法 ↗</a> · <a href="https://github.com/liduo111/Bitfox8/blob/v7.5.0/sim/n75-batch.cjs" data-en="Replay source ↗">复现脚本 ↗</a> · <a href="https://liduo111.github.io/Bitfox8/?lab=npu&amp;tab=waves&amp;v=7.5.0" data-en="Waveforms ↗">波形对照 ↗</a></p>
+</footer>
+</main>
+<script id="samples" type="text/csv">count,macs,b32,g7,n75,warm,b32_io,g7_io,n75_io,warm_io,stream_io,warm_stream_io,early_bytes,issues,g7_waves,wave1,wave2,wave3,wave4,stream_core,warm_stream_core
+1,1776,5112,373,90,60,5254,518,236,84,236,84,0,30,1,373,401,430,460,90,60
+2,3552,9834,377,92,62,9984,528,243,91,243,91,0,30,1,377,405,434,464,92,62
+3,5328,14556,381,94,64,14714,541,253,101,253,101,0,30,1,381,409,438,468,94,64
+4,7104,19278,385,95,65,19444,551,260,108,260,108,0,30,1,385,413,442,472,95,65
+5,8880,24000,389,98,68,24174,561,270,118,270,118,0,30,1,389,417,446,476,98,68
+6,10656,28722,393,100,70,28904,574,280,128,280,128,0,30,1,393,421,450,480,100,70
+7,12432,33444,397,102,72,33634,584,290,138,290,138,0,30,1,397,425,454,484,102,72
+8,14208,38166,395,103,73,38364,588,297,145,297,145,0,30,1,395,427,460,494,103,73
+9,15984,42888,561,106,76,43094,763,307,155,307,155,0,30,2,563,561,590,620,106,76
+10,17760,47610,565,108,78,47824,773,317,165,317,165,0,30,2,568,565,594,624,108,78
+11,19536,52332,569,110,80,52554,783,324,172,324,172,0,30,2,572,569,598,628,110,80
+12,21312,57054,573,111,81,57284,796,334,182,334,182,0,30,2,576,573,602,632,111,81
+13,23088,61776,577,114,84,62014,806,344,192,344,192,0,30,2,580,577,606,636,114,84
+14,24864,66498,581,116,86,66744,816,351,199,351,199,0,30,2,584,581,610,640,116,86
+15,26640,71220,585,118,88,71474,829,361,209,361,209,0,30,2,588,585,614,644,118,88
+16,28416,75942,577,119,89,76204,827,368,216,368,216,0,30,2,578,577,610,644,119,89
+17,30192,80664,750,132,102,80934,1008,390,238,390,238,0,60,2,754,750,778,808,132,102
+18,31968,85386,755,133,103,85664,1018,397,245,397,245,0,60,2,759,755,776,806,133,103
+19,33744,90108,759,134,104,90394,1031,404,252,404,252,0,60,2,763,759,783,813,134,104
+20,35520,94830,763,134,104,95124,1041,411,259,411,259,0,60,2,767,763,783,813,134,104
+21,37296,99552,767,136,106,99854,1051,421,269,421,269,0,60,2,771,767,783,813,136,106
+22,39072,104274,771,137,107,104584,1064,428,276,431,279,1056,60,2,775,771,783,813,137,107
+23,40848,108996,775,138,108,109314,1074,438,286,441,289,1088,60,2,779,775,783,813,138,108
+24,42624,113718,760,138,108,114044,1066,445,293,448,296,1088,60,2,761,760,769,803,138,108
+25,44400,118440,868,140,110,118774,1181,452,300,455,303,1088,60,2,945,868,940,992,140,110
+26,46176,123162,868,141,111,123504,1188,462,310,462,310,1088,60,2,950,868,944,999,142,112
+27,47952,127884,866,142,112,128234,1192,469,317,469,317,1088,60,2,954,866,949,995,143,113
+28,49728,132606,866,142,112,132964,1199,476,324,476,324,1088,60,2,958,866,953,996,144,114
+29,51504,137328,869,144,114,137694,1209,486,334,483,331,1088,60,2,962,869,957,995,147,117
+30,53280,142050,874,145,115,142424,1222,493,341,490,338,1088,60,2,966,874,961,996,148,118
+31,55056,146772,878,146,116,147154,1232,500,348,497,345,1088,60,2,970,878,965,1003,150,120
+32,56832,151494,854,146,116,151884,1215,507,355,504,352,1088,60,2,944,854,943,975,151,121
+33,58608,156216,1044,162,132,156616,1416,534,382,531,379,1280,90,2,1136,1044,1057,1151,165,135
+34,60384,160938,1049,163,133,161346,1426,541,389,538,386,1280,90,2,1141,1049,1057,1155,166,136
+35,62160,165660,1053,164,134,166076,1439,548,396,545,393,1280,90,2,1145,1053,1055,1160,168,138
+36,63936,170382,1052,164,134,170806,1443,555,403,552,400,1280,90,3,1149,1057,1052,1164,169,139
+37,65712,175104,1057,166,136,175536,1456,565,413,559,407,1280,90,3,1153,1061,1057,1168,172,142
+38,67488,179826,1061,167,137,180266,1466,572,420,566,414,1280,90,3,1157,1065,1061,1172,173,143
+39,69264,184548,1063,168,138,184996,1476,582,430,573,421,1280,90,3,1161,1069,1063,1176,176,146
+40,71040,189270,1032,168,138,189726,1453,589,437,580,428,1280,90,3,1127,1037,1032,1149,176,146
+41,72816,193992,1162,170,140,194456,1589,596,444,587,435,1280,90,2,1327,1162,1191,1272,178,148
+42,74592,198714,1162,171,141,199186,1596,606,454,594,442,1280,90,2,1332,1162,1204,1271,181,151
+43,76368,203436,1160,172,142,203916,1600,613,461,601,449,1280,90,2,1336,1160,1203,1269,182,152
+44,78144,208158,1160,172,142,208646,1607,620,468,608,456,1280,90,2,1340,1160,1203,1269,183,153
+45,79920,212880,1163,174,144,213376,1617,630,478,615,463,1280,90,2,1344,1163,1203,1268,186,156
+46,81696,217602,1168,175,145,218106,1630,637,485,622,470,1280,90,2,1348,1168,1203,1269,188,158
+47,83472,222324,1172,176,146,222836,1640,644,492,629,477,1280,90,2,1352,1172,1206,1266,189,159
+48,85248,227046,1131,176,146,227566,1608,651,499,636,484,1280,90,2,1310,1131,1168,1228,190,160
+49,87024,231768,1338,192,162,232296,1822,676,524,644,492,1280,120,2,1518,1338,1368,1358,203,173
+50,88800,236490,1343,193,163,237026,1832,683,531,651,499,1280,120,2,1523,1343,1373,1386,206,176
+51,90576,241212,1347,194,164,241756,1845,690,538,658,506,1280,120,2,1527,1347,1377,1386,207,177
+52,92352,245934,1351,194,164,246486,1855,697,545,665,513,1280,120,2,1531,1351,1381,1384,208,178
+53,94128,250656,1355,196,166,251216,1865,707,555,672,520,1280,120,2,1535,1355,1385,1386,211,181
+54,95904,255378,1359,197,167,255946,1878,714,562,679,527,1280,120,2,1539,1359,1389,1385,213,183
+55,97680,260100,1363,198,168,260676,1888,724,572,686,534,1280,120,2,1543,1363,1393,1387,214,184
+56,99456,264822,1314,198,168,265406,1847,731,579,693,541,1280,120,2,1493,1314,1342,1339,215,185
+57,101232,269544,1456,200,170,270136,1995,738,586,700,548,1280,120,2,1709,1456,1483,1499,218,188
+58,103008,274266,1456,201,171,274866,2002,748,596,707,555,1280,120,2,1714,1456,1483,1502,219,189
+59,104784,278988,1454,202,172,279596,2006,755,603,714,562,1280,120,2,1718,1454,1482,1495,221,191
+60,106560,283710,1454,202,172,284326,2013,762,610,721,569,1280,120,2,1722,1454,1483,1506,222,192
+61,108336,288432,1457,204,174,289056,2023,772,620,728,576,1280,120,2,1726,1457,1484,1505,225,195
+62,110112,293154,1462,205,175,293786,2036,779,627,735,583,1280,120,2,1730,1462,1486,1506,226,196
+63,111888,297876,1466,206,176,298516,2046,786,634,742,590,1280,120,2,1734,1466,1483,1513,229,199
+64,113664,302598,1408,206,176,303246,1996,793,641,749,597,1280,120,2,1676,1408,1431,1449,229,199
+65,115440,307320,1597,222,192,307976,2192,818,666,757,605,1280,150,3,1900,1632,1597,1661,234,204
+66,117216,312042,1610,223,193,312706,2211,825,673,764,612,1280,150,3,1905,1637,1610,1665,235,205
+67,118992,316764,1612,224,194,317436,2221,832,680,771,619,1280,150,3,1909,1641,1612,1670,238,208
+68,120768,321486,1612,224,194,322166,2228,839,687,778,626,1280,150,3,1913,1645,1612,1674,238,208
+69,122544,326208,1612,226,196,326896,2235,849,697,785,633,1280,150,3,1917,1649,1612,1678,240,210
+70,124320,330930,1612,227,197,331626,2242,856,704,792,640,1280,150,3,1921,1653,1612,1682,242,212
+71,126096,335652,1617,228,198,336356,2255,866,714,799,647,1280,150,3,1925,1657,1617,1686,243,213
+72,127872,340374,1567,228,198,341086,2211,873,721,806,654,1280,150,3,1859,1591,1567,1623,243,213
+73,129648,345096,1750,230,200,345816,2401,880,728,819,667,3504,150,2,2091,1750,1784,1782,245,215
+74,131424,349818,1750,231,201,350546,2408,890,738,826,674,3552,150,2,2096,1750,1789,1781,246,216
+75,133200,354540,1748,232,202,355276,2412,897,745,836,684,3584,150,2,2100,1748,1793,1779,247,217
+76,134976,359262,1748,232,202,360006,2419,904,752,843,691,3584,150,2,2104,1748,1797,1779,247,217
+77,136752,363984,1751,234,204,364736,2429,914,762,850,698,3584,150,2,2108,1751,1801,1778,249,219
+78,138528,368706,1756,235,205,369466,2442,921,769,857,705,3584,150,2,2112,1756,1805,1779,251,221
+79,140304,373428,1760,236,206,374196,2452,928,776,864,712,3584,150,2,2116,1760,1809,1776,252,222
+80,142080,378150,1685,236,206,378926,2384,935,783,871,719,3584,150,2,2042,1685,1741,1702,253,223
+81,143856,382872,1868,252,222,383656,2574,960,808,879,727,3584,180,4,2282,1926,1899,1868,257,227
+82,145632,387594,1896,253,223,388386,2611,967,815,886,734,3584,180,4,2287,1931,1899,1896,258,228
+83,147408,392316,1896,254,224,393116,2618,974,822,893,741,3584,180,4,2291,1935,1898,1896,260,230
+84,149184,397038,1894,254,224,397846,2622,981,829,900,748,3584,180,4,2295,1939,1899,1894,261,231
+85,150960,401760,1896,256,226,402576,2632,991,839,907,755,3584,180,4,2299,1943,1900,1896,264,234
+86,152736,406482,1895,257,227,407309,2639,1001,849,917,765,3584,180,4,2303,1947,1902,1895,265,235
+87,154512,411204,1897,258,228,412039,2649,1011,859,923,771,3456,180,4,2307,1951,1899,1897,269,239
+88,156288,415926,1813,258,228,416769,2572,1018,866,930,778,3456,180,4,2225,1868,1830,1813,270,240
+89,158064,420648,2009,260,230,421499,2774,1025,873,937,785,3456,180,4,2473,2044,2013,2009,273,243
+90,159840,425370,2012,261,231,426229,2784,1035,883,943,791,3456,180,4,2478,2044,2026,2012,275,245
+91,161616,430092,2005,262,232,430959,2785,1042,890,949,797,3072,180,4,2482,2042,2028,2005,289,259
+92,163392,434814,2016,262,232,435689,2804,1049,897,957,805,3072,180,4,2486,2042,2028,2016,299,269
+93,165168,439536,2015,264,234,440419,2808,1059,907,964,812,3072,180,4,2490,2045,2028,2015,310,280
+94,166944,444258,2016,265,235,445149,2818,1066,914,971,819,3072,180,4,2494,2050,2028,2016,319,289
+95,168720,448980,2023,266,236,449879,2831,1073,921,978,826,3072,180,4,2498,2054,2033,2023,330,300
+96,170496,453702,1923,266,236,454609,2739,1080,928,985,833,3072,180,4,2408,1962,1966,1923,337,307
+97,172272,458424,2171,282,252,459341,2994,1107,955,995,843,3072,210,4,2664,2220,2200,2171,341,311
+98,174048,463146,2175,283,253,464071,3007,1114,962,1002,850,3072,210,4,2669,2225,2205,2175,344,314
+99,175824,467868,2180,284,254,468801,3017,1121,969,1009,857,3072,210,4,2673,2229,2209,2180,345,315
+100,177600,472590,2184,284,254,473531,3030,1128,976,1016,864,3072,210,4,2677,2233,2213,2184,346,316
+101,179376,477312,2188,286,256,478261,3040,1138,986,1023,871,3072,210,4,2681,2237,2217,2188,349,319
+102,181152,482034,2192,287,257,482991,3050,1145,993,1030,878,3072,210,4,2685,2241,2221,2192,351,321
+103,182928,486756,2196,288,258,487721,3063,1155,1003,1037,885,3072,210,4,2689,2245,2225,2196,352,322
+104,184704,491478,2097,288,258,492451,2971,1162,1010,1044,892,3072,210,4,2591,2145,2140,2097,353,323
+105,186480,496200,2292,290,260,497181,3173,1169,1017,1051,899,3072,210,4,2855,2338,2315,2292,356,326
+106,188256,500922,2291,291,261,501911,3177,1179,1027,1058,906,3072,210,4,2860,2338,2315,2291,357,327
+107,190032,505644,2289,292,262,506641,3184,1186,1034,1065,913,3072,210,4,2864,2336,2314,2289,359,329
+108,191808,510366,2289,292,262,511371,3191,1193,1041,1072,920,3072,210,4,2868,2336,2315,2289,360,330
+109,193584,515088,2288,294,264,516101,3195,1203,1051,1079,927,3072,210,4,2872,2339,2316,2288,362,332
+110,195360,519810,2289,295,265,520831,3205,1210,1058,1086,934,3072,210,4,2876,2344,2318,2289,363,333
+111,197136,524532,2286,296,266,525561,3209,1217,1065,1093,941,3072,210,4,2880,2348,2315,2286,364,334
+112,198912,529254,2176,296,266,530291,3105,1224,1072,1100,948,3072,210,4,2774,2239,2229,2176,364,334
+113,200688,533976,2378,312,282,535021,3313,1249,1097,1114,962,4096,240,4,3046,2514,2429,2378,368,338
+114,202464,538698,2406,313,283,539751,3350,1256,1104,1121,969,4096,240,4,3051,2519,2442,2406,369,339
+115,204240,543420,2406,314,284,544481,3357,1263,1111,1128,976,4096,240,4,3055,2523,2444,2406,370,340
+116,206016,548142,2404,314,284,549211,3361,1270,1118,1135,983,4096,240,4,3059,2527,2444,2404,370,340
+117,207792,552864,2406,316,286,553941,3371,1280,1128,1142,990,4096,240,4,3063,2531,2444,2406,373,343
+118,209568,557586,2405,317,287,558671,3375,1287,1135,1149,997,4096,240,4,3067,2535,2444,2405,374,344
+119,211344,562308,2407,318,288,563401,3385,1297,1145,1156,1004,4096,240,4,3071,2539,2449,2407,377,347
+120,213120,567030,2287,318,288,568131,3272,1304,1152,1163,1011,4096,240,4,2957,2422,2365,2287,377,347
+121,214896,571752,2519,320,290,572861,3510,1311,1159,1169,1017,4096,240,4,3237,2632,2616,2519,380,350
+122,216672,576474,2522,321,291,577591,3520,1321,1169,1176,1024,4096,240,4,3242,2632,2621,2522,381,351
+123,218448,581196,2515,322,292,582321,3521,1328,1176,1183,1031,4096,240,4,3246,2630,2625,2515,384,354
+124,220224,585918,2526,322,292,587051,3540,1335,1183,1189,1037,4096,240,4,3250,2630,2629,2526,385,355
+125,222000,590640,2525,324,294,591781,3544,1345,1193,1196,1044,4096,240,4,3254,2633,2633,2525,395,365
+126,223776,595362,2526,325,295,596511,3554,1352,1200,1202,1050,4096,240,4,3258,2638,2637,2526,407,377
+127,225552,600084,2533,326,296,601241,3567,1359,1207,1210,1058,4096,240,4,3262,2642,2641,2533,421,391
+128,227328,604806,2397,326,296,605971,3439,1366,1214,1217,1065,4096,240,4,3140,2516,2539,2397,430,400
+129,229104,609528,2681,342,312,610701,3728,1391,1239,1225,1073,4096,270,4,3428,2808,2731,2681,434,404
+144,255744,680358,2650,356,326,681651,3803,1508,1356,1339,1187,6336,270,4,3506,2793,2764,2650,459,429
+160,284160,755910,2871,386,356,757331,4137,1650,1498,1450,1298,6144,300,4,3872,3070,3027,2871,538,508
+192,340992,907014,3345,446,416,908696,4840,1939,1787,1688,1536,7680,360,4,4604,3624,3562,3345,649,619
+224,397824,1058118,3819,506,476,1060056,5538,2223,2071,1926,1774,10560,420,4,5336,4178,4135,3819,726,696
+240,426240,1133670,4072,536,506,1135738,5904,2367,2215,2041,1889,9984,450,4,5702,4455,4360,4072,778,748
+255,452880,1204500,4573,566,536,1206688,6510,2502,2350,2146,1994,9984,480,4,6318,4994,4811,4573,820,790
+256,454656,1209222,4293,566,536,1211418,6238,2509,2357,2153,2001,9984,480,4,6068,4732,4623,4293,822,792
+257,456432,1213944,4721,582,552,1216151,6674,2537,2385,2164,2012,9984,510,4,6484,5160,4925,4721,826,796
+320,568320,1511430,5241,686,656,1514143,7639,3082,2930,2629,2477,14144,600,4,7532,5840,5731,5241,1046,1016
+384,681984,1813638,6189,806,776,1816868,9040,3655,3503,3093,2941,16128,720,4,8996,6948,6754,6189,1235,1205
+448,795648,2115846,7137,926,896,2119593,10441,4228,4076,3566,3414,20480,840,4,10460,8056,7815,7137,1458,1428
+511,907536,2413332,8653,1046,1016,2417585,12399,4791,4639,4018,3866,22272,960,4,12430,9698,9297,8653,1652,1622
+512,909312,2418054,8085,1046,1016,2422315,11839,4798,4646,4025,3873,22272,960,4,11924,9164,8923,8085,1654,1624
+513,911088,2422776,8801,1062,1032,2427048,12563,4826,4674,4036,3884,22272,990,4,12596,9864,9387,8801,1658,1628
+640,1136640,3022470,9981,1286,1256,3027765,14641,5944,5792,4962,4810,28672,1200,4,14852,11380,11007,9981,2067,2037
+768,1363968,3626886,11877,1526,1496,3633212,17440,7087,6935,5897,5745,34816,1440,4,17780,13596,13138,11877,2484,2454
+1024,1818624,4835718,15669,2006,1976,4844109,23041,9376,9224,7760,7608,47040,1920,4,23636,18028,17391,15669,3314,3284
+1536,2727936,7253382,23253,2966,2936,7265903,34243,13954,13802,11486,11334,71872,2880,4,35348,26892,25906,23253,4980,4950
+1984,3523584,9368838,29889,3806,3776,9384975,44047,17962,17810,14747,14595,94080,3720,4,45596,34648,33351,29889,6449,6419
+1999,3550224,9439668,32376,3836,3806,9455925,46639,18097,17945,14852,14700,94080,3750,4,47956,37040,35089,32376,6497,6467
+2000,3552000,9444390,30142,3836,3806,9460655,44411,18104,17952,14859,14707,94080,3750,4,45962,34925,33661,30142,6500,6470</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),raw=$('samples').textContent.trim();
+const [head,...lines]=raw.split('\n'),keys=head.split(',');
+const rows=lines.map(s=>Object.fromEntries(s.split(',').map((v,i)=>[keys[i],Number(v)])));
+const lookup=new Map(rows.map((d,i)=>[d.count,i]));
+const fmt=(n,d=0)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const z=(zh,en)=>english?en:zh;
+const engines=[['n75','N75 R16','#77efc7',512],['g7','G7','#9cbaff',356],['b32','B32','#ffbd86',8]];
+let chosen=63,axis='small',metric='ratio',mode='core',english=new URLSearchParams(location.search).get('lang')==='en';
+let coordinates=[],optimal=0;
+const suffix=() => mode==='core'?'':'_io';
+function value(d,key,dsp){
+  if(metric==='ratio')return d['g7'+suffix()]/d['n75'+suffix()];
+  return d.macs/d[key+suffix()]/(metric==='dsp'?dsp:1);
+}
+function chart(){
+  const plot=$('plot'),w=plot.clientWidth,h=plot.clientHeight;
+  if(w<55||h<55)return;
+  const small=axis==='small',max=small?129:2000,series=small?rows.slice(0,129):rows;
+  const l=41,r=w-19,t=14,b=h-28;
+  const scale=n=>small?(n-1)/(max-1):Math.log(n)/Math.log(max);
+  const X=n=>l+(r-l)*scale(n);
+  const visible=metric==='ratio'?engines.slice(0,1):engines;
+  const top=Math.max(...visible.flatMap(([k,,,dsp])=>series.map(d=>value(d,k,dsp))));
+  const unit=metric==='dsp' ? 0.1 : metric==='mac' ? 10 : 0.25;
+  const step=Math.ceil(top/(4*unit))*unit,Y=v=>b-(b-t)*v/(4*step);
+  coordinates=series.map(d=>X(d.count));
+  let svg='';
+  for(let i=0;i<=4;i++){
+    const y=Y(step*i);
+    svg+=`<path d="M${l} ${y}H${r}" stroke="#2a414c"/><text x="${l-8}" y="${y+4}" text-anchor="end">${Number((i*step).toFixed(2))}</text>`;
+  }
+  const ticks=small?(w<500?[1,32,64,96,129]:[1,16,32,48,64,80,96,112,129]):
+    (w<500?[1,4,16,64,256,2000]:[1,2,4,8,16,32,64,128,256,512,1024,2000]);
+  for(const tick of ticks)svg+=`<text x="${X(tick)}" y="${b+19}" text-anchor="middle">${tick}</text>`;
+  const x=X(rows[chosen].count);
+  svg+=`<path d="M${x} ${t-6}V${b}" stroke="#d9ebe9" stroke-dasharray="3 4" opacity=".65"/>`;
+  for(const [key,,color,dsp] of visible){
+    const pts=series.map(d=>[X(d.count),Y(value(d,key,dsp))]);
+    if(small)svg+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${color}" stroke-width="1.5" opacity=".7" stroke-linejoin="round"/>`;
+    let dots='';
+    for(const [cx,cy] of pts)dots+=`<circle cx="${cx}" cy="${cy}" r="${small?(w<500?1.45:2):2.3}"/>`;
+    svg+=`<g fill="${color}" opacity=".9">${dots}</g><circle cx="${x}" cy="${pts[chosen][1]}" r="4.6" fill="${color}" stroke="#0b151b" stroke-width="2"/>`;
+  }
+  plot.innerHTML=svg;
+  plot.setAttribute('aria-label',$('select').textContent+' · '+$('ratio').textContent+' '+$('ratioLabel').textContent);
+}
+function select(i){
+  chosen=Math.max(0,Math.min(rows.length-1,i));
+  const d=rows[chosen],n=d.count;
+  if(n>129)axis='full';
+  for(const [tag,name] of [['axis',axis],['view',metric],['time',mode],['size',String(n)]]){
+    document.querySelectorAll('[data-'+tag+']').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset[tag]===name)));
+  }
+  const v=value(d,'n75',512);
+  $('ratio').textContent=fmt(v,metric==='mac'?1:2)+(metric==='ratio'?'×':'');
+  $('ratioLabel').textContent=metric==='ratio'?z('N75 相对 G7','N75 vs G7'):metric==='dsp'?z('N75 乘加 / 拍 / DSP','N75 MAC / clock / DSP'):z('N75 乘加 / 拍','N75 MAC / clock');
+  $('legend').innerHTML=metric==='ratio'?'G7 / N75 · '+z('周期比','clocks'):engines.map(([,k,c])=>`<span><i style="background:${c}"></i>${k}</span>`).join('');
+  $('select').textContent=fmt(n)+z(' 张',n===1?' image':' images');
+  $('slide').max=axis==='small'?128:100000;
+  $('slide').value=axis==='small'?chosen:Math.round(100000*Math.log(n)/Math.log(2000));
+  $('slide').setAttribute('aria-valuetext',$('select').textContent);
+  const first=axis==='small'?z('每个整数批量均实测。','All integer sizes measured.'):
+    z('横轴为对数，每个点都是一组实测。','Logarithmic x-axis. Only measured points shown.');
+  $('caption').textContent=first+z(' 点击图表或拖动滑块查看数据。G7 按核心周期选并发数。',' Click or drag to inspect. G7 uses the best core time.');
+  $('results').textContent=$('select').textContent+z('的时延',' · latency');
+  $('table').innerHTML=engines.slice().reverse().map(([k,name,c,dsp])=>
+    `<tr><td style="color:${c}">${name}</td><td>${fmt(d[k])}</td><td>${fmt(d[k+'_io'])}</td><td>${fmt(d[k+'_io']/n,2)}</td><td>${dsp}</td></tr>`).join('');
+  $('waves').innerHTML=[1,2,3,4].map(i=>`<span class="${i===d.g7_waves?'win':''}">${fmt(d['wave'+i])}</span>`).join('');
+  $('blocks').textContent=Math.ceil(n/16)+z(' 组 × 16 行',' groups × 16 rows');
+  const util=d.macs/(1024*d.n75),issue=d.issues/d.n75;
+  $('peak').textContent=fmt(100*util,2)+'%';
+  $('issue').textContent=fmt(100*issue,2)+'%';
+  $('useful').style.width=util*100+'%';
+  $('waste').style.width=(issue-util)*100+'%';
+  $('issued').style.width=issue*100+'%';
+  const diff=d.n75_io-d.stream_io;
+  $('transfer').textContent=diff===0?z('相同','No change'):
+    (diff>0?z('少用 ','Saved '):z('多用 ','Added '))+fmt(Math.abs(diff))+z(' 拍',' clocks');
+  $('explain').textContent=z('首次装载 ','First load ')+fmt(d.n75_io)+' → '+fmt(d.stream_io)+
+    z(' 拍。权重驻留后 ',' clocks. Resident ')+fmt(d.warm_io)+' → '+fmt(d.warm_stream_io)+z(' 拍。',' clocks.');
+  chart();
+}
+function plan(){
+  const budget=$('limit').valueAsNumber,kept=$('reuse').value==='1',policy=$('drain').value;
+  const candidates=rows.map((d,i)=>{
+    const a=kept?d.warm_io:d.n75_io,b=kept?d.warm_stream_io:d.stream_io;
+    const stream=policy==='flow'||(policy==='auto'&&b<a);
+    return {i,c:d.count,total:stream?b:a,stream};
+  });
+  const valid=$('limit').validity.valid&&Number.isSafeInteger(budget);
+  const best=valid&&candidates.filter(x=>x.total<=budget).sort((a,b)=>a.total*b.c-b.total*a.c||a.total-b.total)[0];
+  $('apply').disabled=!best;
+  if(best){
+    optimal=best.i;
+    $('choice').textContent=fmt(best.c);
+    $('unit').textContent=z(' 张 / 批',best.c===1?' image / batch':' images / batch');
+    const method=best.stream?(best.c<=21?z('按阈值顺序读回','Serial below threshold'):z('提前读回','Overlapped')):z('顺序读回','Sequential');
+    $('detail').textContent=method+' · '+fmt(best.total)+z(' 拍，平均每张 ',' clocks · ')+fmt(best.total/best.c,2)+z(' 拍',' per image');
+  }else{
+    $('choice').textContent='—';
+    $('unit').textContent=valid?z('超出预算','No match'):z('请输入正整数','Enter a valid budget');
+    const low=Math.min(...candidates.map(x=>x.total));
+    $('detail').textContent=z('该模式至少需要 ','This mode needs at least ')+fmt(low)+z(' 拍。',' clocks.');
+  }
+}
+const translatable=Array.from(document.querySelectorAll('[data-en]')).map(el=>[el,el.textContent]);
+function localize(){
+  document.documentElement.lang=english?'en':'zh-CN';
+  document.title='BITFOX 8 · N75 / '+z('批量与吞吐','Batch size and throughput');
+  $('language').textContent=english?'中文':'English';
+  for(const [el,zh] of translatable)el.textContent=english?el.dataset.en:zh;
+  select(chosen);plan();
+}
+$('shortcuts').innerHTML=[1,16,24,64,128,2000].map(n=>`<button data-size="${n}">${fmt(n)}</button>`).join('');
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');
+  if(!b)return;
+  const d=b.dataset;
+  if(d.view){metric=d.view;select(chosen)}
+  if(d.time){mode=d.time;select(chosen)}
+  if(d.axis){axis=d.axis;select(axis==='small'?Math.min(128,chosen):chosen)}
+  if(d.size)select(lookup.get(+d.size));
+});
+$('limit').addEventListener('input',plan);
+for(const key of ['reuse','drain'])$(key).addEventListener('change',plan);
+$('apply').onclick=()=>{select(optimal);$('slide').focus({preventScroll:true});$('plot').scrollIntoView({block:'center'})};
+$('language').onclick=()=>{english=!english;localize()};
+$('slide').oninput=e=>{
+  const v=+e.target.value;
+  if(axis==='small'){select(v);return}
+  const delta=i=>Math.abs(Math.log(rows[i].count)/Math.log(2000)-v/100000);
+  select(rows.reduce((j,d,k)=>delta(k)<delta(j)?k:j,0));
+};
+$('slide').onkeydown=e=>{
+  const step={ArrowRight:1,ArrowLeft:-1,ArrowUp:1,ArrowDown:-1,PageUp:10,PageDown:-10}[e.key];
+  if(!step)return;
+  e.preventDefault();select(Math.min(axis==='small'?128:rows.length-1,chosen+step));
+};
+function point(e){
+  const x=e.clientX-$('plot').getBoundingClientRect().left;
+  const i=coordinates.reduce((j,c,k)=>Math.abs(c-x)<Math.abs(coordinates[j]-x)?k:j,0);
+  if(i!==chosen)select(i);
+}
+$('plot').onpointerdown=e=>{$('plot').setPointerCapture(e.pointerId);point(e)};
+$('plot').onpointermove=e=>{if($('plot').hasPointerCapture(e.pointerId))point(e)};
+$('csv').onclick=()=>{
+  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([raw+'\n'],{type:'text/csv'}));
+  a.download='n75-batch.csv';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+localize();
+new ResizeObserver(chart).observe($('plot'));
+</script>
+</body>
+</html>

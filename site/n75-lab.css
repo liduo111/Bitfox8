@@ -48,6 +48,11 @@ header #openN75{background:#145c4e;color:#edfdf3;border-radius:7px;padding:9px 1
 #n75Lab .nworkload{font-size:14px}
 #n75Lab .nworkload button{padding:6px 15px}
 #n75Lab .ntools select,#n75Save{width:87px}
+#n75Batches{font-size:14px;color:var(--na);text-underline-offset:3px;white-space:nowrap;margin-right:5px}
+@media(max-width:465px){
+ #n75Lab .ntools{flex-wrap:wrap}
+ #n75Batches{font-size:13px;order:1;width:100%;text-align:right}
+}
 #n75Lab .ntitle{margin:18px 0 14px;gap:16px;flex-wrap:wrap}
 #n75Lab .ntitle h3{font-size:22px;font-weight:690;line-height:1.3}
 #n75Lab .ntitle span{color:var(--nh);font:13px/1.45 var(--digits)}

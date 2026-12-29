@@ -3,6 +3,10 @@
 // physical floorplan. All images, logits and matrix values are readbacks.
 const N75Lab=(()=>{
   const el=id=>$('#n75'+id),box=el('Lab'),text=(id,v)=>{el(id).textContent=v};
+  // Keep the full experiment available from a downloaded, offline HTML file.
+  if(location.hostname!=='liduo111.github.io'){
+    el('Batches').href=URL.createObjectURL(new Blob([files['n75-batch.html']],{type:'text/html;charset=utf-8'}));
+  }
   const ref=JSON.parse(files['n75.json']),area=JSON.parse(files['n75-area.json']);
   const digits=JSON.parse(files['model.json']),mint='#72f0c3',blue='#90baff',gold='#f9bb73',lilac='#c6a5ff';
   const fmt=n=>n.toLocaleString('en-US'),pct=n=>(100*n).toFixed(1)+'%';

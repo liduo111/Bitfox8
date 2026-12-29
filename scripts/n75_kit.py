@@ -2,6 +2,7 @@
 import hashlib
 import json
 import re
+import sys
 from pathlib import Path
 import struct
 import subprocess
@@ -28,6 +29,7 @@ def main():
               'site/panels.g7', 'site/batch.fox2', 'site/tiles.fox2', 'scripts/n75_summary.py',
               'reports/n75-array.log', 'reports/nativen75-test.log', 'reports/n75-native.log',
               'reports/n75-tensors.log', 'reports/n75-vision.log',
+              'site/n75-batch.html', 'sim/n75-batch.cjs', 'scripts/n75_batch.py', 'reports/n75-batch.csv',
               'sim/n75_scope.sv', 'sim/n75-events.cjs', 'reports/n75-waves.json', 'reports/n75-waves.log',
               'scripts/n75_waves.py', 'scripts/n75_report.py', 'scripts/n75-waves.md',
               'sim/n75_formal.sv', 'scripts/n75_proof.py', 'reports/n75-proof.log',
@@ -62,6 +64,9 @@ To capture every array size with Icarus and compare R16 against the web model, r
 python scripts/n75_report.py --simulate --waves --jobs 2
 node sim/n75-events.cjs
 python scripts/n75_waves.py --pack
+To compare selected batch sizes or regenerate the offline latency viewer, run
+node sim/n75-batch.cjs 16 17 24 29 40 48
+python scripts/n75_batch.py --smoke
 For the complete SoC and CI, see the source tree.
 https://github.com/liduo111/Bitfox8
 """.encode()
@@ -108,8 +113,10 @@ https://github.com/liduo111/Bitfox8
         subprocess.run(['node', 'sim/n75-check.cjs'], cwd=sdk, check=True)
         subprocess.run(['node', 'sim/n75-bench.cjs'], cwd=sdk, check=True)
         assert (sdk / 'generated/n75.csv').read_bytes() == files['reports/n75.csv']
+        subprocess.run([sys.executable, 'scripts/n75_batch.py', '--smoke'], cwd=sdk, check=True)
+        assert (sdk / 'generated/Bitfox8-V7.5-batch.html').read_bytes() == (ROOT / 'docs/n75-batch.html').read_bytes()
         archive.replace(GEN / archive.name)
-        print('PASS', archive.name, len(files), 'files, CLI, B32, G7, N75, tensor plans, race vision and RTL')
+        print('PASS', archive.name, len(files), 'files, CLI, B32, G7, N75, batch sweep, tensor plans, race vision and RTL')
 
 
 if __name__ == '__main__':

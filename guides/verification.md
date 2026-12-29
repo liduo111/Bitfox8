@@ -2,6 +2,8 @@
 
 [Home](../README.md) · [Hardware](architecture.md) · [中文说明](hardware.zh-CN.md)
 
+The NPU sweep uses Icarus Verilog 13.0 for four concurrent four-state simulations. The NPU job builds the [pinned upstream release](https://github.com/steveicarus/iverilog/tree/dfeee909ed9f20b4870dd93423156c0170c0e1ff) in a temporary directory. Other jobs retain the runner's distribution packages. For slower hosts, reduce `--jobs` to one. That changes elapsed host time without changing the simulated circuits, stimuli or clock counts.
+
 ## Choose a test
 
 | Change | Local command | Evidence |
@@ -9,7 +11,8 @@
 | Documentation or release packaging | `python scripts/check.py` | Local links, cartridge contents, reference images and the deployed HTML copy |
 | [N75](n75.md) | `node sim/n75-check.cjs --stress`, `node sim/n75-bench.cjs --stress`, `node sim/n75-tensors.cjs --stress` | [Adversarial cases](../reports/n75-check.log), [three compute engines](../reports/n75.csv), [tensor plans](../reports/n75-tensors.log) |
 | Race frames, spatial tiling | `node sim/n75-vision.cjs --stress`, append `--native` after a full RTL run | [Original RGB565 frames and eight integer feature maps](../reports/n75-vision.log) |
-| N75 traces | `python scripts/n75_report.py --simulate --waves --jobs 2`, `node sim/n75-events.cjs`, `python scripts/n75_waves.py --pack` | [91,748 sampled clocks](../reports/n75-waves.json) and [trace summary](../reports/n75-waves.log) |
+| N75 batch | `python scripts/n75_batch.py --run --jobs 4`, `python sim/n75-batch-ui.py` | [150 sizes](../reports/n75-batch.csv), [1,800 budget boundaries](../reports/n75-batch-ui.log) |
+| N75 traces, Icarus 13 | `python scripts/n75_report.py --simulate --waves --jobs 2`, `node sim/n75-events.cjs`, `python scripts/n75_waves.py --pack` | [91,748 sampled clocks](../reports/n75-waves.json) and [trace summary](../reports/n75-waves.log) |
 | N75 control, address ranges, arbiter and gather | `python scripts/n75_proof.py` | [Induction, reachable witnesses and two negative controls](../reports/n75-proof.log) |
 | Packed product | `python reproduce.py --g7-only --browser` | [Every signed input triple twice](../reports/nativen75-test.log) and [Icarus pipeline stress](../reports/n75-array.log) |
 | N75 RTL and lab | `python scripts/n75_report.py --simulate`, `python reproduce.py --g7-only --browser`, `python sim/n75-ui.py` | [Four sizes](../reports/n75-scale.csv), [19 native packets](../reports/n75-native.log), [browser](../reports/n75-ui.log) |

@@ -30,6 +30,8 @@ Bitfox 8 brings two CPU architectures, hardware graphics, tensor computation, th
 
 All timings are simulated clock counts. Core time includes internal transfers and first weight load. I/O adds AXI input, launch, completion and output. [The full table](reports/n75.csv) also counts cold setup and resident weights separately. G7 uses the fastest measured wave count for each workload. All 16,384 matrix words, 48,000 hidden bytes, 20,000 scores and 2,000 labels match. The model gets **1,984 / 2,000** synthetic images right.
 
+[Choose a batch under a latency budget](https://liduo111.github.io/Bitfox8/n75-batch.html?lang=en&v=7.5.0). Across [150 measured sizes](reports/n75-batch.csv), a 1,000-clock budget admits **97 images** on a first submission or **118** with resident weights. The result includes transfers. At 22–25 images, streaming costs three extra clocks. From 29 onward it helps at every measured point.
+
 [Watch the host read while the NPU computes](https://liduo111.github.io/Bitfox8/?lab=npu&tab=io&v=7.5.0). A separate N75-only scheduling experiment drains completed rows early. Competition slows the core, yet the last result arrives sooner. Matrix time including transfers falls from 8,356 to **6,706** clocks and batch inference from 18,104 to **14,859**. The main table keeps sequential downloads on all three processors.
 
 | XC7 mapping, isolated module | DSP48 | RAMB36 | Estimated logic cells | Useful MAC / clock / DSP, batch |

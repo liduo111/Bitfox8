@@ -65,6 +65,15 @@ with sync_playwright() as pw:
     verify('2000')
     fits()
     page.screenshot(path='generated/n75-digits.png')
+    with page.context.expect_page() as opened:
+        page.click('#n75Batches')
+    viewer = opened.value
+    viewer.wait_for_selector('#plot circle')
+    assert viewer.inner_text('#choice') == '97'
+    assert viewer.locator('#samples').text_content().strip().encode() + b'\n' == Path('reports/n75-batch.csv').read_bytes()
+    if local:
+        assert viewer.url.startswith('blob:')
+    viewer.close()
     assert len(get('hidden')) == 48000 and len(get('output')) == 96000
     assert len(get('input')) == 130048
     trace = list(csv.DictReader(io.StringIO(get('trace').decode())))
@@ -303,4 +312,4 @@ with sync_playwright() as pw:
     page.keyboard.press('Escape')
     assert page.is_hidden('#n75Lab') and not errors, errors
     browser.close()
-print('PASS N75 UI, 4 workloads, race frames, custom filters, spatial tiles, 91748 waveform clocks, timing boundaries, trace, overlapped readback, wrong samples, drawing, scale, Fox host, files and mobile')
+print('PASS N75 UI, 4 workloads, 150 batch sizes, race frames, custom filters, spatial tiles, 91748 waveform clocks, timing boundaries, trace, overlapped readback, wrong samples, drawing, scale, Fox host, files and mobile')

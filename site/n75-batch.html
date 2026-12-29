@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="description" content="Compare 150 batch sizes across B32, G7 and N75. Find the best measured throughput within a device latency budget.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BITFOX 8 · N75 / 批量与吞吐</title>
+<style>
+:root{color-scheme:dark;--ink:#edf4f7;--base:#091217;--panel:#121f26;--dim:#adc1ca;--line:#30444e;--mint:#77efc7;--blue:#9cbaff;--orange:#ffbd86;--digits:Consolas,"SFMono-Regular",monospace}
+*{box-sizing:border-box}
+body{margin:0;background:var(--base);color:var(--ink);font:15px/1.55 system-ui,"Microsoft Yahei",sans-serif}
+main{max-width:1380px;padding:0 34px 30px;margin:auto}
+header,.row,.group,.picker,nav,.key,.label,.budget,.stats,.modes{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{min-height:68px;border-bottom:1px solid var(--line);gap:20px}
+header strong{font:bold 22px var(--digits);letter-spacing:.5px}
+header svg{width:34px;height:auto}
+header button:first-of-type,.push{margin-left:auto}
+b,em,.num{font-family:var(--digits);font-variant-numeric:tabular-nums;font-style:normal}
+em,.active{color:var(--mint)}
+a{color:var(--mint);text-underline-offset:4px}
+button,select,input{font:inherit;color:inherit;border:1px solid var(--line);border-radius:7px;padding:6px 12px;background:#1c303a;cursor:pointer}
+button:hover,select:hover{background:#2b4350}
+:focus-visible{outline:2px solid var(--orange);outline-offset:3px}
+button:disabled{opacity:.46;cursor:default}
+nav{gap:0;background:#0a151b;padding:3px;border-radius:8px;border:1px solid #30464f}
+nav button{font-size:14px;border:0;color:var(--dim);padding:5px 10px;background:transparent}
+nav [aria-pressed=true]{background:#22463f;color:var(--mint);font-weight:650}
+p,h1,h2,h3{margin:0}
+h1{font-size:clamp(26px,2.8vw,40px);letter-spacing:-.02em;line-height:1.3;margin:5px 0 8px}
+h2{font-size:20px}h3{font-size:16px}
+.lead{display:flex;align-items:end;justify-content:space-between;gap:12px;margin:26px 0 22px}
+.lead p,.fine,small,.label,th{color:var(--dim)}
+.eyebrow{font:bold 13px var(--digits);color:var(--mint);letter-spacing:1.6px}
+.fine,small,.label{font-size:13px}
+.lead .row{flex-wrap:nowrap;white-space:nowrap}
+.layout{display:grid;grid-template-columns:minmax(0,2.26fr) minmax(320px,1fr);gap:16px}
+section,aside{min-width:0;padding:20px;border-radius:13px;background:var(--panel);border:1px solid var(--line)}
+aside{background:#102423;border-color:#2e5148;display:flex;flex-direction:column;gap:13px}
+aside h2{line-height:1.35}
+.side{font-size:14px;color:#c8ded7}
+.budget{justify-content:space-between}
+.budget label{font-size:14px}
+input[type=number]{width:116px;padding:6px 10px;background:#0b191c;font:bold 19px/1.45 var(--digits);cursor:text}
+select{font-size:14px;max-width:69%;background:#172f31}
+.pick{padding:14px 0 0;border-top:1px solid #2d4c46}
+#choice{font:bold 42px/1.1 var(--digits);color:var(--mint);margin:0 8px 0 0}
+#detail{font-size:14px;color:#cbe8df;margin:6px 0}
+#apply{background:var(--mint);color:#0a241c;font-weight:bold;min-height:38px;margin-top:auto}
+#apply:hover{background:#a6ffdf}
+#scope,.modes,.picker{justify-content:space-between}
+.big{font:bold 34px/1 var(--digits);margin-right:7px;letter-spacing:-1px}
+#ratio{color:var(--mint)}
+.label{gap:4px;flex-wrap:nowrap}
+#ratioLabel{color:#c7d7df}
+.stats{margin:16px 0 4px;justify-content:space-between;gap:14px}
+.key{font:13px var(--digits);color:var(--dim)}
+.key i{display:inline-block;width:9px;height:9px;border-radius:100%;margin:0 4px 0 9px}
+#plot{display:block;width:100%;height:228px;touch-action:pan-y;cursor:crosshair;overflow:visible}
+#plot text{font:12px var(--digits);fill:var(--dim)}
+#slide{accent-color:var(--mint);padding:0;width:calc(100% - 44px);display:block;margin:4px 11px 13px 33px}
+.picker{gap:5px}
+.picker button{padding:4px 11px;font:14px/1.5 var(--digits)}
+.picker [aria-pressed=true]{color:var(--mint);border-color:#47b38f;background:#193d35}
+#select{font:700 19px/1.2 var(--digits);color:var(--mint)}
+#caption{color:var(--dim);font-size:13px;margin-top:12px}
+.data{display:grid;grid-template-columns:1.35fr 1fr;gap:16px;margin-top:16px}
+table{width:100%;border-collapse:collapse;text-align:right;margin-top:10px}
+th{font-weight:500;font-size:13px}
+td{font:16px var(--digits)}
+th,td{padding:8px 5px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+tr:last-child td{border:0}
+td:first-child{font-weight:bold}
+#gains{display:grid;gap:15px;margin:16px 0 10px}
+.bar{height:8px;display:flex;gap:2px;background:#22323d;border-radius:2px;overflow:hidden;margin-top:5px}
+.bar i{background:var(--mint)}
+.bar .stage{background:var(--blue)}
+.bar .pad{background:#3b5560}
+.swatches{display:flex;gap:5px;margin-top:6px}
+.swatches span{flex:1;line-height:26px;text-align:center;border-radius:4px;background:#21333e;color:var(--dim);font:14px/28px var(--digits)}
+.swatches .win{color:#132638;background:var(--blue);font-weight:bold}
+#transfer{color:var(--orange)}
+footer{padding-top:22px;font-size:13px;color:var(--dim);line-height:1.8}
+footer p{margin-top:4px}
+@media(max-width:1100px){main{padding-inline:20px}.lead{align-items:start;flex-direction:column}.data{grid-template-columns:1fr 1fr}.layout{grid-template-columns:minmax(0,1fr) 315px}td{font-size:14px}.stats{gap:8px}}
+@media(max-width:890px){.layout,.data{grid-template-columns:1fr}aside{gap:12px}.lead{margin-top:18px}section,aside{padding:16px}#plot{height:205px}header{gap:12px}.lead .row{flex-wrap:wrap}}
+@media(max-width:520px){main{padding-inline:12px}body{font-size:14px}header strong{font-size:18px}header{min-height:58px;gap:7px}header svg{width:27px}header .fine{display:none}button{padding:5px 9px}header a,header button{font-size:13px}h2{font-size:17px}section,aside{padding:14px}.lead{margin-bottom:14px}.lead p{font-size:13px}.big{font-size:27px}nav button{font-size:13px;padding:4px 7px}.picker button{padding:4px 9px}#plot{height:184px}#select{font-size:17px}td,th{font-size:12px;padding:7px 2px}td:first-child{font-size:12px}.label{font-size:12px}.stats{justify-content:space-between}.swatches span{font-size:13px}.key{font-size:12px}.row{gap:6px}#caption{font-size:12px}.budget label{font-size:13px}#choice{font-size:36px}}
+@media(max-width:370px){th,td,td:first-child{font-size:11px}.layout,.data{gap:12px}section,aside{padding:10px}header strong{font-size:16px}.label{font-size:11px}}
+</style>
+</head>
+<body>
+<main>
+<header>
+ <svg width="46" height="42" viewBox="0 0 24 22" shape-rendering="crispEdges" aria-hidden="true">
+ <path fill="#22292a" d="M0 0h3v2h3v2h3v2h6V4h3V2h3V0h3v12h-2v4h-3v2h-4v2h-2v2h-2v-2H9v-2H5v-2H2v-4H0z"/>
+ <path fill="#ee5427" d="M2 3h2v2h3v2h10V5h3V3h2v8h-3v2h-4v3H9v-3H5v-2H2z"/>
+ <path fill="#fff2d5" d="M3 12h4v2h3v2h4v-2h3v-2h4v3h-4v2h-3v1h-4v-1H7v-2H3z"/>
+ <path fill="#1d2426" d="M5 10h3v2h2v2H7v-2H5zm14 0h-3v2h-2v2h3v-2h2zm-9 6h4v3h-4z"/>
+ </svg>
+ <strong>BITFOX <em>N75</em></strong><span class="fine num">V7.5.0 / RTL</span>
+ <button id="language">English</button>
+ <a href="https://liduo111.github.io/Bitfox8/?lab=npu&amp;v=7.5.0" data-en="Open lab ↗">打开实验台 ↗</a>
+</header>
+<div class="lead">
+ <div>
+  <div class="eyebrow">BXF9 / INT8　64 → 24 → 10</div>
+  <h1 data-en="How many images per batch?">一次跑多少张最合适？</h1>
+  <p data-en="150 measured batch sizes. Each point runs B32, four G7 schedules and four N75 modes.">实测 150 种批量。每一点都运行 B32、4 种 G7 并发配置和 4 种 N75 调度组合。</p>
+ </div>
+ <div class="row"><button id="csv" data-en="↓ Download CSV">↓ 导出原始 CSV</button></div>
+</div>
+<div class="layout">
+ <section>
+  <div class="modes">
+   <nav aria-label="Metric">
+    <button data-view="ratio" data-en="Speedup">加速比</button>
+    <button data-view="dsp" data-en="Per DSP">每个 DSP</button>
+    <button data-view="mac" data-en="Throughput">有效吞吐</button>
+   </nav>
+   <nav aria-label="Measurement">
+    <button data-time="core" data-en="Core">核心</button>
+    <button data-time="io" data-en="With transfers">含传输</button>
+   </nav>
+  </div>
+  <div class="stats" aria-live="polite">
+   <div><b id="ratio" class="big"></b><span id="ratioLabel"></span></div>
+   <div class="key" id="legend"></div>
+  </div>
+  <svg id="plot" role="img" aria-label="Measured batch sizes"></svg>
+  <input type="range" min="0" max="149" step="1" value="63" id="slide" aria-label="Batch size">
+  <div class="picker">
+   <span id="select"></span>
+   <div class="group" id="shortcuts"></div>
+   <nav aria-label="Range"><button data-axis="small">1–129</button><button data-axis="full">1–2,000</button></nav>
+  </div>
+  <p id="caption"></p>
+ </section>
+ <aside>
+  <div>
+   <h2 data-en="N75 latency budget">N75 单批时延预算</h2>
+   <p class="side" data-en="Minimize clocks per image within the budget, including transfers.">在含传输的预算内，找平均每张耗时最少的实测配置。</p>
+  </div>
+  <div class="budget"><label for="limit" data-en="Max clocks">最多用多少拍</label><input type="number" id="limit" value="1000" min="1" max="1000000000" step="1" inputmode="numeric"></div>
+  <div class="budget"><label for="reuse" data-en="Weights">权重</label>
+   <select id="reuse"><option value="0" data-en="First load">首次装载</option><option value="1" data-en="Resident">已驻留</option></select>
+  </div>
+  <div class="budget"><label for="drain" data-en="Readback">读回</label>
+   <select id="drain"><option value="auto" data-en="Faster per point">逐点选快的</option><option value="seq" data-en="Sequential">顺序读回</option><option value="flow" data-en="Overlapped">提前读回</option></select>
+  </div>
+  <div class="pick" aria-live="polite">
+   <div><b id="choice"></b><span id="unit"></span></div>
+   <div id="detail"></div>
+   <p class="fine" data-en="Excludes queueing, batch formation and device configuration. No interpolation.">不含请求排队、攒满一批和配置设备的时间。只在这 150 个实测点里选择。</p>
+  </div>
+  <button id="apply" data-en="Locate in comparison →">在对照图中定位 →</button>
+ </aside>
+</div>
+<div class="data">
+ <section>
+  <div class="row"><h2 id="results"></h2><small class="push" data-en="First load · Sequential">首次装载 · 顺序读回</small></div>
+  <table>
+   <thead><tr><th data-en="Unit">处理器</th><th data-en="Core">核心周期</th><th data-en="With I/O">含传输</th><th data-en="Per img¹">每张¹</th><th>DSP48</th></tr></thead>
+   <tbody id="table"></tbody>
+  </table>
+  <p class="fine" data-en="¹ Average clocks per image with transfers.">¹ 每张的平均周期包含传输。</p>
+  <div class="row" style="margin-top:14px"><h3 data-en="G7 core clocks">G7 核心周期</h3><small class="push" data-en="1 to 4 waves · best highlighted">1 到 4 组并发 · 高亮最优</small></div>
+  <div class="swatches" id="waves"></div>
+ </section>
+ <section>
+  <div class="row"><h2 data-en="Inside N75 R16">N75 R16 内部</h2><small class="push" id="blocks"></small></div>
+  <div id="gains">
+   <div>
+    <div class="row"><span data-en="Useful MACs / peak">有效乘加占峰值</span><b class="push active" id="peak"></b></div>
+    <div class="bar"><i id="useful"></i><i class="pad" id="waste"></i></div>
+   </div>
+   <div>
+    <div class="row"><span data-en="Issue clocks / total">发射周期占比</span><b class="push" id="issue"></b></div>
+    <div class="bar"><i class="stage" id="issued"></i></div>
+   </div>
+   <div>
+    <div class="row"><span data-en="Readback effect">提前读回的效果</span><b id="transfer" class="push"></b></div>
+    <p class="fine" id="explain"></p>
+   </div>
+  </div>
+ </section>
+</div>
+<footer>
+ <p data-en="All points come from RTL simulation. Compare at equal clock rates. DSP counts include all mapped multipliers in each core, including floating point in G7. Board timing and power remain unmeasured.">所有点都来自 RTL 仿真，速度比假设同频。DSP 数取自 XC7 单核独立综合，G7 包含浮点通路。尚无实板时序或功耗数据。</p>
+ <p data-en="Each size uses the same inputs across processors. Up to ten images use the model examples. Larger batches start at the beginning of the synthetic test set. All hidden values, scores and classes are checked.">同一批量下三颗处理器使用相同输入。1 到 10 张取模型示例，更多时取合成测试集前若干张。每次核对全部隐藏值、分数和类别。</p>
+ <p><a data-en="Measurement guide ↗" href="https://github.com/liduo111/Bitfox8/blob/v7.5.0/guides/n75.md">测量方法 ↗</a> · <a href="https://github.com/liduo111/Bitfox8/blob/v7.5.0/sim/n75-batch.cjs" data-en="Replay source ↗">复现脚本 ↗</a> · <a href="https://liduo111.github.io/Bitfox8/?lab=npu&amp;tab=waves&amp;v=7.5.0" data-en="Waveforms ↗">波形对照 ↗</a></p>
+</footer>
+</main>
+<script id="samples" type="text/csv">@@N75_BATCH@@</script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),raw=$('samples').textContent.trim();
+const [head,...lines]=raw.split('\n'),keys=head.split(',');
+const rows=lines.map(s=>Object.fromEntries(s.split(',').map((v,i)=>[keys[i],Number(v)])));
+const lookup=new Map(rows.map((d,i)=>[d.count,i]));
+const fmt=(n,d=0)=>n.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d});
+const z=(zh,en)=>english?en:zh;
+const engines=[['n75','N75 R16','#77efc7',512],['g7','G7','#9cbaff',356],['b32','B32','#ffbd86',8]];
+let chosen=63,axis='small',metric='ratio',mode='core',english=new URLSearchParams(location.search).get('lang')==='en';
+let coordinates=[],optimal=0;
+const suffix=() => mode==='core'?'':'_io';
+function value(d,key,dsp){
+  if(metric==='ratio')return d['g7'+suffix()]/d['n75'+suffix()];
+  return d.macs/d[key+suffix()]/(metric==='dsp'?dsp:1);
+}
+function chart(){
+  const plot=$('plot'),w=plot.clientWidth,h=plot.clientHeight;
+  if(w<55||h<55)return;
+  const small=axis==='small',max=small?129:2000,series=small?rows.slice(0,129):rows;
+  const l=41,r=w-19,t=14,b=h-28;
+  const scale=n=>small?(n-1)/(max-1):Math.log(n)/Math.log(max);
+  const X=n=>l+(r-l)*scale(n);
+  const visible=metric==='ratio'?engines.slice(0,1):engines;
+  const top=Math.max(...visible.flatMap(([k,,,dsp])=>series.map(d=>value(d,k,dsp))));
+  const unit=metric==='dsp' ? 0.1 : metric==='mac' ? 10 : 0.25;
+  const step=Math.ceil(top/(4*unit))*unit,Y=v=>b-(b-t)*v/(4*step);
+  coordinates=series.map(d=>X(d.count));
+  let svg='';
+  for(let i=0;i<=4;i++){
+    const y=Y(step*i);
+    svg+=`<path d="M${l} ${y}H${r}" stroke="#2a414c"/><text x="${l-8}" y="${y+4}" text-anchor="end">${Number((i*step).toFixed(2))}</text>`;
+  }
+  const ticks=small?(w<500?[1,32,64,96,129]:[1,16,32,48,64,80,96,112,129]):
+    (w<500?[1,4,16,64,256,2000]:[1,2,4,8,16,32,64,128,256,512,1024,2000]);
+  for(const tick of ticks)svg+=`<text x="${X(tick)}" y="${b+19}" text-anchor="middle">${tick}</text>`;
+  const x=X(rows[chosen].count);
+  svg+=`<path d="M${x} ${t-6}V${b}" stroke="#d9ebe9" stroke-dasharray="3 4" opacity=".65"/>`;
+  for(const [key,,color,dsp] of visible){
+    const pts=series.map(d=>[X(d.count),Y(value(d,key,dsp))]);
+    if(small)svg+=`<polyline points="${pts.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${color}" stroke-width="1.5" opacity=".7" stroke-linejoin="round"/>`;
+    let dots='';
+    for(const [cx,cy] of pts)dots+=`<circle cx="${cx}" cy="${cy}" r="${small?(w<500?1.45:2):2.3}"/>`;
+    svg+=`<g fill="${color}" opacity=".9">${dots}</g><circle cx="${x}" cy="${pts[chosen][1]}" r="4.6" fill="${color}" stroke="#0b151b" stroke-width="2"/>`;
+  }
+  plot.innerHTML=svg;
+  plot.setAttribute('aria-label',$('select').textContent+' · '+$('ratio').textContent+' '+$('ratioLabel').textContent);
+}
+function select(i){
+  chosen=Math.max(0,Math.min(rows.length-1,i));
+  const d=rows[chosen],n=d.count;
+  if(n>129)axis='full';
+  for(const [tag,name] of [['axis',axis],['view',metric],['time',mode],['size',String(n)]]){
+    document.querySelectorAll('[data-'+tag+']').forEach(el=>el.setAttribute('aria-pressed',String(el.dataset[tag]===name)));
+  }
+  const v=value(d,'n75',512);
+  $('ratio').textContent=fmt(v,metric==='mac'?1:2)+(metric==='ratio'?'×':'');
+  $('ratioLabel').textContent=metric==='ratio'?z('N75 相对 G7','N75 vs G7'):metric==='dsp'?z('N75 乘加 / 拍 / DSP','N75 MAC / clock / DSP'):z('N75 乘加 / 拍','N75 MAC / clock');
+  $('legend').innerHTML=metric==='ratio'?'G7 / N75 · '+z('周期比','clocks'):engines.map(([,k,c])=>`<span><i style="background:${c}"></i>${k}</span>`).join('');
+  $('select').textContent=fmt(n)+z(' 张',n===1?' image':' images');
+  $('slide').max=axis==='small'?128:100000;
+  $('slide').value=axis==='small'?chosen:Math.round(100000*Math.log(n)/Math.log(2000));
+  $('slide').setAttribute('aria-valuetext',$('select').textContent);
+  const first=axis==='small'?z('每个整数批量均实测。','All integer sizes measured.'):
+    z('横轴为对数，每个点都是一组实测。','Logarithmic x-axis. Only measured points shown.');
+  $('caption').textContent=first+z(' 点击图表或拖动滑块查看数据。G7 按核心周期选并发数。',' Click or drag to inspect. G7 uses the best core time.');
+  $('results').textContent=$('select').textContent+z('的时延',' · latency');
+  $('table').innerHTML=engines.slice().reverse().map(([k,name,c,dsp])=>
+    `<tr><td style="color:${c}">${name}</td><td>${fmt(d[k])}</td><td>${fmt(d[k+'_io'])}</td><td>${fmt(d[k+'_io']/n,2)}</td><td>${dsp}</td></tr>`).join('');
+  $('waves').innerHTML=[1,2,3,4].map(i=>`<span class="${i===d.g7_waves?'win':''}">${fmt(d['wave'+i])}</span>`).join('');
+  $('blocks').textContent=Math.ceil(n/16)+z(' 组 × 16 行',' groups × 16 rows');
+  const util=d.macs/(1024*d.n75),issue=d.issues/d.n75;
+  $('peak').textContent=fmt(100*util,2)+'%';
+  $('issue').textContent=fmt(100*issue,2)+'%';
+  $('useful').style.width=util*100+'%';
+  $('waste').style.width=(issue-util)*100+'%';
+  $('issued').style.width=issue*100+'%';
+  const diff=d.n75_io-d.stream_io;
+  $('transfer').textContent=diff===0?z('相同','No change'):
+    (diff>0?z('少用 ','Saved '):z('多用 ','Added '))+fmt(Math.abs(diff))+z(' 拍',' clocks');
+  $('explain').textContent=z('首次装载 ','First load ')+fmt(d.n75_io)+' → '+fmt(d.stream_io)+
+    z(' 拍。权重驻留后 ',' clocks. Resident ')+fmt(d.warm_io)+' → '+fmt(d.warm_stream_io)+z(' 拍。',' clocks.');
+  chart();
+}
+function plan(){
+  const budget=$('limit').valueAsNumber,kept=$('reuse').value==='1',policy=$('drain').value;
+  const candidates=rows.map((d,i)=>{
+    const a=kept?d.warm_io:d.n75_io,b=kept?d.warm_stream_io:d.stream_io;
+    const stream=policy==='flow'||(policy==='auto'&&b<a);
+    return {i,c:d.count,total:stream?b:a,stream};
+  });
+  const valid=$('limit').validity.valid&&Number.isSafeInteger(budget);
+  const best=valid&&candidates.filter(x=>x.total<=budget).sort((a,b)=>a.total*b.c-b.total*a.c||a.total-b.total)[0];
+  $('apply').disabled=!best;
+  if(best){
+    optimal=best.i;
+    $('choice').textContent=fmt(best.c);
+    $('unit').textContent=z(' 张 / 批',best.c===1?' image / batch':' images / batch');
+    const method=best.stream?(best.c<=21?z('按阈值顺序读回','Serial below threshold'):z('提前读回','Overlapped')):z('顺序读回','Sequential');
+    $('detail').textContent=method+' · '+fmt(best.total)+z(' 拍，平均每张 ',' clocks · ')+fmt(best.total/best.c,2)+z(' 拍',' per image');
+  }else{
+    $('choice').textContent='—';
+    $('unit').textContent=valid?z('超出预算','No match'):z('请输入正整数','Enter a valid budget');
+    const low=Math.min(...candidates.map(x=>x.total));
+    $('detail').textContent=z('该模式至少需要 ','This mode needs at least ')+fmt(low)+z(' 拍。',' clocks.');
+  }
+}
+const translatable=Array.from(document.querySelectorAll('[data-en]')).map(el=>[el,el.textContent]);
+function localize(){
+  document.documentElement.lang=english?'en':'zh-CN';
+  document.title='BITFOX 8 · N75 / '+z('批量与吞吐','Batch size and throughput');
+  $('language').textContent=english?'中文':'English';
+  for(const [el,zh] of translatable)el.textContent=english?el.dataset.en:zh;
+  select(chosen);plan();
+}
+$('shortcuts').innerHTML=[1,16,24,64,128,2000].map(n=>`<button data-size="${n}">${fmt(n)}</button>`).join('');
+document.addEventListener('click',ev=>{
+  const b=ev.target.closest('button');
+  if(!b)return;
+  const d=b.dataset;
+  if(d.view){metric=d.view;select(chosen)}
+  if(d.time){mode=d.time;select(chosen)}
+  if(d.axis){axis=d.axis;select(axis==='small'?Math.min(128,chosen):chosen)}
+  if(d.size)select(lookup.get(+d.size));
+});
+$('limit').addEventListener('input',plan);
+for(const key of ['reuse','drain'])$(key).addEventListener('change',plan);
+$('apply').onclick=()=>{select(optimal);$('slide').focus({preventScroll:true});$('plot').scrollIntoView({block:'center'})};
+$('language').onclick=()=>{english=!english;localize()};
+$('slide').oninput=e=>{
+  const v=+e.target.value;
+  if(axis==='small'){select(v);return}
+  const delta=i=>Math.abs(Math.log(rows[i].count)/Math.log(2000)-v/100000);
+  select(rows.reduce((j,d,k)=>delta(k)<delta(j)?k:j,0));
+};
+$('slide').onkeydown=e=>{
+  const step={ArrowRight:1,ArrowLeft:-1,ArrowUp:1,ArrowDown:-1,PageUp:10,PageDown:-10}[e.key];
+  if(!step)return;
+  e.preventDefault();select(Math.min(axis==='small'?128:rows.length-1,chosen+step));
+};
+function point(e){
+  const x=e.clientX-$('plot').getBoundingClientRect().left;
+  const i=coordinates.reduce((j,c,k)=>Math.abs(c-x)<Math.abs(coordinates[j]-x)?k:j,0);
+  if(i!==chosen)select(i);
+}
+$('plot').onpointerdown=e=>{$('plot').setPointerCapture(e.pointerId);point(e)};
+$('plot').onpointermove=e=>{if($('plot').hasPointerCapture(e.pointerId))point(e)};
+$('csv').onclick=()=>{
+  const a=document.createElement('a'),url=URL.createObjectURL(new Blob([raw+'\n'],{type:'text/csv'}));
+  a.download='n75-batch.csv';a.href=url;a.click();setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+localize();
+new ResizeObserver(chart).observe($('plot'));
+</script>
+</body>
+</html>

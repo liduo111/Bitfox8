@@ -1,1 +1,1 @@
-PASS N75 UI, 4 workloads, race frames, custom filters, spatial tiles, 91748 waveform clocks, timing boundaries, trace, overlapped readback, wrong samples, drawing, scale, Fox host, files and mobile
+PASS N75 UI, 4 workloads, 150 batch sizes, race frames, custom filters, spatial tiles, 91748 waveform clocks, timing boundaries, trace, overlapped readback, wrong samples, drawing, scale, Fox host, files and mobile
