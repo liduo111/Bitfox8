@@ -87,6 +87,7 @@ EXPORT u32 motor_pcm(u32 count){
     return (u32)pcm;
 }
 /*SIMD*/
+#include "../sim/b32_bridge.c"
 EXPORT void power(void){
     if(cached_scan&&!scan_ready){build_scan_map();cached_scan=scan_ready;}
     vector_reset();motor_reset();

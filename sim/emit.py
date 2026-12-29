@@ -52,6 +52,13 @@ def emit(top,tag):
             words=[val(co['A'][j:j+32]) for j in range(0,len(co['A']),32)]
             return '(!!('+'|'.join(words)+'))'
         a=arg('A')
+        if kind=='mulhi':
+            assert not num(p['A_SIGNED']) and not num(p['B_SIGNED'])
+            return f'(((unsigned long long){a}*{arg("B")})>>32)'
+        if kind=='sshr':
+            b=arg('B')
+            assert num(p['A_SIGNED']) and not num(p['B_SIGNED'])
+            return f'({a}>>({b}<32?{b}:31))'
         if kind in ops:return f'({a}{ops[kind]}{arg("B")})'
         if kind=='neg':return '(-'+a+')'
         if kind in ('reduce_or','reduce_bool'):return '(!!'+a+')'
@@ -88,6 +95,12 @@ def emit(top,tag):
                 defs.append(f'static u32 {name};')
                 reg(name,co['Q'][j:j+32])
                 dff.append((name,co['D'][j:j+32]))
+        elif kind=='mul' and len(co['Y'])==64:
+            # Split a full unsigned product before binding either half to
+            # a 32-bit net. All other arithmetic remains at its own width.
+            assert len(co['A'])==len(co['B'])==32
+            comb.append((ident,kind,{**co,'Y':co['Y'][:32]},p))
+            comb.append((ident+'_hi','mulhi',{**co,'Y':co['Y'][32:]},p))
         elif kind=='mux' and len(co['Y'])>32:
             assert len(co['S'])==1 and len(co['Y'])==len(co['A'])==len(co['B'])
             for j in range(0,len(co['Y']),32):
@@ -139,7 +152,7 @@ def emit(top,tag):
             body.append(f'{gate}{tag}.{n}={val(c["bits"])};')
     # The debugger samples architectural outputs between clocks. A peek
     # recomputes only combinational logic, before any memory or DFF updates.
-    if tag=='cpu':body.append('if(!advance)return;')
+    if tag in ('cpu','b32'):body.append('if(!advance)return;')
     for name,bits in dff:
         body.append(f'const u32 d{name}={val(bits)};')
         nexts.append(f'{name}=d{name};')
@@ -190,6 +203,14 @@ def emit(top,tag):
             assert len(bits)==10 and all(wires[b]==(name,i,10) for i,b in enumerate(bits))
             return name
         defs.append('static inline void '+tag+'_skip(void){'+counter('h')+'=799;'+counter('v')+'=524;}')
+    if tag=='b32':
+        # Read-only probes on architectural state. Never substitute values
+        # for CPU inputs, SRAM writes, instruction fetches or host transfers.
+        defs.append('#define B32_REGS '+dict(mems)['core.regs'])
+        for i in range(4):
+            defs.append(f'#define B32_RAM{i} '+dict(mems)[f'ram.b{i}'])
+        return '\n'.join(defs+['static inline void b32_eval(int advance){']+body+nexts+
+                         ['}', 'static inline void b32_tick(void){b32_eval(1);}'])
     if tag=='cpu':
         defs.append('#define CPU_RAM '+dict(mems)['mem'])
         return '\n'.join(defs+['static inline void cpu_eval(int advance){']+body+nexts+
@@ -205,6 +226,6 @@ typedef unsigned short u16;
 typedef unsigned char u8;
 static inline int sx(u32 n,int w){return (int)(n<<(32-w))>>(32-w);}
 '''
-modules=[('bf_soc','cpu'),('bf_ppu','ppu'),('bf_scan','panel'),('bf_scan','second'),('bf_gpu','gpu'),('bf_tmds','link'),
+modules=[('bf_soc','cpu'),('bf_b32_soc','b32'),('bf_ppu','ppu'),('bf_scan','panel'),('bf_scan','second'),('bf_gpu','gpu'),('bf_tmds','link'),
          ('bf_fragment','frag'),('bf_gpu6','v6'),('bf_ride','ride'),('bf_motor6','motor'),('bf_scan8','third')]
 Path('generated/engine.c').write_text(header+'\n'.join(emit(name,tag) for name,tag in modules)+'\n'+Path('sim/bridge.c').read_text(encoding='utf8').replace('/*SIMD*/',Path('sim/vector.c').read_text(encoding='utf8')+'\n'+Path('sim/scan_cache.c').read_text(encoding='utf8')),encoding='utf8')
