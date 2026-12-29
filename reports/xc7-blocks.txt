@@ -1,6 +1,6 @@
 Xilinx 7-series, individual modules synthesized out of context.
 No part selection, package I/O, clock tree, placement, routing or timing.
-These counts do not include the entire GPU or console.
+bf_xmem includes G7. bf_b32_soc also includes bf_xmem. The V6 renderer and scanout are separate.
 
 bitfox8
 read_verilog -sv bitfox8.v; synth_xilinx -family xc7 -top bitfox8 -noiopad -noclkbuf; check -assert; stat -tech xilinx
@@ -75,42 +75,69 @@ Estimated logic cells 4762
   LUT6          1884
   RAMB36E1      64
 
-bf_xmem
-read_verilog -sv bf_xmem.v bf_xdma.v bf_axi128.v bf_banks.v bf_line_ram.v bf_fifo4.v; synth_xilinx -family xc7 -top bf_xmem -noiopad -noclkbuf; check -assert; stat -tech xilinx
+bf_g7
+read_verilog -sv bf_g7.v bf_g7_core.v bf_g7_lanes.v bf_g7_lsu.v bf_g7_tile.v; synth_xilinx -family xc7 -top bf_g7 -noiopad -noclkbuf; check -assert; stat -tech xilinx
 Yosys 0.72+141 / af1f8ac0d
-Estimated logic cells 7307
-  CARRY4        605
-  DSP48E1       4
-  FDRE          2690
-  FDSE          34
-  INV           251
-  LUT2          2897
-  LUT3          884
-  LUT4          1883
-  LUT5          1835
-  LUT6          2640
-  RAM32M        231
-  RAMB36E1      64
+Estimated logic cells 64581
+  CARRY4        2938
+  DSP48E1       324
+  FDRE          8348
+  FDSE          32
+  INV           56
+  LUT1          2
+  LUT2          15771
+  LUT3          15817
+  LUT4          9723
+  LUT5          20795
+  LUT6          18246
+  MUXF7         2850
+  MUXF8         1423
+  RAM32M        20
+  RAM64M        2168
+  RAMB36E1      32
+
+bf_xmem
+read_verilog -sv bf_xmem.v bf_xdma.v bf_axi128.v bf_banks.v bf_line_ram.v bf_fifo4.v bf_g7_ports.v bf_g7.v bf_g7_core.v bf_g7_lanes.v bf_g7_lsu.v bf_g7_tile.v; synth_xilinx -family xc7 -top bf_xmem -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 72166
+  CARRY4        3543
+  DSP48E1       328
+  FDRE          11042
+  FDSE          66
+  INV           307
+  LUT1          2
+  LUT2          18574
+  LUT3          16823
+  LUT4          11750
+  LUT5          22728
+  LUT6          20865
+  MUXF7         2704
+  MUXF8         1285
+  RAM32M        251
+  RAM64M        2168
+  RAMB36E1      96
 
 bf_b32_soc
-read_verilog -sv bf_b32_soc.v bitfox32.v b32_math.v b32_program.v b32_sram.v bf_fabric.v bf_axil.v bf_dma.v bf_shader_regs.v bf_xmem.v bf_xdma.v bf_axi128.v bf_banks.v bf_line_ram.v bf_fifo4.v; synth_xilinx -family xc7 -top bf_b32_soc -noiopad -noclkbuf; check -assert; stat -tech xilinx
+read_verilog -sv bf_b32_soc.v bitfox32.v b32_math.v b32_program.v b32_sram.v bf_fabric.v bf_axil.v bf_dma.v bf_shader_regs.v bf_xmem.v bf_xdma.v bf_axi128.v bf_banks.v bf_line_ram.v bf_fifo4.v bf_g7_ports.v bf_g7.v bf_g7_core.v bf_g7_lanes.v bf_g7_lsu.v bf_g7_tile.v; synth_xilinx -family xc7 -top bf_b32_soc -noiopad -noclkbuf; check -assert; stat -tech xilinx
 Yosys 0.72+141 / af1f8ac0d
-Estimated logic cells 10619
-  CARRY4        899
-  DSP48E1       12
-  FDRE          4610
-  FDSE          37
-  INV           435
-  LUT2          3712
-  LUT3          1389
-  LUT4          2520
-  LUT5          3234
-  LUT6          3476
-  MUXF7         10
-  MUXF8         4
+Estimated logic cells 75515
+  CARRY4        3834
+  DSP48E1       336
+  FDRE          12962
+  FDSE          69
+  INV           491
+  LUT1          2
+  LUT2          19374
+  LUT3          17344
+  LUT4          12413
+  LUT5          24089
+  LUT6          21669
+  MUXF7         2700
+  MUXF8         1344
   RAM256X1S     128
-  RAM32M        247
-  RAMB36E1      100
+  RAM32M        267
+  RAM64M        2168
+  RAMB36E1      132
 
 bf_program
 read_verilog -sv bf_program.v; synth_xilinx -family xc7 -top bf_program -noiopad -noclkbuf; check -assert; stat -tech xilinx
