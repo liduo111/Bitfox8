@@ -23,8 +23,13 @@ const B32Lab=(()=>{
   let stopRow=0,position=0,scheduled=0,frames=0,lastFrame=0,spent=0,seen=0,trap=false;
   let kind=0,oldRegs=new Uint32Array(16),signed=false,base=0,importSeq=0;
   const arrows={ArrowLeft:1,ArrowRight:2,ArrowUp:16,ArrowDown:32};
-  let held=0,edges=0,input=0;
-  const clearPad=()=>{held=edges=0};
+  const fingers=new Map(),padButtons=all('[data-b-key]');
+  let held=0,edges=0,input=0,touch=0;
+  function showKeys(){
+    touch=0;for(const bit of fingers.values())touch|=bit;
+    for(const b of padButtons)b.classList.toggle('down',!!((held|touch)&Number(b.dataset.bKey)));
+  }
+  const clearPad=()=>{held=edges=0;fingers.clear();showKeys()};
   const format=n=>signed?String(n|0):num(n);
   const isRace=()=>current==='ridge'||current==='scalar'||current==='file'&&d&&d.scene[247]===6;
   function node(tag,content,cls){
@@ -239,7 +244,7 @@ const B32Lab=(()=>{
   function exec(action){
     const opts=action==='step'?{budget:1}:action==='clock'?{clocks:1}:{stop:addressForBreak()};
     if(!s.running){
-      opts.held=held;opts.edges=edges;input=held|edges;edges=0;
+      opts.held=held|touch;opts.edges=edges;input=held|touch|edges;edges=0;
     }
     oldRegs.set(d.regs);
     if(kind===4&&opts.stop===s.pc){
@@ -407,10 +412,23 @@ const B32Lab=(()=>{
     else if(active&&tab==='live'&&arrows[e.key]&&!e.altKey&&!e.target.matches('input,textarea,select')){
       e.preventDefault();
       if(!e.repeat)edges|=arrows[e.key];
-      held|=arrows[e.key];
+      held|=arrows[e.key];showKeys();
     }
   });
-  window.addEventListener('keyup',e=>{if(arrows[e.key])held&=~arrows[e.key]});
+  window.addEventListener('keyup',e=>{if(arrows[e.key]){held&=~arrows[e.key];showKeys()}});
+  for(const b of padButtons){
+    const bit=Number(b.dataset.bKey);
+    b.onpointerdown=protect(e=>{
+      if(e.button!==0)return;
+      e.preventDefault();
+      if(!active)play();
+      b.setPointerCapture(e.pointerId);fingers.set(e.pointerId,bit);edges|=bit;showKeys();
+    });
+    b.onpointerup=b.onpointercancel=b.onlostpointercapture=e=>{
+      fingers.delete(e.pointerId);showKeys();
+    };
+    b.onclick=protect(e=>{if(e.detail===0){if(!active)play();edges|=bit}});
+  }
   window.addEventListener('blur',clearPad);
   panel.addEventListener('close',()=>{pause();importSeq++});
   window.addEventListener('resize',()=>{

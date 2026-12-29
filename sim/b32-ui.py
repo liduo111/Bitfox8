@@ -171,7 +171,17 @@ with sync_playwright() as pw:
             assert ev('document.documentElement.scrollWidth<=innerWidth'),width
             assert ev('$("#b32Lab").scrollWidth<=$("#b32Lab").clientWidth'),(view,width)
             assert ev('all("[data-b-pane]").every(q=>q.scrollWidth<=q.clientWidth)'),(view,width)
-        if width==390:snap('mobile')
+        if width==390:
+            snap('mobile')
+            boost=pg.locator('#bTouch [data-b-key="16"]').bounding_box()
+            assert boost and boost['height']>=44
+            pg.mouse.move(boost['x']+8,boost['y']+8)
+            pg.mouse.down()
+            wait('$("#bPad").textContent.includes("手动接管")&&$("#bPad").textContent.includes("↑")')
+            pg.mouse.move(5,5)
+            pg.mouse.up()
+            wait('!$("#bPad").classList.contains("manual")&&!$("#bTouch .down")')
+            click('#bThirty')
         click('#bClose')
         assert ev('document.documentElement.scrollWidth<=innerWidth'),width
         click('#openB32')
@@ -189,6 +199,30 @@ with sync_playwright() as pw:
     assert picture()==first and pg.locator('.bScores b').all_text_contents()==scores
     go('&example=scalar&tab=compare')
     assert pg.input_value('#bExample')=='scalar' and pg.locator('#bCompare').is_visible()
+    # Two independent pointer IDs must survive a slide off the button,
+    # cancellation or release without leaving a stuck manual input.
+    mobile=browser.new_page(viewport={'width':390,'height':844},offline=local,has_touch=True,is_mobile=True)
+    mobile.on('pageerror',lambda e:errors.append(str(e)))
+    mobile.goto(url+('&' if '?' in url else '?')+'lab=b32&decision=30',timeout=75000)
+    touch=mobile.context.new_cdp_session(mobile)
+    def point(mask,number):
+        r=mobile.locator(f'#bTouch [data-b-key="{mask}"]').bounding_box()
+        assert r
+        return {'x':r['x']+18,'y':r['y']+18,'id':number}
+    def send(kind,*points):
+        touch.send('Input.dispatchTouchEvent',{'type':'touch'+kind,'touchPoints':list(points)})
+    left,boost=point(1,1),point(16,2)
+    send('Start',left)
+    send('Start',left,boost)
+    mobile.wait_for_function('$("#bPad").textContent.includes("←↑")',timeout=8000)
+    send('Move',left,dict(boost,x=2,y=2))
+    send('End')
+    mobile.wait_for_function('!$("#bPad").classList.contains("manual")&&!$("#bTouch .down")',timeout=8000)
+    send('Start',left)
+    mobile.wait_for_function('$("#bPad").textContent.includes("手动接管")',timeout=8000)
+    send('Cancel')
+    mobile.wait_for_function('!$("#bPad").classList.contains("manual")&&!$("#bTouch .down")',timeout=8000)
+    mobile.close()
     assert not errors,errors
-    print('PASS B32 deep links, offline-capable workbench, responsive console and debugger at 320..1360 px, zero page errors')
+    print('PASS B32 deep links, 2-finger controls, release and cancellation, 320..1360 px, zero page errors')
     browser.close()

@@ -97,7 +97,15 @@
 #bCover{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft);background:#10181f}
 #b32Lab .bLiveMeta{justify-content:space-between;color:var(--soft);font-size:12px}
 #bFrameNo{font:13px var(--num);color:var(--ink)}
-#bPad.manual{color:var(--orange,#ffb47c)}
+#bPad.manual{color:var(--hot)}
+#bTouch{display:none}
+@media(max-width:810px),(pointer:coarse){
+ #bTouch{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:10px 0 7px;touch-action:none;user-select:none}
+ #b32Lab #bTouch button{min-height:44px;font-weight:650;font-size:14px;touch-action:none;-webkit-touch-callout:none}
+ #b32Lab #bTouch button:nth-child(-n+2){font:22px/1 var(--num)}
+ #bTouch button:last-child{color:var(--ok)}
+ #b32Lab #bTouch button.down{background:var(--ok);color:var(--low)}
+}
 @media(max-width:1140px){#bPad:not(.manual){display:none}}
 @media(max-width:600px){#b32Lab .bLiveMeta{flex-wrap:wrap}#bPad.manual{order:3}}
 .bCounters,.bScores,#bRegs,#bMemory{display:grid;gap:7px;grid-template-columns:repeat(4,1fr)}
