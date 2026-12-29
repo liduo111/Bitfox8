@@ -98,8 +98,15 @@ with sync_playwright() as pw:
     click('Play')
     wait("t=>document.querySelector('#g7Tick').textContent!==t",arg=tick)
     click('Play');click('Full')
-    pg.locator('#g7Lanes').click(position={'x':120,'y':112})
-    assert 'Lane ' in text('Lane')
+    # Pin the documented store immediately after a writeback. The number
+    # of animation frames between Play and Pause varies across machines.
+    pg.locator('#g7Cursor').evaluate("e=>{e.value=3151;e.dispatchEvent(new Event('input'))}")
+    lanes=pg.locator('#g7Lanes')
+    box=lanes.bounding_box()
+    lanes.click(position={'x':box['width']*1.5/8,'y':box['height']*6.5/8})
+    assert text('Tick')=='T 3,151' and text('Reg')=='W0 · v1 · T 3,150'
+    assert 'Lane 49' in text('Lane') and text('Cell')=='C[38, 25]' and text('CellValue')=='-41,990'
+    assert trace[3150]['lane49']=='-41990' and trace[3151]['mac_wave']=='3'
     snap('pipeline')
     layout('matrix')
     for name in ['stream','matmul','panels']:
