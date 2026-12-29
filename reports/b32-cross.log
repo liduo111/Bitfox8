@@ -1,0 +1,2 @@
+PASS B32 Icarus vs WebAssembly, 10989 cycles, 476 race updates, all GPRs, counters, IRQ, SRAM, scores and scene writes
+../sim/b32.sv:130: $finish called at 780678 (1s)

@@ -1,0 +1,6 @@
+stream {"words":1229,"bytes":2458,"crc":14701,"total":3327928,"first":1482,"retired":2978584,"stalls":349344,"decisions":3281066,"min":6833,"max":6978} mean decision 6907.51
+fixed {"words":2262,"bytes":4524,"crc":61111,"total":946977,"first":107,"retired":944121,"stalls":2856,"decisions":901490,"min":1847,"max":1951} mean decision 1897.87
+scalar {"words":541,"bytes":2164,"crc":56221,"total":779407,"first":340,"retired":452045,"stalls":303561,"decisions":708097,"min":1490,"max":1491} mean decision 1490.73
+dot {"words":541,"bytes":2164,"crc":45137,"total":332907,"first":340,"retired":233545,"stalls":75561,"decisions":261597,"min":550,"max":551} mean decision 550.73
+PASS 4 RTL CPU paths, 475 decisions, 91,200 logical signed MACs each, P1 at 440, 476 updates and 3 HP
+PASS both B32 RGB565 GPU streams vs B8 manual input trace, 29245440 pixels per mode, 380800 PCM samples per mode, 21084512 draw clocks each
