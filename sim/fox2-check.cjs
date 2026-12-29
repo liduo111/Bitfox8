@@ -143,14 +143,14 @@ const dot=(N,x,y,code='sum+=a[k]*b[k];',opts={})=>{
   assert.equal(d.peek(0)|0,a.reduce((sum,v,i)=>sum+(i%stride?0:v*b[i]),77));
   return p;
 };
-for(const len of [1,2,3,4,5,7,8,13,16,31,32,63,64,65]){
+for(const len of [1,2,3,4,5,7,8,13,16,31,32,63,64,65,97,127,128,129]){
   for(const offset of [0,1,2,3]){
-    const {p}=dot(len,16+offset,100);
-    const groups=offset||len>64?0:len>>2;
+    const {p}=dot(len,16+offset,256);
+    const groups=offset||len>128?0:len>>2;
     assert.equal(p.dot8,groups);
     assert.equal(p.mac+4*p.dot8,len);
   }
-  assert.equal(dot(len,16,100,undefined,{vector:false}).p.dot8,0);
+  assert.equal(dot(len,16,256,undefined,{vector:false}).p.dot8,0);
 }
 assert.equal(dot(13,16,100,'sum+=a[k]*b[k];k++;').p.dot8,0);
 const tiled=`
@@ -178,4 +178,4 @@ product(tiled);
 product(tiled.replace('i32 c[8] @ 48;', '').replace('void main(){','void main(){i32 c[8];')
   .replace('i32 c[8];','i32 tmp[8];').replace('c[4*i+j]=x;', 'tmp[4*i+j]=x;')
   .replace('void main()', 'i32 c[8]; void main()').replace(/\}\s*$/, 'for(i32 m=0;m<8;m++)c[m]=tmp[m];}'));
-console.log('PASS 71 aligned, misaligned, remainder, scalar and mutated-counter reductions, blocked transpose and stack output');
+console.log('PASS 91 aligned, misaligned, remainder, scalar and mutated-counter reductions through length 129, blocked transpose and stack output');

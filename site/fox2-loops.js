@@ -43,7 +43,7 @@ const Fox2Loops=(()=>{
   }
   function reduction(s,ranges,vector){
     const loop=counted(s);
-    if(!loop||loop.n>64)return;
+    if(!loop||loop.n>128)return;
     const {v,n}=loop;
     const body=s.body.kind==='block'?s.body.body:[s.body];
     if(body.length!==1)return;
@@ -68,6 +68,9 @@ const Fox2Loops=(()=>{
       if((origin+r.lo)%4||r.stride%4)aligned=false;
       inputs.push({base,ref:e.ref,range:r});
     }
+    // Cap unroll cost in emitted instructions. Long signed reductions
+    // are practical only if all complete groups lower to DOT8.
+    if(n>64&&!(vector&&aligned))return;
     return {stmt,inputs,n,lanes:vector&&aligned&&n>=4?4:1,aligned};
   }
   function expand(s,loop,ranges,vector){
@@ -115,7 +118,7 @@ const Fox2Loops=(()=>{
     const {v,range}=loop;
     const scope=new Map(ranges);scope.set(v,range);
     const plan=reduction(inner,scope,vector);
-    if(!plan||plan.stmt.left.ref!==acc||plan.n>48)return;
+    if(!plan||plan.stmt.left.ref!==acc||plan.n>(plan.lanes===4?128:48))return;
     const dst=interval(store.left.index,scope);
     if(!dst||dst.lo<0||dst.hi>=store.left.ref.elements||slope(store.left.index,v,ranges)!==1)return;
     const strides=plan.inputs.map(x=>slope(x.base,v,ranges));

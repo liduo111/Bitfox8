@@ -140,3 +140,71 @@ assert.equal(d.run().rc,2);
 fail(B.BASE+16,1);fail(B.BASE+16,3);
 x.wait(0);assert.equal(d.status().dma,1);d.launch();assert.equal(d.status().dma,0);
 console.log('PASS CPU / host queue ownership, private endpoint guard, subword atomic traps, busy launch and relaunch cleanup');
+
+// A real CPU ISR must see CAUSE 2, read the retained descriptor, pop
+// exactly one completion and return to the interrupted polling loop.
+x.power();
+boot(['LI r1,0x40006100','LI r2,0x20000000','SW r2,r1,4',
+      'LI r2,4096','SW r2,r1,8','LI r2,0x89abcdef','SW r2,r1,24',
+      'LI r2,Handler','CSRW r2,VECTOR','MOVI r3,0','EI',
+      'LI r2,0x637a0003','SW r2,r1,28','Loop: BEQ r3,r0,Loop','DI','HLT',
+      'Handler: CSRR r3,CAUSE','SW r3,r0,0','LW r4,r1,36','SW r4,r0,4',
+      'MOVI r4,1','SW r4,r1,56','IRET']);
+assert.equal(d.run().rc,2);
+assert.equal(d.peek(0),2);assert.equal(d.peek(4)>>>16,0x637a);
+assert.equal(read(reg(0)+32),0);assert.equal(d.status().dma,0);
+assert(x.download(M,1024).words.every(v=>v===0x89abcdef));
+console.log('PASS B32 interrupt handler reads CAUSE 2 and completion tag, clears level and returns');
+
+const F=require('../site/fox2.js');
+const code=(body,decl='u8 buf[32] @ 0;')=>'use fabric; '+decl+' void main(){'+body+'}';
+const rejected=[
+  code('dma_load(buf,0,1);','u32 buf;'),
+  code('dma_load(buf,0,1);','u8 buf[16] @ 4;'),
+  code('dma_store(buf[0],0,1);'),
+  code('dma_gather(buf,0,1,16,17);'),
+  code('dma_scatter(buf,0,1,16,0);'),
+  code('dma_gather(buf,0,1,32,16);'),
+  code('dma_gather(buf,0,1,16,65536);'),
+  code('dma_scatter(buf,0,65536,16,32);'),
+  code('u32 w=16;dma_gather(buf,0,1,w,16);'),
+  code('__fx_mmio_write(0x4000611c,1);'),
+  code('u32 v=__fx_mmio_read(0x40006120);'),
+  code('__fx_pull(0,0,16,1);'),
+  'void main(){dma_wait(0);}'
+];
+for(const src of rejected)assert.throws(()=>F.compile(src),e=>e.line>0&&e.column>0,src);
+function runFox(src,options={}){
+  const unit=F.compile(src,options);
+  d.load(unit);d.launch();
+  return d.run();
+}
+for(const stmt of ['shared_read(1);','shared_write(262144,1);','shared_ticket(3);',
+  'dma_wait(0);','dma_ready(2);','dma_load(buf,8,0);','dma_store(buf,262128,0);',
+  'dma_load(buf,0,65536);','dma_fill(2,0,32,0);','dma_copy(1,0,16,17);',
+  'dma_scatter(buf,262112,1,16,32);']){
+  assert.equal(runFox(code(stmt)).fault,6,stmt);
+}
+for(const options of [{},{optimize:false},{compact:true}]){
+  x.write(M+12,0xeeeeeeee);
+  const script=code(`
+    shared_write(128,0);
+    if(shared_ticket(128)!=0 || shared_ticket(128)!=1 || shared_read(128)!=2) trap();
+    shared_write(132,0);
+    if(!shared_try_lock(132) || shared_try_lock(132)) trap();
+    shared_unlock(132);
+    for (u32 k=0;k<15;k++) buf[k]=u8(2*k);
+    dma_store(buf,0,17);
+    if(dma_wait(0)!=17) trap();
+    dma_fill(1,32,16,0xdcdcdcdc);
+    dma_copy(1,0,32,15);
+    dma_wait(1); dma_wait(1);
+    buf[3]=90;
+    dma_load(buf,32,65535);
+    if(dma_wait(0)!=65535 || buf[3]!=6 || guard!=77) trap();
+    if(shared_read(44)!=0xdc1c1a18 || shared_read(12)!=0xee1c1a18) trap();
+  `,'use memory(64); u8 buf[15] @ 0; u8 guard @ 15 = 77;');
+  assert.equal(runFox(script,options).rc,2);
+  assert.equal(read(M+132),0);
+}
+console.log('PASS Fox fabric type checks, private helper isolation, runtime traps, atomic ordering, tagged 15-byte transfers and guards');

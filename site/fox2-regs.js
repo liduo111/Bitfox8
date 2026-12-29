@@ -21,7 +21,8 @@ const Fox2Regs=(()=>{
     for(const b of flow){
       const stores=new Map();
       for(const x of b.body){
-        if(x.op==='CALL'||x.op==='SHOW')stores.clear();
+        if(x.op==='CALL'||x.op==='SHOW'||x.kind==='device')stores.clear();
+        if(x.kind==='device')continue;
         if(x.r[0]===0&&['LW','LH','LHU','LB','LBU'].includes(x.op)){
           const a=stores.get(x.k>>>2);
           const op=a&&compatible[a.op][x.op];

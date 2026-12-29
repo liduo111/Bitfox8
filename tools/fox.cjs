@@ -19,12 +19,14 @@ function main(){
     out:{short:'o',type:'string'},asm:{type:'string'},map:{type:'string'},frames:{type:'string'},
     budget:{type:'string'},target:{type:'string'},entry:{type:'string'},held:{type:'string'},cpu:{type:'string'},
     profile:{type:'boolean'},compact:{type:'boolean'},scalar:{type:'boolean'},keys:{type:'string'},
+    'xmem-in':{type:'string'},'xmem-out':{type:'string'},range:{type:'string'},
     'no-opt':{type:'boolean'},json:{type:'boolean'},help:{short:'h',type:'boolean'}
   }});
   if(v.cpu!==undefined&&!['b32','b8'].includes(v.cpu))throw Error('--cpu expects b8 or b32');
   if(v.cpu==='b32'||v.cpu===undefined&&/\.(?:fox2|bfx2)$/i.test(p[1]||''))return require('./fox2.cjs')();
   if(v.help||!p.length)return console.log(help);
-  if(v.profile||v.compact||v.scalar||v.keys!==undefined)throw Error('Use --cpu b32 for this option');
+  if(v.profile||v.compact||v.scalar||v.keys!==undefined||['xmem-in','xmem-out','range'].some(k=>v[k]!==undefined))
+    throw Error('Use --cpu b32 for this option');
   const [command,file]=p;
   if(!file||p.length!==2||!['compile','run','inspect'].includes(command))throw Error(help);
   function num(k,def,lo,hi){
