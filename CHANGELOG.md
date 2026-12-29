@@ -4,7 +4,7 @@
 
 ## Unreleased · 尚未发布
 
-No user-visible changes recorded yet. 当前没有待发布的用户可见变更。
+The v7.0.0 source tag retained the previous cartridge and compiler benchmark logs. [Corrected reports](guides/verification.md#release-archives) reflect the published V7.0 archives. CI now compares all four packaging logs with fresh runs. v7.0.0 源码包沿用了旧版卡带和编译器测试日志。这里附上 V7.0 的复验记录，四个发布包和 26 个程序内容均未改变。
 
 ## [V7.0.0](https://github.com/liduo111/Bitfox8/releases/tag/v7.0.0) · 2026-12-29
 
@@ -35,7 +35,7 @@ No user-visible changes recorded yet. 当前没有待发布的用户可见变更
 - The [Fox 2 linker](site/fox2-link.js) includes reachable functions from four [libraries](site/lib). Checked buffers, Q15 math, signed INT8 tensor operations and up to eight cooperative tasks share the B32 program image. 新增按需链接、带代际标记的内存管理、定点运算、张量与协作调度，沿用 B32、BFX2 和现有 16 KiB SRAM。
 - The [digit reader](site/digits.fox2) accepts freehand input through KEY. All 24 hidden activations and 10 scores match the scalar reference on [2,000 synthetic test images](reports/runtime-digits.log). 模型在这批合成测试图上识别正确 1,984 张。例图 7 的推理从标量 11,600 拍降至 3,608 拍，实测 444 条 DOT8。
 - Range checks, loop rotation and shared address calculations help the [dynamic matrix](site/buffers.fox2) finish in [61,032 clocks](reports/runtime-replay.log), including a 43,219-clock kernel. 新增函数级周期统计、[碎片实验](site/heap.fox2)、[三任务滤波](site/signal.fox2)、库内断点、矩阵复测与输入回放。固定矩阵和赛车对照结果保持不变。
-- The [23-program pack](reports/cartridges.log) includes the libraries and a sample KEY stream. CI adds [allocator and arithmetic checks](reports/runtime-stress.log), [214 full SRAM comparisons](reports/runtime-cross.log) and [browser tests](reports/runtime-ui.log). 所有计时均来自仿真。模型准确率只适用于本次合成数据。
+- The [23-program pack](https://github.com/liduo111/Bitfox8/blob/v6.8.0/reports/cartridges.log) includes the libraries and a sample KEY stream. CI adds [allocator and arithmetic checks](reports/runtime-stress.log), [214 full SRAM comparisons](reports/runtime-cross.log) and [browser tests](reports/runtime-ui.log). 所有计时均来自仿真。模型准确率只适用于本次合成数据。
 
 ## [V6.7.0](https://github.com/liduo111/Bitfox8/releases/tag/v6.7.0) · 2026-12-29
 
