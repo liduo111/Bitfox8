@@ -1,0 +1,550 @@
+; 云脊竞速 / RIDGELINE  ·  B32 v1
+; Change 1 to 0 to use scalar MAC on the same model.
+.equ USE_DOT, 1
+.equ BOOST_SPEED, 10
+.entry Boot
+
+; Private SRAM, byte addressed. 0..18 follow the original scene layout.
+; 24 math mode | 32 pad request | 36 decision cycles
+; 256..447 W1,W2 | 448..527 biases | 528..535 features
+; 536..551 hidden | 552..567 four signed 32-bit scores
+Boot:
+    MOVI r1, USE_DOT
+    SB r1, zero, 24
+    CALL Model
+    LI r1, 128
+    SB r1, zero, 2
+    SB r1, zero, 3
+    SB r1, zero, 4
+    SB r1, zero, 8
+    SB r1, zero, 9
+    LI r1, 48
+    SB r1, zero, 10
+    LI r1, 3
+    SB r1, zero, 13
+    LI r1, 6
+    SB r1, zero, 7
+    OUT r1, 247
+    MOVI r12, 0
+    J Drive
+
+Next:
+    LBU r1, zero, 14
+    BNE r1, zero, Stop
+    CSRR r14, CYCLES
+Think:
+    CALL Predict
+Decided:
+    CSRR r2, CYCLES
+    SUB r2, r2, r14
+    ADDI r2, r2, -1
+    SW r2, zero, 36
+    SW r12, zero, 32
+    ; Optional real pad override. The recorded neural output stays intact.
+    IN r1, KEY
+    ANDI r1, r1, 51
+    BEQ r1, zero, Drive
+    MOV r12, r1
+
+Drive:
+    LHU r1, zero, 0
+    LBU r2, zero, 2
+    LBU r3, zero, 3
+    LBU r4, zero, 4
+    LBU r5, zero, 5
+    LBU r6, zero, 6
+    LBU r7, zero, 7
+    LBU r8, zero, 8
+    LBU r9, zero, 9
+    LBU r10, zero, 10
+    MOVI r11, 0
+    LBU r14, zero, 12
+    ADDI r14, r14, 1
+    MOVI r15, 30
+    BLT r14, r15, Tick
+    LBU r14, zero, 15
+    ADDI r14, r14, 1
+    SB r14, zero, 15
+    MOVI r15, 40
+    BLT r14, r15, NewSecond
+    LBU r14, zero, 18
+    BEQ r14, zero, Lost
+NewSecond:
+    MOVI r14, 0
+Tick:
+    SB r14, zero, 12
+    ADDI r6, r6, -1
+    MAX r6, r6, zero
+    MOVI r15, 6
+    LBU r14, zero, 18
+    BEQ r14, zero, Pedal
+    ADDI r14, r14, -1
+    SB r14, zero, 18
+    BNE r14, zero, Speed
+    MOVI r14, 1
+    SB r14, zero, 14
+    J Present
+Pedal:
+    MOVI r14, 10
+    BGE r6, r14, Brake
+    ANDI r14, r12, 32
+    BNE r14, zero, Brake
+    BEQ r10, zero, Speed
+    ANDI r14, r12, 16
+    BEQ r14, zero, Speed
+    ADDI r10, r10, -1
+    MOVI r11, 1
+    MOVI r15, BOOST_SPEED
+    J Speed
+Brake:
+    MOVI r15, 3
+Speed:
+    SB r15, zero, 16
+    SLT r14, r7, r15
+    SLT r15, r15, r7
+    ADD r7, r7, r14
+    SUB r7, r7, r15
+    ADD r1, r1, r7
+    SHRI r9, r1, 3
+    ADDI r9, r9, 18
+    SIN r9, r9
+    LBU r14, zero, 18
+    BNE r14, zero, Present
+    MOVI r15, 125
+    ANDI r14, r12, 1
+    BNE r14, zero, Steer
+    MOVI r15, 131
+    ANDI r14, r12, 2
+    BNE r14, zero, Steer
+    MOVI r15, 128
+Steer:
+    SLT r14, r8, r15
+    SLT r15, r15, r8
+    ADD r8, r8, r14
+    SUB r8, r8, r15
+    ADD r2, r2, r8
+    ADDI r2, r2, -128
+    MOVI r14, 5
+    BLT r7, r14, Bounds
+    SLTI r14, r9, 62
+    ADD r2, r2, r14
+    SLTI r14, r9, 194
+    ADD r2, r2, r14
+    ADDI r2, r2, -1
+Bounds:
+    MOVI r14, 74
+    BLT r2, r14, LeftWall
+    MOVI r14, 183
+    BLT r2, r14, Traffic
+    MOVI r2, 168
+    MOVI r8, 125
+    J Wall
+LeftWall:
+    MOVI r2, 88
+    MOVI r8, 131
+Wall:
+    BEQ r6, zero, Hit
+    J Present
+Traffic:
+    ADD r3, r3, r7
+    ADDI r3, r3, -3
+    MOVI r14, 256
+    BGE r3, r14, Pass
+    MOVI r14, 225
+    BLT r3, r14, Present
+    SUB r14, r2, r4
+    ADDI r14, r14, 27
+    MOVI r15, 55
+    BGEU r14, r15, Present
+    MOVI r3, 72
+    BNE r6, zero, Present
+Hit:
+    MOVI r6, 23
+    MOVI r7, 3
+    MOVI r11, 0
+    LBU r14, zero, 13
+    ADDI r14, r14, -1
+    SB r14, zero, 13
+    BNE r14, zero, Present
+Lost:
+    MOVI r14, 2
+    SB r14, zero, 14
+    J Present
+Pass:
+    ANDI r3, r3, 255
+    ADDI r5, r5, 1
+    MOVI r14, 8
+    BNE r5, r14, Refill
+    MOVI r14, 36
+    SB r14, zero, 18
+    J Present
+Refill:
+    ADDI r10, r10, 24
+    MOVI r14, 48
+    MIN r10, r10, r14
+    ANDI r14, r5, 3
+    MOVI r4, 128
+    BEQ r14, zero, Present
+    MOVI r4, 88
+    MOVI r15, 2
+    BEQ r14, r15, Present
+    MOVI r4, 168
+Present:
+    SH r1, zero, 0
+    OUT r1, 0
+    SHRI r14, r1, 8
+    OUT r14, 1
+    SB r2, zero, 2
+    OUT r2, 2
+    SB r3, zero, 3
+    OUT r3, 3
+    SB r4, zero, 4
+    OUT r4, 4
+    SB r5, zero, 5
+    OUT r5, 5
+    SB r6, zero, 6
+    OUT r6, 6
+    SB r7, zero, 7
+    OUT r7, 7
+    SB r8, zero, 8
+    OUT r8, 8
+    SB r9, zero, 9
+    OUT r9, 9
+    SB r10, zero, 10
+    OUT r10, 10
+    SB r11, zero, 11
+    OUT r11, 11
+    LBU r14, zero, 12
+    OUT r14, 12
+    LBU r14, zero, 13
+    OUT r14, 13
+    LBU r14, zero, 14
+    OUT r14, 14
+    LBU r14, zero, 15
+    OUT r14, 15
+    LBU r14, zero, 16
+    OUT r14, 16
+    LBU r14, zero, 17
+    OUT r14, 17
+    LBU r14, zero, 18
+    OUT r14, 18
+    SHOW
+    J Next
+Stop:
+    HLT
+
+; Predict reads the last complete frame, returns a controller in r12.
+; r14 holds the caller's starting cycle. No host-supplied features or logits.
+Predict:
+    LBU r1, zero, 2
+    SHLI r1, r1, 1
+    SB r1, zero, 528
+    LBU r1, zero, 4
+    SHLI r1, r1, 1
+    SB r1, zero, 529
+    LBU r1, zero, 3
+    ADDI r1, r1, -128
+    SB r1, zero, 530
+    LBU r1, zero, 8
+    SHLI r1, r1, 3
+    SB r1, zero, 531
+    LBU r1, zero, 7
+    ADDI r1, r1, -6
+    MOVI r2, 6
+    MUL r1, r1, r2
+    SB r1, zero, 532
+    LBU r1, zero, 9
+    ADDI r1, r1, -128
+    SARI r1, r1, 2
+    SB r1, zero, 533
+    LBU r1, zero, 10
+    ADDI r1, r1, -24
+    SHLI r1, r1, 1
+    SB r1, zero, 534
+    LBU r1, zero, 6
+    SHLI r1, r1, 1
+    SB r1, zero, 535
+
+    LBU r12, zero, 24
+    MOVI r1, 256
+    MOVI r2, 448
+    MOVI r3, 536
+    MOVI r4, 552
+    MOVI r10, 127
+    LW r5, zero, 528
+    LW r6, zero, 532
+Layer1:
+    LW r9, r2, 0
+    BEQ r12, zero, Scalar1
+    LW r7, r1, 0
+    DOT8 r9, r5, r7
+    LW r7, r1, 4
+    DOT8 r9, r6, r7
+    J Activate
+Scalar1:
+    LB r5, zero, 528
+    LB r7, r1, 0
+    MAC r9, r5, r7
+    LB r5, zero, 529
+    LB r7, r1, 1
+    MAC r9, r5, r7
+    LB r5, zero, 530
+    LB r7, r1, 2
+    MAC r9, r5, r7
+    LB r5, zero, 531
+    LB r7, r1, 3
+    MAC r9, r5, r7
+    LB r5, zero, 532
+    LB r7, r1, 4
+    MAC r9, r5, r7
+    LB r5, zero, 533
+    LB r7, r1, 5
+    MAC r9, r5, r7
+    LB r5, zero, 534
+    LB r7, r1, 6
+    MAC r9, r5, r7
+    LB r5, zero, 535
+    LB r7, r1, 7
+    MAC r9, r5, r7
+Activate:
+    ADDI r9, r9, 32
+    SARI r9, r9, 6
+    MAX r9, r9, zero
+    MIN r9, r9, r10
+    SB r9, r3, 0
+    ADDI r1, r1, 8
+    ADDI r2, r2, 4
+    ADDI r3, r3, 1
+    BLTU r3, r4, Layer1
+
+    MOVI r4, 568
+    LW r5, zero, 536
+    LW r6, zero, 540
+    LW r8, zero, 544
+    LW r10, zero, 548
+Layer2:
+    LW r9, r2, 0
+    BEQ r12, zero, Scalar2
+    LW r7, r1, 0
+    DOT8 r9, r5, r7
+    LW r7, r1, 4
+    DOT8 r9, r6, r7
+    LW r7, r1, 8
+    DOT8 r9, r8, r7
+    LW r7, r1, 12
+    DOT8 r9, r10, r7
+    J Output
+Scalar2:
+    LB r5, zero, 536
+    LB r7, r1, 0
+    MAC r9, r5, r7
+    LB r5, zero, 537
+    LB r7, r1, 1
+    MAC r9, r5, r7
+    LB r5, zero, 538
+    LB r7, r1, 2
+    MAC r9, r5, r7
+    LB r5, zero, 539
+    LB r7, r1, 3
+    MAC r9, r5, r7
+    LB r5, zero, 540
+    LB r7, r1, 4
+    MAC r9, r5, r7
+    LB r5, zero, 541
+    LB r7, r1, 5
+    MAC r9, r5, r7
+    LB r5, zero, 542
+    LB r7, r1, 6
+    MAC r9, r5, r7
+    LB r5, zero, 543
+    LB r7, r1, 7
+    MAC r9, r5, r7
+    LB r5, zero, 544
+    LB r7, r1, 8
+    MAC r9, r5, r7
+    LB r5, zero, 545
+    LB r7, r1, 9
+    MAC r9, r5, r7
+    LB r5, zero, 546
+    LB r7, r1, 10
+    MAC r9, r5, r7
+    LB r5, zero, 547
+    LB r7, r1, 11
+    MAC r9, r5, r7
+    LB r5, zero, 548
+    LB r7, r1, 12
+    MAC r9, r5, r7
+    LB r5, zero, 549
+    LB r7, r1, 13
+    MAC r9, r5, r7
+    LB r5, zero, 550
+    LB r7, r1, 14
+    MAC r9, r5, r7
+    LB r5, zero, 551
+    LB r7, r1, 15
+    MAC r9, r5, r7
+Output:
+    SW r9, r3, 0
+    ADDI r1, r1, 16
+    ADDI r2, r2, 4
+    ADDI r3, r3, 4
+    BLTU r3, r4, Layer2
+
+    ; Highest of the first three signed scores, keeping first on ties.
+    LW r1, zero, 552
+    LW r2, zero, 556
+    LW r3, zero, 560
+    LW r4, zero, 564
+    MOVI r12, 1
+    BGE r1, r2, Right
+    MOV r1, r2
+    MOVI r12, 0
+Right:
+    BGE r1, r3, Boost
+    MOVI r12, 2
+Boost:
+    BGE zero, r4, Done
+    ORI r12, r12, 16
+Done:
+    RET
+
+; Original 272-byte trained model, embedded in the cartridge for startup.
+; Each pair initializes four little-endian bytes in private SRAM.
+Model:
+    LI r1, 0x00470000
+    SW r1, zero, 256
+    LI r1, 0x03010000
+    SW r1, zero, 260
+    LI r1, 0x0000B8AE
+    SW r1, zero, 264
+    LI r1, 0x00000100
+    SW r1, zero, 268
+    LI r1, 0xFD31F6F7
+    SW r1, zero, 272
+    LI r1, 0x0300FF01
+    SW r1, zero, 276
+    LI r1, 0x02FDD9E0
+    SW r1, zero, 280
+    LI r1, 0xFE060101
+    SW r1, zero, 284
+    LI r1, 0x0103D7DB
+    SW r1, zero, 288
+    LI r1, 0x040101FF
+    SW r1, zero, 292
+    LI r1, 0x00001E16
+    SW r1, zero, 296
+    LI r1, 0xFEFF00FD
+    SW r1, zero, 300
+    LI r1, 0x0000D54A
+    SW r1, zero, 304
+    LI r1, 0x000000FF
+    SW r1, zero, 308
+    LI r1, 0xFE80FFFE
+    SW r1, zero, 312
+    LI r1, 0x06010001
+    SW r1, zero, 316
+    LI r1, 0xFF8001FF
+    SW r1, zero, 320
+    LI r1, 0x0401FF02
+    SW r1, zero, 324
+    LI r1, 0xFF002224
+    SW r1, zero, 328
+    LI r1, 0x02FF0001
+    SW r1, zero, 332
+    LI r1, 0xFE7F0300
+    SW r1, zero, 336
+    LI r1, 0x0802FF02
+    SW r1, zero, 340
+    LI r1, 0x0000CB53
+    SW r1, zero, 344
+    LI r1, 0x00000000
+    SW r1, zero, 348
+    LI r1, 0x00FE0201
+    SW r1, zero, 352
+    LI r1, 0xF80101FC
+    SW r1, zero, 356
+    LI r1, 0x01006212
+    SW r1, zero, 360
+    LI r1, 0x00000001
+    SW r1, zero, 364
+    LI r1, 0x00005C18
+    SW r1, zero, 368
+    LI r1, 0x0000FF00
+    SW r1, zero, 372
+    LI r1, 0xFEFFD3DB
+    SW r1, zero, 376
+    LI r1, 0xFCF9FE01
+    SW r1, zero, 380
+    LI r1, 0xC1F18005
+    SW r1, zero, 384
+    LI r1, 0xFA500BBF
+    SW r1, zero, 388
+    LI r1, 0x60010A02
+    SW r1, zero, 392
+    LI r1, 0xC1533A01
+    SW r1, zero, 396
+    LI r1, 0x04FD0CFC
+    SW r1, zero, 400
+    LI r1, 0x01FF0EFC
+    SW r1, zero, 404
+    LI r1, 0xFD020DFE
+    SW r1, zero, 408
+    LI r1, 0xFF050003
+    SW r1, zero, 412
+    LI r1, 0x34057FF5
+    SW r1, zero, 416
+    LI r1, 0x0395F537
+    SW r1, zero, 420
+    LI r1, 0x8A03DBFE
+    SW r1, zero, 424
+    LI r1, 0x32B0C205
+    SW r1, zero, 428
+    LI r1, 0xF02D0159
+    SW r1, zero, 432
+    LI r1, 0x80F5F414
+    SW r1, zero, 436
+    LI r1, 0x08720580
+    SW r1, zero, 440
+    LI r1, 0xF802FF01
+    SW r1, zero, 444
+    LI r1, 0xFFFFFFF1
+    SW r1, zero, 448
+    LI r1, 0x0000033D
+    SW r1, zero, 452
+    LI r1, 0x00000771
+    SW r1, zero, 456
+    LI r1, 0x00000EF0
+    SW r1, zero, 460
+    LI r1, 0x00000D78
+    SW r1, zero, 464
+    LI r1, 0xFFFFFF4B
+    SW r1, zero, 468
+    LI r1, 0xFFFFEE05
+    SW r1, zero, 472
+    LI r1, 0x000003DA
+    SW r1, zero, 476
+    LI r1, 0x00000229
+    SW r1, zero, 480
+    LI r1, 0x00000193
+    SW r1, zero, 484
+    LI r1, 0x00000180
+    SW r1, zero, 488
+    LI r1, 0xFFFFEBB7
+    SW r1, zero, 492
+    LI r1, 0xFFFFFE29
+    SW r1, zero, 496
+    LI r1, 0xFFFFFBAB
+    SW r1, zero, 500
+    LI r1, 0xFFFFFA26
+    SW r1, zero, 504
+    LI r1, 0x00000EFB
+    SW r1, zero, 508
+    LI r1, 0xFFFFFCBF
+    SW r1, zero, 512
+    LI r1, 0x0000014B
+    SW r1, zero, 516
+    LI r1, 0x00000138
+    SW r1, zero, 520
+    LI r1, 0x0000004F
+    SW r1, zero, 524
+    RET

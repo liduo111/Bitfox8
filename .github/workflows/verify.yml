@@ -21,8 +21,35 @@ jobs:
         with:
           node-version: 24
           package-manager-cache: false
-      - name: Verify ISA, Fox, race replays, renderers, shader and mesh oracles, web builds and links
+      - name: Verify both CPUs, toolchains, race replays, graphics, web builds and links
         run: python3 scripts/check.py
+  b32:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install RTL tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends iverilog verilator
+      - name: BFX2 loader, precise traps, SRAM, interrupts and the 32-bit top
+        working-directory: rtl
+        run: |
+          iverilog -g2012 -s b32 -o /tmp/b32.vvp *.v ../sim/b32.sv
+          vvp /tmp/b32.vvp
+          verilator --cc --exe --build -j 2 -Wno-WIDTH --top-module bitfox_system -GB32=1 --Mdir ../generated/obj32 ../sim/verilator.vlt *.v "$PWD/../sim/native32.cpp"
+          ../generated/obj32/Vbitfox_system
+      - name: Compare native display and PCM, arithmetic vectors and four neural racers
+        run: |
+          node sim/b32-capture.cjs
+          node sim/b32-check.cjs --stress
+          node sim/b32-race.cjs --video
   workbench:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

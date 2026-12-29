@@ -7,6 +7,8 @@ src=root/'generated'
 dst=root/'reports'
 names='isa program65 dashboard lab isa-check fox-check cli-check fox-stress fox-video fox-ui serial edges bus gameplay raster wide depth shader ridge course motor native-test shader-check mesh-check comparison race-regression ui ridge-ui dot-check inference duel'.split()
 
+names.extend('b32 b32-stress b32-video b32-cli b32-capture native32-test'.split())
+
 def get(name):
     return (src/name).read_bytes().decode('utf8').replace('\r\r\n','\n').replace('\r\n','\n')
 
@@ -27,7 +29,7 @@ if __name__=='__main__':
     if '921600 matching pixels' not in reports['native-test.log']:raise ValueError('top-level download')
     if '380800 PCM samples' not in reports['fox-video.log']:raise ValueError('Fox race A/B')
     summaries=[]
-    for n in 'bf_ppu bf_gpu bf_fragment bf_gpu6 bf_ride bf_motor6 bf_scan8 bf_scan bf_serial bf_soc bf_tmds bitfox_system'.split():
+    for n in 'bf_ppu bf_gpu bf_fragment bf_gpu6 bf_ride bf_motor6 bf_scan8 bf_scan bf_serial bf_soc bf_b32_soc bf_tmds bitfox_system'.split():
         log=get(n+'.log')
         begin=log.rindex('Executing CHECK pass')
         end=log.index('Executing JSON backend.',begin)+len('Executing JSON backend.')

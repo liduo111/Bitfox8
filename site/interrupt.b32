@@ -1,0 +1,24 @@
+; 让定时器在除法期间到期。中断只能在指令之间进入。
+; The handler records the return PC, interrupt cause and clock count.
+    LI r1, Handler
+    CSRW r1, VECTOR
+    MOVI r2, 7
+    LI r3, 987654321
+    MOVI r4, 6
+    CSRW r4, TIMER
+    EI
+    DIV r5, r3, r2
+Resume:
+    REM r6, r3, r2
+    DI
+    SW r5, zero, 0
+    SW r6, zero, 4
+    HLT
+Handler:
+    CSRR r8, EPC
+    CSRR r9, CAUSE
+    CSRR r10, CYCLES
+    SW r8, zero, 8
+    SW r9, zero, 12
+    SW r10, zero, 16
+    IRET

@@ -1,0 +1,40 @@
+; DMA 实验。初始化共享 SRAM，发起 4 个字的搬运，等待 IRQ。
+; CPU never copies the source words into the destination itself.
+    LI r1, 0x10000000
+    ADDI r2, r1, 64
+    LI r3, 0x40001000
+    LI r4, 0x11223344
+    MOVI r5, 4
+    MOVI r6, 0
+Fill:
+    ADD r7, r1, r6
+    SW r4, r7, 0
+    ADDI r4, r4, 1
+    ADDI r6, r6, 4
+    SLTI r7, r6, 16
+    BNE r7, zero, Fill
+    LI r8, Handler
+    CSRW r8, VECTOR
+    SW r1, r3, 0
+    SW r2, r3, 4
+    SW r5, r3, 8
+    MOVI r4, 1
+    EI
+    SW r4, r3, 12
+Wait:
+    BEQ r9, zero, Wait
+    DI
+    MOVI r6, 0
+ReadBack:
+    ADD r7, r2, r6
+    LW r8, r7, 0
+    SW r8, r6, 0
+    ADDI r6, r6, 4
+    SLTI r7, r6, 16
+    BNE r7, zero, ReadBack
+    HLT
+Handler:
+    CSRR r9, CAUSE
+    LW r10, r3, 12
+    SW r10, r3, 12
+    IRET

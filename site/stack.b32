@@ -1,0 +1,25 @@
+; 递归阶乘。把 10 改成 12，看看 SP 如何从 0x4000 向下移动。
+; 1..12 fit in one u32 result. Stream the return values to memory.
+    MOVI r1, 10
+    CALL Factorial
+    SW r1, zero, 0
+    HLT
+Factorial:
+    SLTI r2, r1, 2
+    BNE r2, zero, Base
+    ADDI sp, sp, -8
+    SW lr, sp, 4
+    SW r1, sp, 0
+    ADDI r1, r1, -1
+    CALL Factorial
+    LW r2, sp, 0
+    LW lr, sp, 4
+    ADDI sp, sp, 8
+    MUL r1, r1, r2
+    SHLI r3, r2, 2
+    SW r1, r3, 0
+    RET
+Base:
+    MOVI r1, 1
+    SW r1, zero, 4
+    RET
