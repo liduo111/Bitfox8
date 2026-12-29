@@ -69,7 +69,9 @@ const G7Host=(()=>{
     }
     function execute({args=[],capture=7,traffic=false,allowFault=false}={}){
       check(args.length<=8&&args.every(n=>Number.isInteger(n)&&n>=0&&n<=0xffffffff),'参数需要 0 至 8 个无符号字');
-      w.g7_capture(capture);
+      // Mode 0 disables sampling without clearing old rows. Arm an
+      // unused bit to clear the buffer before an untraced launch.
+      w.g7_capture(capture||8);
       let timing;
       try{
         timing=x.measure(()=>{
@@ -85,8 +87,11 @@ const G7Host=(()=>{
       const record=trace(),stats=counters();
       check(stats.done&&!stats.busy&&stats.state===timing.value,'G7 完成状态不稳定');
       if(stats.fault&&!allowFault){
-        const err=Error('G7 · W'+stats.faultWave+' PC '+stats.faultPC+' · '+G.fault[stats.fault]);
-        err.pc=stats.faultPC;err.stats=stats;err.record=record;throw err;
+        // A deadline can expire while all waves sleep or drain stores.
+        const where=stats.fault<8?'W'+stats.faultWave+' PC '+stats.faultPC:'T '+stats.cycles;
+        const err=Error('G7 · '+where+' · '+G.fault[stats.fault]);
+        if(stats.fault<8)err.pc=stats.faultPC;
+        err.stats=stats;err.record=record;throw err;
       }
       check(!(capture&1)||record.length+record.lost===stats.cycles,'G7 时钟轨迹不完整');
       return {stats,record,timing};
