@@ -7,7 +7,7 @@ src=root/'generated'
 dst=root/'reports'
 names='isa program65 dashboard lab isa-check fox-check cli-check fox-stress fox-video fox-ui serial edges bus gameplay raster wide depth shader ridge course motor native-test shader-check mesh-check comparison race-regression ui ridge-ui dot-check inference duel'.split()
 
-names.extend('b32 b32-stress b32-video b32-cli b32-capture native32-test b32-ui'.split())
+names.extend('b32 b32-stress b32-video b32-cli b32-capture native32-test b32-ui b32-vectors b32-cross'.split())
 
 def get(name):
     return (src/name).read_bytes().decode('utf8').replace('\r\r\n','\n').replace('\r\n','\n')
@@ -28,6 +28,8 @@ if __name__=='__main__':
     if 'PASS host INT8 closed loop' not in reports['ridge-ui.log']:raise ValueError('browser pilot')
     if '921600 matching pixels' not in reports['native-test.log']:raise ValueError('top-level download')
     if '380800 PCM samples' not in reports['fox-video.log']:raise ValueError('Fox race A/B')
+    if '476 race updates' not in reports['b32-cross.log']:raise ValueError('B32 RTL cross-check')
+    if '29245440 pixels per mode' not in reports['b32-video.log']:raise ValueError('B32 GPU replay')
     summaries=[]
     for n in 'bf_ppu bf_gpu bf_fragment bf_gpu6 bf_ride bf_motor6 bf_scan8 bf_scan bf_serial bf_soc bf_b32_soc bf_tmds bitfox_system'.split():
         log=get(n+'.log')

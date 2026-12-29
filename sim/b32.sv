@@ -112,9 +112,10 @@ module b32;
         while(!ready)tick;
     end endtask
     task next_frame;begin fire=1;tick;fire=0;end endtask
+    `include "../sim/b32-cross.svh"
     integer i,outs=0,transfers=0,presented=0,irqs=0;
     always @(posedge clk)begin
-        if(we)begin
+        if(we && !$test$plusargs("cross"))begin
             outs=outs+1;
             if(!commit || out_addr!==7 || out_data!==8'hfe)$fatal(1,"OUT duplicated or corrupt");
         end
@@ -124,6 +125,10 @@ module b32;
     end
     initial begin
         repeat(3)tick;
+        if($test$plusargs("cross"))begin
+            compare_programs;
+            $finish;
+        end
         reset=0;
         rd(P+44,32'h32584642,0);
         rd(32'h40002004,32'h00060600,0);
@@ -214,5 +219,8 @@ module b32;
         $display("PASS B32 precise alignment/bus faults and entry at 0xfffc after a 16,384-word AXI upload");
         $finish;
     end
-    initial begin repeat(150000)tick;$fatal(1,"B32 timeout pc=%h fault=%d",pc,reason);end
+    initial begin
+        repeat($test$plusargs("cross")?600000:150000)tick;
+        $fatal(1,"B32 timeout pc=%h fault=%d",pc,reason);
+    end
 endmodule

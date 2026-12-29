@@ -38,6 +38,9 @@ if args.rtl:
     for n in (['b32'] if args.b32_only else ['b32','serial','edges','isa','program65','dashboard','bus','gameplay','raster','wide','depth','shader','ridge','course','motor']):
         run('iverilog','-g2012','-s',n,'-o',gen/(n+'.vvp'),*sources,'../sim/'+n+'.sv',cwd=rtl)
         run('vvp',gen/(n+'.vvp'),cwd=rtl,log=n+'.log')
+        if n=='b32':
+            run('node','sim/b32-cross.cjs',log='b32-vectors.log')
+            run('vvp',gen/'b32.vvp','+cross',cwd=rtl,log='b32-cross.log')
     # A fresh output directory prevents stale translation units from older
     # Verilator partitioning decisions being linked into the test executable.
     from tempfile import TemporaryDirectory

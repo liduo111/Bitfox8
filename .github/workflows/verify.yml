@@ -43,6 +43,8 @@ jobs:
         run: |
           iverilog -g2012 -s b32 -o /tmp/b32.vvp *.v ../sim/b32.sv
           vvp /tmp/b32.vvp
+          (cd .. && node sim/b32-cross.cjs)
+          vvp /tmp/b32.vvp +cross
           verilator --cc --exe --build -j 2 -Wno-WIDTH --top-module bitfox_system -GB32=1 --Mdir ../generated/obj32 ../sim/verilator.vlt *.v "$PWD/../sim/native32.cpp"
           ../generated/obj32/Vbitfox_system
       - name: Compare native display and PCM, arithmetic vectors and four neural racers
