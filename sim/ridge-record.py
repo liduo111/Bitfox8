@@ -18,7 +18,7 @@ with TemporaryDirectory(dir=out,prefix='capture-') as tmp:
     subprocess.run(src+['-f','s16le','-ar','24000','-ac','1','-i',str(Path(tmp)/'drive.s16'),
                     '-vf','scale=1280:768:flags=neighbor','-c:v','libx264','-threads','4',
                     '-preset','fast','-crf','15','-pix_fmt','yuv420p','-c:a','aac','-b:a','96k',
-                    '-movflags','+faststart',str(out/'Bitfox8-V6.5-demo.mp4')],check=True)
+                    '-movflags','+faststart',str(out/'Bitfox8-V6.6-race.mp4')],check=True)
     if args.preview:
         subprocess.run(src+['-t','5.8','-filter_complex',
                        'trim=duration=5.8,fps=15,scale=320:192:flags=neighbor,split[a][b];'

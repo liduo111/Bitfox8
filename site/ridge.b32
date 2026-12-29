@@ -1,13 +1,13 @@
 ; 云脊竞速 / RIDGELINE  ·  B32 v1
-; Change 1 to 0 to use scalar MAC on the same model.
+; 将 USE_DOT 改成 0，切换到标量乘加。
 .equ USE_DOT, 1
 .equ BOOST_SPEED, 10
 .entry Boot
 
-; Private SRAM, byte addressed. 0..18 follow the original scene layout.
-; 24 math mode | 32 pad request | 36 decision cycles
-; 256..447 W1,W2 | 448..527 biases | 528..535 features
-; 536..551 hidden | 552..567 four signed 32-bit scores
+; 私有 SRAM 按字节寻址，0..18 沿用原版赛车布局。
+; 24 运算模式 | 32 按键 | 36 决策周期
+; 256..447 权重 | 448..527 偏置 | 528..535 输入
+; 536..551 隐藏层 | 552..567 四个有符号 32 位分数
 Boot:
     MOVI r1, USE_DOT
     SB r1, zero, 24

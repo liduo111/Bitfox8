@@ -7,7 +7,7 @@ src=root/'generated'
 dst=root/'reports'
 names='isa program65 dashboard lab isa-check fox-check cli-check fox-stress fox-video fox-ui serial edges bus gameplay raster wide depth shader ridge course motor native-test shader-check mesh-check comparison race-regression ui ridge-ui dot-check inference duel'.split()
 
-names.extend('b32 b32-stress b32-video b32-cli b32-capture native32-test'.split())
+names.extend('b32 b32-stress b32-video b32-cli b32-capture native32-test b32-ui'.split())
 
 def get(name):
     return (src/name).read_bytes().decode('utf8').replace('\r\r\n','\n').replace('\r\n','\n')

@@ -79,4 +79,5 @@ if args.browser:
     run(sys.executable,'sim/ui.py',log='ui.log')
     run(sys.executable,'sim/ridge-ui.py',log='ridge-ui.log')
     run(sys.executable,'sim/fox-ui.py',log='fox-ui.log')
-print('PASS  generated/Bitfox8-V6.5.html')
+    run(sys.executable,'sim/b32-ui.py',log='b32-ui.log')
+print('PASS  generated/Bitfox8-V6.6.html')
