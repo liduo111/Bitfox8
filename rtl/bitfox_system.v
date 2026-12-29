@@ -1,6 +1,6 @@
-// Board-independent V6.5 top. Provide a 25.2 MHz pixel clock and synchronous
+// Board-independent V6.6 top. Provide a 25.2 MHz pixel clock and synchronous
 // active-high reset. Buttons [5:0] brake, boost, B/back, A/ok, next, previous.
-module bitfox_system #(parameter integer STABLE=100800)(
+module bitfox_system #(parameter integer STABLE=100800, B32=0)(
     input wire clk,reset,input wire [5:0] raw,input wire gpu_select,shared_art,v6_select,
     output wire [15:0] rgb,output wire hs,vs,de,output wire [9:0] sx,sy,
     output wire [9:0] tmds_r,tmds_g,tmds_b,
@@ -71,33 +71,80 @@ module bitfox_system #(parameter integer STABLE=100800)(
         else if(boundary&&skip!=0)skip<=skip-1'b1;
     end
     bf_buttons #(.STABLE(STABLE),.WIDTH(6)) pads(clk,reset,fire,raw,level,hit);
-    bf_soc cpu(
-        .clk(clk),.reset(reset),.fire(fire),.buttons(level),.pressed(hit),
-        .cart(cart),.prefs(prefs),.paused(paused),.auto_mode(auto_mode),.running(running),
-        .ready(ready),.show(show),.commit(commit),.we(we),.pc(pc),.a(a),.x(x),
-        .addr(addr),.din(din),.dout(dout),.insn(insn),.cursor(cursor),.settings(settings),
-        .scene_addr(scene_addr),.cpu_fault(cpu_fault),
-        .extended(),.halted(),.program_mode(),.flags(),.fault_code(),.stack_depth(),
-        .retired(),.exec_clocks(),.private_ops(),.wait_clocks(),
-        .mesh_we(mesh_we),.mesh_addr(mesh_addr),.mesh_data(mesh_data),.mesh_control(mesh_control),
-        .frame_id(frame_id),
-        .v6_cycles(v6_cycles),.v6_writes(v6_writes),.shader_length(shader_length),
-        .code0(code0),.code1(code1),.code2(code2),.code3(code3),
-        .code4(code4),.code5(code5),.code6(code6),.code7(code7),
-        .video_status({22'd0,v6_active,f_busy,fifo_depth,gpu_active,live,g_busy,p_busy}),
-        .s_axi_awaddr(s_axi_awaddr), .s_axi_awprot(s_axi_awprot), .s_axi_awvalid(s_axi_awvalid),
-        .s_axi_wdata(s_axi_wdata), .s_axi_wstrb(s_axi_wstrb), .s_axi_wvalid(s_axi_wvalid),
-        .s_axi_bready(s_axi_bready), .s_axi_araddr(s_axi_araddr), .s_axi_arprot(s_axi_arprot),
-        .s_axi_arvalid(s_axi_arvalid), .s_axi_rready(s_axi_rready), .s_axi_awready(s_axi_awready),
-        .s_axi_wready(s_axi_wready), .s_axi_bvalid(s_axi_bvalid), .s_axi_bresp(s_axi_bresp),
-        .s_axi_arready(s_axi_arready), .s_axi_rvalid(s_axi_rvalid), .s_axi_rdata(s_axi_rdata),
-        .s_axi_rresp(s_axi_rresp),
-        .dev_present(dev_present), .dev_ready(dev_ready), .dev_error(dev_error), .dev_rdata(dev_rdata),
-        .dev_valid(dev_valid), .dev_write(dev_write), .dev_addr(dev_addr), .dev_wdata(dev_wdata),
-        .dev_strb(dev_strb), .dev_prot(dev_prot), .dma_busy(dma_busy), .dma_irq(dma_irq),
-        .tx_valid(tx_valid), .tx_write(tx_write), .tx_owner(tx_owner), .tx_resp(tx_resp),
-        .tx_addr(tx_addr), .tx_data(tx_data), .tx_strb(tx_strb), .tx_wait(tx_wait)
-    );
+    generate if(B32!=0)begin : wide_cpu
+        // Host-launched compute/racing build. The front panel still uses
+        // the low twelve word-PC bits. The BFX2 aperture exposes all 32.
+        wire [31:0] byte_pc;
+        wire [3:0] reason;
+        assign pc=byte_pc[13:2];
+        assign cpu_fault=|reason;
+        assign cart=3'd6;
+        assign prefs=0;
+        assign paused=0;
+        assign cursor=0;
+        assign settings=0;
+        assign auto_mode=0;
+        assign addr=scene_addr;
+        assign a=0;
+        assign x=0;
+        assign insn=0;
+        assign din=0;
+        bf_b32_soc cpu(
+            .clk(clk),.reset(reset),.fire(fire),.buttons(level),.pressed(hit),
+            .running(running),.ready(ready),.show(show),.commit(commit),.we(we),
+            .scene_addr(scene_addr),.dout(dout),.pc(byte_pc),.fault(reason),
+            .insn(),.valid(),.halted(),.reg_we(),.reg_dst(),.reg_data(),
+            .cycles(),.retired(),.stalls(),.redirects(),.timer(),.vector_pc(),.epc(),
+            .cause(),.irq_status(),.irq_take(),.waiting(),.address(),.wdata(),
+            .lanes(),.req(),.wr(),.ack(),.rdata(),
+            .mesh_we(mesh_we),.mesh_addr(mesh_addr),.mesh_data(mesh_data),.mesh_control(mesh_control),
+            .frame_id(frame_id),
+            .v6_cycles(v6_cycles),.v6_writes(v6_writes),.shader_length(shader_length),
+            .code0(code0),.code1(code1),.code2(code2),.code3(code3),
+            .code4(code4),.code5(code5),.code6(code6),.code7(code7),
+            .video_status({22'd0,v6_active,f_busy,fifo_depth,gpu_active,live,g_busy,p_busy}),
+            .s_axi_awaddr(s_axi_awaddr), .s_axi_awprot(s_axi_awprot), .s_axi_awvalid(s_axi_awvalid),
+            .s_axi_wdata(s_axi_wdata), .s_axi_wstrb(s_axi_wstrb), .s_axi_wvalid(s_axi_wvalid),
+            .s_axi_bready(s_axi_bready), .s_axi_araddr(s_axi_araddr), .s_axi_arprot(s_axi_arprot),
+            .s_axi_arvalid(s_axi_arvalid), .s_axi_rready(s_axi_rready), .s_axi_awready(s_axi_awready),
+            .s_axi_wready(s_axi_wready), .s_axi_bvalid(s_axi_bvalid), .s_axi_bresp(s_axi_bresp),
+            .s_axi_arready(s_axi_arready), .s_axi_rvalid(s_axi_rvalid), .s_axi_rdata(s_axi_rdata),
+            .s_axi_rresp(s_axi_rresp),
+            .dev_present(dev_present), .dev_ready(dev_ready), .dev_error(dev_error), .dev_rdata(dev_rdata),
+            .dev_valid(dev_valid), .dev_write(dev_write), .dev_addr(dev_addr), .dev_wdata(dev_wdata),
+            .dev_strb(dev_strb), .dev_prot(dev_prot), .dma_busy(dma_busy), .dma_irq(dma_irq),
+            .tx_valid(tx_valid), .tx_write(tx_write), .tx_owner(tx_owner), .tx_resp(tx_resp),
+            .tx_addr(tx_addr), .tx_data(tx_data), .tx_strb(tx_strb), .tx_wait(tx_wait)
+        );
+    end else begin : classic_cpu
+        bf_soc cpu(
+            .clk(clk),.reset(reset),.fire(fire),.buttons(level),.pressed(hit),
+            .cart(cart),.prefs(prefs),.paused(paused),.auto_mode(auto_mode),.running(running),
+            .ready(ready),.show(show),.commit(commit),.we(we),.pc(pc),.a(a),.x(x),
+            .addr(addr),.din(din),.dout(dout),.insn(insn),.cursor(cursor),.settings(settings),
+            .scene_addr(scene_addr),.cpu_fault(cpu_fault),
+            .extended(),.halted(),.program_mode(),.flags(),.fault_code(),.stack_depth(),
+            .retired(),.exec_clocks(),.private_ops(),.wait_clocks(),
+            .mesh_we(mesh_we),.mesh_addr(mesh_addr),.mesh_data(mesh_data),.mesh_control(mesh_control),
+            .frame_id(frame_id),
+            .v6_cycles(v6_cycles),.v6_writes(v6_writes),.shader_length(shader_length),
+            .code0(code0),.code1(code1),.code2(code2),.code3(code3),
+            .code4(code4),.code5(code5),.code6(code6),.code7(code7),
+            .video_status({22'd0,v6_active,f_busy,fifo_depth,gpu_active,live,g_busy,p_busy}),
+            .s_axi_awaddr(s_axi_awaddr), .s_axi_awprot(s_axi_awprot), .s_axi_awvalid(s_axi_awvalid),
+            .s_axi_wdata(s_axi_wdata), .s_axi_wstrb(s_axi_wstrb), .s_axi_wvalid(s_axi_wvalid),
+            .s_axi_bready(s_axi_bready), .s_axi_araddr(s_axi_araddr), .s_axi_arprot(s_axi_arprot),
+            .s_axi_arvalid(s_axi_arvalid), .s_axi_rready(s_axi_rready), .s_axi_awready(s_axi_awready),
+            .s_axi_wready(s_axi_wready), .s_axi_bvalid(s_axi_bvalid), .s_axi_bresp(s_axi_bresp),
+            .s_axi_arready(s_axi_arready), .s_axi_rvalid(s_axi_rvalid), .s_axi_rdata(s_axi_rdata),
+            .s_axi_rresp(s_axi_rresp),
+            .dev_present(dev_present), .dev_ready(dev_ready), .dev_error(dev_error), .dev_rdata(dev_rdata),
+            .dev_valid(dev_valid), .dev_write(dev_write), .dev_addr(dev_addr), .dev_wdata(dev_wdata),
+            .dev_strb(dev_strb), .dev_prot(dev_prot), .dma_busy(dma_busy), .dma_irq(dma_irq),
+            .tx_valid(tx_valid), .tx_write(tx_write), .tx_owner(tx_owner), .tx_resp(tx_resp),
+            .tx_addr(tx_addr), .tx_data(tx_data), .tx_strb(tx_strb), .tx_wait(tx_wait)
+        );
+    end endgenerate
     bf_ppu ppu(clk,!ready,cart,show&&!solo,we,addr,dout,p_busy,valid,pixel,wx,wy);
     bf_gpu gpu(.clk(clk),.reset(!ready),.start(show&&cart!=3&&!solo),.we(we),.shared_art(shared_art),
         .wa(scene_addr),.wd(dout),.cart(cart),.busy(g_busy),.valid(gpu_valid),

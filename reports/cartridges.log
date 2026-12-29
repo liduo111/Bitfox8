@@ -1,0 +1,19 @@
+PASS road words 143 generation 1 win 576 manual loss 187 return to launcher
+PASS orbit words 170 generation 2 win 1058 manual loss 476 return to launcher
+PASS bloom words 115 generation 3 win 391 manual loss 209 return to launcher
+PASS sky words 117 generation 4 win 352 manual loss 198 return to launcher
+PASS guard words 134 generation 5 win 262 manual loss 352 return to launcher
+PASS ridge words 239 generation 6 win 476 manual loss 71 return to launcher
+PASS six consecutive same-chip BFX1 uploads of the six original game sources, PC/A/X/flags, all RAM, instruction and cycle counts over 4614 dispatches
+PASS ridge.fox 476 updates, first place with 3 HP
+PASS ridge-turbo.fox 426 updates, first place with 3 HP
+PASS dot, 1756
+PASS 9 BFX1 files match their sources and execute on one B8 model
+PASS B32 ridge generation 1 words 541
+PASS B32 scalar generation 2 words 541
+PASS B32 packed generation 3 words 20
+PASS B32 stack generation 4 words 21
+PASS B32 interrupt generation 5 words 22
+PASS B32 copy generation 6 words 38
+PASS 6 BFX2 files match sources and disassembly and execute on one B32 model
+PASS Bitfox8-V6.6-cartridges.zip 15 compiled programs and sources, two CPUs

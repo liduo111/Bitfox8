@@ -1,0 +1,24 @@
+; 四组有符号 INT8，最低字节为第 0 路，累加器为 r3。
+; X = [-128, 2, -3, 127]     W = [-128, 4, 5, -1]
+; Bias = -100.  Verify all four lanes with scalar operations.
+    LI r1, 0x7FFD0280
+    LI r2, 0xFF050480
+    MOVI r3, -100
+    MOV r4, r3
+    DOT8 r3, r1, r2
+    SW r3, zero, 0
+
+    MOVI r5, 4
+Again:
+    SEXTB r6, r1
+    SEXTB r7, r2
+    MAC r4, r6, r7
+    SHRI r1, r1, 8
+    SHRI r2, r2, 8
+    ADDI r5, r5, -1
+    BNE r5, zero, Again
+    SW r4, zero, 4
+    BEQ r3, r4, Done
+    TRAP
+Done:
+    HLT

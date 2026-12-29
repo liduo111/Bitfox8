@@ -1,0 +1,4 @@
+PASS B32 live race, pad override, 32-bit decision 30, scalar frame, DOT8 breakpoint, multi-cycle step and CSV
+PASS B32 stack, timer and DMA IRQ, editable code, memory, instruction search, trap recovery, budget and BFX2 file round-trip
+PASS B32 complete browser race, 475 decisions, first place with 3 HP, retry, manual loss and exit
+PASS B32 deep links, 2-finger controls, release and cancellation, 320..1360 px, zero page errors

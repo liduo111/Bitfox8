@@ -1,10 +1,12 @@
 # Fox 1.0 · 从源码到一场赛车 / From source to the finish line
 
-[在线编译 · Open Fox](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.5.0) · [程序文件 · BFX1](isa65.md) · [赛车 · Ridgeline](ridge.md) · [核对结果 · Evidence](../reports/fox-video.log)
+Fox 1.0 targets the 8-bit CPU. For the new 32-bit assembler and BFX2 use the [B32 workbench](b32.md). Fox 的 BFX1 文件仍由原 8 位核运行。
+
+[在线编译 · Open Fox](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.6.0) · [程序文件 · BFX1](isa65.md) · [赛车 · Ridgeline](ridge.md) · [核对结果 · Evidence](../reports/fox-video.log)
 
 ## 改一行，跑两场
 
-打开 [Fox 工作台](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.5.0)。左侧是 [ridge.fox](../site/ridge.fox) 的全部驾驶逻辑，右侧是独立芯片模型的实时输出。浏览器在本地编译，离线版也可以运行。
+打开 [Fox 工作台](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.6.0)。左侧是 [ridge.fox](../site/ridge.fox) 的全部驾驶逻辑，右侧是独立芯片模型的实时输出。浏览器在本地编译，离线版也可以运行。
 
 1. 原版第 4 行是 `const u8 BOOST_SPEED = 10;`。向前追车时会用增压，时速表最高显示 300 km/h。
 2. 点「改到 360 km/h」。编辑器把 `10` 改成 `12`。此时旧预览会暂停。按 **Ctrl + Enter** 或点「编译」，新程序经过 AXI 写入预览芯片。两个版本的程序大小相同，校验值由 `BD12` 变为 `A935`。
@@ -13,7 +15,7 @@
 
 ![两份独立 CPU 和 GPU 在同一更新序号上的画面 / Separate chips, same update](../docs/images/fox-tunes.png)
 
-**Try it in English.** Open [the editor](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.5.0), change `BOOST_SPEED` on line 4 from 10 to 12 and press **Ctrl + Enter**. The preview starts a new run. Click **装载并运行** to upload into the main console. Leave the arrow keys alone to watch the CPU win. Steer with left/right, boost with up and brake with down. **打开文件** opens a local source or image. Save the source before reloading the page. **复位** on the console restores the built-in program.
+**Try it in English.** Open [the editor](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.6.0), change `BOOST_SPEED` on line 4 from 10 to 12 and press **Ctrl + Enter**. The preview starts a new run. Click **装载并运行** to upload into the main console. Leave the arrow keys alone to watch the CPU win. Steer with left/right, boost with up and brake with down. **打开文件** opens a local source or image. Save the source before reloading the page. **复位** on the console restores the built-in program.
 
 The editor, debugger and main console use distinct instances of the same compiled circuit. When the editor is open, the main game is suspended. Changing an expression does not patch the running RAM. Both the preview and main console load instructions through the host interface. The [side-by-side film](https://github.com/liduo111/Bitfox8/releases/download/v6.5.0/Bitfox8-V6.5-demo.mp4) pairs the two ROM variants by game update. The labels belong to the recording layout. The scanouts and engine samples come from the models.
 
@@ -32,7 +34,7 @@ void main() {
 }
 ~~~
 
-把这个小程序粘进「新建」即可验证，观察 `distance` 的值。要看完整赛车中同一句话，打开[指令调试](https://liduo111.github.io/Bitfox8/?lab=fox&tab=debug&v=6.5.0)，点击第 81 行 `distance += speed;`。出厂优化版的[地址表](../generated/ridge65.map.json)会把这行关联到下列四条指令。小程序的绝对地址会不同。
+把这个小程序粘进「新建」即可验证，观察 `distance` 的值。要看完整赛车中同一句话，打开[指令调试](https://liduo111.github.io/Bitfox8/?lab=fox&tab=debug&v=6.6.0)，点击第 81 行 `distance += speed;`。出厂优化版的[地址表](../generated/ridge65.map.json)会把这行关联到下列四条指令。小程序的绝对地址会不同。
 
 | PC | Word | Assembly | What runs on the CPU / 电路动作 |
 |---|---|---|---|
@@ -81,7 +83,7 @@ node tools/fox.cjs compile generated/demo.asm -o generated/reassembled.bfx --ent
 
 `--held` supplies a six-bit controller mask. `--budget` caps instructions per dispatch, default 65,536. `--target` selects an existing scene. Scene 3 belongs to the launcher. `--entry` is a word address for assembly. Fox starts at 0. `--json` includes RAM and counters when running, as well as variable values when compiling from source. A standalone image has no source names.
 
-[向量点积](https://liduo111.github.io/Bitfox8/?lab=fox&example=dot&v=6.5.0)的 [dot.fox](../site/dot.fox) 把两组各 8 个无符号字节逐对相乘，累加到 `u16 result`。结果是 1,756。点击 `MULF` 设置断点，可以观察高位写进 X、低位写进 A。优化后执行 166 条指令，关闭优化时为 273 条。带符号 INT8 网络和独立并行计算仍是[后续实验](compute.md)。
+[向量点积](https://liduo111.github.io/Bitfox8/?lab=fox&example=dot&v=6.6.0)的 [dot.fox](../site/dot.fox) 把两组各 8 个无符号字节逐对相乘，累加到 `u16 result`。结果是 1,756。点击 `MULF` 设置断点，可以观察高位写进 X、低位写进 A。优化后执行 166 条指令，关闭优化时为 273 条。带符号 INT8 网络和独立并行计算仍是[后续实验](compute.md)。
 
 ![Fox debugger at a multiplication / 乘法断点](../docs/images/fox-dot.png)
 

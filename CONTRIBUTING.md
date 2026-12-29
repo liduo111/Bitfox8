@@ -21,7 +21,7 @@ git diff
 
 Choose commands from the [test matrix](guides/verification.md). For new hardware behavior, add a directed scenario that fails on the old design. For a changed picture, explain why and compare the first differing sample before accepting a new reference capture.
 
-Open a pull request with the result, evidence, limits and rollback path. Check the changed files and all three Verify jobs (replay, workbench and RTL). Merge after the intended behavior and unchanged contracts are accounted for. Keep a link to the pull request in the relevant issue.
+Open a pull request with the result, evidence, limits and rollback path. Review the changed files and the four Verify jobs (replay, workbench, rtl and b32). Merge after the intended behavior and unchanged contracts are accounted for. Keep a link to the pull request in the relevant issue.
 
 ## Document the right thing once
 

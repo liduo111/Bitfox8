@@ -1,0 +1,7 @@
+PASS B32 encodings, assembler errors, BFX1 isolation, integrity checks and 16,384 arbitrary disassembled words
+PASS 48000 register ALU, full products, division, remainder and packed signed DOT8 oracle results
+PASS 1664 immediate, variable shift, sign extension and CLZ cases
+PASS 600 branch decisions, PC flush, call/return, r0, entry, cycle stepping, retirement and breakpoint
+PASS precise traps 1..8, local and AXI byte/half/word data, SRAM reset, inputs, sine and ordered SHOW
+PASS interrupt entry, precise divide, return to EPC, DMA completion and shared scratchpad
+PASS 64 KiB last instruction, staged partial / corrupt / excess images, live commit rejection and all 67 mnemonics

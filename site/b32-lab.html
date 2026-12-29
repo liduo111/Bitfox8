@@ -1,0 +1,113 @@
+<dialog id="b32Lab" aria-labelledby="bTitle">
+ <div class="bShell">
+  <div class="bTop">
+   <div class="bChip" aria-hidden="true"><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="6" width="20" height="20" rx="3"/><path d="M11 2v4m5-4v4m5-4v4M11 26v4m5-4v4m5-4v4M2 11h4m-4 5h4m-4 5h4m20-10h4m-4 5h4m-4 5h4M12 12h8v8h-8z"/></svg></div>
+   <h2 id="bTitle">B32 <span>处理器实验台</span></h2>
+   <span class="bRev">V6.6</span>
+   <div class="bFiles">
+    <button id="bOpen">打开文件</button><input type="file" id="bUpload" accept=".b32,.bfx2" hidden>
+    <button id="bSource" title="保存可编辑的汇编程序">↓ .b32</button>
+    <button id="bBinary" title="导出 BFX2 程序">↓ .bfx2</button>
+    <button id="bClose" data-close aria-label="关闭处理器实验台">×</button>
+   </div>
+  </div>
+  <div class="bControls">
+   <select id="bExample" aria-label="示例程序">
+    <option value="ridge">云脊竞速 · DOT8</option>
+    <option value="scalar">云脊竞速 · 标量 MAC</option>
+    <option value="packed">四路 INT8 点积</option>
+    <option value="stack">递归阶乘与栈</option>
+    <option value="interrupt">定时器中断</option>
+    <option value="copy">DMA 搬运</option>
+    <option value="blank">新建程序</option>
+   </select>
+   <button id="bBuild" title="重新汇编并运行 · Ctrl + Enter">汇编运行</button>
+   <button id="bPlay">暂停</button>
+   <button id="bReset" title="重新装载并停在程序入口">复位</button>
+   <div class="bSteps">
+    <button id="bClock" title="推进 1 个有效 CPU 时钟">单周期</button>
+    <button id="bStep" title="执行到下一条指令提交 · F10">单指令</button>
+    <button id="bFrame">下一帧</button>
+   </div>
+   <div id="bRunState">就绪</div>
+  </div>
+  <div class="bColumns">
+   <section class="bSourceBox">
+    <div class="bFilebar"><strong id="bFilename">ridge.b32</strong><span id="bOccupancy"></span>
+     <button id="bOriginal" title="恢复此示例原始程序">还原</button></div>
+    <div class="bEditor">
+     <div id="bGutter" aria-hidden="true"></div>
+     <div class="bCode">
+      <textarea id="bEditor" aria-label="B32 汇编源程序" spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off"></textarea>
+      <div id="bInk" aria-hidden="true"></div>
+     </div>
+    </div>
+    <div class="bSourceEnd"><button id="bBreak" title="在光标行设置或移除断点 · F9">设断点</button><button id="bFollow">定位 PC</button><span id="bBreakpoint">点击行号设断点</span></div>
+   </section>
+   <section class="bRight">
+    <nav class="bTabs" aria-label="实验视图">
+     <button data-b-tab="source">源码</button>
+     <button data-b-tab="live" aria-pressed="true">实况</button>
+     <button data-b-tab="debug">单步调试</button>
+     <button data-b-tab="compare">性能对比</button>
+     <button data-b-tab="manual">指令</button>
+    </nav>
+    <div class="bPane" id="bLive" data-b-pane="live">
+     <div class="bScreen">
+      <canvas width="320" height="192" id="bScreen" aria-label="V6 GPU 输出"></canvas>
+      <div id="bCover">程序尚未提交画面</div>
+     </div>
+     <div class="bLiveMeta"><span id="bSceneName"></span><span id="bPad" title="按住方向键可接管。松开后由 B32 上的神经网络继续驾驶。"></span><span id="bFrameNo"></span><button id="bSound" aria-pressed="false" title="播放由 bf_motor6 生成的 24 kHz 引擎声">引擎声 关</button></div>
+     <div class="bCounters">
+      <div><span>CPU 本帧</span><strong id="bCycles">—</strong></div>
+      <div><span>网络决策</span><strong id="bDecision">—</strong></div>
+      <div><span>GPU 绘制</span><strong id="bGpu">—</strong></div>
+     </div>
+     <div id="bNeural">
+      <div class="bPredict"><strong>INT8 <span>8 → 16 → 4</span></strong><span id="bIntent"></span><button id="bThirty">看第 30 次决策</button></div>
+      <div class="bScores">
+       <div>左转<b></b></div><div>保持<b></b></div><div>右转<b></b></div><div>增压<b></b></div>
+      </div>
+      <div id="bTouch" role="group" aria-label="赛车控制">
+       <button data-b-key="1" aria-label="左转">←</button>
+       <button data-b-key="2" aria-label="右转">→</button>
+       <button data-b-key="32">制动</button>
+       <button data-b-key="16">增压</button>
+      </div>
+      <p id="bExplain">前三个分数决定方向，第四项为正时请求增压。</p>
+     </div>
+    </div>
+    <div class="bPane" id="bDebug" data-b-pane="debug" hidden>
+     <div class="bPipeline">
+      <div><span>PC · 字节地址</span><b id="bPC"></b></div><div><span id="bPhase"></span><b id="bInsn"></b></div>
+     </div>
+     <div id="bStats"></div><div id="bEvent"></div>
+     <div class="bGroup"><h3>寄存器 <span>16 × 32 位</span></h3><button id="bRadix">有符号十进制</button></div>
+     <div id="bRegs"></div>
+     <div class="bGroup"><h3>私有 RAM</h3><label>地址 <input id="bAddr" spellcheck="false" value="0x0000" aria-label="SRAM 起始字节地址"></label><button id="bZero">起始</button><button id="bLogits">分数</button><button id="bStack">栈顶</button></div>
+     <div id="bMemory"></div>
+     <div class="bGroup"><h3>提交记录 <span>最近 12 条</span></h3><button id="bTraceSave">导出 CSV</button></div>
+     <div id="bTrace"></div>
+    </div>
+    <div class="bPane" id="bCompare" data-b-pane="compare" hidden>
+     <div class="bHeading">云脊竞速 · 每次神经网络决策</div>
+     <p>固定赛道回归记录。每条路径由对应的 RTL 处理器独立运行 475 次推理。</p>
+     <div id="bBench"></div>
+     <div class="bResults"><b>475 / 475 次一致</b><span>第 440 次更新升至第一名</span><span>476 次更新完赛 · 3 HP</span></div>
+     <h3>同一条指令里的四次乘法</h3>
+     <div id="bLanes"></div>
+     <p>DOT8 把两个 32 位寄存器各拆成四个带符号的字节，将四组乘积累加到目标寄存器。标量版逐个加载字节并执行 MAC。</p>
+     <p>周期包括读车况、计算、选择按键与返回。排除启动、其余游戏逻辑和 GPU 绘制。旧核的两种写法使用不同的存储策略。仿真计数不能换算成实板倍速。</p>
+     <button id="bTryDot">单步看 DOT8</button>
+    </div>
+    <div class="bPane" id="bManual" data-b-pane="manual" hidden>
+     <div class="bGroup"><h3>B32 v1 · 67 条硬件指令</h3><input type="search" id="bFilter" placeholder="搜索指令" aria-label="搜索指令"></div>
+     <p>每条 4 字节。r0 恒为 0，sp 是 r13，fp 是 r14，lr 是 r15。存取顺序为寄存器、基址、字节偏移。点源码行号设置一个断点，按 F10 单步。</p>
+     <p>程序 64 KiB，私有 RAM 0x0000–0x3FFF，共享 RAM 从 0x10000000 起。分支使用标签或绝对字节地址。LI、MOV、CALL、J、RET 是伪指令。</p>
+     <div id="bOps"></div>
+    </div>
+   </section>
+  </div>
+  <div class="bBottom"><span id="bNote" role="status"></span><span>RTL 仿真　·　32 位　·　AXI4-Lite</span></div>
+ </div>
+</dialog>

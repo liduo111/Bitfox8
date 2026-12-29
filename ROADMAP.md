@@ -1,6 +1,6 @@
 # Roadmap · 路线图
 
-[V6.5 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v6.5.0) · [What shipped · 已发布](CHANGELOG.md)
+[V6.6 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v6.6.0) · [What shipped · 已发布](CHANGELOG.md)
 
 Completed work links to verification. Open items are proposals without a fixed schedule or board. 已完成的任务附验证记录，其余为候选实验。
 
@@ -70,12 +70,21 @@ The [V5.5 interface](guides/bus.md) is the starting point. V5.5 已具备控制�
 - [ ] Measure signed fixed-point arithmetic, RAM pressure and spill cost on a second non-graphics workload. 用带符号的数值程序量化现有指令与内存的限制。
 - [ ] Compile color expressions into the two temporary registers and eight slots of the fragment ISA. 像素表达式超出寄存器或指令容量时给出诊断。
 - [ ] Define buffer layouts and upload, dispatch, wait and readback on one queue. 用同一接口切换软件参考与硬件实现，核对每一步的输出。
-- [ ] Replay the 475 decisions with a signed dot-product engine. Count transfers and stalls, then test a second workload before committing to a general compute ISA. 先测两类负载，再决定是否引入通用内核和线程模型。
+- [x] Replay all 475 decisions with signed [CPU DOT8](reports/b32-video.log). 已在同一颗 B32 上比较标量和四路实现，保留两个旧核基线。
+- [ ] Count traffic and wait states on a second workload before choosing a GPU compute model or a dedicated tensor unit. 先测第二类任务的访存与等待，再决定通用计算和专用单元的分工。
 
 [Arithmetic experiment and proposed API · 实验与接口草案](guides/compute.md)
 
+## H · B32 processor and compiler / 32 位处理器与编译器
+
+- [x] Deliver a [selectable CPU](guides/b32.md), [BFX2 loader](reports/b32.log) and [CLI](reports/b32-cli.log). 核对中断、精确异常、最大程序和双槽切换。
+- [x] Cross-check the [browser model and RTL](reports/b32-cross.log) and preserve the default 8-bit console. 逐周期验证算术、递归和设备程序，逐次验证整场比赛。
+- [ ] Proposed V6.7 milestone. Specify a B32 calling convention, argument and return registers, callee saves and stack alignment. 用递归、嵌套调用、溢出和栈边界测试约定。
+- [ ] Add a Fox compiler target for signed and unsigned B32 arithmetic and arrays. Preserve explicit BFX1 output. 用小程序验证 32 位整数、数组偏移和函数调用，保留 8 位编译路径。
+- [ ] Compare compiled and handwritten Ridgeline on identical weights and inputs. Check all hidden values, actions and frames. 编译器先生成标量代码，再尝试 DOT8，记录代码尺寸、栈峰值、溢出到内存的次数和周期。
+
 ## Later questions · 长期方向
 
-Which programs reach the 240-byte private RAM limit first? Which operations would justify a dedicated accelerator? Start with a measured workload before changing the ISA.
+Which second workload stresses 16 KiB of local memory? When would a dedicated accelerator save enough cycles to justify moving its operands?
 
-什么样的程序会先用完 240 字节私有 RAM？哪些计算值得加入专用加速器？先测量工作负载，再决定是否改变指令集。
+哪种任务会先用完 16 KiB 局部存储？专用加速器节省的计算周期是否足以抵消搬运开销？

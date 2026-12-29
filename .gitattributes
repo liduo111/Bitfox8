@@ -1,6 +1,7 @@
 * text=auto eol=lf
 *.bin binary
 *.bfx binary
+*.bfx2 binary
 *.565 binary
 *.wasm binary
 *.png binary

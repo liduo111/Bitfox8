@@ -12,11 +12,14 @@
 ```powershell
 .\probe.ps1 -Board kv260
 .\probe.ps1 -Board pynq-z2 -Core current
+.\probe.ps1 -Board kv260 -Core b32
 ```
 
 `-Core current` 强制使用仓库里的 `rtl/bitfox8.v`，找不到该文件时直接报错。`-Core legacy` 显式选择预检工具内的旧内核，仅用于历史对比。默认 `-Core auto` 根据工程目录选择。
 
-脚本每次在 `runs` 下建立新目录。成功时会留下 Vivado 日志、资源报告 `utilization.rpt` 和综合检查点 `bitfox8_ooc.dcp`。没有找到 Vivado 时返回 4，不会生成成功报告。请优先使用较短的英文解压路径。
+`-Core b32` 选择 V6.6 的 [32 位处理器](../../rtl/bitfox32.v)，同时检查 `b32_math.v` 和 `b32_isa.vh`。这项测试只覆盖 CPU 内核与算术单元，不含片上存储和总线。
+
+脚本每次在 `runs` 下建立新目录。成功时会留下 Vivado 日志、资源报告 `utilization.rpt` 和综合检查点 `bitfox8_ooc.dcp` 或 `bitfox32_ooc.dcp`。没有找到 Vivado 时返回 4，不会生成成功报告。请优先使用较短的英文解压路径。
 
 也可从独立的空工作目录直接调用 Vivado 运行 Tcl。输出写入当前工作目录。
 

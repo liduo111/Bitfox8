@@ -1,0 +1,9 @@
+arithmetic 3699 words, 10515 cycles
+trap 2 words, 3 cycles
+packed 20 words, 50 cycles
+stack 21 words, 184 cycles
+interrupt 22 words, 92 cycles
+copy 38 words, 136 cycles
+scene 5 words, 9 cycles
+ridge 541 words, 476 updates
+PASS B32 observations prepared for 10989 cycles, all 67 opcodes and 476 race updates

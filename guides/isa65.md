@@ -1,5 +1,7 @@
 # Bitfox 8 ISA 6.5 · 指令集与程序装载
 
+This contract remains active for the 8-bit build in V6.6. The optional 32-bit build has its own [B32 instruction set and BFX2 format](b32.md). 本页适用于原 8 位核，B32 程序需使用对应的汇编器与装载窗口。
+
 [Fox](fox.md) · [CPU RTL](../rtl/bitfox8.v) · [指令编码 / Assembler](../site/machine.js) · [SoC](../rtl/bf_soc.v) · [AXI](bus.md) · [Loader RTL](../rtl/bf_program.v) · [BFX1 host](../site/program.js)
 
 ## 程序、数据与时间 / Execution model

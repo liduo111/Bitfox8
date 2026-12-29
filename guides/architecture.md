@@ -1,8 +1,12 @@
-# Architecture notes · V6.5
+# Architecture notes · V6.6
 
 [Home](../README.md) · [中文硬件手册](hardware.zh-CN.md) · [Reproduce the tests](verification.md)
 
-## Processor and memory
+## Two processor targets
+
+The [system top](../rtl/bitfox_system.v) chooses the CPU at elaboration. `B32=0` keeps the menu, BFX1 programs and the 8-bit memory map below. `B32=1` selects the [32-bit core and BFX2 loader](b32.md). It boots over host AXI, uses 16 KiB of byte-addressed private RAM and exposes the existing racing scene. Each uses a single core, the shared memory fabric, DMA, rendering and audio. Their executable formats and loader addresses are distinct. The [cross-check](../reports/b32-cross.log) and [pin comparison](../reports/b32-capture.log) cover the new target.
+
+## Default 8-bit processor and memory
 
 [Bitfox 8](../rtl/bitfox8.v) is an 8-bit Harvard core with a program counter, accumulator A, index X, zero flag Z and carry flag C. An enabled rising edge commits one instruction. Program fetch uses classic ROM, built-in Fox firmware or a synchronous writable slot. Extended operations on the 240 private bytes have a single-cycle path. Bus loads, stores, memory ALU operations and SHOW hold PC until a successful response from the [AXI4-Lite fabric](bus.md). Writes to the private scene commit on that edge. The core can wait while the graphics unit owns the frame.
 

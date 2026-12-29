@@ -20,6 +20,65 @@ Estimated logic cells 552
   MUXF8         5
   RAM32M        2
 
+bitfox32
+read_verilog -sv bitfox32.v b32_math.v; synth_xilinx -family xc7 -top bitfox32 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 1634
+  CARRY4        198
+  DSP48E1       8
+  FDRE          436
+  INV           170
+  LUT2          592
+  LUT3          284
+  LUT4          368
+  LUT5          713
+  LUT6          269
+  RAM32M        16
+
+b32_program
+read_verilog -sv b32_program.v; synth_xilinx -family xc7 -top b32_program -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 244
+  CARRY4        17
+  FDRE          130
+  INV           3
+  LUT2          49
+  LUT3          25
+  LUT4          36
+  LUT5          67
+  LUT6          116
+  RAMB36E1      32
+
+b32_sram
+read_verilog -sv b32_sram.v; synth_xilinx -family xc7 -top b32_sram -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 28
+  FDRE          1
+  LUT2          35
+  LUT3          13
+  LUT5          4
+  RAMB36E1      4
+
+bf_b32_soc
+read_verilog -sv bf_b32_soc.v bitfox32.v b32_math.v b32_program.v b32_sram.v bf_fabric.v bf_axil.v bf_dma.v bf_shader_regs.v; synth_xilinx -family xc7 -top bf_b32_soc -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 3098
+  CARRY4        294
+  DSP48E1       8
+  FDRE          1919
+  FDSE          3
+  INV           183
+  LUT2          856
+  LUT3          485
+  LUT4          580
+  LUT5          1246
+  LUT6          787
+  MUXF7         34
+  MUXF8         17
+  RAM256X1S     128
+  RAM32M        16
+  RAMB36E1      36
+
 bf_program
 read_verilog -sv bf_program.v; synth_xilinx -family xc7 -top bf_program -noiopad -noclkbuf; check -assert; stat -tech xilinx
 Yosys 0.72+141 / af1f8ac0d
