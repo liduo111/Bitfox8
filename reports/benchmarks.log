@@ -1,5 +1,8 @@
 PASS ridge all seven kits match source, listing, program, results and calibrated counts
 PASS matrix all seven kits match source, listing, program, results and calibrated counts
+PASS 475 decisions and 476 update costs per build, 8192 timestamped writes for eight matrix kernels
 PASS ridge all seven kits match source, listing, program, results and calibrated counts
 PASS matrix all seven kits match source, listing, program, results and calibrated counts
-PASS Bitfox8-V6.8-benchmarks.zip 44 files, 14 executable BFX2 controls
+PASS 475 decisions and 476 update costs per build, 8192 timestamped writes for eight matrix kernels
+PASS Python replay of 475 signed actions, 14 totals, 1024 products and 8192 store time bounds
+PASS Bitfox8-V6.8-benchmarks.zip 46 files, 14 executable BFX2 controls
