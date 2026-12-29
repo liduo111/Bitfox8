@@ -13,3 +13,7 @@ split_var -module "bf_shader8" -var "src"
 split_var -module "bf_shader8" -var "params"
 split_var -module "bf_shader8" -var "a"
 split_var -module "bf_shader8" -var "b"
+// The N75 result mux reads two children of strictly greater index.
+// Split the array into its constant-index nodes so the older dependency
+// graph sees log2(R) feed-forward layers instead of one self-edge.
+split_var -module "bf_n75_sink" -var "tree"
