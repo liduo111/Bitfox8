@@ -1,0 +1,5 @@
+PASS bank layout switch, sampled grants, retries, CSV and single-cycle controls
+PASS five DMA sizes, single-word and independent ticket counters
+PASS 100 real batch scores, serial and prefetch matrix, alternate seed, 65536-byte readback and per-tile export
+PASS 45 layout checks from 320 to 1920 px and cancellation on close
+PASS self-booting Fox 2 matrix, 524288 DOT8 and zero page errors

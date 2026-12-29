@@ -1,4 +1,6 @@
-# Bitfox 8 V6.6 · SoC bus / 总线接口规范
+# Bitfox 8 V6.9 · SoC bus / 总线接口规范
+
+[V6.9 shared data path / 共享内存与高速通路](fabric.md) · Probe bit 6 of `FEATURES` before accessing `0x20000000` or `0x40006000`. The 32-bit control fabric below retains its original device map. B32 adds a separate 128-bit burst target and two native ports. 旧的 DMA 和 4 KiB 共享区仍按下文工作。
 
 [看游戏记录](https://liduo111.github.io/Bitfox8/?game=road&bus=game) · [Run DMA](https://liduo111.github.io/Bitfox8/?bus=dma) · [Fault injection](https://liduo111.github.io/Bitfox8/?bus=fault) · [RTL map](../rtl/bf_map.vh) · [Tests](../sim/bus.sv) · [Report](../reports/bus.log)
 
@@ -110,7 +112,7 @@ Program SRC, DST and COUNT while idle. Write START last. DMA raises `dma_irq` wh
 
 ### Monitor / 诊断
 
-Offsets from 40002000 are 00 ID = 42463835, 04 VERSION = 00060500 for Bitfox 8 or 00060600 for B32, 08 FEATURES (bits 0–5 for shared RAM, DMA, host, device present, V6 and the program loader), 0C completions, 10 bus errors, 14 extra target wait cycles, 18 last failing address, 1C video status. The latter has PPU busy, V5 busy, display live and selected V5 in bits 0–3, V5 FIFO depth in bits 7–4, V6 busy in bit 8 and selected V6 in bit 9. Counters wrap at 32 bits. Each monitor read sees the count before its own completion. In the browser's isolated experiment the video input is tied to zero. Full video status is wired at the system top.
+Offsets from 40002000 are 00 ID = 42463835, 04 VERSION = 00060500 for Bitfox 8 or 00060600 for B32, 08 FEATURES (bits 0–5 for shared RAM, DMA, host, device present, V6 and the program loader, bit 6 for the B32 shared-memory extension), 0C completions, 10 bus errors, 14 extra target wait cycles, 18 last failing address, 1C video status. The latter has PPU busy, V5 busy, display live and selected V5 in bits 0–3, V5 FIFO depth in bits 7–4, V6 busy in bit 8 and selected V6 in bit 9. Counters wrap at 32 bits. Each monitor read sees the count before its own completion. In the browser's isolated experiment the video input is tied to zero. Full video status is wired at the system top.
 
 ### CPU programs / 程序装载
 
@@ -147,7 +149,7 @@ The CPU's pointer window and host can each program these registers. Use one uplo
 3. Use the external AXI manager port for shared data. Keep AXI VALID inputs low and tie unused inputs to zero when no initiator is attached. With no peripheral, tie `dev_present`, `dev_ready`, `dev_error` and `dev_rdata` low. Cross clock domains through a dedicated bridge if needed.
 4. For a future tensor accelerator test, agree on input/output buffer ownership, arithmetic and completion rules, compare to a software reference, then measure traffic. Large textures, weights and framebuffers will need a separate bandwidth evaluation.
 
-第一款加速器可在 50000000 窗口实现启动、参数、状态寄存器，用外部 AXI 主端口读写共享 SRAM。外设必须在 32 拍内接收命令，长计算通过状态寄存器汇报。不能等整次计算结束才接收启动写入。当前 GPU 继续使用本地显示列表和独立显存。像素扫描和指令 ROM 有自己的通路。V6 没有实现突发总线、缓存一致性、DDR 控制器或 NPU。
+第一款加速器可在 50000000 窗口实现启动、参数、状态寄存器，用 B32 的 [P6 或 P7](fabric.md) 读写共享区。外设必须在 32 拍内接收命令，长计算通过状态寄存器汇报。不能等整次计算结束才接收启动写入。当前 GPU 继续使用本地显示列表和独立显存。像素扫描和指令 ROM 有自己的通路。V6.9 支持独立的 AXI4 突发数据端口，尚无缓存一致性协议、DDR 控制器或 NPU。
 
 ## Evidence / 验收
 

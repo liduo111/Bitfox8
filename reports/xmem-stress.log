@@ -1,0 +1,6 @@
+PASS AXI4 all 256 KiB, 64 pages, split bursts, masks, atomics at both ends and decoder errors
+PASS 2048 seeded 2D copies and fills, 1912 tails, 515 fills, 13431 rows, 3319064 bytes, entire aperture including padding verified
+PASS 38 invalid submissions with zero traffic, 128 KiB copy, 4096 rows, 256 KiB single-row fill
+PASS CPU / host queue ownership, private endpoint guard, subword atomic traps, busy launch and relaunch cleanup
+PASS B32 interrupt handler reads CAUSE 2 and completion tag, clears level and returns
+PASS Fox fabric type checks, private helper isolation, runtime traps, atomic ordering, tagged 15-byte transfers and guards

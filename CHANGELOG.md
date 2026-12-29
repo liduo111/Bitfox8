@@ -6,6 +6,16 @@
 
 No user-visible changes recorded yet. 当前没有待发布的用户可见变更。
 
+## [V6.9.0](https://github.com/liduo111/Bitfox8/releases/tag/v6.9.0) · 2026-12-29
+
+[SoC 实验台 / Memory scope](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&v=6.9.0) · [接口 / Contract](guides/fabric.md) · [Measurements / 计时](generated/fabric.json)
+
+- B32 gains [256 KiB of banked SRAM](rtl/bf_banks.v), a [128-bit AXI4 burst target](rtl/bf_axi128.v), two native sockets and atomic add / swap. 旧控制总线、4 KiB 共享区与原有 DMA 保留。默认配置仍是 B8，两种配置各有一个 CPU 核。
+- [Two queued DMA engines](rtl/bf_xdma.v) move 2D tiles with strides, tail masks, completion tags and interrupts. 在 1 KiB 对照中，配置到轮询完成从 1,551 拍降到 93 拍。包含主机输入和读回的往返从 3,093 拍降到 247 拍。
+- [Fox 2](site/lib/fabric.fox2) adds shared transfers, tickets, locks and aligned DOT8 reductions up to 128 elements. 新增 [128 × 128 矩阵](site/tiles.fox2)和[批量推理](site/batch.fox2)，共 25 份可装载程序。批量推理需要主机提供输入。
+- [Seven CI jobs](.github/workflows/verify.yml) now include [independent matrix execution](reports/nativemem-test.log), [stress traffic](reports/xmem-stress.log) and [five interactive experiments](reports/soc-ui.log). 在图形扫描期间同时运行 DMA 和两个取号端口，核对 [921,600 个像素和 2,400 个音频样本](reports/b32-capture.log)。
+- [Resource estimates](reports/xc7-blocks.txt) cover separate modules. 模块综合数字未覆盖整机布线或板上时序。现阶段仍由 B32 执行神经网络和矩阵计算。
+
 ## [V6.8.0](https://github.com/liduo111/Bitfox8/releases/tag/v6.8.0) · 2026-12-29
 
 [手写数字 / Sketchpad](https://liduo111.github.io/Bitfox8/?lab=fox2&example=digits&sample=3&v=6.8.0) · [运行库 / Runtime](guides/runtime.md) · [计时 / Measurements](generated/fox2-runtime.json)

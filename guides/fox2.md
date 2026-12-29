@@ -1,16 +1,18 @@
 # Fox 2.0 · B32 编译器、调试与测量 / Compiler and runtime contract
 
-[工作台 · Editor](https://liduo111.github.io/Bitfox8/?lab=fox2&v=6.8.0) · [示例 · Programs](../site/ridge.fox2) · [B32](b32.md) · [8 位 Fox 1.0](fox.md) · [验证方法 · Verification](verification.md)
+[V6.9 共享内存 / Shared arrays](fabric.md) · `use fabric;` adds checked DMA transfers, tickets and locks. The [128 × 128 example](https://liduo111.github.io/Bitfox8/?lab=fox2&example=tiles&v=6.9.0) boots independently. 批量推理需要上传输入包，在 [SoC 实验台](https://liduo111.github.io/Bitfox8/?lab=soc&mode=digits&v=6.9.0)直接运行。命令行可用 `--xmem-in`、`--xmem-out` 和 `--range`。
+
+[工作台 · Editor](https://liduo111.github.io/Bitfox8/?lab=fox2&v=6.9.0) · [示例 · Programs](../site/ridge.fox2) · [B32](b32.md) · [8 位 Fox 1.0](fox.md) · [验证方法 · Verification](verification.md)
 
 [V6.8 运行库与实验 / Runtime](runtime.md) · `use` 引入内存、定点数学、张量或协作任务库。调试时从 **标准库** 选择模块。The linker keeps reachable functions and maps compiled instructions back to each source file. `--profile` adds per-function counts. Use `--keys` with a byte stream for input replay.
 
 ## 从一行乘法开始 / Follow one multiply
 
-1. 打开[五元素点积](https://liduo111.github.io/Bitfox8/?lab=fox2&break=dot&v=6.8.0)，停在 `sum += x[i] * w[i]`。查看右边四个乘积。两组 −128 相乘产生正数 16,384。
+1. 打开[五元素点积](https://liduo111.github.io/Bitfox8/?lab=fox2&break=dot&v=6.9.0)，停在 `sum += x[i] * w[i]`。查看右边四个乘积。两组 −128 相乘产生正数 16,384。
 2. 点 **生成汇编**。这四组乘法和累加对应同一条 `DOT8`。点 **单指令**，r1 从 −100 变为 16,150。点 **继续**，第五项乘加 −7 × 6 后内存里的结果是 16,108。
-3. 选 **标量**，同一段源码会使用单路乘加。点 **内存**，核对 `result` 所在的字。试试[递归](https://liduo111.github.io/Bitfox8/?lab=fox2&example=stack&v=6.8.0)，观察栈峰值 160 字节。
+3. 选 **标量**，同一段源码会使用单路乘加。点 **内存**，核对 `result` 所在的字。试试[递归](https://liduo111.github.io/Bitfox8/?lab=fox2&example=stack&v=6.9.0)，观察栈峰值 160 字节。
 
-[![一次指令消耗四对有符号字节 · Four signed lanes in the debugger](../docs/images/fox2-step.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&break=dot&v=6.8.0)
+[![一次指令消耗四对有符号字节 · Four signed lanes in the debugger](../docs/images/fox2-step.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&break=dot&v=6.9.0)
 
 On that deep link the processor is stopped **before** the first DOT8. Toggle **生成汇编** for the generated listing. **F10** retires one instruction, including any wait cycles. **F9** or a line number toggles a breakpoint. With loop expansion a line can map to several PCs. The source breakpoint uses its first instruction or the next executable source line. Choose a specific occurrence in assembly to be exact. The trace CSV covers the most recent 64 retired instructions. **Ctrl + Enter** rebuilds the editor contents and **Ctrl + S** downloads the source. Save before refreshing the page.
 
@@ -75,7 +77,7 @@ Arguments are evaluated before ABI moves. Each function reserves local arrays, s
 | `--scalar` | Disable automatic DOT8. Eligible arithmetic can use MAC, including four-column tiles. Explicit intrinsics remain explicit. |
 | `--no-opt` | Keep type checking, constant evaluation, ABI and register allocation. Disable structural loop rewrites, load reuse and store forwarding. |
 
-[循环分析](../site/fox2-loops.js)要求可识别的从 0 开始、步长 1 的计数循环，循环体不能额外修改计数器。识别 32 位局部累加器上的两个连续 `i8` 数组乘积。内层最多 64 项，证明两个输入的边界和起点对齐后才合并，剩余 1…3 项走标量路径。达不到条件就保留标量运算或普通循环。四列分块还要求独立、连续的输出和一份可共享的输入。当前这些规则只覆盖部分写法。
+[循环分析](../site/fox2-loops.js)要求可识别的从 0 开始、步长 1 的计数循环，循环体不能额外修改计数器。识别 32 位局部累加器上的两个连续 `i8` 数组乘积。对齐的四路向量路径内层最多 128 项，其他归约优化最多 64 项，证明两个输入的边界和起点对齐后才合并，剩余 1…3 项走标量路径。达不到条件就保留标量运算或普通循环。四列分块还要求独立、连续的输出和一份可共享的输入。当前这些规则只覆盖部分写法。
 
 The [type checker](../site/fox2-check.js), [lowering](../site/fox2.js) and allocator share source locations. No optimized path depends on the sample name. Unrolling trades instruction memory for fewer branches and loads. Register pressure and code size can outweigh those savings in other programs. The compiler emits no floating-point, GPU or network-specific escape.
 
@@ -96,7 +98,7 @@ The [type checker](../site/fox2-check.js), [lowering](../site/fox2.js) and alloc
 - The difference is `100 × (Fox / control − 1)` using unrounded counts. For the two kernels, Fox fast needs 30.87% and 53.93% fewer clocks than the original DOT8 programs. Against the newly tuned controls it uses 0.79% and 0.31% more. Neither fast build spills. See [stats](../generated/fox2-stats.json). These comparisons describe the named inputs and model only.
 - 计时用两次读取 CYCLES 的差再减一，排除计数器读取自身。用[提交记录](../site/fox2-profile.js)核对每次采样。两种模式的 CPU 调度差异不会自动改变 GPU 的 21,084,512 拍绘图时间。实际 FPGA 频率、功耗和帧率还没有实测。
 
-[![按格子查看矩阵结果 · Inspect every signed dot product](../docs/images/fox2-matrix.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&example=matrix&v=6.8.0)
+[![按格子查看矩阵结果 · Inspect every signed dot product](../docs/images/fox2-matrix.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&example=matrix&v=6.9.0)
 
 ## 复验与文件 / Reproduce
 
@@ -111,7 +113,7 @@ python scripts/benchmarks.py
 python scripts/cartridges.py
 ```
 
-[性能页](https://liduo111.github.io/Bitfox8/?lab=fox2&tab=compare&v=6.8.0)默认显示版本自带的回归数据。**本机复测** 会重编原始快速版和两份手写 DOT8 对照，核对状态与周期。矩阵还会重测动态缓冲区。修改过的源码只影响当前运行。矩阵格子里的分组和用实际输入重新计算，整格结果读取 SRAM。
+[性能页](https://liduo111.github.io/Bitfox8/?lab=fox2&tab=compare&v=6.9.0)默认显示版本自带的回归数据。**本机复测** 会重编原始快速版和两份手写 DOT8 对照，核对状态与周期。矩阵还会重测动态缓冲区。修改过的源码只影响当前运行。矩阵格子里的分组和用实际输入重新计算，整格结果读取 SRAM。
 
 ### 少算一行，为什么会更慢？ / The cost of alignment
 
@@ -130,14 +132,14 @@ python scripts/cartridges.py
 
 This source-level choice trades 378 more bytes of array elements for aligned DOT8 instructions and four-column blocking. Even including extra initialization, the full program achieves a **3.45× speedup** in CPU clocks on this input. The intentionally added arithmetic on zeros is included. The generator writes the desired layout directly. Converting existing dense buffers would add a copy cost. This measurement does not predict speedups on arbitrary shapes.
 
-从[基准包](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-benchmarks.zip)的 `layout` 目录依次打开 `dense31.fox2` 和 `pad31.fox2`，点 **继续**。也可以在工程目录运行 `node experiments/fox2/layout.cjs`。[独立整数计算](../experiments/fox2/layout.cjs)逐项检查 16 组输入、结果和所有补零区域。两个程序都直接生成所需布局，已有数据重新打包的额外复制时间没有计入。
+从[基准包](https://github.com/liduo111/Bitfox8/releases/download/v6.9.0/Bitfox8-V6.9-benchmarks.zip)的 `layout` 目录依次打开 `dense31.fox2` 和 `pad31.fox2`，点 **继续**。也可以在工程目录运行 `node experiments/fox2/layout.cjs`。[独立整数计算](../experiments/fox2/layout.cjs)逐项检查 16 组输入、结果和所有补零区域。两个程序都直接生成所需布局，已有数据重新打包的额外复制时间没有计入。
 
 ### 时间差在哪里 / Where the clocks go
 
-下载[逐帧表](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-updates.csv)。第一行只初始化。第 31 次更新对应第 30 次决策，增压得分为 −32,812。对比 `fast_decision` 与 `tuned_decision`，这次多 3 拍，475 次全部如此。`fast_update` 与 `tuned_update` 包含决策和本次游戏逻辑，不能把两列再次相加。整场多出的 17,986 拍里，决策占 1,425 拍，其余 16,561 拍用在初始化和决策之外的更新逻辑。
+下载[逐帧表](https://github.com/liduo111/Bitfox8/releases/download/v6.9.0/Bitfox8-V6.9-updates.csv)。第一行只初始化。第 31 次更新对应第 30 次决策，增压得分为 −32,812。对比 `fast_decision` 与 `tuned_decision`，这次多 3 拍，475 次全部如此。`fast_update` 与 `tuned_update` 包含决策和本次游戏逻辑，不能把两列再次相加。整场多出的 17,986 拍里，决策占 1,425 拍，其余 16,561 拍用在初始化和决策之外的更新逻辑。
 
-The [store table](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-stores.csv) includes the seven fixed builds and dynamic cartridge 21. Row and column start at zero. Each time is the store retirement clock relative to the first CYCLES read. The first output appears at clock 88 in the old DOT8 loop, 154 in the tuned version, 156 in Fox fast and 520 with buffers. Blocking four columns delays the first result but lets the kernel reuse loads. Compare the final stores at 87,167, 40,030, 40,156 and 43,173. The two tables also ship inside the [kit](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-benchmarks.zip) as `ridge/updates.csv` and `matrix/stores.csv`. [Python](../scripts/benchmarks.py) recomputes the signed actions and products from the extracted data and the original seed.
+The [store table](https://github.com/liduo111/Bitfox8/releases/download/v6.9.0/Bitfox8-V6.9-stores.csv) includes the seven fixed builds and dynamic cartridge 21. Row and column start at zero. Each time is the store retirement clock relative to the first CYCLES read. The first output appears at clock 88 in the old DOT8 loop, 154 in the tuned version, 156 in Fox fast and 520 with buffers. Blocking four columns delays the first result but lets the kernel reuse loads. Compare the final stores at 87,167, 40,030, 40,156 and 43,173. The two tables also ship inside the [kit](https://github.com/liduo111/Bitfox8/releases/download/v6.9.0/Bitfox8-V6.9-benchmarks.zip) as `ridge/updates.csv` and `matrix/stores.csv`. [Python](../scripts/benchmarks.py) recomputes the signed actions and products from the extracted data and the original seed.
 
 The [full suite](../sim/fox2-bench.cjs) checks all seven builds against the driver reference, four additional manual-input scripts and an independent matrix reference. The optional video pass checks every GPU frame and PCM block. [Icarus](../sim/b32-cross.svh) independently executes the four compiled examples. The [timeline](../sim/fox2-timeline.cjs) records store retirements for three implementations. Run `python sim/fox2-demo.py` with Pillow, NumPy, imageio-ffmpeg and a Chinese font to encode the 32-second replay. Its three heatmaps share one clock scale, slowed around the last 126 clocks separating the two leaders.
 
-[Logs · 日志](../reports/fox2-video.log) · [Icarus](../reports/fox2-cross.log) · [Stress](../reports/fox2-stress.log) · [UI](../reports/fox2-ui.log) · [Benchmark kit](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-benchmarks.zip)
+[Logs · 日志](../reports/fox2-video.log) · [Icarus](../reports/fox2-cross.log) · [Stress](../reports/fox2-stress.log) · [UI](../reports/fox2-ui.log) · [Benchmark kit](https://github.com/liduo111/Bitfox8/releases/download/v6.9.0/Bitfox8-V6.9-benchmarks.zip)

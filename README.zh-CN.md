@@ -6,18 +6,39 @@
 
 从高级语言、指令集和数字电路，到一台打开浏览器就能运行的游戏机。
 
-[**用 B32 识别手写数字**](https://liduo111.github.io/Bitfox8/?lab=fox2&example=digits&sample=3&v=6.8.0) · [English](README.md) · [36 秒实录](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-demo.mp4) · [离线单文件](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8.html) · [完整源码与卡带](https://github.com/liduo111/Bitfox8/releases/tag/v6.8.0)
+[**打开 SoC 实验台**](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&v=6.9.0) · [English](README.md) · [40 秒实录](https://github.com/liduo111/Bitfox8/releases/download/v6.9.0/Bitfox8-V6.9-demo.mp4) · [离线单文件](https://github.com/liduo111/Bitfox8/releases/download/v6.9.0/Bitfox8-V6.9.html) · [完整源码与卡带](https://github.com/liduo111/Bitfox8/releases/tag/v6.9.0)
 
 [![自动验证](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml/badge.svg)](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml)
-[![V6.8](https://img.shields.io/badge/V6.8-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v6.8.0)
+[![V6.9](https://img.shields.io/badge/V6.9-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v6.9.0)
 
-[**第 30 次决策**](https://liduo111.github.io/Bitfox8/?lab=fox2&decision=30&v=6.8.0) · [单步看 DOT8](https://liduo111.github.io/Bitfox8/?lab=fox2&break=dot&v=6.8.0) · [点开矩阵结果](https://liduo111.github.io/Bitfox8/?lab=fox2&example=matrix&v=6.8.0) · [比较七种实现](https://liduo111.github.io/Bitfox8/?lab=fox2&tab=compare&v=6.8.0) · [玩 8 位主机](https://liduo111.github.io/Bitfox8/?v=6.8.0)
+[**第 30 次决策**](https://liduo111.github.io/Bitfox8/?lab=fox2&decision=30&v=6.9.0) · [单步看 DOT8](https://liduo111.github.io/Bitfox8/?lab=fox2&break=dot&v=6.9.0) · [点开矩阵结果](https://liduo111.github.io/Bitfox8/?lab=fox2&example=matrix&v=6.9.0) · [比较七种实现](https://liduo111.github.io/Bitfox8/?lab=fox2&tab=compare&v=6.9.0) · [玩 8 位主机](https://liduo111.github.io/Bitfox8/?v=6.9.0)
 
 </div>
 
+## V6.9 · 改一个地址，四个存储体同时工作
+
+[让两路 DMA 一起搬 4 KiB](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&pitch=64&v=6.9.0)。先看 **64 B** 行距。四个端口都在争用 BANK 0，另外三个存储体闲着。切到 **80 B**，每行的起点顺延一个存储体，512 次读写正好四等分。复制内容不变，从提交到两路完成只用了 **138 拍**，原来是 519 拍。拖动时间轴可以查每一拍的地址、读写和等待。
+
+[![在同一个时钟周期中处理四个端口的请求](docs/images/soc-banks.png)](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&v=6.9.0)
+
+**一颗 B32 怎样处理比本地内存大六倍的矩阵数据？** 两份 128 × 128 的 INT8 输入和一份 INT32 输出共 96 KiB。完整数据放在新加的 256 KiB 共享区。B32 领取一段行号，DMA 搬进一块数据。CPU 算这一块的同时，另一块缓冲区开始接收下一批输入。每算完 16 × 32 个元素，程序就把结果按行写回，热力图随之点亮。
+
+| 动手试 | 可复查的结果 |
+|---|---|
+| [对照复制](https://liduo111.github.io/Bitfox8/?lab=soc&mode=copy&v=6.9.0) | 复制 1 KiB，含配置和完成轮询，从 1,551 拍到 93 拍。再计入上传、确认和读回，从 3,093 拍到 247 拍。 |
+| [原子取号](https://liduo111.github.io/Bitfox8/?lab=soc&mode=tickets&v=6.9.0) | 两个测试端口共享一个计数器，取得 64 张互不重复的票。独立计数器更快，但各自从 0 开始。 |
+| [逐块乘矩阵](https://liduo111.github.io/Bitfox8/?lab=soc&mode=matrix&v=6.9.0) · [改 Fox 源码](https://liduo111.github.io/Bitfox8/?lab=fox2&example=tiles&v=6.9.0) | 524,288 条 DOT8，2,431,761 个 CPU 周期。[独立 Verilator 仿真](reports/nativemem-test.log)逐项核对了 16,384 个整数。 |
+| [批量识别](https://liduo111.github.io/Bitfox8/?lab=soc&mode=digits&v=6.9.0) | 一次上传权重和十张图片，上传、运行和读回共 47,824 拍。另用 2,000 张合成测试图核对全部 48,000 个隐藏层值和 20,000 个输出分数。 |
+
+一次累加 128 项，省去了合并四段部分和的工作。这才是矩阵主要的加速来源。在这个布局里预取又省了 5,328 拍。换成 32 × 32 × 32 分块时，预取反而多用 96 拍。[四组测量](generated/fabric.json)都保留下来供比较。
+
+[顶层](rtl/bitfox_system.v)在 B8 与 B32 中选择一个单核 CPU。B32 新增四个共享存储体、两条二维 DMA 队列、128 位 AXI4 突发数据接口和两个原生请求端口。原有控制总线和 V6 GPU 显存独立保留。以上计算由 B32 完成，端口为后续扩展预留。当前验证范围是 RTL 仿真和模块资源估算，通用 GPU、NPU、多核以及实板时序仍在[路线图](ROADMAP.md)中。
+
+[接口与 Fox 示例](guides/fabric.md) · [实验包与 Python 校验器](https://github.com/liduo111/Bitfox8/releases/download/v6.9.0/Bitfox8-V6.9-fabric.zip) · [双 DMA 压力测试](reports/xmem-stress.log) · [后台搬运时的整机输出](reports/native32-test.log) · [资源估算](reports/xc7-blocks.txt)
+
 ## V6.8 · 当输入来自你的笔尖
 
-[打开画板](https://liduo111.github.io/Bitfox8/?lab=fox2&example=digits&sample=3&v=6.8.0)，在例图上写一个 7，按 **识别**。浏览器通过六根输入线逐个送入 64 个灰度值。[Fox 源码](site/digits.fox2)编译成 BFX2，由 [B32 电路](rtl/bitfox32.v)执行 64 → 24 → 10 的 INT8 网络。你能看到十个原始分数、24 个隐藏层输出和最后写回寄存器的数值。
+[打开画板](https://liduo111.github.io/Bitfox8/?lab=fox2&example=digits&sample=3&v=6.9.0)，在例图上写一个 7，按 **识别**。浏览器通过六根输入线逐个送入 64 个灰度值。[Fox 源码](site/digits.fox2)编译成 BFX2，由 [B32 电路](rtl/bitfox32.v)执行 64 → 24 → 10 的 INT8 网络。你能看到十个原始分数、24 个隐藏层输出和最后写回寄存器的数值。
 
 [![B32 识别画板输入，Fox 工作台显示分类分数与 24 个隐藏单元](docs/images/runtime-preview.png)](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-demo.mp4)
 
@@ -25,14 +46,14 @@
 
 | 打开实验 | 直接观察 |
 |---|---|
-| [动态矩阵](https://liduo111.github.io/Bitfox8/?lab=fox2&example=buffers&phase=4&v=6.8.0) | 查看 1,024 个结果，再走一步释放两块输入，结果仍能导出。计算 43,219 拍，含准备与释放共 61,032 拍。 |
-| [内存碎片](https://liduo111.github.io/Bitfox8/?lab=fox2&example=heap&phase=5&v=6.8.0) | 空闲 384 字节，最大的连续空间只有 256 字节。走到下一步，观察空隙合并。 |
-| [三任务滤波](https://liduo111.github.io/Bitfox8/?lab=fox2&example=signal&phase=110&v=6.8.0) | 在同一颗核上按不同间隔采集、滤波与显示。三个任务共享 64 字节的环形缓冲区。 |
-| [库内单步](https://liduo111.github.io/Bitfox8/?lab=fox2&example=buffers&break=dot&v=6.8.0) | 查看 `tensor.fox2` 中实际执行的第一条 DOT8，按 F10，核对 r8 的 20,863。 |
+| [动态矩阵](https://liduo111.github.io/Bitfox8/?lab=fox2&example=buffers&phase=4&v=6.9.0) | 查看 1,024 个结果，再走一步释放两块输入，结果仍能导出。计算 43,219 拍，含准备与释放共 61,032 拍。 |
+| [内存碎片](https://liduo111.github.io/Bitfox8/?lab=fox2&example=heap&phase=5&v=6.9.0) | 空闲 384 字节，最大的连续空间只有 256 字节。走到下一步，观察空隙合并。 |
+| [三任务滤波](https://liduo111.github.io/Bitfox8/?lab=fox2&example=signal&phase=110&v=6.9.0) | 在同一颗核上按不同间隔采集、滤波与显示。三个任务共享 64 字节的环形缓冲区。 |
+| [库内单步](https://liduo111.github.io/Bitfox8/?lab=fox2&example=buffers&break=dot&v=6.9.0) | 查看 `tensor.fox2` 中实际执行的第一条 DOT8，按 F10，核对 r8 的 20,863。 |
 
 新[运行库](site/lib)同样用 Fox 编写。引入 `memory`、`math`、`tensor`、`tasks` 即可调用动态缓冲区、定点数学、向量和矩阵运算与协作调度。程序在原有 16 KiB 私有 SRAM 内运行，使用原来的指令集和装载口。调度器依靠各任务主动返回，单核即可运行这些程序。
 
-[运行库指南](guides/runtime.md) · [23 个程序和源码](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-cartridges.zip) · [数字识别日志](reports/runtime-digits.log) · [214 次完整内存对照](reports/runtime-cross.log) · [三种赛车与矩阵的 32 秒实录](https://github.com/liduo111/Bitfox8/releases/download/v6.7.0/Bitfox8-V6.7-demo.mp4)
+[运行库指南](guides/runtime.md) · [25 个程序和源码](https://github.com/liduo111/Bitfox8/releases/download/v6.9.0/Bitfox8-V6.9-cartridges.zip) · [数字识别日志](reports/runtime-digits.log) · [214 次完整内存对照](reports/runtime-cross.log) · [三种赛车与矩阵的 32 秒实录](https://github.com/liduo111/Bitfox8/releases/download/v6.7.0/Bitfox8-V6.7-demo.mp4)
 
 ## V6.7 · Fox 编译出来的程序，离手写汇编还有多远？
 
@@ -49,7 +70,7 @@
 
 为了公平比较，我们给手写汇编也做了[网络层展开](experiments/fox2/network.inc)和[四列分块](experiments/fox2/matrix-tiled.b32)。每次决策 Fox 多用 3 拍，整场比赛的大部分差距来自初始化、驾驶逻辑和场景提交。快速版的程序大小是 2,708 和 492 字节，手写优化版是 2,508 和 432 字节。七种实现的 475 次决策、29,245,440 个像素、380,800 个音频采样和 1,024 个矩阵结果逐项一致。计时排除了装载和 GPU 绘图，结果只适用于这两项仿真实验。
 
-[![用实际 SRAM 写入时刻回放三种算法，同一时刻比较矩阵进度](docs/images/fox2-stores.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&example=matrix&tab=compare&v=6.8.0)
+[![用实际 SRAM 写入时刻回放三种算法，同一时刻比较矩阵进度](docs/images/fox2-stores.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&example=matrix&tab=compare&v=6.9.0)
 
 点 **性能对比 → 本机复测**，浏览器会重跑赛车的三份 DOT8 程序。矩阵还会多测一份用动态缓冲区的 Fox 程序。切到矩阵乘法，点任意一个格子，再点右边的横条，就能核对这四个乘法。把 `N` 从 32 改成 31，按 **Ctrl + Enter**，看编译器在无法保证对齐时怎样回到标量路径。
 
@@ -59,15 +80,15 @@ node tools/fox.cjs run site/ridge.fox2 --frames 476 --profile
 node sim/fox2-bench.cjs --video
 ```
 
-[逐帧记录](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-updates.csv)显示，475 次决策每次都相差 3 拍。推理只占整场差距的 1,425 拍，另外 16,561 拍在初始化和其他更新逻辑中。[矩阵写入记录](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-stores.csv)给出八种实现分别在第几拍写出每个结果，包括使用动态缓冲区的版本。
+[逐帧记录](https://github.com/liduo111/Bitfox8/releases/download/v6.9.0/Bitfox8-V6.9-updates.csv)显示，475 次决策每次都相差 3 拍。推理只占整场差距的 1,425 拍，另外 16,561 拍在初始化和其他更新逻辑中。[矩阵写入记录](https://github.com/liduo111/Bitfox8/releases/download/v6.9.0/Bitfox8-V6.9-stores.csv)给出八种实现分别在第几拍写出每个结果，包括使用动态缓冲区的版本。
 
 **少算一行，为什么反而更慢？** 31 × 31 紧密存放时行首不总能对齐，完整程序要 206,729 拍。给相同输入[补一行和一列零](experiments/fox2/pad31.fox2)，用 378 字节额外的数组空间换取四路并行，连同初始化仅需 59,998 拍。基准包的 `layout` 目录提供两份源码和 [16 组输入的实测方法](guides/fox2.md)。
 
-[语言、调用约定与计时方法](guides/fox2.md) · [14 份基准程序包](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-benchmarks.zip) · [原始计数](generated/fox2-stats.json) · [全程回放](reports/fox2-video.log) · [独立 Verilog 对照](reports/fox2-cross.log)
+[语言、调用约定与计时方法](guides/fox2.md) · [14 份基准程序包](https://github.com/liduo111/Bitfox8/releases/download/v6.9.0/Bitfox8-V6.9-benchmarks.zip) · [原始计数](generated/fox2-stats.json) · [全程回放](reports/fox2-video.log) · [独立 Verilog 对照](reports/fox2-cross.log)
 
 ## V6.6 · 让 32 位 CPU 驾驶赛车
 
-第 30 次决策时，神经网络给增压打了 **−32,812** 分。这个值刚好越过 16 位有符号数的下限。如果只保留低 16 位，它会变成 **+32,724**，车就会错误地请求增压。[打开这个瞬间](https://liduo111.github.io/Bitfox8/?lab=b32&decision=30&v=6.8.0)，看完四个分数后点 **继续**。按住方向键或触屏按钮可以接管，松开后模型继续驾驶。点击 **引擎声** 可以听到 Verilog 音效电路的输出。
+第 30 次决策时，神经网络给增压打了 **−32,812** 分。这个值刚好越过 16 位有符号数的下限。如果只保留低 16 位，它会变成 **+32,724**，车就会错误地请求增压。[打开这个瞬间](https://liduo111.github.io/Bitfox8/?lab=b32&decision=30&v=6.9.0)，看完四个分数后点 **继续**。按住方向键或触屏按钮可以接管，松开后模型继续驾驶。点击 **引擎声** 可以听到 Verilog 音效电路的输出。
 
 [2,176 字节的卡带](generated/ridge32.bfx2)里装着[汇编版游戏](site/ridge.b32)和训练好的 **8 → 16 → 4** 网络参数。每次决策时，B32 从车况提取八个特征，做 192 次有符号乘加，选择方向和增压，再更新比赛状态。它用 OUT 把场景数据送给 V6 GPU，用 SHOW 提交画面。[汇编版实录](docs/images/b32-race.png)展示原始画面与各层激活值。
 
@@ -93,19 +114,19 @@ node sim/fox2-bench.cjs --video
 
 [硬件顶层](rtl/bitfox_system.v)在构建时选定一种 CPU。两种配置都接入 4 KiB 共享内存、DMA 和 AXI4-Lite 总线。浏览器打开实验台时暂停原主机，启动独立的电路仿真实例。原菜单和六款游戏继续使用 8 位核，Fox 1.0 也继续为它编译。B32 可以运行 Fox 2.0 生成的程序和手写汇编。
 
-1. [停在 DOT8 执行前](https://liduo111.github.io/Bitfox8/?lab=b32&break=dot&v=6.8.0)，切换到有符号十进制。点 **单周期** 观察运算等待，再点 **单指令**，看 r3 从 −100 变成 16,150。
-2. 试试[递归调用](https://liduo111.github.io/Bitfox8/?lab=b32&example=stack&v=6.8.0)、[除法期间到期的定时器](https://liduo111.github.io/Bitfox8/?lab=b32&example=interrupt&v=6.8.0)和[搬运完成后发出中断的 DMA](https://liduo111.github.io/Bitfox8/?lab=b32&example=copy&v=6.8.0)。点行号设置断点，F10 单步，Ctrl + Enter 重新汇编。
-3. 下载[卡带包](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-cartridges.zip)。在 B32 中打开 `.b32` 或 `.bfx2`，在 Fox 中打开 `.fox` 或 `.bfx`。用 Fox 2.0 打开 `.fox2`。离线 HTML 包含全部三个工作台。
+1. [停在 DOT8 执行前](https://liduo111.github.io/Bitfox8/?lab=b32&break=dot&v=6.9.0)，切换到有符号十进制。点 **单周期** 观察运算等待，再点 **单指令**，看 r3 从 −100 变成 16,150。
+2. 试试[递归调用](https://liduo111.github.io/Bitfox8/?lab=b32&example=stack&v=6.9.0)、[除法期间到期的定时器](https://liduo111.github.io/Bitfox8/?lab=b32&example=interrupt&v=6.9.0)和[搬运完成后发出中断的 DMA](https://liduo111.github.io/Bitfox8/?lab=b32&example=copy&v=6.9.0)。点行号设置断点，F10 单步，Ctrl + Enter 重新汇编。
+3. 下载[卡带包](https://github.com/liduo111/Bitfox8/releases/download/v6.9.0/Bitfox8-V6.9-cartridges.zip)。在 B32 中打开 `.b32` 或 `.bfx2`，在 Fox 中打开 `.fox` 或 `.bfx`。用 Fox 2.0 打开 `.fox2`。离线 HTML 包含全部三个工作台。
 
 [B32 架构、时序与指令表](guides/b32.md) · [两种 8 位算法的源码](experiments/b32/byte-kernels.cjs) · [逐周期交叉验证](reports/b32-cross.log) · [四路比赛回放](reports/b32-video.log) · [资源估算](reports/xc7-blocks.txt)
 
 ## V6.5 · 用自己的编译器改写一场 3D 比赛
 
-打开 [Fox 工作台](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.8.0)，点击 **改到 360 km/h**。第 4 行的 `BOOST_SPEED` 会从 10 变成 12。按 **Ctrl + Enter**，再点 **装载并运行**。看右侧时速表，再看冲线时刻。默认赛车在第 476 次更新夺冠，改过的赛车在第 426 次更新夺冠。按每秒 30 次更新折算，**15.87 秒缩短到 14.20 秒**。
+打开 [Fox 工作台](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.9.0)，点击 **改到 360 km/h**。第 4 行的 `BOOST_SPEED` 会从 10 变成 12。按 **Ctrl + Enter**，再点 **装载并运行**。看右侧时速表，再看冲线时刻。默认赛车在第 476 次更新夺冠，改过的赛车在第 426 次更新夺冠。按每秒 30 次更新折算，**15.87 秒缩短到 14.20 秒**。
 
-[![编辑器左侧是 ridge.fox，右侧是独立 CPU 与 GPU 跑出的实况](docs/images/fox-editor.png)](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.8.0)
+[![编辑器左侧是 ridge.fox，右侧是独立 CPU 与 GPU 跑出的实况](docs/images/fox-editor.png)](https://liduo111.github.io/Bitfox8/?lab=fox&v=6.9.0)
 
-[原版 300 km/h](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=load&v=6.8.0) · [改装版 360 km/h](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=turbo&v=6.8.0) · [手写汇编](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=classic&v=6.8.0) · [对比 CPU 周期](https://liduo111.github.io/Bitfox8/?lab=fox&tab=compare&v=6.8.0) · [调试向量点积](https://liduo111.github.io/Bitfox8/?lab=fox&example=dot&v=6.8.0)
+[原版 300 km/h](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=load&v=6.9.0) · [改装版 360 km/h](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=turbo&v=6.9.0) · [手写汇编](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=classic&v=6.9.0) · [对比 CPU 周期](https://liduo111.github.io/Bitfox8/?lab=fox&tab=compare&v=6.9.0) · [调试向量点积](https://liduo111.github.io/Bitfox8/?lab=fox&example=dot&v=6.9.0)
 
 赛车的 [Fox 源码](site/ridge.fox) 经词法分析、类型检查和优化，生成[汇编](generated/ridge65.asm)、[机器码](generated/ridge65.bfx)和[源码地址表](generated/ridge65.map.json)。编辑器把 438 字节的程序写入仿真芯片。主机走 AXI4-Lite，逐字送入备用程序区。硬件核对字数与 CRC 后才切换程序。改规则不用重新综合硬件。点「指令调试」可以从一行源码追到寄存器和私有 RAM。
 
@@ -119,7 +140,7 @@ CPU 仍然是 8 位，每条指令占 16 位。可执行空间从每页 256 字�
 
 V6.5 同一速度下，原汇编、内置 Fox 和加载 Fox 三路各输出 146,227,200 个像素和 380,800 个音频采样，逐项一致。与旧版本归档对照时，[仪表修复](reports/hud-diff.log)让 16 帧的速度从错误的 014 显示为 270，其他像素和声音保持一致。
 
-[上手与语言说明](guides/fox.md) · [CPU 指令集与装载协议](guides/isa65.md) · [看 222 笔装载访问](https://liduo111.github.io/Bitfox8/?bus=program&v=6.8.0) · [完整回放记录](reports/fox-video.log)
+[上手与语言说明](guides/fox.md) · [CPU 指令集与装载协议](guides/isa65.md) · [看 222 笔装载访问](https://liduo111.github.io/Bitfox8/?bus=program&v=6.9.0) · [完整回放记录](reports/fox-video.log)
 
 ## V6.1 · 云脊竞速
 
@@ -173,15 +194,16 @@ V6.5 同一速度下，原汇编、内置 Fox 和加载 Fox 三路各输出 146,
 
 为此，项目从零定义了一套指令集，围绕它实现了 CPU、Fox 编译器、两遍汇编器、双槽程序存储器、输入控制器、二维光栅器、三维几何单元、像素着色器、视频输出电路和六款裸机游戏。另一条开发线负责把电路转换成可在浏览器运行的模型，再用独立的整机仿真检验它。
 
-**V6.8 已达到可交互的数字电路仿真阶段。** 目前尚未完成特定 FPGA 的布局布线、时序收敛和实板显示验证。
+**V6.9 已达到可交互的数字电路仿真阶段。** 目前尚未完成特定 FPGA 的布局布线、时序收敛和实板显示验证。
 
 ## 从 CPU 到整机
 
 | 入口 | 推荐实验 |
 |---|---|
-| [Fox 2.0 · 编译工作台](https://liduo111.github.io/Bitfox8/?lab=fox2&v=6.8.0) | 从源码跳转到 DOT8，检查矩阵热力图和栈，对比手写汇编。 |
-| [B32 · 处理器实验台](https://liduo111.github.io/Bitfox8/?lab=b32&v=6.8.0) | 看 32 位神经网络推理、单步汇编程序和中断返回。 |
-| [V6.8 · 完整游戏机](https://liduo111.github.io/Bitfox8/) | 进入《云脊竞速》看 3D 分层，或在原有五款游戏中切换三套显存。 |
+| [SoC · 共享内存](https://liduo111.github.io/Bitfox8/?lab=soc&v=6.9.0) | 逐拍看四个存储体，比较搬运速度，再运行分块矩阵和批量推理。 |
+| [Fox 2.0 · 编译工作台](https://liduo111.github.io/Bitfox8/?lab=fox2&v=6.9.0) | 从源码跳转到 DOT8，检查矩阵热力图和栈，对比手写汇编。 |
+| [B32 · 处理器实验台](https://liduo111.github.io/Bitfox8/?lab=b32&v=6.9.0) | 看 32 位神经网络推理、单步汇编程序和中断返回。 |
+| [V6.9 · 完整游戏机](https://liduo111.github.io/Bitfox8/) | 进入《云脊竞速》看 3D 分层，或在原有五款游戏中切换三套显存。 |
 | [V3 · 双屏图形实验台](https://liduo111.github.io/Bitfox8/compare/) | 暂停，选择「滑动对比」，把白线拖过车尾灯。两侧读取同一局游戏的状态，绘制方式各有不同。 |
 | [V1 · CPU 实验台](https://liduo111.github.io/Bitfox8/cpu/) | 打开汇编编辑器，修改程序，逐条执行指令，观察寄存器、总线和逻辑单元。 |
 
@@ -294,8 +316,9 @@ flowchart LR
 
 网页直接输入消抖后的事件。[独立的 Verilator 测试](sim/native.cpp) 则从原始按键、时钟和复位引脚开始，运行完整硬件顶层。这样可以单独检查网页简化过的环节。
 
-| V6.8 已验证范围 | 结果 | 原始记录 |
+| V6.9 已验证范围 | 结果 | 原始记录 |
 |---|---|---|
+| 共享内存 | 16,384 行逐字节核对、2,048 个随机描述符、独立 RTL 全矩阵 | [仲裁](reports/banks.log) · [突发](reports/fabric.log) · [程序](reports/xmem-workloads.log) · [网页](reports/soc-ui.log) |
 | Fox 运行库 | 2,048 次内存操作、2,000 张合成测试图、214 次全 SRAM 对照 | [内存与算术](reports/runtime-stress.log) · [推理](reports/runtime-digits.log) · [Icarus](reports/runtime-cross.log) · [画板与调试](reports/runtime-ui.log) |
 | Fox 2.0 | 55,296 项算术对照、七种实现、四份编译卡带独立 Verilog 验证 | [编译器](reports/fox2-check.log) · [随机测试](reports/fox2-stress.log) · [Icarus](reports/fox2-cross.log) · [浏览器](reports/fox2-ui.log) |
 | B32 内核与工具 | 48,000 次寄存器运算，67 条指令，8 类异常，64 KiB 满容量程序 | [压力测试](reports/b32-stress.log) · [命令行](reports/b32-cli.log) · [浏览器](reports/b32-ui.log) |
@@ -320,7 +343,7 @@ flowchart LR
 
 ## 本地运行与复现
 
-直接下载 [离线 HTML](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8.html) 就能玩。要核对源码、固件与参考画面，准备 Python 和 Node.js 后执行以下命令。
+直接下载 [离线 HTML](https://github.com/liduo111/Bitfox8/releases/download/v6.9.0/Bitfox8-V6.9.html) 就能玩。要核对源码、固件与参考画面，准备 Python 和 Node.js 后执行以下命令。
 
 ~~~sh
 git clone https://github.com/liduo111/Bitfox8.git
@@ -341,7 +364,7 @@ python reproduce.py --rebuild --rtl --browser
 
 ## 接下来想验证什么？
 
-[后续实验](ROADMAP.md)将测量 CPU 与加速器之间的数据搬运开销，再判断哪些计算适合交给新硬件。实板装载接口、板卡适配和时序验证仍待完成。
+[后续实验](ROADMAP.md)将用同一批输入比较 B32 和可编程计算单元，计入提交、同步和读回。实板装载接口、板卡适配和时序验证仍待完成。
 
 [硬件手册](guides/hardware.zh-CN.md) · [版本记录](CHANGELOG.md) · [协作流程](CONTRIBUTING.md) · [项目维护指南](guides/project-management.zh-CN.md)
 

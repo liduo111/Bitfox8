@@ -1,6 +1,6 @@
 # Roadmap · 路线图
 
-[V6.8 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v6.8.0) · [What shipped · 已发布](CHANGELOG.md)
+[V6.9 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v6.9.0) · [What shipped · 已发布](CHANGELOG.md)
 
 Completed work links to verification. Open items are proposals without a fixed schedule or board. 已完成的任务附验证记录，其余为候选实验。
 
@@ -44,11 +44,12 @@ Choose a target device and video path before writing board constraints. Preserve
 
 ## D · Compute and bandwidth / 计算与带宽
 
-The [V5.5 interface](guides/bus.md) is the starting point. V5.5 已具备控制面、共享 SRAM 和 DMA。下面各项尚未实现。
+The [original control path](guides/bus.md) and [V6.9 memory system](guides/fabric.md) coexist. 旧设备地址保留，B32 可用新端口连接计算单元。
 
 - [ ] Connect one small signed INT8 dot-product unit through the device slot. 先定义溢出规则，对照软件结果，检查错误与完成状态。
-- [ ] Measure host, DMA and accelerator latency under contention. 记录每帧等待拍数与数据量。
-- [ ] Evaluate burst AXI4 for bulk memory and AXI4-Stream for continuous data if throughput demands it. 先测实际带宽，再决定突发或流式接口，保留现有控制地址。
+- [x] Measure [eight competing ports](reports/fabric.log) and [native ticket streams](reports/native32-test.log) during background transfers. 记录等待、读写次数和存储体使用情况。
+- [x] Test [128-bit AXI4 bursts](reports/fabric.log) with independent stalls and the existing control addresses. 兼容原有程序，验证突发传输与错误应答。
+- [ ] Test a real compute client and evaluate AXI4-Stream if needed for continuous data. 评估连续流、跨时钟和片外存储接口。
 - [ ] Check clock crossings and memory inference on the selected board. 验证跨时钟域、存储映射及显示截止时间。
 
 ## E · Graphics follow-ups / 图形候选实验
@@ -90,13 +91,17 @@ The [V5.5 interface](guides/bus.md) is the starting point. V5.5 已具备控制�
 - [x] Accept new input on KEY and check an entire [synthetic digit set](reports/runtime-digits.log). 核对 2,000 张合成图的 24 个隐藏层输出和 10 个分类分数。
 - [x] Inspect and step through library routines in the [workbench](reports/runtime-ui.log). 在示波图观察三个任务的调度与滤波输出。
 
-## J · Cost of data movement / 搬运成本
+## J · Cost of data movement / 搬运成本 · V6.9
 
-- [ ] Profile setup, copies, contention and readback for the same INT8 inputs. 用固定的矩阵和分类任务比较不同块大小下的搬运时间与 B32 的计算时间。
-- [ ] Compare a shared-memory queue to CPU execution including all synchronization. 在显示持续刷新时验证顺序、数据一致性和最坏等待时间。
+- [x] Measure [setup, copies, contention and readback](reports/xmem-workloads.log). 同一份输入对照四种分块与预取方式，独立验证每个输出元素和 CPU 周期。
+- [x] Validate [ordered queues and transfers](reports/xmem-stress.log) and [the live display](reports/b32-capture.log) during active traffic. 保留已有游戏的画面和声音，校验两个端口的原子取号。
+- [x] Deliver a [scope and downloadable traces](reports/soc-ui.log). 从总线状态、分块结果和模型分数回溯每次实验。
 
-## Later questions · 长期方向
+## K · Proposed compute milestones / 候选计算架构
 
-Which second workload stresses 16 KiB of local memory? When would a dedicated accelerator save enough cycles to justify moving its operands?
+These are proposals. Each comparison includes launch, synchronization and collection. 下面的版本号用于规划，实际排序取决于测试数据与板卡资源。
 
-哪种任务会先用完 16 KiB 局部存储？专用加速器节省的计算周期是否足以抵消搬运开销？
+- [ ] V7.0 · A programmable vector engine on one native socket. 在保留图形管线的前提下，实现向量访存、掩码、点积和任务完成通知，比较相同矩阵与推理输出。
+- [ ] V7.1 · Fox compute kernels and a host runtime. 定义缓冲区、任务发射、同步与计时，手写和编译版本逐项对照。
+- [ ] V7.5 · Evaluate an INT8 matrix engine on a second socket. 按相同精度、输入和端到端用时，衡量 NPU 的复用收益以及 BRAM、DSP 成本。
+- [ ] V8 · Multiple B32 workers. 先定义每核启动、中断、故障隔离、内存顺序与队列归属，再检验任务分配公平性、共享数据一致性和扩展效率。

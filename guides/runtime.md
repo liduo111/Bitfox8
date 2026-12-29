@@ -1,15 +1,17 @@
 # Fox 2.0 · B32 运行库与实验 / Runtime guide
 
-[手写数字 · Draw](https://liduo111.github.io/Bitfox8/?lab=fox2&example=digits&v=6.8.0) · [内存碎片 · Heap](https://liduo111.github.io/Bitfox8/?lab=fox2&example=heap&phase=5&v=6.8.0) · [定点滤波 · Signal](https://liduo111.github.io/Bitfox8/?lab=fox2&example=signal&phase=110&v=6.8.0) · [矩阵 · Matrix](https://liduo111.github.io/Bitfox8/?lab=fox2&example=buffers&phase=4&v=6.8.0) · [编译器 · Compiler](fox2.md)
+[V6.9 · 第五个库 / Fifth module](fabric.md) · `use fabric;` transfers complete static arrays between B32 local RAM and the new 256 KiB aperture. [Batch inference](../site/batch.fox2) accepts host-provided images. 下文的画板仍使用六位按键接口，批量推理使用 AXI4 上传同一个模型。
+
+[手写数字 · Draw](https://liduo111.github.io/Bitfox8/?lab=fox2&example=digits&v=6.9.0) · [内存碎片 · Heap](https://liduo111.github.io/Bitfox8/?lab=fox2&example=heap&phase=5&v=6.9.0) · [定点滤波 · Signal](https://liduo111.github.io/Bitfox8/?lab=fox2&example=signal&phase=110&v=6.9.0) · [矩阵 · Matrix](https://liduo111.github.io/Bitfox8/?lab=fox2&example=buffers&phase=4&v=6.9.0) · [编译器 · Compiler](fox2.md)
 
 ## 在浏览器里试一次 / Start with a drawing
 
-1. 打开[手写数字](https://liduo111.github.io/Bitfox8/?lab=fox2&example=digits&sample=3&v=6.8.0)。直接在例图上画第一笔，例图会自动清空。用鼠标或手指把一个数字写在格子中央。可以分多笔书写，点 **撤销** 回退一笔。
+1. 打开[手写数字](https://liduo111.github.io/Bitfox8/?lab=fox2&example=digits&sample=3&v=6.9.0)。直接在例图上画第一笔，例图会自动清空。用鼠标或手指把一个数字写在格子中央。可以分多笔书写，点 **撤销** 回退一笔。
 2. 点 **识别**，观察十个整数分数中最高的一项。紫色柱子表示 24 个隐藏层输出，绿色横条标记获胜类别。分数可以为负，零刻度在中间。空白输入会得到单独的空白标记。手写潦草或位置偏移时可能认错。
 3. 选 **标量**，保留同一个输入，观察耗时和 DOT8 计数。切回 **快速** 后点 **看 DOT8**，再按 **单指令**。这里的乘法由 [B32](../rtl/bitfox32.v) 完成。网页负责送入按键值、读回寄存器与 SRAM、绘制仪表。
 4. 点 **↓ 输入** 保存 `pixels.bin`。电脑键盘也可以操作画板，方向键移动，空格点亮，Delete 擦除，Enter 识别。触控设备点 **源码** 可以查看编辑器。
 
-[![从灰度画板送入 B32 的输入和有符号分类分数 · Sketch input and raw B32 scores](../docs/images/runtime-prediction.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&example=digits&v=6.8.0)
+[![从灰度画板送入 B32 的输入和有符号分类分数 · Sketch input and raw B32 scores](../docs/images/runtime-prediction.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&example=digits&v=6.9.0)
 
 Draw over an example to start a new sketch. **识别** classifies, **清空** clears and **撤销** undoes the last stroke. Keys work on the focused canvas. The green row is the largest signed output. The bars are integer logits, so their lengths do not represent probabilities. Low-quality, shifted or unfamiliar writing can produce a wrong answer. An empty input returns sentinel 10. Try the same input with **标量** and **快速**, or save the bytes with **↓ 输入** to run the command below. Press **看 DOT8** to stop before the first four-lane operation that actually executes.
 
@@ -77,9 +79,9 @@ This returns −20. Four pairs are processed together, followed by one scalar pr
 
 ## 16 KiB 里怎样分配内存 / Buffer contract
 
-[![Inspect two non-adjacent holes before the sixth SHOW](../docs/images/runtime-heap.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&example=heap&phase=5&v=6.8.0)
+[![Inspect two non-adjacent holes before the sixth SHOW](../docs/images/runtime-heap.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&example=heap&phase=5&v=6.9.0)
 
-在[第 5 步](https://liduo111.github.io/Bitfox8/?lab=fox2&example=heap&phase=5&v=6.8.0)，空闲的 384 字节分散在两个位置，分别有 256 和 128 字节。请求连续的 320 字节会得到 `MEM_FULL`。向右走一步，释放 C 后相邻的空隙合为 384 字节，下一次申请就能成功。第 8 步尝试使用 B 的旧句柄，内存复用后仍能拒绝这次写入。选中色块能查看前 64 字节，再点击 **定位 SRAM** 查看相应的地址。调试器能读到空闲区的旧字节，重新分配时 B32 会把整块清零。
+在[第 5 步](https://liduo111.github.io/Bitfox8/?lab=fox2&example=heap&phase=5&v=6.9.0)，空闲的 384 字节分散在两个位置，分别有 256 和 128 字节。请求连续的 320 字节会得到 `MEM_FULL`。向右走一步，释放 C 后相邻的空隙合为 384 字节，下一次申请就能成功。第 8 步尝试使用 B 的旧句柄，内存复用后仍能拒绝这次写入。选中色块能查看前 64 字节，再点击 **定位 SRAM** 查看相应的地址。调试器能读到空闲区的旧字节，重新分配时 B32 会把整块清零。
 
 The [allocator](../site/lib/memory.fox2) reserves 16…15,360 bytes in multiples of 16 in the existing private 16 KiB SRAM. Its 362 bytes of descriptors and counters plus any alignment, program globals and a downward-growing stack share that limit. The compiler checks the static layout, and stack guards check each frame at run time. Heap capacity is a compile-time limit. Buffer sizes and lifetimes are chosen by the running program.
 
@@ -101,9 +103,9 @@ A sorted list of at most 32 live blocks chooses the first suitable gap. Each blo
 
 ## 同一矩阵，比较固定数组和动态缓冲区 / Matrix costs
 
-[![动态矩阵和两种手写汇编 · Matrix comparison](../docs/images/runtime-comparison.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&example=buffers&tab=compare&v=6.8.0)
+[![动态矩阵和两种手写汇编 · Matrix comparison](../docs/images/runtime-comparison.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&example=buffers&tab=compare&v=6.9.0)
 
-[动态版](../site/buffers.fox2)顺序申请 A、转置的 B 和 C。输入各占 1,024 字节，输出是 1,024 个 32 位整数。第 4 次 SHOW 可以[点击热图](https://liduo111.github.io/Bitfox8/?lab=fox2&example=buffers&phase=4&v=6.8.0)，第 5 步释放输入后依旧可以导出相同的 CSV。第 6 步释放 C，再运行到停机。点 **性能对比 → 本机复测**，重新编译两份手写汇编、固定数组版和动态版，检查全部输入、输出和计时。
+[动态版](../site/buffers.fox2)顺序申请 A、转置的 B 和 C。输入各占 1,024 字节，输出是 1,024 个 32 位整数。第 4 次 SHOW 可以[点击热图](https://liduo111.github.io/Bitfox8/?lab=fox2&example=buffers&phase=4&v=6.9.0)，第 5 步释放输入后依旧可以导出相同的 CSV。第 6 步释放 C，再运行到停机。点 **性能对比 → 本机复测**，重新编译两份手写汇编、固定数组版和动态版，检查全部输入、输出和计时。
 
 | 32 × 32 · INT8 → INT32 | 计算 / Kernel | 启动到停机 / Total | 代码 / Code bytes |
 |---|---:|---:|---:|
@@ -114,18 +116,18 @@ A sorted list of at most 32 live blocks chooses the first suitable gap. Each blo
 
 For these inputs, dynamic buffers cost **7.61%** extra kernel clocks and **7.90%** extra total clocks compared to fixed Fox arrays. The dynamic kernel includes handle and dimension checks, generic addressing and calls. All three fast implementations execute 8,192 DOT8 operations. Code size excludes the 12-byte cartridge header. The library image includes the general path and diagnostics. Measured B32 cycles exclude the host compiler, upload and page rendering. These are CPU simulations with no FPGA frequency or power measurement.
 
-[![运行库成本拆分 · Allocation and compute costs](../docs/images/runtime-timing.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&example=buffers&v=6.8.0)
+[![运行库成本拆分 · Allocation and compute costs](../docs/images/runtime-timing.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&example=buffers&v=6.9.0)
 
 `profile.functionClocks` charges each interval from one retirement to the next to the instruction that ends it, starting from launch. In this program, the exclusive `alloc` body accounts for 2,760 clocks and `random_i8` for 14,442. The 43,219-clock matrix window uses two CYCLES reads minus one and includes its own helpers. Neither of those two other routines executes in this window. The remaining 611 clocks cover auxiliary calls outside the window, releases, SHOWs and control flow. The [record](../generated/fox2-runtime.json) contains the complete table and every SHOW point in the order `[cycles, used, live, largest, errors]`. Counting cycles up to the last SHOW gives 61,030. The final HLT brings the total to 61,032.
 
 - [张量库](../site/lib/tensor.fox2)提供 `dot_i8(a,b,count,seed)` 和 `matmul_i8(dst,a,bt,depth)`。右矩阵按列连续存储。矩阵形状由两个输入的**申请长度**和深度推导，不含分配时的对齐填充。目标至少需要 `4 × rows × cols` 字节，不能与任一输入使用同一句柄。输入可以共享只读缓冲区。
 - At depth 32 with a multiple of four columns, one row loop computes four outputs per group. Other shapes use a packed dot product on aligned spans, with scalar tails or scalar fallback. Explicit `dot8` in the library stays explicit even in **标量**, which disables automatic vectorization. The separate [ordinary-loop matrix](../site/matrix.fox2) is the scalar-vs-automatic-vectorization control.
 - `bounded(x, limit)` checks an unsigned index against an exclusive constant bound in 1…16,384. An out-of-range dynamic value traps. For an unmodified `u32` local and an affine expression with a proven in-range, nonwrapping result, the compiler can reuse the checked range and shared scaled base. A possible write invalidates this proof. This intrinsic is available with library imports.
-- 点[动态矩阵的第一条 DOT8](https://liduo111.github.io/Bitfox8/?lab=fox2&example=buffers&break=dot&v=6.8.0)。`tensor.fox2` 第 43 行对应的结果是 `61 × (−2) + 117 × 119 + (−72) × (−49) + 38 × 93 = 20,863`。单步后检查 r8，再选 **标准库** 里的 `memory.fox2` 查看分配过程。
+- 点[动态矩阵的第一条 DOT8](https://liduo111.github.io/Bitfox8/?lab=fox2&example=buffers&break=dot&v=6.9.0)。`tensor.fox2` 第 43 行对应的结果是 `61 × (−2) + 117 × 119 + (−72) × (−49) + 38 × 93 = 20,863`。单步后检查 r8，再选 **标准库** 里的 `memory.fox2` 查看分配过程。
 
 ## 协作任务和定点信号 / Cooperative scheduling and fixed point
 
-[![采集、低通滤波和显示任务 · Q15 signal on a single B32](../docs/images/runtime-scope.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&example=signal&phase=110&v=6.8.0)
+[![采集、低通滤波和显示任务 · Q15 signal on a single B32](../docs/images/runtime-scope.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&example=signal&phase=110&v=6.9.0)
 
 [信号程序](../site/signal.fox2)只有一颗处理器。采集任务每两轮生成一次输入，滤波任务每轮查看有没有新数据，显示任务每四轮读取队列。三个任务在同一个 tick 内依照声明顺序运行。第 129 轮收齐 64 个样本，各任务分别被调用 64、127、33 次。滤波状态的绝对峰值是 18,547。退出时 64 字节的环形缓冲区已释放。整个程序用 62,057 拍，栈峰值 96 字节。
 
