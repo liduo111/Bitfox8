@@ -167,6 +167,9 @@ def emit(top,tag):
     # transfer when its RTL valid strobe is asserted. Every clock and
     # architectural register, including the strobe itself, is evaluated.
     gates={}
+    if tag=='b32':
+        for n,strobe in [('g7_lanes','g7_vwrite'),('g7_bytes','g7_pack'),('g7_events','g7_busy')]:
+            gates[n]=val(ports[strobe]['bits'])
     if tag=='ride':
         for strobe,names in [('issue','command xy0 xy1 xy2 guard_bits'),
                              ('valid','rgb0 rgb1 rgb2 rgb3 out_x out_y'),
@@ -243,8 +246,16 @@ def emit(top,tag):
         defs.append('#define B32_REGS '+dict(mems)['core.regs'])
         lanes=[dict(mems)[f'ram.store.lane[{i}].words'] for i in range(4)]
         defs.append('static const u32 *const B32_RAM[4]={'+','.join(lanes)+'};')
-        return '\n'.join(defs+['static inline void b32_eval(int advance){']+body+nexts+
-                         ['}', 'static inline void b32_tick(void){b32_eval(1);}'])
+        # Specialize the idle case using only the real G7 busy DFF. The
+        # command registers still decode every clock including START.
+        busy,offset,width=wires[ports['g7_busy']['bits'][0]]
+        assert offset==0 and width==1
+        return '\n'.join(defs+['static inline __attribute__((always_inline)) void b32_logic(int advance){']+
+            body+nexts+['}',
+            'static __attribute__((noinline)) void b32_idle(int a){'+busy+'=0;b32_logic(a);}',
+            'static __attribute__((noinline)) void b32_compute(int a){b32_logic(a);}',
+            'static inline void b32_eval(int a){if('+busy+')b32_compute(a);else b32_idle(a);}',
+            'static inline void b32_tick(void){b32_eval(1);}'])
     if tag=='cpu':
         defs.append('#define CPU_RAM '+dict(mems)['mem'])
         return '\n'.join(defs+['static inline void cpu_eval(int advance){']+body+nexts+

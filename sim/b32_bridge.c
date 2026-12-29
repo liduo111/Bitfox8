@@ -46,7 +46,7 @@ static void b32_clear_observers(void){
     b32_video(1);
 }
 EXPORT void b32_power(void){
-    xmem_capture(0);xmem_idle_inputs();
+    g7_capture(0);xmem_capture(0);xmem_idle_inputs();
     b32.fire=0;b32.reset=1;
     b32.s_axi_awvalid=b32.s_axi_wvalid=b32.s_axi_arvalid=0;
     b32.s_axi_bready=b32.s_axi_rready=1;

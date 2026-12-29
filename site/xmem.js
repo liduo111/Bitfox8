@@ -37,8 +37,9 @@ const XMem=(()=>{
       }
       return {cycles,dropped,rows};
     }
-    function measure(work){
-      begin();try{const value=work();return {...end(),value}}catch(e){w.xmem_capture(0);throw e}
+    function measure(work,countOnly=false){
+      w.xmem_capture(countOnly?2:1);
+      try{const value=work();return {...end(),value}}catch(e){w.xmem_capture(0);throw e}
     }
     function step(){check(w.xmem_step()===0,'CPU 调试过程中不能替换时钟');return pins[32]}
     function counters(){
