@@ -28,11 +28,18 @@ for(const pitch of [64,80]){
   assert.deepEqual(counts.banks,pitch===64?[512,0,0,0]:[128,128,128,128]);
   assert.ok(counts.ports.every(p=>p.peak<=7));
   stats.contention.push({pitch,rows,bytes,cycles:trace.cycles,waits,counts,completions});
+  const records=['cycle,port,op,address,bank,accepted'];
+  for(const r of trace.rows)for(const q of r.requests){
+    records.push([r.cycle,q.port,X.operations[q.op],q.addr,q.bank,+q.accepted].join(','));
+  }
+  fs.writeFileSync('generated/pitch-'+pitch+'.csv',records.join('\n')+'\n');
   console.log('PASS dual DMA row pitch',pitch,'cycles',trace.cycles,'lost grants',waits,'bank beats',counts.banks.join('/'));
 }
 for(const split of [false,true]){
   const {trace,counts,log}=R.tickets(x,32,split);
   stats.tickets.push({split,cycles:trace.cycles,waits:counts.ports.slice(6).map(v=>v.wait)});
+  const records=['cycle,port,ticket',...log.map(r=>[r.cycle,r.port,r.ticket].join(','))];
+  fs.writeFileSync('generated/tickets-'+(split?2:1)+'.csv',records.join('\n')+'\n');
   console.log('PASS native agents',split?'two counters':'one counter',log.length,'replies',trace.cycles,'clocks');
 }
 const big=source('tiles'),small=fs.readFileSync('experiments/fabric/quadrants.fox2','utf8');
