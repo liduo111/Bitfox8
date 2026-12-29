@@ -218,7 +218,7 @@ module bf_fabric #(
             else case(index)
                 0:result=32'h42463835; // BF85
                 1:result=ABI;
-                2:result={25'b0,XMEM!=0,2'b11,dev_present,1'b1,1'b1,1'b1};
+                2:result={24'b0,XMEM!=0,XMEM!=0,2'b11,dev_present,1'b1,1'b1,1'b1};
                 3:result=transactions;
                 4:result=errors;
                 5:result=waits;

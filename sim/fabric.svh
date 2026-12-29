@@ -96,7 +96,7 @@ task test_fabric;
     integer j;
     begin
         reset=0;
-        rd(32'h40002008,32'h7f,0);rd(V,32'h584d454d,0);rd(V+4,32'h60900,0);
+        rd(32'h40002008,32'hff,0);rd(V,32'h584d454d,0);rd(V+4,32'h60900,0);
         rd(V+8,262144,0);rd(V+12,32'h08041004,0);rd(V+16,0,0);
         rd(X+262144,0,3);wr(X+1,0,15,2);
         wr(X+262140,32'hffffffff,15,0);rd(A+262140,32'hffffffff,0);

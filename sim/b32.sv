@@ -166,6 +166,7 @@ module b32;
     task next_frame;begin fire=1;tick;fire=0;end endtask
     `include "../sim/b32-cross.svh"
     `include "../sim/fabric.svh"
+    `include "../sim/g7.svh"
     integer i,outs=0,transfers=0,presented=0,irqs=0;
     always @(posedge clk)begin
         if(we && !$test$plusargs("cross"))begin
@@ -178,6 +179,10 @@ module b32;
     end
     initial begin
         repeat(3)tick;
+        if($test$plusargs("g7"))begin
+            test_g7;
+            $finish;
+        end
         if($test$plusargs("fabric"))begin
             test_fabric;
             $finish;

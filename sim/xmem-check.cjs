@@ -17,7 +17,7 @@ function compare(){
   for(let i=0;i<image.length;i++)assert.equal(download.words[i],image[i],'shared word '+i);
 }
 x.power();upload();compare();
-assert.equal(read(0x40002008),0x77);
+assert.equal(read(0x40002008),0xf7); // B32 advertises G7 at bit 7
 assert.equal(read(V+12),0x08041004);
 fail(M-4,1,15,true,3);fail(END,0,0,false,3);fail(M+1);fail(V,42);fail(V+20,4);
 fail(V+20,0,1);fail(V+0x404,0,0,false);fail(ADD);fail(SWAP);
