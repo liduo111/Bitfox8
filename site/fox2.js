@@ -16,9 +16,24 @@ const Fox2=(()=>{
   function compile(source,options={}){
     const optimize=options.optimize!==false,vector=optimize&&options.vector!==false;
     const tree=P.parse(source,{b32:true}),model=C.check(tree);
-    const stats={checks:0,proved:0,unrolled:0,reused:0,reductions:[]};
+    const compact=!!options.compact;
+    const stats={checks:0,proved:0,unrolled:0,reused:0,tiled:0,hoisted:0,inlined:0,reductions:[]};
     const output=[],functions=[],queue=[model.main],needed=new Set(queue);
     const {main,staticEnd,ramBytes,layout}=model;
+    const refs=new Map();
+    for(const f of tree.functions)for(const n of f.calls)refs.set(n.fn,(refs.get(n.fn)||0)+1);
+    function inlineable(f){
+      if(!optimize||compact||f.size||f.params.length||f.localBytes||f.calls.length)return false;
+      let size=0;
+      function simple(s){
+        if(!s)return true;
+        if(++size>24)return false;
+        if(s.kind==='block')return s.body.every(simple);
+        if(s.kind==='if')return simple(s.yes)&&simple(s.no);
+        return ['var','assign','call'].includes(s.kind);
+      }
+      return simple(f.body)&&size*refs.get(f)<=24;
+    }
     let effort=0;
     function compileFunction(fn){
       const entry=fn===main;
@@ -140,6 +155,9 @@ const Fox2=(()=>{
       }
       function binary(n,old){
         if(C.logic.has(n.op))return select(n);
+        if(optimize&&old===undefined&&['+','*','&','|','^'].includes(n.op)&&
+           known(n.left)!==undefined&&known(n.right)===undefined)
+          return binary({...n,left:n.right,right:n.left});
         const t=n.t,op=n.op,unsigned=n.calcType===4;
         const a=old??expr(n.left),k=known(n.right);
         if(optimize&&k!==undefined){
@@ -178,6 +196,9 @@ const Fox2=(()=>{
           const r=expr(x);return n.fn?narrow(x.t,r,n.fn.params[i].size,x.size):r;
         });
         if(n.fn){
+          if(inlineable(n.fn)){
+            walk(n.fn.body);stats.inlined++;return 0;
+          }
           if(!needed.has(n.fn)){needed.add(n.fn);queue.push(n.fn)}
           const regs=args.map((a,i)=>move(t,i+1,a));
           emit(t,'CALL',0,regs,n.fn.label);
@@ -228,6 +249,20 @@ const Fox2=(()=>{
           emit(n.t,'ADDI',p,[p],n.width);emit(n.t,'BNE',0,[p,end],again);
         }else for(let i=0;i<remaining;i++)store(n.t,{v:n,base:13,offset:start+i*n.width},0);
       }
+      function storedValue(n,width){
+        if(width===4)return n;
+        if(n.kind==='call'&&Object.hasOwn(C.types,n.name)&&Math.abs(n.size)>=width)n=n.args[0];
+        // In a narrow store, (x - bias) * scale and x * scale have the
+        // same low bits when the constant product is a multiple of 2^width.
+        if(n.op==='*'&&n.kind==='binary'){
+          const side=n.right.num!==undefined?'left':'right';
+          const offset=n[side],scale=n[side==='left'?'right':'left'].num;
+          if(scale!==undefined&&offset.kind==='binary'&&['+','-'].includes(offset.op)&&
+             offset.right.num!==undefined&&!(Math.imul(scale,offset.right.num)&(width===1?255:65535)))
+            return {...n,[side]:offset.left};
+        }
+        return n;
+      }
       function assign(s){
         const {t,left:a,right:b}=s,v=a.ref;
         const local=!v.global&&!v.elements;
@@ -236,14 +271,14 @@ const Fox2=(()=>{
         if(optimize&&local&&s.op==='+='&&b.op==='*'&&Math.abs(v.size)===4){
           emit(t,'MAC',old,[expr(b.left),expr(b.right)]);return;
         }
-        const r=s.calc?binary(s.calc,old):expr(b);
+        // SB/SH already discard the high bits of a register.
+        const r=s.calc?binary(s.calc,old):expr(optimize&&!local?storedValue(b,v.width):b);
         if(local)move(t,locals.get(v),narrow(t,r,v.size,(s.calc||b).size));
         else store(t,addr,r);
       }
-      function reduce(plan){
-        const {stmt:s,inputs,n,lanes}=plan,t=s.t;
-        const sum=locals.get(s.left.ref);
-        const row=inputs.map(({base,ref:v,range})=>{
+      function rowAddress(plan){
+        const t=plan.stmt.t;
+        return plan.inputs.map(({base,ref:v,range})=>{
           const fixed=range.lo===range.hi;
           let baseReg=v.global?0:13;
           if(!fixed){
@@ -252,14 +287,55 @@ const Fox2=(()=>{
           }
           return {v,base:baseReg,offset:(v.global?v.addr:v.offset)+(fixed?range.lo:0),fixed};
         });
-        stats.reductions.push({line:t.line,count:n,lanes,aligned:plan.aligned});
-        stats.proved+=2*n;
+      }
+      function reduce(plan,row=rowAddress(plan),addr=null){
+        const {stmt:s,n,lanes}=plan,t=s.t;
+        const sums=addr?Array.from({length:4},()=>move(t,temp(),0)):[locals.get(s.left.ref)];
+        stats.reductions.push({line:t.line,count:n,lanes,columns:sums.length,aligned:plan.aligned});
+        stats.proved+=2*n*sums.length;
         for(let i=0;i<n;){
           const packed=lanes===4&&i+4<=n;
-          const args=row.map(a=>load(t,{...a,offset:a.offset+i},packed?4:-1));
-          emit(t,packed?'DOT8':'MAC',sum,args,undefined,'reduction');
+          const part=(a,j)=>load(t,{...a,offset:a.offset+i+j},packed?4:-1);
+          const value=part(row[0],0);
+          sums.forEach((sum,c)=>{
+            const weight=part(row[1],addr?c*plan.stride:0);
+            emit(t,packed?'DOT8':'MAC',sum,[value,weight],undefined,'reduction');
+          });
           i+=packed?4:1;
         }
+        if(addr){
+          const dst=plan.store.left;
+          sums.forEach((r,c)=>store(dst.t,{...addr,offset:addr.offset+c*4},r));
+          stats.tiled++;
+        }
+      }
+      function tileLoop(s,counted,plan){
+        // The only uses of the column index are proven affine. Keep byte
+        // pointers instead of recomputing both scaled offsets every trip.
+        const t=s.t,again=label(),dst=plan.store.left;
+        ranges.set(counted.v,L.exact(0));
+        const row=rowAddress(plan),addr=address(dst.ref,dst.index,dst.t);
+        ranges.delete(counted.v);
+        const b=row[1].base=move(t,temp(),row[1].base);
+        const out=addr.base=move(t,temp(),addr.base);
+        row[1].fixed=addr.fixed=false;
+        const limit=calc(t,'ADDI',[b],counted.n*plan.stride);
+        depth++;mark(t,again);reduce(plan,row,addr);
+        emit(s.step.t,'ADDI',b,[b],4*plan.stride);
+        emit(s.step.t,'ADDI',out,[out],16);
+        emit(s.test.t,'BNE',0,[b,limit],again);
+        depth--;
+      }
+      // Move small groups of pure, single-definition literals out of a
+      // counted loop. Never move setup across a counter sample or a call.
+      function hoist(start){
+        const slice=code.slice(start);
+        if(slice.some(x=>['CSRR','SHOW','CALL','TRAP'].includes(x.op)))return;
+        const isLiteral=x=>x.op==='LI'||x.op==='LUI';
+        const setup=slice.filter(isLiteral);
+        if(!setup.length||setup.length>4)return;
+        code.length=start;
+        code.push(...setup,...slice.filter(x=>!isLiteral(x)));stats.hoisted+=setup.length;
       }
       function loop(s){
         const t=s.t;
@@ -267,16 +343,21 @@ const Fox2=(()=>{
         if(counted){
           const plan=L.reduction(s,ranges,vector);
           if(plan){reduce(plan);return}
-          if(L.expand(s,counted,ranges,vector)){
+          if(!compact&&L.expand(s,counted,ranges,vector)){
             stats.unrolled++;
             for(let i=0;i<counted.n;i++){
               ranges.set(counted.v,L.exact(i));walk(s.body);
             }
             ranges.delete(counted.v);return;
           }
+          if(!compact){
+            const tile=L.tile(s,counted,ranges,vector);
+            if(tile&&simm(counted.n*tile.stride)){tileLoop(s,counted,tile);return}
+          }
         }
         const test=label(),body=label(),step=label(),end=label();
         if(s.init)walk(s.init);
+        const start=code.length;
         if(counted){
           ranges.set(counted.v,counted.range);
           mark(t,body);
@@ -289,6 +370,7 @@ const Fox2=(()=>{
         if(counted)ranges.delete(counted.v);
         if(s.step)walk(s.step);
         if(counted)jumpIf(s.test,true,body);else jump(t,test);
+        if(counted)hoist(start);
         depth--;mark(t,end);
       }
       function walk(n){
@@ -337,7 +419,8 @@ const Fox2=(()=>{
       for(const {trap,t,why} of traps){
         mark(t,trap);emit(t,'TRAP',0,[],undefined,'bounds',why);
       }
-      const {lines,info}=R.lower(fn,code,{main:entry,staticEnd});
+      const {lines,info}=R.lower(fn,code,{main:entry,staticEnd,optimize});
+      if(lines.length>52000)fail(fn.t,'单个函数超过 B32 指令容量');
       output.push(...lines);functions.push(info);
     }
     for(const f of queue)compileFunction(f);
@@ -366,8 +449,9 @@ const Fox2=(()=>{
       fail(main.t,'静态数据与调用链所需的栈超过 16 KiB');
     const count=op=>listing.reduce((sum,x)=>sum+(x.word>>>24===B.ops[op]),0);
     stats.dot8=count('DOT8');stats.mac=count('MAC');
+    stats.forwarded=functions.reduce((sum,f)=>sum+f.forwarded,0);
     stats.spillSlots=functions.reduce((sum,f)=>sum+f.spillSlots,0);
-    return {language:'Fox 2.0',target:'B32',optimized:optimize,vector,words:program.words,entry:program.entry,
+    return {language:'Fox 2.0',target:'B32',optimized:optimize,vector,compact,words:program.words,entry:program.entry,
       asm,listing,functions,layout,staticEnd,ramBytes,stackBytes:functions[0].peak,stats};
   }
   return {compile};

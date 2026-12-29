@@ -77,6 +77,38 @@ const Fox2Loops=(()=>{
     const plan=reduction(inner[0],r,true);
     return plan?.lanes===4&&loop.n*plan.n<=256;
   }
-  return {counted,interval,reduction,expand,exact};
+  // Coefficient of the current induction variable. Other counted indices
+  // belong to enclosing loops and are invariant during this loop.
+  function slope(e,v,ranges){
+    if(!e||interval(e,ranges))return 0;
+    if(e.kind==='name'&&e.ref===v)return 1;
+    if(e.kind!=='binary')return NaN;
+    const s=slope(e.left,v,ranges);
+    if(e.op==='+'||e.op==='-')return s+(e.op==='+'?1:-1)*slope(e.right,v,ranges);
+    if(e.op==='*')return s*e.right.num;
+    if(e.op==='<<')return s*2**e.right.num;
+    return NaN;
+  }
+  // Four independent reductions can reuse each element of a common input.
+  // Require distinct output storage and consecutive results. Reject any
+  // call, arbitrary offset or extra side effect in the entire column body.
+  function tile(s,loop,ranges,vector){
+    if(!loop||loop.n%4||s.body.kind!=='block'||s.body.body.length!==3)return;
+    const [acc,inner,store]=s.body.body;
+    if(acc.kind!=='var'||acc.constant||acc.elements||acc.value?.num!==0||
+       store.kind!=='assign'||store.op!=='='||store.left.kind!=='index'||
+       Math.abs(store.left.size)!==4||store.right.ref!==acc)return;
+    const {v,range}=loop;
+    const scope=new Map(ranges);scope.set(v,range);
+    const plan=reduction(inner,scope,vector);
+    if(!plan||plan.stmt.left.ref!==acc||plan.n>48)return;
+    const dst=interval(store.left.index,scope);
+    if(!dst||dst.lo<0||dst.hi>=store.left.ref.elements||slope(store.left.index,v,ranges)!==1)return;
+    const strides=plan.inputs.map(x=>slope(x.base,v,ranges));
+    if(strides[1]===0){strides.reverse();plan.inputs.reverse()}
+    if(strides[0]!==0||!Number.isInteger(strides[1])||strides[1]<plan.n)return;
+    return {...plan,stride:strides[1],store};
+  }
+  return {counted,interval,reduction,expand,exact,tile};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Fox2Loops;

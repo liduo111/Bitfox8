@@ -3,13 +3,66 @@
 const Fox2Regs=(()=>{
   const {fail}=typeof module==='undefined'?FoxParse:require('./fox-parse.js');
   const {align}=typeof module==='undefined'?Fox2Check:require('./fox2-check.js');
-  const caller=[1,2,3,4,5,6,7,8],saved=[9,10,11,12,14];
+  // The stack pointer stays fixed within a function. No frame pointer is
+  // required, so r14 is a ninth volatile arithmetic register.
+  const caller=[1,2,3,4,5,6,7,8,14],saved=[9,10,11,12];
   const inverse={BEQ:'BNE',BNE:'BEQ',BLT:'BGE',BGE:'BLT',BLTU:'BGEU',BGEU:'BLTU'};
   const branch=op=>Object.hasOwn(inverse,op);
   const accum=op=>op==='MAC'||op==='DOT8';
   const uses=x=>accum(x.op)?[x.d,...x.r]:x.r;
   const defs=x=>x.op==='CALL'?caller:x.d?[x.d]:[];
   const terminal=op=>['J','RET','TRAP','HLT'].includes(op);
+  // Forward an earlier fixed-address store only within one basic block.
+  // A register write invalidates its old value. Dynamic stores and calls
+  // can alias any address. Respect byte width and sign on a subword reload.
+  function forward(flow){
+    let count=0;
+    const compatible={SW:{LW:'MOV'},SH:{LHU:'ANDI',LH:'SEXTH'},SB:{LBU:'ANDI',LB:'SEXTB'}};
+    for(const b of flow){
+      const stores=new Map();
+      for(const x of b.body){
+        if(x.op==='CALL'||x.op==='SHOW')stores.clear();
+        if(x.r[0]===0&&['LW','LH','LHU','LB','LBU'].includes(x.op)){
+          const a=stores.get(x.k>>>2);
+          const op=a&&compatible[a.op][x.op];
+          if(op&&x.k===a.offset){
+            x.r=[a.r];x.op=op;
+            x.k=op==='ANDI'?(a.op==='SH'?65535:255):undefined;
+            x.kind='forward';count++;
+          }
+        }
+        if(x.d)for(const [addr,v] of stores)if(v.r===x.d)stores.delete(addr);
+        if(Object.hasOwn(compatible,x.op)){
+          if(x.r[1]!==0)stores.clear();
+          else stores.set(x.k>>>2,{op:x.op,offset:x.k,r:x.r[0]});
+        }
+      }
+    }
+    return count;
+  }
+  // Retarget an adjacent, single-use definition directly into the final
+  // destination. This also fuses two successive left shifts of an index.
+  function combine(flow){
+    const read=new Map(),write=new Map();
+    for(const b of flow)for(const x of b.body){
+      for(const v of uses(x))read.set(v,(read.get(v)||0)+1);
+      for(const v of defs(x))write.set(v,(write.get(v)||0)+1);
+    }
+    for(const b of flow){
+      const out=[];
+      for(const x of b.body){
+        const prev=out.at(-1),v=prev?.d;
+        if(v>=16&&x.r[0]===v&&read.get(v)===1&&write.get(v)===1&&!accum(prev.op)){
+          if(x.op==='MOV'){prev.d=x.d;continue}
+          if(x.op==='SHLI'&&prev.op==='SHLI'&&prev.k+x.k<=31){
+            prev.k+=x.k;prev.d=x.d;continue;
+          }
+        }
+        out.push(x);
+      }
+      b.body=out;
+    }
+  }
   function blocks(code){
     // Collapse fall-through jumps, including an inverted conditional around J.
     const lines=[];
@@ -101,7 +154,7 @@ const Fox2Regs=(()=>{
   function color(g,allowSpill){
     const {edges,prefer,weight}=g;
     const colors=new Map(Array.from({length:16},(_,i)=>[i,i]));
-    const palette=[...caller.slice(0,allowSpill?5:8),...saved];
+    const palette=[...caller.filter(v=>!allowSpill||v<6||v>8),...saved];
     const nodes=[...edges.keys()].filter(v=>v>=16);
     // Simplify low-degree nodes first. A min-heap of candidates is not
     // needed here, as a single pass supplies the initial simplification queue.
@@ -129,8 +182,11 @@ const Fox2Regs=(()=>{
     }
     return {colors,spilled};
   }
-  function lower(fn,code,{main,staticEnd}){
-    const flow=blocks(code),body=flow.flatMap(b=>b.body);
+  function lower(fn,code,{main,staticEnd,optimize}){
+    const flow=blocks(code);
+    const forwarded=optimize?forward(flow):0;
+    if(optimize)combine(flow);
+    const body=flow.flatMap(b=>b.body);
     const g=graph(flow,fn);
     let a=color(g,false);
     if(a.spilled.length)a=color(g,true);
@@ -191,7 +247,7 @@ const Fox2Regs=(()=>{
       current={line:fn.t.line,detail:'栈空间不足'};
       line(fn.label+'_STACK:');line('TRAP','guard');
     }
-    return {lines,info:{name:fn.name,label:fn.label,frame,locals:fn.localBytes,
+    return {lines,info:{name:fn.name,label:fn.label,frame,locals:fn.localBytes,forwarded,
       spillSlots:slots.size,save,calls:[...new Set(calls)],registers:[...used].sort((a,b)=>a-b)}};
   }
   return {lower,inverse};

@@ -59,13 +59,16 @@ i32 predict() {
 
     // 前三项取最大值，相同分数保留较早的一项。
     i32 best = scores[0];
+    i32 straight = scores[1];
+    i32 right = scores[2];
+    i32 accelerate = scores[3];
     i32 pad = 1;
-    if (scores[1] > best) {
-        best = scores[1];
+    if (straight > best) {
+        best = straight;
         pad = 0;
     }
-    if (scores[2] > best) pad = 2;
-    if (scores[3] > 0) pad |= 16;
+    if (right > best) pad = 2;
+    if (accelerate > 0) pad |= 16;
     return pad;
 }
 
