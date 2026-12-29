@@ -1,0 +1,60 @@
+// Shared-memory digit batch, input layout in guides/fabric.md.
+// The host supplies model parameters once and 1..2000 grayscale images.
+// One 48-byte output record contains 10 scores, prediction, and clocks.
+use math;
+use fabric;
+const u32 SHIFT = 9;
+i8 pixels[64];
+i8 weights[1776];
+i32 bias[34];
+i8 hidden[24];
+i32 result[12];
+u32 processed;
+
+u32 classify() {
+    for (i32 row = 0; row < 24; row++) {
+        i32 sum = bias[row];
+        for (i32 k = 0; k < 64; k++) sum += pixels[k] * weights[row * 64 + k];
+        hidden[row] = relu8((sum + (1 << (SHIFT - 1))) >> SHIFT);
+    }
+    i32 best = 0;
+    for (i32 row = 0; row < 10; row++) {
+        i32 sum = bias[row + 24];
+        for (i32 k = 0; k < 24; k++) sum += hidden[k] * weights[1536 + row * 24 + k];
+        result[row] = sum;
+        if (sum > result[best]) best = row;
+    }
+    return best;
+}
+
+void main() {
+    if (shared_read(0) != 0x39465842) trap();
+    u32 count = shared_read(4);
+    if (!count || count > 2000) trap();
+    dma_load(weights, 16, 1);
+    dma_load(bias, 1792, 2);
+    if (dma_wait(0) != 1 || dma_wait(0) != 2) trap();
+
+    while (processed < count) {
+        dma_load(pixels, 2048 + processed * 64, 3);
+        if (dma_wait(0) != 3) trap();
+        u32 ink = 0;
+        for (u32 i = 0; i < 64; i++) {
+            if (u32(pixels[i]) > 63) trap();
+            ink += pixels[i];
+        }
+        if (ink) {
+            u32 start = cycles();
+            result[10] = classify();
+            result[11] = cycles() - start - 1;
+        } else {
+            for (u32 i = 0; i < 24; i++) hidden[i] = 0;
+            for (u32 i = 0; i < 12; i++) result[i] = 0;
+            result[10] = 10;
+        }
+        dma_store(result, 131072 + processed * 48, 4);
+        if (dma_wait(0) != 4) trap();
+        processed++;
+        show();
+    }
+}

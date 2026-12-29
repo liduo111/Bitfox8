@@ -1,0 +1,114 @@
+// V6.9 · 128 × 128 signed INT8 matrix product. C is row-major INT32.
+// The complete 96 KiB tensor set lives in shared SRAM. Only 32 × 32
+// tiles enter the private 16 KiB store. KEY[5] selects host inputs.
+// KEY[0] disables prefetch so the same image also runs the control.
+use fabric;
+const u32 N = 128;
+const u32 T = 32;
+const u32 A = 0;
+const u32 BT = 16384;
+const u32 C = 32768;
+const u32 NEXT = 98304;
+
+i32 result[T*T] @ 0;
+i32 part[T*T] @ 4096;
+i8 a[T*T] @ 8192;
+i8 b[T*T] @ 9216;
+i8 other_a[T*T] @ 10240;
+i8 other_b[T*T] @ 11264;
+u32 jobs @ 12288;
+u32 elapsed;
+u32 sequential;
+i32 corner;
+
+void generate() {
+    u32 seed = 13;
+    for (u32 block = 0; block < 32; block++) {
+        for (u32 i = 0; i < T*T; i++) {
+            seed = seed * 1664525 + 1013904223;
+            a[i] = i8(seed >> 24);
+        }
+        dma_store(a, block * 1024, 7);
+        if (dma_wait(0) != 7) trap();
+    }
+    shared_write(NEXT, 0);
+}
+
+void even(u32 left, u32 right) {
+    dma_gather(a, left, 1, T, N);
+    dma_gather(b, right, 2, T, N);
+}
+
+void odd(u32 left, u32 right) {
+    dma_gather(other_a, left, 1, T, N);
+    dma_gather(other_b, right, 2, T, N);
+}
+
+void join_inputs() {
+    if (dma_wait(0) != 1 || dma_wait(0) != 2) trap();
+}
+
+void product_even() {
+    for (u32 row = 0; row < T; row++) {
+        for (u32 col = 0; col < T; col++) {
+            i32 sum = 0;
+            for (u32 k = 0; k < T; k++) sum += a[row*T + k] * b[col*T + k];
+            part[row*T + col] = sum;
+        }
+    }
+}
+
+void product_odd() {
+    for (u32 row = 0; row < T; row++) {
+        for (u32 col = 0; col < T; col++) {
+            i32 sum = 0;
+            for (u32 k = 0; k < T; k++) sum += other_a[row*T + k] * other_b[col*T + k];
+            part[row*T + col] = sum;
+        }
+    }
+}
+
+void tile(u32 ticket) {
+    u32 y = ticket >> 2;
+    u32 x = ticket & 3;
+    u32 left = A + y * N*T;
+    u32 right = BT + x * N*T;
+    even(left, right);
+    for (u32 depth = 0; depth < 4; depth++) {
+        join_inputs();
+        left += T;
+        right += T;
+        if (!sequential && depth < 3) {
+            if (depth & 1) even(left, right);
+            else odd(left, right);
+        }
+        if (depth & 1) product_odd();
+        else product_even();
+        if (depth == 0) {
+            for (u32 i = 0; i < T*T; i++) result[i] = part[i];
+        } else {
+            for (u32 i = 0; i < T*T; i++) result[i] += part[i];
+        }
+        if (sequential && depth < 3) {
+            if (depth & 1) even(left, right);
+            else odd(left, right);
+        }
+    }
+    if (!ticket) corner = result[0];
+    dma_scatter(result, C + (y*N + x)*T*4, 3, T*4, N*4);
+    if (dma_wait(0) != 3) trap();
+}
+
+void main() {
+    sequential = KEY & 1;
+    if (!(KEY & 32)) generate();
+    u32 start = cycles();
+    while (jobs < 16) {
+        u32 ticket = shared_ticket(NEXT);
+        if (ticket >= 16) break;
+        tile(ticket);
+        jobs++;
+        show();
+    }
+    elapsed = cycles() - start - 1;
+}

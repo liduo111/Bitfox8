@@ -1,0 +1,418 @@
+{
+  "version": "6.9.0",
+  "copy": [
+    {
+      "bytes": 16,
+      "legacy": {
+        "bytes": 16,
+        "input": 12,
+        "run": 39,
+        "collect": 6,
+        "output": 12,
+        "total": 69
+      },
+      "wide": {
+        "bytes": 16,
+        "input": 3,
+        "run": 30,
+        "collect": 21,
+        "output": 4,
+        "total": 58
+      },
+      "engine": 3
+    },
+    {
+      "bytes": 64,
+      "legacy": {
+        "bytes": 64,
+        "input": 48,
+        "run": 111,
+        "collect": 6,
+        "output": 48,
+        "total": 213
+      },
+      "wide": {
+        "bytes": 64,
+        "input": 6,
+        "run": 33,
+        "collect": 21,
+        "output": 7,
+        "total": 67
+      },
+      "engine": 6
+    },
+    {
+      "bytes": 256,
+      "legacy": {
+        "bytes": 256,
+        "input": 192,
+        "run": 399,
+        "collect": 6,
+        "output": 192,
+        "total": 789
+      },
+      "wide": {
+        "bytes": 256,
+        "input": 18,
+        "run": 45,
+        "collect": 21,
+        "output": 19,
+        "total": 103
+      },
+      "engine": 18
+    },
+    {
+      "bytes": 1024,
+      "legacy": {
+        "bytes": 1024,
+        "input": 768,
+        "run": 1551,
+        "collect": 6,
+        "output": 768,
+        "total": 3093
+      },
+      "wide": {
+        "bytes": 1024,
+        "input": 66,
+        "run": 93,
+        "collect": 21,
+        "output": 67,
+        "total": 247
+      },
+      "engine": 66
+    },
+    {
+      "bytes": 2048,
+      "legacy": {
+        "bytes": 2048,
+        "input": 1536,
+        "run": 3087,
+        "collect": 6,
+        "output": 1536,
+        "total": 6165
+      },
+      "wide": {
+        "bytes": 2048,
+        "input": 130,
+        "run": 156,
+        "collect": 21,
+        "output": 131,
+        "total": 438
+      },
+      "engine": 130
+    }
+  ],
+  "contention": [
+    {
+      "pitch": 64,
+      "rows": 128,
+      "bytes": 4096,
+      "cycles": 519,
+      "waits": 1514,
+      "counts": {
+        "cycles": 522,
+        "active": 512,
+        "banks": [
+          512,
+          0,
+          0,
+          0
+        ],
+        "locks": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ports": [
+          {
+            "beats": 0,
+            "wait": 0,
+            "peak": 0,
+            "writes": 0
+          },
+          {
+            "beats": 128,
+            "wait": 377,
+            "peak": 3,
+            "writes": 0
+          },
+          {
+            "beats": 128,
+            "wait": 379,
+            "peak": 3,
+            "writes": 128
+          },
+          {
+            "beats": 128,
+            "wait": 379,
+            "peak": 3,
+            "writes": 0
+          },
+          {
+            "beats": 128,
+            "wait": 379,
+            "peak": 3,
+            "writes": 128
+          },
+          {
+            "beats": 0,
+            "wait": 0,
+            "peak": 0,
+            "writes": 0
+          },
+          {
+            "beats": 0,
+            "wait": 0,
+            "peak": 0,
+            "writes": 0
+          },
+          {
+            "beats": 0,
+            "wait": 0,
+            "peak": 0,
+            "writes": 0
+          }
+        ],
+        "local": 0,
+        "localWait": 0
+      },
+      "completions": [
+        {
+          "meta": 65538,
+          "tag": 1,
+          "error": 0,
+          "bytes": 2048,
+          "cycles": 509,
+          "readWait": 377,
+          "writeWait": 379
+        },
+        {
+          "meta": 131074,
+          "tag": 2,
+          "error": 0,
+          "bytes": 2048,
+          "cycles": 509,
+          "readWait": 379,
+          "writeWait": 379
+        }
+      ]
+    },
+    {
+      "pitch": 80,
+      "rows": 128,
+      "bytes": 4096,
+      "cycles": 138,
+      "waits": 0,
+      "counts": {
+        "cycles": 141,
+        "active": 133,
+        "banks": [
+          128,
+          128,
+          128,
+          128
+        ],
+        "locks": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "ports": [
+          {
+            "beats": 0,
+            "wait": 0,
+            "peak": 0,
+            "writes": 0
+          },
+          {
+            "beats": 128,
+            "wait": 0,
+            "peak": 0,
+            "writes": 0
+          },
+          {
+            "beats": 128,
+            "wait": 0,
+            "peak": 0,
+            "writes": 128
+          },
+          {
+            "beats": 128,
+            "wait": 0,
+            "peak": 0,
+            "writes": 0
+          },
+          {
+            "beats": 128,
+            "wait": 0,
+            "peak": 0,
+            "writes": 128
+          },
+          {
+            "beats": 0,
+            "wait": 0,
+            "peak": 0,
+            "writes": 0
+          },
+          {
+            "beats": 0,
+            "wait": 0,
+            "peak": 0,
+            "writes": 0
+          },
+          {
+            "beats": 0,
+            "wait": 0,
+            "peak": 0,
+            "writes": 0
+          }
+        ],
+        "local": 0,
+        "localWait": 0
+      },
+      "completions": [
+        {
+          "meta": 65538,
+          "tag": 1,
+          "error": 0,
+          "bytes": 2048,
+          "cycles": 130,
+          "readWait": 0,
+          "writeWait": 0
+        },
+        {
+          "meta": 131074,
+          "tag": 2,
+          "error": 0,
+          "bytes": 2048,
+          "cycles": 130,
+          "readWait": 0,
+          "writeWait": 0
+        }
+      ]
+    }
+  ],
+  "tickets": [
+    {
+      "split": false,
+      "cycles": 128,
+      "waits": [
+        93,
+        95
+      ]
+    },
+    {
+      "split": true,
+      "cycles": 64,
+      "waits": [
+        31,
+        31
+      ]
+    }
+  ],
+  "tiles": [
+    {
+      "serial": true,
+      "quadrants": true,
+      "tiles": 16,
+      "cpu": 3277717,
+      "retired": 1890737,
+      "stalls": 1301058,
+      "codeBytes": 2764,
+      "boot": 6192,
+      "bytes": 98304,
+      "input": 2067,
+      "run": 3277734,
+      "collect": 0,
+      "output": 4144,
+      "total": 3283945,
+      "local": 12288,
+      "localWait": 1456,
+      "corner": -8124
+    },
+    {
+      "serial": false,
+      "quadrants": true,
+      "tiles": 16,
+      "cpu": 3277813,
+      "retired": 1890737,
+      "stalls": 1301154,
+      "codeBytes": 2764,
+      "boot": 6192,
+      "bytes": 98304,
+      "input": 2067,
+      "run": 3277830,
+      "collect": 0,
+      "output": 4144,
+      "total": 3284041,
+      "local": 12288,
+      "localWait": 2112,
+      "corner": -8124
+    },
+    {
+      "serial": true,
+      "quadrants": false,
+      "tiles": 32,
+      "cpu": 2437089,
+      "retired": 1245189,
+      "stalls": 1184690,
+      "codeBytes": 4164,
+      "boot": 7242,
+      "bytes": 98304,
+      "input": 2067,
+      "run": 2437122,
+      "collect": 0,
+      "output": 4144,
+      "total": 2443333,
+      "local": 13312,
+      "localWait": 488,
+      "corner": -8124
+    },
+    {
+      "serial": false,
+      "quadrants": false,
+      "tiles": 32,
+      "cpu": 2431761,
+      "retired": 1241829,
+      "stalls": 1183394,
+      "codeBytes": 4164,
+      "boot": 7242,
+      "bytes": 98304,
+      "input": 2067,
+      "run": 2431794,
+      "collect": 0,
+      "output": 4144,
+      "total": 2438005,
+      "local": 13312,
+      "localWait": 2624,
+      "corner": -8124
+    }
+  ],
+  "batch": {
+    "examples": {
+      "bytes": 3168,
+      "input": 170,
+      "run": 47621,
+      "collect": 0,
+      "output": 33,
+      "total": 47824,
+      "boot": 5277,
+      "cpu": 47610,
+      "kernel": 3608
+    },
+    "synthetic": {
+      "bytes": 226048,
+      "input": 8192,
+      "run": 9446391,
+      "collect": 0,
+      "output": 6072,
+      "total": 9460655,
+      "boot": 5277,
+      "cpu": 9444390,
+      "count": 2000,
+      "correct": 1984
+    }
+  }
+}
