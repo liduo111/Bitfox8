@@ -1,14 +1,16 @@
 # Fox 2.0 · B32 编译器、调试与测量 / Compiler and runtime contract
 
-[工作台 · Editor](https://liduo111.github.io/Bitfox8/?lab=fox2&v=6.7.0) · [示例 · Programs](../site/ridge.fox2) · [B32](b32.md) · [8 位 Fox 1.0](fox.md) · [验证方法 · Verification](verification.md)
+[工作台 · Editor](https://liduo111.github.io/Bitfox8/?lab=fox2&v=6.8.0) · [示例 · Programs](../site/ridge.fox2) · [B32](b32.md) · [8 位 Fox 1.0](fox.md) · [验证方法 · Verification](verification.md)
+
+[V6.8 运行库与实验 / Runtime](runtime.md) · `use` 引入内存、定点数学、张量或协作任务库。调试时从 **标准库** 选择模块。The linker keeps reachable functions and maps compiled instructions back to each source file. `--profile` adds per-function counts. Use `--keys` with a byte stream for input replay.
 
 ## 从一行乘法开始 / Follow one multiply
 
-1. 打开[五元素点积](https://liduo111.github.io/Bitfox8/?lab=fox2&break=dot&v=6.7.0)，停在 `sum += x[i] * w[i]`。查看右边四个乘积。两组 −128 相乘产生正数 16,384。
+1. 打开[五元素点积](https://liduo111.github.io/Bitfox8/?lab=fox2&break=dot&v=6.8.0)，停在 `sum += x[i] * w[i]`。查看右边四个乘积。两组 −128 相乘产生正数 16,384。
 2. 点 **生成汇编**。这四组乘法和累加对应同一条 `DOT8`。点 **单指令**，r1 从 −100 变为 16,150。点 **继续**，第五项乘加 −7 × 6 后内存里的结果是 16,108。
-3. 选 **标量**，同一段源码会使用单路乘加。点 **内存**，核对 `result` 所在的字。试试[递归](https://liduo111.github.io/Bitfox8/?lab=fox2&example=stack&v=6.7.0)，观察栈峰值 160 字节。
+3. 选 **标量**，同一段源码会使用单路乘加。点 **内存**，核对 `result` 所在的字。试试[递归](https://liduo111.github.io/Bitfox8/?lab=fox2&example=stack&v=6.8.0)，观察栈峰值 160 字节。
 
-[![一次指令消耗四对有符号字节 · Four signed lanes in the debugger](../docs/images/fox2-step.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&break=dot&v=6.7.0)
+[![一次指令消耗四对有符号字节 · Four signed lanes in the debugger](../docs/images/fox2-step.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&break=dot&v=6.8.0)
 
 On that deep link the processor is stopped **before** the first DOT8. Toggle **生成汇编** for the generated listing. **F10** retires one instruction, including any wait cycles. **F9** or a line number toggles a breakpoint. With loop expansion a line can map to several PCs. The source breakpoint uses its first instruction or the next executable source line. Choose a specific occurrence in assembly to be exact. The trace CSV covers the most recent 64 retired instructions. **Ctrl + Enter** rebuilds the editor contents and **Ctrl + S** downloads the source. Save before refreshing the page.
 
@@ -42,7 +44,7 @@ The [browser and CLI](../tools/fox2.cjs) share the parser, type checker, optimiz
 
 ## 类型和存储 / Types and storage
 
-- `void main()` 是入口。函数可递归，最多四个按值标量参数。支持 `const`、作用域、数组、条件表达式、短路逻辑、`if`、`for`、`while`、`break`、`continue` 和 `return`。`i8/u8/i16/u16/i32/u32` 是整数类型。基础语言没有指针、浮点、动态数组、结构体和内联汇编。
+- `void main()` 是入口。函数可递归，最多四个按值标量参数。支持 `const`、作用域、数组、条件表达式、短路逻辑、`if`、`for`、`while`、`break`、`continue` 和 `return`。`i8/u8/i16/u16/i32/u32` 是整数类型。基础语言没有指针、浮点、结构体和内联汇编。数组长度须在编译时确定，可变长度数据使用 [`memory` 库的缓冲区](runtime.md)。
 - Expressions promote narrow integers to signed 32 bits. A `u32` operand selects unsigned arithmetic for binary integer operations. Shifts use the promoted left type. Constant counts outside 0…31 are rejected. Narrow assignments keep low bits. A signed load sign-extends, an unsigned load zero-extends. Integer add and multiply wrap to register width. A literal zero divisor is rejected and a variable zero divisor raises a CPU fault.
 - `@` 以字节指定私有 SRAM 地址，变量按自然宽度对齐。未指定地址的全局变量放入可用空隙。常量下标越界编译失败，没有静态范围证明的下标生成无符号边界检查与陷阱。局部数组在栈帧内，每次执行声明时重新初始化。
 - Each BFX2 image holds up to 16,384 32-bit words. The 12-byte header is separate. SRAM is a distinct 16 KiB address space. The loader clears it, then generated instructions in the entry function initialize nonzero global words. The code size and total-time measurements include this initialization. Typed globals appear in `layout` in the map.
@@ -94,7 +96,7 @@ The [type checker](../site/fox2-check.js), [lowering](../site/fox2.js) and alloc
 - The difference is `100 × (Fox / control − 1)` using unrounded counts. For the two kernels, Fox fast needs 30.87% and 53.93% fewer clocks than the original DOT8 programs. Against the newly tuned controls it uses 0.79% and 0.31% more. Neither fast build spills. See [stats](../generated/fox2-stats.json). These comparisons describe the named inputs and model only.
 - 计时用两次读取 CYCLES 的差再减一，排除计数器读取自身。用[提交记录](../site/fox2-profile.js)核对每次采样。两种模式的 CPU 调度差异不会自动改变 GPU 的 21,084,512 拍绘图时间。实际 FPGA 频率、功耗和帧率还没有实测。
 
-[![按格子查看矩阵结果 · Inspect every signed dot product](../docs/images/fox2-matrix.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&example=matrix&v=6.7.0)
+[![按格子查看矩阵结果 · Inspect every signed dot product](../docs/images/fox2-matrix.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&example=matrix&v=6.8.0)
 
 ## 复验与文件 / Reproduce
 
@@ -109,8 +111,8 @@ python scripts/benchmarks.py
 python scripts/cartridges.py
 ```
 
-[性能页](https://liduo111.github.io/Bitfox8/?lab=fox2&tab=compare&v=6.7.0)默认显示版本自带的回归数据。**本机复测** 会重编原始快速版和两份手写 DOT8 对照，核对状态与周期。修改过的源码只影响当前运行。矩阵格子里的分组和用实际输入重新计算，整格结果读取 SRAM。
+[性能页](https://liduo111.github.io/Bitfox8/?lab=fox2&tab=compare&v=6.8.0)默认显示版本自带的回归数据。**本机复测** 会重编原始快速版和两份手写 DOT8 对照，核对状态与周期。修改过的源码只影响当前运行。矩阵格子里的分组和用实际输入重新计算，整格结果读取 SRAM。
 
 The [full suite](../sim/fox2-bench.cjs) checks all seven builds against the driver reference, four additional manual-input scripts and an independent matrix reference. The optional video pass checks every GPU frame and PCM block. [Icarus](../sim/b32-cross.svh) independently executes the four compiled examples. The [timeline](../sim/fox2-timeline.cjs) records store retirements for three implementations. Run `python sim/fox2-demo.py` with Pillow, NumPy, imageio-ffmpeg and a Chinese font to encode the 32-second replay. Its three heatmaps share one clock scale, slowed around the last 126 clocks separating the two leaders.
 
-[Logs · 日志](../reports/fox2-video.log) · [Icarus](../reports/fox2-cross.log) · [Stress](../reports/fox2-stress.log) · [UI](../reports/fox2-ui.log) · [Benchmark kit](https://github.com/liduo111/Bitfox8/releases/download/v6.7.0/Bitfox8-V6.7-benchmarks.zip)
+[Logs · 日志](../reports/fox2-video.log) · [Icarus](../reports/fox2-cross.log) · [Stress](../reports/fox2-stress.log) · [UI](../reports/fox2-ui.log) · [Benchmark kit](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-benchmarks.zip)

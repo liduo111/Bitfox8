@@ -1,6 +1,6 @@
 # Roadmap · 路线图
 
-[V6.7 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v6.7.0) · [What shipped · 已发布](CHANGELOG.md)
+[V6.8 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v6.8.0) · [What shipped · 已发布](CHANGELOG.md)
 
 Completed work links to verification. Open items are proposals without a fixed schedule or board. 已完成的任务附验证记录，其余为候选实验。
 
@@ -67,7 +67,7 @@ The [V5.5 interface](guides/bus.md) is the starting point. V5.5 已具备控制�
 ## G · Compilers and host runtime / 编译器与主机运行时
 
 - [x] Compile [Ridgeline](site/ridge.fox) and [an unsigned dot product](site/dot.fox) to the extended CPU, check source maps, RAM, capacity and clocks. [Fox](guides/fox.md) 支持函数、数组、循环和显式寄存器访问，生成可装载的程序。[Tests](reports/fox-check.log)
-- [ ] Measure signed fixed-point arithmetic, RAM pressure and spill cost on a second non-graphics workload. 用带符号的数值程序量化现有指令与内存的限制。
+- [x] Measure signed [Q15 arithmetic](reports/runtime-stress.log), stack use and [spill counts](generated/fox2-runtime.json) on the three-task signal program. 用定点采样、滤波和显示记录内存与计算量。
 - [ ] Compile color expressions into the two temporary registers and eight slots of the fragment ISA. 像素表达式超出寄存器或指令容量时给出诊断。
 - [ ] Define buffer layouts and upload, dispatch, wait and readback on one queue. 用同一接口切换软件参考与硬件实现，核对每一步的输出。
 - [x] Replay all 475 decisions with signed [CPU DOT8](reports/b32-video.log). 已在同一颗 B32 上比较标量和四路实现，保留两个旧核基线。
@@ -85,8 +85,15 @@ The [V5.5 interface](guides/bus.md) is the starting point. V5.5 已具备控制�
 
 ## I · B32 runtime / 程序运行时
 
-- [ ] Measure allocation, bounds checks, fragmentation and reuse under the 16 KiB limit. 在静态数据和栈的边界内验证动态缓冲区。
-- [ ] Provide library routines and a complete, observable example running on B32. 实现可复用的标准库和程序生命周期管理，用实际任务测量成本。
+- [x] Measure [allocation, bounds checks, fragmentation and reuse](reports/runtime-stress.log) under the 16 KiB limit. 在静态数据和栈的边界内验证动态缓冲区。
+- [x] Link [Fox libraries](guides/runtime.md) and observe startup, execution and cleanup on B32. 通过[动态矩阵](reports/runtime-replay.log)测量分配、输入生成、内核与其余开销。
+- [x] Accept new input on KEY and check an entire [synthetic digit set](reports/runtime-digits.log). 核对 2,000 张合成图的 24 个隐藏层输出和 10 个分类分数。
+- [x] Inspect and step through library routines in the [workbench](reports/runtime-ui.log). 在示波图观察三个任务的调度与滤波输出。
+
+## J · Cost of data movement / 搬运成本
+
+- [ ] Profile setup, copies, contention and readback for the same INT8 inputs. 用固定的矩阵和分类任务比较不同块大小下的搬运时间与 B32 的计算时间。
+- [ ] Compare a shared-memory queue to CPU execution including all synchronization. 在显示持续刷新时验证顺序、数据一致性和最坏等待时间。
 
 ## Later questions · 长期方向
 

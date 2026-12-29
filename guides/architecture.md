@@ -1,8 +1,8 @@
-# Architecture notes · V6.7
+# Architecture notes · V6.8
 
 [Home](../README.md) · [中文硬件手册](hardware.zh-CN.md) · [Reproduce the tests](verification.md)
 
-The [Fox 2 compiler](fox2.md) targets B32 and keeps the BFX1 toolchain for the 8-bit machine. V6.7 retains the V6.6 hardware ABI and version registers.
+The [Fox 2 compiler](fox2.md) targets B32 and keeps the BFX1 toolchain for the 8-bit machine. V6.8 retains the V6.6 hardware ABI and version registers. Its [runtime](runtime.md) links selected Fox functions into the BFX2 image. A checked heap, library metadata and ordinary globals live below the descending stack in 16 KiB of local SRAM. One scheduler calls short, returning task functions. The [digit example](../site/digits.fox2) receives 64 samples through KEY, then computes the hidden layer and output scores on B32.
 
 ## Two processor targets
 

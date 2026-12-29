@@ -6,6 +6,15 @@
 
 No user-visible changes recorded yet. 当前没有待发布的用户可见变更。
 
+## [V6.8.0](https://github.com/liduo111/Bitfox8/releases/tag/v6.8.0) · 2026-12-29
+
+[手写数字 / Sketchpad](https://liduo111.github.io/Bitfox8/?lab=fox2&example=digits&sample=3&v=6.8.0) · [运行库 / Runtime](guides/runtime.md) · [计时 / Measurements](generated/fox2-runtime.json)
+
+- The [Fox 2 linker](site/fox2-link.js) includes reachable functions from four [libraries](site/lib). Checked buffers, Q15 math, signed INT8 tensor operations and up to eight cooperative tasks share the B32 program image. 新增按需链接、带代际标记的内存管理、定点运算、张量与协作调度，沿用 B32、BFX2 和现有 16 KiB SRAM。
+- The [digit reader](site/digits.fox2) accepts freehand input through KEY. All 24 hidden activations and 10 scores match the scalar reference on [2,000 synthetic test images](reports/runtime-digits.log). 模型在这批合成测试图上识别正确 1,984 张。例图 7 的推理从标量 11,600 拍降至 3,608 拍，实测 444 条 DOT8。
+- Range checks, loop rotation and shared address calculations help the [dynamic matrix](site/buffers.fox2) finish in [61,032 clocks](reports/runtime-replay.log), including a 43,219-clock kernel. 新增函数级周期统计、[碎片实验](site/heap.fox2)、[三任务滤波](site/signal.fox2)、库内断点、矩阵复测与输入回放。固定矩阵和赛车对照结果保持不变。
+- The [23-program pack](reports/cartridges.log) includes the libraries and a sample KEY stream. CI adds [allocator and arithmetic checks](reports/runtime-stress.log), [214 full SRAM comparisons](reports/runtime-cross.log) and [browser tests](reports/runtime-ui.log). 所有计时均来自仿真。模型准确率只适用于本次合成数据。
+
 ## [V6.7.0](https://github.com/liduo111/Bitfox8/releases/tag/v6.7.0) · 2026-12-29
 
 [Fox 2.0](https://liduo111.github.io/Bitfox8/?lab=fox2&v=6.7.0) · [程序与调用约定 / Language and ABI](guides/fox2.md) · [结果 / Measurements](reports/fox2-video.log)

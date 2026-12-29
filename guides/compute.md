@@ -1,8 +1,10 @@
 # From a racing policy to a compute unit · 从赛车到计算单元
 
+V6.8 · [Fox libraries](runtime.md) add INT8 tensor operations, dynamic storage and cooperative tasks to B32. [Dynamic matrix](../reports/runtime-replay.log) uses 43,219 CPU clocks in the timed kernel and 61,032 from entry to halt. [Digits](../reports/runtime-digits.log) streams 2,000 held-out synthetic images through the same CPU. 这些是 CPU 上的基线。独立加速器还要另外核算传输、队列、同步和回读的开销。
+
 V6.7 · [Fox 2.0](fox2.md) compiles the full neural racer and a 32 × 32 matrix product for B32. [Seven builds](../reports/fox2-video.log) exercise both workloads. 原始的主机端实验保留作参考，编译版由 B32 完成全部推理。
 
-**V6.6 update / 新进展**　The [B32 racer](https://liduo111.github.io/Bitfox8/?lab=b32&v=6.7.0) now runs this entire trained network on the simulated CPU. The [four-way comparison](b32.md) checks 475 decisions from each path. A signed four-lane DOT8 instruction reduces the B32 average from 1,490.73 to 550.73 clocks. 开启主机端 AI 的入口仍用于复现早期实验。下文的八路设备和运行时是独立候选方案，当前已实现的是 B32 CPU 内部的四路乘加。
+**V6.6 update / 新进展**　The [B32 racer](https://liduo111.github.io/Bitfox8/?lab=b32&v=6.8.0) now runs this entire trained network on the simulated CPU. The [four-way comparison](b32.md) checks 475 decisions from each path. A signed four-lane DOT8 instruction reduces the B32 average from 1,490.73 to 550.73 clocks. 开启主机端 AI 的入口仍用于复现早期实验。下文的八路设备和运行时是独立候选方案，当前已实现的是 B32 CPU 内部的四路乘加。
 
 [AI 试驾 / Drive with the model](https://liduo111.github.io/Bitfox8/?game=ridge&drive=int8) · [Train](../experiments/driver/train.py) · [Weights](../experiments/driver/driver.json) · [Host runtime](../site/driver.js) · [Replay](../experiments/driver/check.cjs) · [Results](../reports/inference.log)
 
