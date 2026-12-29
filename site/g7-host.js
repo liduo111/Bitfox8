@@ -60,8 +60,11 @@ const G7Host=(()=>{
       const [cycles,issued,vectors,beats,reads,writes,wait,overlap,barriers,dots,stalls,pc,...perWave]=
         Array.from({length:16},(_,i)=>read(12+i));
       check(cycles===issued+stalls&&issued===perWave.reduce((a,b)=>a+b,0),'G7 调度计数不符');
+      // The only fetch outside a non-empty program whose low byte is
+      // zero is a fallthrough past word 255. Branches target 0..255.
+      const fault=(state>>>8)&15,lo=state>>>16&255;
       return {state,busy:!!(state&1),done:!!(state&2),irq:!!(state&4),prefetch:read(29),
-              fault:(state>>>8)&15,faultPC:state>>>16&255,faultWave:(state>>>24)&3,
+              fault,faultPC:fault===1&&!lo?256:lo,faultWave:(state>>>24)&3,
               cycles,issued,vectors,beats,reads,writes,wait,overlap,barriers,dots,stalls,pc,perWave};
     }
     function execute({args=[],capture=7,traffic=false,allowFault=false}={}){
