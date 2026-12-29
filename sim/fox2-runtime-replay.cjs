@@ -83,12 +83,13 @@ function replay(name,source,mode={}){
   }while(s.rc===1);
   const h=view.snapshot().heap;
   assert.equal(shows,{buffers:6,heap:10,signal:129}[name]);
-  const {spills,reloads,dot8,stackPeak,loads,stores}=trace.profile;
+  const {spills,reloads,dot8,stackPeak,loads,stores,functionClocks}=trace.profile;
+  assert.equal(Object.values(functionClocks).reduce((a,b)=>a+b,0),s.cycles);
   if(name==='buffers')assert.equal(dot8,8192);
   return {image,stats:{codeBytes:pkg.words.byteLength,crc:pkg.crc,shows,cycles:s.cycles,
     retired:s.retired,stalls:s.stalls,dot8,loads,stores,spills,reloads,stackPeak,
     heapPeak:h.peak,capacity:h.capacity,allocs:h.allocs,frees:h.frees,errors:h.errors,
-    linked:f.runtime.linked,staticEnd:f.staticEnd,elapsed,points}};
+    linked:f.runtime.linked,staticEnd:f.staticEnd,elapsed,functionClocks,points}};
 }
 for(const name of ['heap','buffers','signal']){
   const source=read('site/'+name+'.fox2');
@@ -103,6 +104,10 @@ for(const name of ['heap','buffers','signal']){
     const compact=replay(name,source,{compact:true}).stats;
     assert(row.elapsed<compact.elapsed&&row.elapsed<45000);
     stats.compact=compact;
+    const {alloc,random_i8}=row.functionClocks;
+    assert(row.cycles<63000&&row.cycles<compact.cycles);
+    console.log('PASS exclusive alloc',alloc,'random_i8',random_i8,'timed kernel',row.elapsed,
+      'remaining',row.cycles-row.elapsed-alloc-random_i8,'Clocks sum to',row.cycles);
     console.log('PASS 1024 identical outputs before and after releasing inputs, dynamic matmul',row.elapsed,'compact',compact.elapsed,'packed ops',row.dot8);
   }
 }

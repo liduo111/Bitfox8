@@ -105,6 +105,13 @@ u32 alloc(u32 length) {
     // Deterministic zero fill, including the padding of a recycled block.
     u32 word = p >> 2;
     u32 end = (p + span) >> 2;
+    while (word + 16 <= end) {
+        u32 base = bounded(word, max(1, i32(HEAP_BYTES / 4) - 15));
+        for (u32 i = 0; i < 16; i++) {
+            __fx_heap[base + i] = 0;
+        }
+        word += 16;
+    }
     while (word < end) {
         __fx_heap[word] = 0;
         word++;

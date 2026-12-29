@@ -105,17 +105,28 @@ u32 random_i8(u32 h, u32 seed) {
     if (!s) return 0;
     u32 p = __fx_offset[s];
     u32 end = p + __fx_len[s];
-    while (p + 4 <= end) {
-        u32 word = 0;
-        for (u32 i = 0; i < 4; i++) {
-            seed = seed * 1664525 + 1013904223;
-            word |= (seed >> 24) << (i * 8);
-        }
-        __fx_heap[p >> 2] = word;
-        p += 4;
+    u32 at = p >> 2;
+    u32 limit = end >> 2;
+    u32 factor = 1664525;
+    u32 mask = 0xff000000;
+    u32 addend = 1013904223;
+    // Keep both constants and the high-byte mask in registers. Generate
+    // four consecutive states per little-endian word, then a short tail.
+    while (at < limit) {
+        seed = seed * factor + addend;
+        u32 word = seed >> 24;
+        seed = seed * factor + addend;
+        word |= (seed >> 24) << 8;
+        seed = seed * factor + addend;
+        word |= (seed >> 24) << 16;
+        seed = seed * factor + addend;
+        word |= seed & mask;
+        __fx_heap[at] = word;
+        at++;
     }
+    p = at << 2;
     while (p < end) {
-        seed = seed * 1664525 + 1013904223;
+        seed = seed * factor + addend;
         __fx_store(p, seed >> 24);
         p++;
     }

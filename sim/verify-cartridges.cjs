@@ -143,7 +143,7 @@ for(const [i,name] of ['ridge','matrix','dot','stack','heap','buffers','signal',
       assert.equal(lab.run({edges:name==='digits'?keys[j]:0}).rc,1);
       if(name==='heap'&&j===4)assert.equal(view.snapshot().heap.reason,'FULL');
     }
-    if(name==='buffers')assert.equal(view.first('elapsed'),43573);
+    if(name==='buffers')assert.equal(view.first('elapsed'),43219);
     if(name==='signal')assert.equal(view.first('peak'),18547);
     if(name==='digits')assert.equal(view.first('prediction'),3);
   }

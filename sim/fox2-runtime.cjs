@@ -1,6 +1,6 @@
 // Black-box checks. Inspect public results and actual SRAM, never rewrite
 // allocator metadata or insert a host operation into the program.
-const {F,run,host,start,assert}=require('./fox2-helper.cjs');
+const {F,run,host,start,assert,read}=require('./fox2-helper.cjs');
 const Inspect=require('../site/fox2-inspect.js');
 const stress=process.argv.includes('--stress');
 const cases=[
@@ -89,6 +89,49 @@ void main(){
 }`);
 assert.equal(limit.mem('total')[0],1024);
 console.log('PASS',cases.length,'import and range diagnostics, 4 build modes, tags, 32 slots, overflow, resize, overlapping move and guard invalidation');
+
+for(const mode of opt){
+  // Keep guards for optimized iterations that cannot actually run. A
+  // literal outside an array is still diagnosed by the type checker.
+  for(const size of [16,32,48,64,112,128,144,15360]){
+    const tiny=run(d,'use memory('+size+'); use tensor; void main(){'+
+      'u32 a=alloc(1); if(!a || !store8(a,0,3))trap();'+
+      (size===16?'if(matmul_i8(a,a,a,1) || mem_error()!=MEM_ALIAS) trap();':
+        'u32 b=alloc(4); if(!matmul_i8(b,a,a,1) || load32(b,0)!=9) trap(); free(b);')+
+      'free(a); u32 h=alloc(HEAP_BYTES); if(!h || load8(h,0) || load8(h,HEAP_BYTES-1))trap(); free(h);}',mode);
+    assert.equal(tiny.mem('__fx_used')[0],0);
+  }
+  const fill='u32 a[3]; void main(){for(u32 i=0;i<4;i++){a[i]=5;}}';
+  assert.equal(run(d,fill,mode,6).s.fault,6);
+  const shift=run(d,'u32 result; void main(){u32 a=0; u32 b=1;'+
+    'for (u32 k=0;k<4;k++){a |= b << (8*k); b++;}'+
+    'u32 i=0; u32 n=10; while(i<n){i++; if(i==1)continue; if(i==7)break; a+=i;}'+
+    'while(n<i){trap();} result=a;}',mode);
+  assert.equal(shift.mem('result')[0],0x04030201+20);
+  const tasks=run(d,'use tasks;u32 total;'+
+    Array.from({length:8},(_,i)=>'u32 task_'+i+'(u32 step){if(task_id()!='+i+'||step)trap();total+=task_id();return 0;}').join('')+
+    'void main(){if(run_tasks(0)||ticks()||tasks_left()!=8)trap();run_tasks(1);}',mode,1);
+  assert.equal(tasks.mem('total')[0],28);
+  assert.equal(d.run().rc,2);
+}
+const resuming=F.compile('use tasks;u32 result;u32 task_wait(u32 step){result++;return step?0:3;}'+
+  'void main(){if(run_tasks(2)||ticks()!=2)trap();if(!run_tasks(2)||ticks()!=4||tasks_left())trap();'+
+  'if(!run_tasks(100)||ticks()!=4||task_id()!=0xffffffff)trap();}');
+start(d,resuming);
+const watch=Inspect.attach(d,resuming);
+for(const calls of [1,1,1,2]){assert.equal(d.run().rc,1);assert.equal(watch.first('result'),calls)}
+assert.equal(d.run().rc,2);
+// Build an isolated fixture with the counter initialized just before
+// exhaustion. The tagged allocation and all subsequent writes run on B32.
+const code=['b32','fox-parse','fox2-check','fox2-regs','fox2-loops','fox2-link','fox2']
+  .map(n=>read('site/'+n+'.js')).join('\n');
+const fixture=read('site/lib/memory.fox2').replace('u32 __fx_seq;','u32 __fx_seq = 0x03fffffe;');
+const last=require('node:vm').runInNewContext(code+'\nFox2.compile(source)',{
+  files:{'lib/memory.fox2':fixture},
+  source:'use memory(16);void main(){u32 h=alloc(4);if(h!=0xffffffc1||!free(h))trap();'+
+    'if(alloc(4)||mem_error()!=MEM_GENERATION||mem_live())trap();}'});
+start(d,last);assert.equal(d.run().rc,2);
+console.log('PASS 16..15360 byte heaps, guarded expansions, empty and rotated loops, final generation fixture, eight tasks and pause/resume');
 
 // Independent model of the public 16-byte allocation policy. A flat
 // occupancy bitmap and JS byte arrays avoid sharing the Fox list logic.

@@ -89,10 +89,13 @@ const Fox2=(()=>{
         let base=v.global?0:13;
         if(!i)return {v,base,offset:origin,fixed:true};
         const val=known(i);
-        if(val!==undefined){
-          if(val<0||val>=v.elements)fail(i.t,'数组下标越界 '+v.name);
+        if(val!==undefined&&val>=0&&val<v.elements){
           return {v,base,offset:origin+v.width*val,fixed:true};
         }
+        // An out-of-range literal is a source error. A constant discovered
+        // by specialization may belong to an unreachable iteration. Keep
+        // its runtime guard, just like the non-expanded loop.
+        if(i.num!==undefined)fail(i.t,'数组下标越界 '+v.name);
         const range=optimize?L.interval(i,ranges):null;
         // A single dynamic check can establish a range for an immutable
         // local. Fold constant byte offsets into later load/store fields.
@@ -187,6 +190,7 @@ const Fox2=(()=>{
             return calc(t,op==='&'?'ANDI':op==='|'?'ORI':'XORI',[a],k);
           if(op==='*'&&k>0&&(k&(k-1))===0)return k===1?a:calc(t,'SHLI',[a],Math.log2(k));
         }
+        if(optimize&&(op==='<<'||op==='>>')&&k===0)return a;
         if((op==='<<'||op==='>>')&&k!==undefined)
           return calc(t,op==='<<'?'SHLI':unsigned?'SHRI':'SARI',[a],k&31);
         const b=expr(n.right);
@@ -389,6 +393,10 @@ const Fox2=(()=>{
           }
         }
         const test=label(),body=label(),step=label(),end=label();
+        // Keep the entry test for a possibly empty loop. A simple local
+        // comparison can also serve as the back edge, saving a jump.
+        const rotate=optimize&&!compact&&s.kind==='while'&&C.compare.has(s.test.op)&&
+          [s.test.left,s.test.right].every(x=>x.kind==='name'&&!x.ref.global&&!x.ref.io);
         if(s.init)walk(s.init);
         const start=code.length;
         if(counted){
@@ -396,13 +404,14 @@ const Fox2=(()=>{
           mark(t,body);
         }else{
           mark(t,test);jumpIf(s.test,false,end);
+          if(rotate)mark(t,body);
         }
         depth++;loops.push({end,step});
         walk(s.body);
         loops.pop();mark(t,step);
         if(counted)ranges.delete(counted.v);
         if(s.step)walk(s.step);
-        if(counted)jumpIf(s.test,true,body);else jump(t,test);
+        if(counted||rotate)jumpIf(s.test,true,body);else jump(t,test);
         if(counted)hoist(start);
         depth--;mark(t,end);
       }
