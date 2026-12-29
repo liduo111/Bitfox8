@@ -3,6 +3,10 @@
 // its GPU and scratchpad never alias the Bitfox 8 console in another tab.
 static u32 bstate[32],btrace[64*6],bhead,bstamp,breads,bwrites;
 static u8 bscene[256];
+EXPORT u32 b32_pcm(u32 count){
+    return scene_pcm(count,bscene[247]==6 && !bscene[14],
+                     bscene[7],bscene[11],bscene[6],bscene[8],bscene[3]);
+}
 EXPORT u32 b32_regs(void){return (u32)B32_REGS;}
 EXPORT u32 b32_trace(void){return (u32)btrace;}
 EXPORT u32 b32_scene(void){return (u32)bscene;}
@@ -34,6 +38,7 @@ static void b32_video(int reset){
     if(!reset&&b32.we)bscene[b32.scene_addr]=b32.dout;
 }
 static void b32_clear_observers(void){
+    motor_reset();
     bhead=bstamp=breads=bwrites=0;
     for(int j=0;j<256;j++)bscene[j]=0;
     for(int j=0;j<32;j++)stats6[j]=0;

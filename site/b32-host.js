@@ -64,11 +64,15 @@ const B32Host=(()=>{
     function draw(){
       const rc=w.b32_draw();if(rc)throw Error('GPU 输出失败 '+rc);return pixels;
     }
+    function pcm(count=800){
+      if(!Number.isInteger(count)||count<1||count>4096)throw Error('音频采样数需要在 1 到 4096 之间');
+      return new Int16Array(mem,w.b32_pcm(count),count);
+    }
     function peek(address){
       if(!Number.isInteger(address)||address<0||address>=16384||address%4)throw Error('需要对齐的私有 SRAM 地址');
       return w.b32_peek(address)>>>0;
     }
-    return {regs,scene,gpu,pixels,status,trace,peek,tx,read,write,load,launch,run,draw,power:()=>w.b32_power()};
+    return {regs,scene,gpu,pixels,status,trace,peek,tx,read,write,load,launch,run,draw,pcm,power:()=>w.b32_power()};
   }
   return {attach,faults,reasons};
 })();

@@ -10,6 +10,11 @@ const chip=()=>new WebAssembly.Instance(wasm).exports;
 const source=fs.readFileSync('site/ridge.b32','utf8');
 const refs=fs.readFileSync('experiments/driver/driver.mem','utf8').trim().split(/\s+/).map(v=>parseInt(v,16));
 const video=process.argv.includes('--video'),save=process.argv.includes('--write');
+const at=process.argv.indexOf('--capture');
+const dir=at>=0?process.argv[at+1]:null,frames=[];
+if(at>=0&&(!dir||!video))throw Error('Use --video --capture <empty folder>');
+const open=n=>dir?fs.openSync(require('node:path').join(dir,n),'wx'):null;
+const output=open('race.rgb565'),motor=open('motor.s16'),timeline=open('frames.json');
 const file='generated/b32-stats.json';
 const sampled=save||video||process.argv.includes('--baseline');
 const results=sampled?{}:JSON.parse(fs.readFileSync(file,'utf8'));
@@ -35,7 +40,7 @@ for(const p of players){
   p.stats=results[p.name]={words:p.pkg.words.length,bytes:p.pkg.words.byteLength,crc:p.pkg.crc,
     total:0,first:0,retired:0,stalls:0,decisions:0,min:Infinity,max:0};
 }
-let pilot,refChip,pixels,level=0,pixelCount=0,gpuCycles=0;
+let pilot,refChip,pixels,audio,level=0,pixelCount=0,gpuCycles=0;
 if(video){
   // Reuse the shipping game, switching AUTO off so the original V6.1
   // recorded pad trace can run independently of the B32 gameplay code.
@@ -55,6 +60,7 @@ for(let frame=0;frame<=475;frame++){
   }
   if(video){
     assert.equal(refChip.step(pad&~level,pad,0),1);level=pad;
+    audio=Buffer.from(refChip.memory.buffer,refChip.motor_pcm(800),1600);
   }
   for(const p of players){
     const {name,d,r,stats:s}=p;
@@ -65,6 +71,7 @@ for(let frame=0;frame<=475;frame++){
         for(let i=0;i<packed.byteLength;i+=4)assert.equal(d.peek(256+i),packed.getUint32(i,true));
         assert.equal(d.peek(24),p.mode);
       }
+      const clocks=v.cycles-s.total;
       s.total=v.cycles;s.retired=v.retired;s.stalls=v.stalls;
       const mem=Buffer.alloc(568);
       for(let i=0;i<40;i+=4)mem.writeUInt32LE(d.peek(i),i);
@@ -79,9 +86,18 @@ for(let frame=0;frame<=475;frame++){
       }
       if(video){
         const img=d.draw();
-        assert(Buffer.from(img.buffer,img.byteOffset,img.byteLength).equals(pixels),name+' RGB565 update '+(frame+1));
+        const raw=Buffer.from(img.buffer,img.byteOffset,img.byteLength);
+        assert(raw.equals(pixels),name+' RGB565 update '+(frame+1));
+        const voice=d.pcm(),sound=Buffer.from(voice.buffer,voice.byteOffset,voice.byteLength);
+        assert(sound.equals(audio),name+' PCM update '+(frame+1));
         assert.equal(d.gpu[0],new Uint32Array(refChip.memory.buffer,refChip.v6_stats(),32)[0]);
         if(p.mode===1){gpuCycles+=d.gpu[0];pixelCount+=img.length}
+        if(dir&&p.mode===1){
+          fs.writeSync(output,raw);fs.writeSync(motor,sound);
+          frames.push({frame:frame+1,clocks,total:v.cycles,gpu:d.gpu[0],decision:elapsed,scalar:players[0].d.peek(36),
+            pad,logits:expected?[0,4,8,12].map(i=>mem.readInt32LE(552+i)):null,
+            features:x,hidden:[...mem.subarray(536,552)],rank:9-r[5],hp:r[13]});
+        }
       }
     }else{
       if(frame){
@@ -120,5 +136,10 @@ assert.deepEqual(results,JSON.parse(fs.readFileSync(file,'utf8')));
 console.log('PASS',players.length,'RTL CPU paths, 475 decisions, 91,200 logical signed MACs each, P1 at 440, 476 updates and 3 HP');
 if(video){
   assert.equal(gpuCycles,21084512);assert.equal(pixelCount,29245440);
-  console.log('PASS both B32 RGB565 GPU streams vs B8 manual input trace,',pixelCount,'pixels per mode,',gpuCycles,'draw clocks each');
+  console.log('PASS both B32 RGB565 GPU streams vs B8 manual input trace,',pixelCount,'pixels per mode, 380800 PCM samples per mode,',gpuCycles,'draw clocks each');
+  if(dir){
+    assert.equal(frames.length,476);
+    fs.writeFileSync(timeline,JSON.stringify(frames));
+    for(const fd of [timeline,output,motor])fs.closeSync(fd);
+  }
 }

@@ -58,12 +58,17 @@ with sync_playwright() as pw:
     click('#bFrame')
     expect('FrameNo','更新 32 · 31 次决策')
     assert picture()!=first
+    expect('Sound','引擎声 关')
+    click('#bSound')
+    wait('$("#bSound").getAttribute("aria-pressed")==="true"')
     click('#bPlay')
     pg.keyboard.down('ArrowRight')
     wait('$("#bPad").classList.contains("manual")')
     assert '模型建议' in label('Intent')
     pg.keyboard.up('ArrowRight')
     wait('!$("#bPad").classList.contains("manual")')
+    click('#bSound')
+    expect('Sound','引擎声 关')
     show('debug')
     click('#bLogits')
     assert pg.input_value('#bAddr')=='0x0228'
@@ -213,6 +218,8 @@ with sync_playwright() as pw:
         touch.send('Input.dispatchTouchEvent',{'type':'touch'+kind,'touchPoints':list(points)})
     left,boost=point(1,1),point(16,2)
     send('Start',left)
+    mobile.wait_for_function('$("#bPad").textContent.includes("手动接管")',timeout=8000)
+    assert point(16,2)==boost,'The first touch moved the second pedal'
     send('Start',left,boost)
     mobile.wait_for_function('$("#bPad").textContent.includes("←↑")',timeout=8000)
     send('Move',left,dict(boost,x=2,y=2))

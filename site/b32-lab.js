@@ -30,6 +30,42 @@ const B32Lab=(()=>{
     for(const b of padButtons)b.classList.toggle('down',!!((held|touch)&Number(b.dataset.bKey)));
   }
   const clearPad=()=>{held=edges=0;fingers.clear();showKeys()};
+  // Audio stays opt-in. Each B32 instance has its own synthesized motor
+  // state, separate from the eight-bit console behind the dialog.
+  let context,gain,next=0,audible=false;
+  const playing=new Set();
+  function silence(){
+    for(const src of playing)src.stop();
+    playing.clear();next=0;
+  }
+  function audio(){
+    if(!audible||!active||!frames||tab!=='live'||!isRace()||!context)return;
+    const now=context.currentTime;
+    if(next-now>.055)return;
+    next=Math.max(now+.005,next);
+    const n=Math.min(3600,Math.max(800,Math.round((now+.11-next)*24000)));
+    const sound=context.createBuffer(1,n,24000),pcm=d.pcm(n),samples=sound.getChannelData(0);
+    for(let i=0;i<n;i++)samples[i]=pcm[i]/32768;
+    const src=context.createBufferSource();
+    src.buffer=sound;src.connect(gain);src.onended=()=>playing.delete(src);
+    playing.add(src);src.start(next);next+=sound.duration;
+  }
+  el('Sound').onclick=async()=>{
+    try{
+      if(!context){
+        context=new AudioContext();gain=context.createGain();
+        gain.gain.value=.5;gain.connect(context.destination);
+      }
+      if(context.state==='suspended')await context.resume();
+      audible=!audible;
+      if(!audible)silence();
+      el('Sound').setAttribute('aria-pressed',String(audible));
+      set('Sound',audible?'引擎声 开':'引擎声 关');
+      audio();
+    }catch{
+      audible=false;silence();el('Sound').disabled=true;set('Sound','声音不可用');
+    }
+  };
   const format=n=>signed?String(n|0):num(n);
   const isRace=()=>current==='ridge'||current==='scalar'||current==='file'&&d&&d.scene[247]===6;
   function node(tag,content,cls){
@@ -40,7 +76,7 @@ const B32Lab=(()=>{
   }
   function switchView(name){
     tab=name;
-    if(name!=='live')clearPad();
+    if(name!=='live'){clearPad();silence()}
     for(const button of all('[data-b-tab]'))button.setAttribute('aria-pressed',String(button.dataset.bTab===name));
     $('.bColumns').classList.toggle('bSourceMode',name==='source');
     for(const v of all('[data-b-pane]'))v.hidden=v.dataset.bPane!==name;
@@ -129,7 +165,7 @@ const B32Lab=(()=>{
   }
   function pause(){
     if(active&&s)note('暂停 · PC '+B32.hex(s.pc,4)+' · '+fmt(s.retired)+' 条指令已提交');
-    active=false;clearPad();cancelAnimationFrame(scheduled);scheduled=0;controls();
+    active=false;clearPad();silence();cancelAnimationFrame(scheduled);scheduled=0;controls();
   }
   function error(err){
     pause();trap=true;controls();
@@ -165,6 +201,7 @@ const B32Lab=(()=>{
   function live(){
     const hasRace=frames>0&&d.scene[247]===6;
     el('Neural').hidden=!isRace();
+    el('Sound').hidden=!isRace();
     set('FrameNo',frames?'更新 '+fmt(frames)+' · '+fmt(frames-1)+' 次决策':'等待首帧');
     const mode=d.peek(24)===1?'四路 DOT8':'标量 MAC';
     set('SceneName',hasRace?'云脊竞速 · '+mode:'GPU · 320 × 192');
@@ -281,6 +318,7 @@ const B32Lab=(()=>{
       seen=now;
       try{exec('run')}catch(e){error(e)}
     }
+    if(active&&audible)audio();
     if(active)scheduled=requestAnimationFrame(animate);
   }
   function play(){

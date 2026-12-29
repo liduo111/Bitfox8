@@ -22,5 +22,7 @@ for(let i=0;i<3;i++){
   assert(raw.equals(rgb.subarray(i*614400,(i+1)*614400)),'B32 full screen '+i);
   const sound=Buffer.from(w.memory.buffer,w.motor_pcm(800),1600);
   assert(sound.equals(pcm.subarray(i*1600,(i+1)*1600)),'B32 PCM '+i);
+  const voice=b.pcm();
+  assert(Buffer.from(voice.buffer,voice.byteOffset,voice.byteLength).equals(sound),'B32 workbench PCM '+i);
 }
-console.log('PASS B32 pin-level Verilator captures match the B8 reference, 921,600 pixels and 2,400 PCM samples');
+console.log('PASS B32 pin-level Verilator captures match the B32 and B8 models, 921,600 pixels and 2,400 PCM samples');

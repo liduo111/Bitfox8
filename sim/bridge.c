@@ -72,19 +72,23 @@ static u16 pcm[4096];
 static void motor_reset(void){
     motor.reset=1;motor.ce=0;motor_tick();motor.reset=0;
 }
-EXPORT u32 motor_pcm(u32 count){
+static u32 scene_pcm(u32 count,u32 active,u32 speed,u32 boost,u32 impact,u32 steer,u32 gap){
     if(count>4096)return 0;
-    if(cpu.cart!=6 || cpu.paused || CPU_RAM[14]){
+    if(!active){
         motor_reset();
         for(u32 i=0;i<count;i++)pcm[i]=0;
     }else{
-        motor.speed=CPU_RAM[7]&15;motor.boost=CPU_RAM[11]&1;
-        motor.impact=CPU_RAM[6]&31;motor.steer=CPU_RAM[8];motor.gap=CPU_RAM[3];
+        motor.speed=speed&15;motor.boost=boost&1;
+        motor.impact=impact&31;motor.steer=steer;motor.gap=gap;
         motor.ce=1;
         for(u32 i=0;i<count;i++){motor_tick();pcm[i]=motor.sample;}
         motor.ce=0;
     }
     return (u32)pcm;
+}
+EXPORT u32 motor_pcm(u32 count){
+    return scene_pcm(count,cpu.cart==6 && !cpu.paused && !CPU_RAM[14],
+                     CPU_RAM[7],CPU_RAM[11],CPU_RAM[6],CPU_RAM[8],CPU_RAM[3]);
 }
 /*SIMD*/
 #include "../sim/b32_bridge.c"
