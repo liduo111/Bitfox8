@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
-target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V7.3.html'
+target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V7.4.html'
 local=not target.startswith('https://')
 url=Path(target).resolve().as_uri() if local else target
 with sync_playwright() as pw:
@@ -36,9 +36,56 @@ with sync_playwright() as pw:
     done()
     p.click('[data-fc=profile]')
     assert '含输入' in p.inner_text('#fcProfile')
-    for name in ['float','polynomial','mixed','bfloat','digits','fractal','dispatch','vector']:
+    for name in ['classify','dense','mlp','float','polynomial','mixed','bfloat','digits','fractal','dispatch','vector']:
         p.select_option('#fcPreset',name)
         done()
+        assert '执行时间线' in p.inner_text('#fcProfile')
+        if name=='classify':
+            assert '30,142' in p.inner_text('#fcMetrics') and '45,541' in p.inner_text('#fcMetrics')
+            assert '1,984 / 2,000' in p.inner_text('#fcNotes') or '1984 / 2,000' in p.inner_text('#fcNotes')
+            assert '226,544' in p.inner_text('#fcNotes')
+            assert p.locator('#fcLogits span').count()==10
+            p.screenshot(path='generated/fc-classify-top.png')
+            p.click('#fcWrong')
+            assert p.locator('#fcLogits .miss').count()==1
+            assert p.locator('#fcLogits .target').count()==1
+            assert p.evaluate("getComputedStyle(document.querySelector('#fcLogits .miss'),'::before').height==='30px'")
+            p.screenshot(path='generated/fc-classify-error.png')
+            p.locator('#fcWindow').press('End')
+            assert '30,141' in p.inner_text('#fcScopeNote')
+            p.select_option('#fcOrder','blocked')
+            p.locator('#fcHotspots button').first.click()
+            assert p.evaluate("document.querySelector('#fcSource').selectionStart")>0
+            p.select_option('#fcOrder','feeds')
+        if name=='dense':
+            assert '15,689' in p.inner_text('#fcMetrics')
+            p.screenshot(path='generated/fc-dense-base.png')
+            p.click('#fcTune')
+            done()
+            assert '15,574' in p.inner_text('#fcMetrics') and p.input_value('#fcWaves')=='3'
+            p.click('#fcCandidates summary')
+            assert p.locator('#fcCandidates tr').count()==9
+            p.screenshot(path='generated/fc-tune.png')
+            p.select_option('#fcPrecision','i8')
+            p.fill('#fcM','19')
+            p.fill('#fcN','17')
+            p.click('#fcOptions button:not(#fcTune)')
+            done()
+            assert '323' in p.inner_text('#fcState') and 'INT32' in p.inner_text('#fcNotes')
+        if name=='mlp':
+            assert '3,953' in p.inner_text('#fcMetrics')
+            assert p.input_value('#fcH')=='23'
+            assert 'pack_bf16' in p.input_value('#fcSource')
+            p.screenshot(path='generated/fc-mlp-base.png')
+            p.click('#fcHost')
+            done()
+            assert '6,634' in p.inner_text('#fcCPU') and '4,072' in p.inner_text('#fcCPU')
+            with p.expect_download() as ev:p.select_option('#fcExport','bfx2')
+            assert ev.value.suggested_filename=='mlp.bfx2'
+            p.screenshot(path='generated/fc-mlp-b32.png')
+            p.click('#fcTune')
+            done()
+            assert '实测 4 个方案' in p.inner_text('#fcCandidates summary')
         if name=='float':
             assert '333' in p.inner_text('#fcMetrics') and '345' in p.inner_text('#fcMetrics')
             assert '1.4210855e-14' in p.inner_text('#fcValue')
@@ -64,7 +111,7 @@ with sync_playwright() as pw:
         if name=='dispatch':
             assert '512' in p.inner_text('#fcState')
         p.screenshot(path='generated/fc-'+name+'.png')
-    for ext in ['fox3','g7','bfg7','bin','json']:
+    for ext in ['fox3','g7','bfg7','bin','json','csv']:
         with p.expect_download() as ev:p.select_option('#fcExport',ext)
         assert ev.value.suggested_filename=='vector.'+ext
     src=p.input_value('#fcSource')
@@ -77,11 +124,13 @@ with sync_playwright() as pw:
     assert '第 2 行' in p.inner_text('#fcState')
     p.click('#fcReset')
     done()
+    p.select_option('#fcPreset','mlp')
+    done()
     for w,h in [(1440,800),(1200,680),(980,730),(890,650),(870,630),(768,920),(512,800),(390,840),(320,620)]:
         p.set_viewport_size({'width':w,'height':h})
         for mode in ['asm','lanes','profile']:
             p.click('[data-fc='+mode+']')
-            assert p.evaluate("['#fcLab','.fcBody','.fcBar','.fcTools','.fcHead'].every(s=>Array.from(document.querySelectorAll(s)).every(e=>e.scrollWidth<=e.clientWidth+1))"),(w,h,mode)
+            assert p.evaluate("['#fcLab','.fcBody','.fcBar','.fcTools','.fcHead','#fcOptions','#fcProfile','.fcStages','.fcHotspots'].every(s=>Array.from(document.querySelectorAll(s)).every(e=>e.scrollWidth<=e.clientWidth+1))"),(w,h,mode)
         if w==390:
             p.evaluate("document.querySelector('#fcLab').scrollTop=0")
             p.screenshot(path='generated/fc-mobile.png')
@@ -91,5 +140,5 @@ with sync_playwright() as pw:
     done()
     p.click('#fcClose')
     assert p.is_visible('#g7Lab') and not errors,errors
-    print('PASS Fox Compute nine RTL demos, source map, exports, edit, diagnostics and 27 responsive layouts')
+    print('PASS Fox Compute twelve RTL demos, library controls, full profile, source map, exports, edit, diagnostics and 27 responsive layouts')
     browser.close()

@@ -1,4 +1,4 @@
-"""Rebuild and test Bitfox V7.3. See README.md for the command-line prerequisites."""
+"""Rebuild and test Bitfox V7.4. See README.md for the command-line prerequisites."""
 import argparse,os,subprocess,sys,shutil
 from pathlib import Path
 root=Path(__file__).resolve().parent
@@ -126,6 +126,10 @@ if args.rtl:
         native('g7')
         run(gen/('nativeg7.exe' if os.name=='nt' else 'nativeg7'),'--replay','../generated/fp32-native.bin',cwd=rtl,log='fp-native.log')
         run(gen/('nativeg7.exe' if os.name=='nt' else 'nativeg7'),'--replay','../generated/mixed-native.bin',cwd=rtl,log='mixed-native.log')
+        run('node','sim/library-check.cjs','--stress',log='library-check.log')
+        run('node','sim/foxlab-cli.cjs',log='foxlab-cli.log')
+        run('node','sim/library-host.cjs',log='library-host.log')
+        run(gen/('nativeg7.exe' if os.name=='nt' else 'nativeg7'),'--replay','../generated/libraries-native.bin',cwd=rtl,log='libraries-native.log')
         run(gen/('nativeg7.exe' if os.name=='nt' else 'nativeg7'),'--fox',cwd=rtl,log='fox3-native.log')
         run('node','sim/fox3-check.cjs','--stress',log='fox3-check.log')
         run('node','sim/fox3-bench.cjs','--native',log='fox3-bench.log')
@@ -147,6 +151,9 @@ if not args.rtl:
     compute(False)
     run('node','sim/fp-check.cjs',log='fp-quick.log')
     run('node','sim/mixed-check.cjs',log='mixed-quick.log')
+    run('node','sim/library-check.cjs',log='library-quick.log')
+    run('node','sim/foxlab-cli.cjs',log='foxlab-cli.log')
+    run('node','sim/library-host.cjs',log='library-host.log')
     run('node','sim/fox3-check.cjs',log='fox3-quick.log')
     run('node','sim/fox3-bench.cjs',log='fox3-sample.log')
     run('node','sim/xmem-axi.cjs',log='xmem-axi-sample.log')
@@ -185,4 +192,4 @@ if args.browser:
     run(sys.executable,'sim/runtime-ui.py',log='runtime-ui.log')
     run(sys.executable,'sim/soc-ui.py',log='soc-ui.log')
     run(sys.executable,'sim/g7-ui.py',log='g7-ui.log')
-print('PASS  generated/Bitfox8-V7.3.html')
+print('PASS  generated/Bitfox8-V7.4.html')

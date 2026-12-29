@@ -7,7 +7,7 @@ module bf_g7_tile(
     input wire fill,seal,input wire [127:0] line,input wire [4:0] width8,
     input wire [6:0] row0,row1,input wire [3:0] part0,part1,
     input wire insert,input wire [511:0] packed_bytes,
-    input wire read,input wire [3:0] group,input wire [4:0] word_index,
+    input wire read,row_view,input wire [3:0] group,input wire [4:0] word_index,
     output wire [4:0] columns8,output wire [3:0] height,
     output wire [255:0] column,output wire [511:0] block8
 );
@@ -29,17 +29,35 @@ module bf_g7_tile(
     assign columns8=descriptor[8:4];
     assign height=descriptor[3:0];
     reg [3:0] active_rows;
-    reg half,high;
+    reg half,high,show_rows;
     always @(posedge clk)if(read)begin
-        active_rows<=height;
+        active_rows<=height;show_rows<=row_view;
         half<=word_index[1];high<=word_index[0];
     end
     wire [6:0] read_row={group,word_index[4:2]};
     wire [6:0] cell0={row0[6:3],part0[3:1]},cell1={row1[6:3],part1[3:1]};
+    // Reduce bytes as the two halves arrive. Each row has one bank.
+    // Appends accumulate, while part zero discards old contents. The
+    // descriptor masks partial groups and invalidates all rows on launch.
+    function automatic [7:0] reduce8(input [63:0] v);
+        reduce8=v[7:0]|v[15:8]|v[23:16]|v[31:24]|
+                v[39:32]|v[47:40]|v[55:48]|v[63:56];
+    endfunction
+    wire [7:0] lo=reduce8(line[63:0]),hi=reduce8(line[127:64]);
     genvar i;
     generate for(i=0;i<8;i=i+1)begin: bank
         wire put0=fill && row0[2:0]==i;
         wire put1=fill && row1[2:0]==i;
+        wire [3:0] target=insert ? group : put0 ? row0[6:3] : row1[6:3];
+        wire fresh=insert ? word_index==0 : (put0 && part0==0) || (put1 && part1==0);
+        wire [7:0] incoming=insert ? reduce8(packed_bytes[64*i+:64]) :
+                                     (put0 ? lo : 8'b0) | (put1 ? hi : 8'b0);
+        (* ram_style="distributed" *) reg [7:0] summary[0:15];
+        reg [7:0] summary_q;
+        always @(posedge clk)begin
+            if(insert || put0 || put1)summary[target]<=incoming | (fresh ? 8'b0 : summary[target]);
+            if(read)summary_q<=summary[group];
+        end
         wire push_e=insert && !word_index[1];
         wire push_o=insert && word_index[1];
         wire we=push_e || (put0 && !part0[0]) || (put1 && !part1[0]);
@@ -59,6 +77,6 @@ module bf_g7_tile(
         end
         wire [63:0] chunk=active_rows>i ? (half ? odd_q : even_q) : 64'd0;
         assign column[32*i+:32]=high ? chunk[63:32] : chunk[31:0];
-        assign block8[64*i+:64]=chunk;
+        assign block8[64*i+:64]=show_rows ? {8{active_rows>i ? summary_q : 8'd0}} : chunk;
     end endgenerate
 endmodule

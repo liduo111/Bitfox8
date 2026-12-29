@@ -88,3 +88,52 @@
 #fcLab #fcDiff{min-height:27px;padding:3px 8px;font-size:12px;background:#102234ef;color:#d4eaee;border-color:#486377}
 #fcLab #fcDiff[aria-pressed="true"]{color:#ffda95;border-color:#ca9157}
 #fcDiff[hidden]{display:none}
+
+#fcOptions{display:flex;align-items:flex-end;flex-wrap:wrap;gap:7px 10px;padding:10px 12px;border-bottom:1px solid var(--edge);background:#132338}
+#fcOptions label{display:grid;gap:4px;color:#b9cadc;font:12px system-ui}
+#fcOptions input,#fcLab #fcOptions select,#fcLab #fcOptions button{box-sizing:border-box;min-height:30px;border:1px solid #39516d;color:#e2edf8;border-radius:6px;padding:4px 7px;background:#0d1b2b;font:600 13px var(--mono)}
+#fcOptions input{width:58px}
+#fcLab #fcOptions button{background:#163e42;color:var(--mint);border-color:#327365;font:600 12px system-ui}
+#fcLab #fcOptions button:hover{background:#22565d}
+.fcScopeTitle{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px;margin:3px 0 9px}
+#fcProfile .fcScopeTitle b{font:650 13px system-ui;color:#dceaf9}
+.fcStages{display:grid;grid-template-columns:36px minmax(40px,1fr) 50px;align-items:center;gap:2px 8px;font-size:11px}
+.fcStages canvas{width:100%;height:13px;border-radius:2px;cursor:crosshair;touch-action:none}
+.fcStages output,.fcStages span:last-child{text-align:right;color:#dceaf9}
+#fcLab #fcWindow{display:block;min-width:0;height:14px;width:100%;margin:0;accent-color:#79eee2;cursor:pointer}
+.fcScopeNote{display:block;margin:4px 0 13px;color:#b9d8e6;font-size:11px;white-space:normal}
+#fcLab #fcOrder{font-size:12px;padding:4px 8px}
+.fcHotspots{display:grid;gap:4px;grid-template-columns:minmax(0,1fr)}
+#fcLab .fcHotspots button{display:grid;grid-template-columns:32px minmax(0,1fr) auto;text-align:left;align-items:center;gap:7px;padding:4px 7px;color:#bfd2e9;border:1px solid transparent;background:linear-gradient(90deg,#1e434e var(--load),#0c1b2c var(--load));font:12px/1.52 var(--mono);border-radius:5px}
+#fcLab .fcHotspots button:hover,#fcLab .fcHotspots button[aria-pressed="true"]{border-color:var(--mint)}
+#fcLab .fcHotspots span{color:var(--mint)}
+#fcLab .fcHotspots code{font:inherit;color:#d7e8f6;background:none;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding:0}
+.fcTotals{display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;border-block:1px solid var(--edge);padding:8px 0;margin-bottom:12px}
+.fcTotals b{text-align:right;overflow-wrap:anywhere}
+@media(max-width:680px){#fcOptions{gap:6px;padding:8px}#fcOptions input{width:50px}.fcEditor:has(#fcOptions:not([hidden])){height:clamp(380px,53dvh,620px)}
+#fcLab .fcHotspots button{font-size:11px}.fcScopeNote{font-size:10px}.fcStages{grid-template-columns:32px minmax(0,1fr) 40px}}
+
+#fcLab #fcPrecision{width:84px;min-width:84px}
+#fcLab #fcOptions #fcTune{background:#302e52;border-color:#655793;color:#d5cdff}
+#fcLab #fcOptions #fcTune:hover{background:#473e71}
+#fcLab #fcOrder{width:116px}
+.fcCandidates{margin:1px 0 14px;background:#192d43;border-radius:7px;overflow:auto}
+.fcCandidates summary{color:var(--mint);padding:7px 9px;cursor:pointer}
+#fcLab .fcCandidates table{background:none;color:var(--hint);font:12px/1.6 var(--mono);width:100%;border-collapse:collapse}
+#fcLab .fcCandidates :is(td,th){text-align:right;padding:4px 6px;border:0;border-top:1px solid #344662;background:none;color:inherit}
+#fcLab .fcCandidates .best{background:#19424b;color:#8df2d7}
+#fcScores{display:flex;align-items:center;gap:9px;margin:7px 0}
+#fcLab #fcDigit{width:50px;height:50px;border-radius:5px;image-rendering:pixelated;border:1px solid #38516a}
+#fcLogits{flex:1;display:grid;grid-template-columns:repeat(10,1fr);gap:3px;height:46px;align-items:end}
+#fcLogits span{display:flex;flex-direction:column;justify-content:end;align-items:center;color:var(--hint);font:10px/1.5 var(--mono)}
+#fcLogits span::before{content:'';width:100%;height:calc(3px + var(--score));border-radius:2px;background:#537599}
+#fcLogits span.good::before{background:var(--mint)}
+#fcLogits span.miss::before{background:#ff869d}
+#fcLogits span.target::before{background:#faca78}
+#fcLab #fcWrong{padding:5px;font-size:11px;color:#e5dfff;background:#323354}
+@media(max-width:1140px){#fcScores{gap:6px}#fcLogits{gap:2px}#fcLab #fcWrong{font-size:10px}}
+@media(max-width:430px){#fcLab #fcDigit{width:40px;height:40px}#fcLab #fcWrong{font-size:10px;padding:4px}
+.fcCandidates summary{font-size:11px}#fcLab .fcCandidates :is(td,th){padding:3px 2px;font-size:10px}}
+
+#fcLab #fcHost{color:var(--mint);border-color:#2d645e}
+#fcProfile .fcB32{color:var(--mint);background:#0d2b32;border:1px solid #29605e;border-radius:7px;padding:10px 14px}

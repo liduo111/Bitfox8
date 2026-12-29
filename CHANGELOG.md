@@ -2,6 +2,12 @@
 
 [Downloads · 下载](https://github.com/liduo111/Bitfox8/releases) · [Roadmap · 计划](ROADMAP.md)
 
+## V7.4.0 · FoxBLAS, FoxNN and full-run profiles / 计算库与全程性能分析
+
+- [FoxBLAS and FoxNN](guides/libraries.md) generate Fox source, G7 kernels and optional B32 hosts for FP32 vectors, batched GEMM, dense layers and two-layer inference. 自定义输入、程序驻留及自动调优支持命令行复现，附[调优候选](reports/library-tuning.csv)和 [B32 时序](reports/library-host.csv)。
+- Two row operations, ROA and ROB, preserve input checks while avoiding repeated unpacking. [2,000 张合成图](reports/libraries.csv)的核心周期从 V7.1 的 36,346 降至 30,142。与同版写回再读对照相比，融合省下 384,000 字节共享内存流量。
+- The lab links full-run timing, source hotspots, error examples and download formats. [32 次独立 Verilator 回放](reports/libraries-native.log)核对 140,032 个输出字及周期。[综合估算](reports/xc7-libraries.txt)中 G7 的 DSP 和块 RAM 数量保持不变。
+
 ## V7.3.0 · Mixed precision / 混合精度
 
 - [Ten instructions](guides/mixed.md) cover two 16-bit storage formats, full conversion and 8×8 outer products with a binary32 accumulator. The next operand read can overlap the last feed clock. 新增两种矩阵程序、输出热图、逐元素误差和矩阵专用计数器。

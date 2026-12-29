@@ -83,7 +83,9 @@ module bf_g7_core(
     wire load_vec=op==`G7_VLD || op==`G7_VLD8;
     wire store_vec=op==`G7_STV || op==`G7_STP;
     wire fill=op==`G7_LDA || op==`G7_LDB;
-    wire unpack=op==`G7_RDA || op==`G7_RDB;
+    wire row_view=op==`G7_ROA || op==`G7_ROB;
+    wire read_b=op==`G7_RDB || op==`G7_ROB;
+    wire unpack=op==`G7_RDA || op==`G7_ROA || read_b;
     wire insert=op==`G7_PACKA || op==`G7_PACKB;
     wire mm=op==`G7_MM || op==`G7_MMA;
     wire dot=mm || op==`G7_VDOT;
@@ -97,7 +99,7 @@ module bf_g7_core(
     // group of the incoming rectangle until its last beat returns.
     wire [3:0] selected_group=(mm || mixed) && loading_b ? b[3:0] : a[3:0];
     wire collision=selected_group>=fill_lo && selected_group<=fill_hi;
-    wire hits_fill=((mm || mixed) && collision) || (unpack && (loading_b==(op==`G7_RDB)) && collision) ||
+    wire hits_fill=((mm || mixed) && collision) || (unpack && (loading_b==read_b) && collision) ||
                    (insert && (loading_b==(op==`G7_PACKB)));
     wire [3:0] in_use=op==`G7_LDA ? a_group : b_group;
     wire [7:0] last_row=b[7:0]-8'd1;
@@ -125,8 +127,8 @@ module bf_g7_core(
     wire [31:0] pitch=b==0 ? 32'd32 : b;
     wire [31:0] span=fill ? {16'd0,parts,3'd0} : store_vec ? (pitch<<3)-pitch+32 :
                      op==`G7_VLD ? 32'd256 : op==`G7_VLD8 ? 32'd32 : 32'd4;
-    wire [4:0] available=op==`G7_RDB || op==`G7_PACKB ? cb : ca;
-    wire [3:0] num_rows=op==`G7_RDB || op==`G7_PACKB ? hb : ha;
+    wire [4:0] available=read_b || op==`G7_PACKB ? cb : ca;
+    wire [3:0] num_rows=read_b || op==`G7_PACKB ? hb : ha;
     wire shift_op=(op>=`G7_SHL && op<=`G7_SAR) || (op>=`G7_VSHL && op<=`G7_VSAR);
     reg [3:0] error;
     always @* begin
@@ -134,7 +136,8 @@ module bf_g7_core(
         if(selected_pc>=length)error=1;
         else if(!(op<=`G7_NOP || fp_op || scalar_op || alu_op || predicate_op ||
                   need_read || need_store || insert || unpack || dot))error=2;
-        else if((fp_op && (id==0 || (!mixed && imm!=0) ||
+        else if((row_view && (id==0 || ib!=0 || imm!=0)) ||
+                (fp_op && (id==0 || (!mixed && imm!=0) ||
                      ((op==`G7_VITOF || op==`G7_VFTOI || expand) && ib!=0))) ||
                 (shift_op && imm>=32) || (op==`G7_ARG && imm>=8) ||
                 (op==`G7_VSHX && !(imm==1 || imm==2 || imm==4 || imm==8 || imm==16 || imm==32)) ||
@@ -275,7 +278,7 @@ module bf_g7_core(
             if(issued)queued_mm<=queued_mm & ~bitwave;
             else if(try_wave && op==`G7_MM && structural)queued_mm<=queued_mm | bitwave;
             unpacking<=issued && unpack;
-            if(issued && unpack)from_b<=op==`G7_RDB;
+            if(issued && unpack)from_b<=read_b;
             if(first)begin
                 remaining<=imm[7:2]-1'b1;cursor<=1;
                 a_group<=a[3:0];b_group<=b[3:0];
@@ -298,7 +301,7 @@ module bf_g7_core(
         .clk(clk),.start(launch),.fill(fill_a),.seal(seal),.line(line),.width8(row_width),
         .row0(row0),.row1(row1),.part0(part0),.part1(part1),
         .insert(pack_we && op==`G7_PACKA),.packed_bytes(packed_bytes),
-        .read(live && (tile_read || fp_tile_read || (issued && op==`G7_RDA))),
+        .read(live && (tile_read || fp_tile_read || (issued && unpack && !read_b))),.row_view(row_view),
         .group(fp_computing && !fp_last_beat ? fp_group_a : remaining!=0 ? a_group : a[3:0]),.word_index(k),
         .columns8(ca),.height(ha),.column(left),.block8(block_a)
     );
@@ -306,7 +309,7 @@ module bf_g7_core(
         .clk(clk),.start(launch),.fill(fill_b),.seal(seal),.line(line),.width8(row_width),
         .row0(row0),.row1(row1),.part0(part0),.part1(part1),
         .insert(pack_we && op==`G7_PACKB),.packed_bytes(packed_bytes),
-        .read(live && (tile_read || fp_tile_read || (issued && op==`G7_RDB))),
+        .read(live && (tile_read || fp_tile_read || (issued && read_b))),.row_view(row_view),
         .group(fp_computing && !fp_last_beat ? fp_group_b : remaining!=0 ? b_group : (mm || mixed) ? b[3:0] : a[3:0]),.word_index(k),
         .columns8(cb),.height(hb),.column(right),.block8(block_b)
     );

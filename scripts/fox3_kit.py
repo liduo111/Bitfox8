@@ -11,8 +11,11 @@ from cartridges import NAME as CARDS
 NAME=CARDS.removesuffix('-cartridges')+'-fox-compute'
 
 def main():
-    modules='fox-parse b32 b32-host fox2-check fox2-regs fox2-loops fox2-link fox2 xmem fabric-runs g7 g7-host g7-runs fox3-ir fox3 fox-compute fp-runs half mixed-runs'.split()
+    modules='fox-parse b32 b32-host fox2-check fox2-regs fox2-loops fox2-link fox2 xmem fabric-runs g7 g7-host g7-runs fox3-ir fox3 fox-compute fp-runs half mixed-runs fox-profile fox-blas fox-nn fox-gallery fox-offload'.split()
     paths=['site/'+k+'.js' for k in modules]
+    paths+=['sim/library-host.cjs','reports/library-host.csv','reports/library-tuning.csv','guides/libraries.md']
+    paths+=['tools/foxlab.cjs','sim/foxlab-cli.cjs']
+    paths+=['sim/library-check.cjs','sim/library-reference.cjs','reports/libraries.csv']
     paths+=['sim/mixed-reference.cjs','sim/mixed-check.cjs','reports/mixed.csv']
     paths+=['sim/fp-reference.cjs','sim/fp-check.cjs','sim/compute-replay.cjs','reports/fp32.csv']
     paths+=['tools/fox3.cjs','generated/bitfox.wasm','reports/fox3.csv',
@@ -37,6 +40,15 @@ node tools/fox3.cjs build site/panels.fox3 -o generated/panels
 node sim/fox3-check.cjs --stress
 node sim/fox3-bench.cjs
 node sim/fp-check.cjs
+node sim/mixed-check.cjs
+node tools/foxlab.cjs dense --tune total -o generated/dense
+node tools/foxlab.cjs mlp --tune total --b32 -o generated/mlp
+node tools/foxlab.cjs classify -o generated/digits
+node sim/library-check.cjs
+
+The library CLI exports Fox, assembly, BFG7, input, matrix readback, logical
+results, JSON counters and CSV windows. Start with guides/libraries.md or see
+https://github.com/liduo111/Bitfox8/blob/main/guides/libraries.md
 
 images/ contains the assembled kernels, instruction maps and the B32 driver.
 程序由随包的 Verilog 电路模型执行。周期数据仅适用于这个模型和输入。
@@ -55,6 +67,9 @@ https://github.com/liduo111/Bitfox8/blob/main/guides/fox3.md
         node(sdk,'sim/fox3-bench.cjs')
         node(sdk,'sim/fp-check.cjs')
         node(sdk,'sim/mixed-check.cjs')
+        node(sdk,'sim/library-check.cjs')
+        node(sdk,'sim/foxlab-cli.cjs')
+        node(sdk,'sim/library-host.cjs')
         for p in sorted((sdk/'site').glob('*.fox3')):
             node(sdk,'tools/fox3.cjs','build',str(p),'-o','generated/'+p.stem)
         for p in (sdk/'images').iterdir():

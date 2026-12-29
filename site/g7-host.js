@@ -35,6 +35,14 @@ const G7Host=(()=>{
       const saved=new Uint8Array(memory,w.g7_packed(),k*72).slice();
       return view({length:n,count:m,packs:k,lost,missed,truncated,timeline,data,saved});
     }
+    function profile(cycles){
+      check(w.g7_profile,'当前模型不支持整段性能分析');
+      const header=new Uint32Array(memory,w.g7_profile(),4+2048+12*128);
+      check(header[0]===cycles&&!header[2],'性能记录与芯片计数不一致');
+      const width=2**header[1],size=Math.ceil(cycles/width);
+      check(size<=128,'性能时间窗尺寸无效');
+      return {cycles,width,pcs:header.slice(4,2052),bins:header.slice(2052,2052+12*size)};
+    }
     function counters(){
       const state=read(4);
       const [cycles,issued,vectors,beats,reads,writes,wait,overlap,barriers,dots,stalls,pc,...perWave]=
@@ -74,9 +82,10 @@ const G7Host=(()=>{
         err.stats=stats;err.record=record;throw err;
       }
       check(!(capture&1)||record.length+record.lost===stats.cycles,'G7 时钟轨迹不完整');
+      if(capture&16)record.profile=profile(stats.cycles);
       return {stats,record,timing};
     }
-    return {w,x,read,write,command,program,power,counters,execute,trace};
+    return {w,x,read,write,command,program,power,counters,execute,trace,profile};
   }
   function view({length:n,count:m,packs:k,lost,missed,truncated,timeline,data,saved}){
     const chunks=new DataView(saved.buffer);

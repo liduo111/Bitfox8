@@ -1,6 +1,6 @@
 # Fox 3 · One project, two instruction streams / 一个项目，两条指令流
 
-[矩阵 / GEMM](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=panels) · [推理 / Classifier](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=digits) · [分形 / Julia](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=fractal) · [CPU → GPU](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=dispatch) · [数据 / CSV](../reports/fox3.csv)
+[V7.4 · FoxBLAS, FoxNN and profiler / 计算库与性能分析](libraries.md) · [矩阵 / GEMM](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=panels) · [推理 / Classifier](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=digits) · [分形 / Julia](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=fractal) · [CPU → GPU](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=dispatch) · [数据 / CSV](../reports/fox3.csv)
 
 打开矩阵例子，点右侧任意一条机器码，左边会自动选中生成它的 Fox 语句。点「64 路写回」切到不同的时钟，再点一个数字，查看该通道的十进制和十六进制值。在「性能分析」里分别比较核心执行、含传输和含装载的时钟数。切到向量例子把 3 改为 4，重新运行会保留实际算出的结果并给出差异数量。网页也可从主机的 G7 → Fox 3 进入。
 
