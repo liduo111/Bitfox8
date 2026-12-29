@@ -2,6 +2,11 @@
 
 [Downloads · 下载](https://github.com/liduo111/Bitfox8/releases) · [Roadmap · 计划](ROADMAP.md)
 
+## V7.2.0 · FP32 / 浮点流水线
+
+- [11 new vector instructions](guides/fp32.md) include a single-rounding FMA. Four tagged pipeline stages feed 16 FP32 lanes. The compiler accepts f32, exact decimal parsing, explicit conversion, comparisons and selection. 保留原有的 66 条整数指令、G7 程序格式与图形通路。
+- The [two examples](site/polynomial.fox3) report arithmetic and transfer clocks separately. 五次多项式逐项核对两种舍入路径，核心执行分别为 256 和 336 拍。新增 122,880 个单通道结果和 114,688 个整机输出字的逐位检查。
+
 ## V7.1.0 · Fox 3 and Fox Compute / GPU 高级语言
 
 - One Fox source can generate a B32 cartridge and one or more G7 kernels. The compiler lowers expressions, uniform loops, lane predicates and tile operations to register-allocated G7 instructions. 支持多内核切换、驻留程序复用、主机缓冲区和有序队列。

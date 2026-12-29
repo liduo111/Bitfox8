@@ -1,4 +1,4 @@
-"""Exercise the V7.1 lab at file:// or on Pages using public controls."""
+"""Exercise the V7.2 lab at file:// or on Pages using public controls."""
 from pathlib import Path
 import csv
 import io
@@ -6,7 +6,7 @@ import struct
 import sys
 from playwright.sync_api import sync_playwright
 
-target = sys.argv[1] if len(sys.argv) > 1 else 'generated/Bitfox8-V7.1.html'
+target = sys.argv[1] if len(sys.argv) > 1 else 'generated/Bitfox8-V7.2.html'
 offline = not target.startswith('https://')
 url = Path(target).resolve().as_uri() if offline else target
 url += '&' if '?' in url else '?'
@@ -20,7 +20,7 @@ with sync_playwright() as pw:
 
     def go(path):
         pg.goto(url + path, timeout=120000)
-        assert pg.inner_text('.version') == 'V7.1'
+        assert pg.inner_text('.version') == 'V7.2'
         assert not errors, errors
 
     def text(name):

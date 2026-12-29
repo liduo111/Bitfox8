@@ -5,11 +5,12 @@ const Fox3Lab=(()=>{
   const fmt=n=>n.toLocaleString('en-US');
   const make=(tag,text='',cls='')=>{const q=document.createElement(tag);q.textContent=text;q.className=cls;return q};
   const drafts=new Map(),extras=['fox-parse','b32','b32-host','fox2-check','fox2-regs','fox2-loops',
-    'fox2-link','fox2','xmem','fabric-runs','g7','g7-host','g7-runs','fox3-ir','fox3','fox-compute','fox3-worker'];
+    'fox2-link','fox2','xmem','fabric-runs','g7','g7-host','g7-runs','fox3-ir','fox3','fox-compute','fp-runs','fox3-worker'];
   const libs=Object.fromEntries(Object.entries(files).filter(([k])=>k.startsWith('lib/')));
   let url,active,data,trace,name,tab='asm',lane=0,timeout;
   const tabs=all('[data-fc]');
-  const defaults={panels:'矩阵 · 点击热图查看元素',digits:'数字分类 · 每格一张图片',
+  const isFP=()=>['float','polynomial'].includes(name);
+  const defaults={float:'FP32 · 乘加后取正值',polynomial:'FP32 · 五次多项式',panels:'矩阵 · 点击热图查看元素',digits:'数字分类 · 每格一张图片',
     vector:'向量 · 256 个输出值',fractal:'Julia · 点击查看像素',dispatch:'第二次 DMA 读回'};
   function state(text,kind='ok'){
     txt('State',text);el('State').dataset.kind=kind;
@@ -52,17 +53,18 @@ const Fox3Lab=(()=>{
   function lanes(){
     const index=+el('Write').value,words=trace.data.subarray(index*65+1,index*65+65);
     const clock=trace.data[index*65],e=clock<trace.length?trace.at(clock):null;
-    const max=Math.max(1,...Array.from(words,Math.abs));
+    const fmtValue=v=>isFP()?FPRuns.number(v).toPrecision(4):String(v);
+    const max=Math.max(1,...Array.from(words,v=>Math.abs(v)));
     el('Grid').replaceChildren(...Array.from(words,(v,i)=>{
-      const b=make('button',String(v));
-      b.title='Lane '+i+' · '+v+' · '+G7.hex(v);
+      const b=make('button',fmtValue(v));
+      b.title='Lane '+i+' · '+fmtValue(v)+' · '+G7.hex(v);
       b.onclick=()=>{lane=i;lanes()};
       b.setAttribute('aria-pressed',lane===i);
       const t=.16+.51*Math.sqrt(Math.abs(v)/max);
       b.style.backgroundColor=(v<0?'rgba(142,108,242,':'rgba(28,166,144,')+t+')';return b;
     }));
     el('Prev').disabled=!index;el('Next').disabled=index===trace.count-1;
-    txt('Lane',words.length?'T'+fmt(clock)+(e?'　W'+e.writeWave+' / v'+e.vd:'')+'　Lane '+lane+' = '+words[lane]+'　'+G7.hex(words[lane]):'本次没有向量写回');
+    txt('Lane',words.length?'T'+fmt(clock)+(e?'　W'+e.writeWave+' / v'+e.vd:'')+'　Lane '+lane+' = '+fmtValue(words[lane])+'　'+G7.hex(words[lane]):'本次没有向量写回');
   }
   function profile(){
     const {stats:s,control:c}=data,node=el('Profile');node.replaceChildren();
@@ -75,24 +77,29 @@ const Fox3Lab=(()=>{
     if(c){
       for(const [k,title] of [['cycles','核心执行'],['total','含输入与读回'],['cold','含程序装载']]){
         const peak=Math.max(c[k],s[k]);
-        bar('Fox · '+title,s[k],peak);bar('汇编 · '+title,c[k],peak,true);
+        bar((isFP()?'当前 · ':'Fox · ')+title,s[k],peak);bar((isFP()?'分开乘加 · ':'汇编 · ')+title,c[k],peak,true);
       }
     }
     bar('指令发射',s.issued,s.cycles);bar('空闲与等待',s.stalls,s.cycles,true);
-    bar('INT8 乘加',s.beats,s.cycles);
+    if(s.fp){
+      bar('FP32 流水线输入',s.fp.beats,s.cycles);
+      node.append(make('p',s.fp.lanes+' 条物理流水线 · '+s.fp.depth+' 级 · '+fmt(s.fp.fmas*64)+' 次融合乘加 · '+fmt(s.fp.writes)+' 次向量写回'));
+    }else bar('INT8 乘加',s.beats,s.cycles);
     node.append(make('p','乘加、读写和发射可以重叠。计数来自同一时钟模型，未测量 FPGA 时钟频率。'));
     node.scrollTop=0;
   }
   function plot(){
     const {raw,width,height}=data,canvas=el('Plot'),ctx=canvas.getContext('2d');
-    const vector=['vector','dispatch'].includes(name),digits=name==='digits';
+    const vector=isFP()||['vector','dispatch'].includes(name),digits=name==='digits';
     const w=width||(digits?50:256),h=height||(digits?40:144);
     canvas.width=w;canvas.height=h;const img=ctx.createImageData(w,h),pixels=new Uint32Array(img.data.buffer);
     const color=(r,g,b)=>r|(g<<8)|(b<<16)|0xff000000;
-    const peak=raw.reduce((m,v)=>Math.max(m,Math.abs(v)),1);
+    const plotted=isFP()?Array.from(raw,x=>FPRuns.number(x)):raw;
+    const peak=plotted.reduce((m,v)=>Number.isFinite(v)?Math.max(m,Math.abs(v)):m,1e-30);
     if(vector){
       pixels.fill(color(10,23,36));
-      raw.forEach((x,i)=>{
+      plotted.forEach((x,i)=>{
+        if(!Number.isFinite(x))return;
         const level=Math.round(Math.abs(x)*(h-5)/peak);
         for(let j=0;j<=level;j++)pixels[(h-1-j)*w+i]=x<0?color(159,133,250):color(53,212,179);
       });
@@ -107,9 +114,14 @@ const Fox3Lab=(()=>{
     });
     ctx.putImageData(img,0,0);
     txt('Caption',defaults[name]);el('Index').max=(digits?2000:raw.length)-1;
-    el('Index').value=vector?27:0;
+    el('Index').value=vector&&!isFP()?27:0;
     function read(){
       const i=+el('Index').value,v=raw[i];
+      if(isFP()){
+        const before=data.reference[i],exp=(v>>>23)&255;
+        txt('Value','y['+i+'] = '+FPRuns.number(v).toPrecision(8)+' · '+G7.hex(v)+'\n分开乘加 '+FPRuns.number(before).toPrecision(8)+' · '+G7.hex(before)+'\nS '+(v>>>31)+'  E '+exp+'  M '+G7.hex(v&0x7fffff).slice(-6));
+        return;
+      }
       txt('Value',digits?'样本 '+(i+1)+'　预测 '+raw[12*i+10]+'　T'+fmt(raw[12*i+11]):
         name==='fractal'?'('+i%w+', '+Math.floor(i/w)+')　RGB '+(v&255)+' / '+(v>>8&255)+' / '+(v>>16&255)+'　迭代 '+(v>>>24):
         vector?'y['+i+'] = '+v:'C['+Math.floor(i/w)+', '+i%w+'] = '+fmt(v));
@@ -125,7 +137,7 @@ const Fox3Lab=(()=>{
   function render(){
     const {stats:s,control:c,k,errors,compared,extra}=data;
     trace=G7Host.view(data.record);
-    const items=c?[['Fox 核心周期',fmt(s.cycles)],['汇编核心周期',fmt(c.cycles)],['相对吞吐',(100*c.cycles/s.cycles).toFixed(2)+'%']]:
+    const items=c?[[isFP()?'当前核心周期':'Fox 核心周期',fmt(s.cycles)],[isFP()?'分开乘加周期':'汇编核心周期',fmt(c.cycles)],['相对吞吐',(100*c.cycles/s.cycles).toFixed(2)+'%']]:
       [['G7 执行周期',fmt(s.cycles)],['B32 程序',fmt(data.cpu.length)+' B'],['输出数',fmt(compared)]];
     el('Metrics').replaceChildren(...items.map(([key,v])=>{
       const node=make('div');node.append(make('span',key),make('b',v));return node;
@@ -135,7 +147,7 @@ const Fox3Lab=(()=>{
       '核心计时不含装载和传输。可在性能分析中查看完整开销。'));
     const bad=errors||extra.includes('超出');
     state(errors?fmt(errors)+' / '+fmt(compared)+' 个值与基准不同，已显示实际输出':bad?extra:
-      '✓ '+fmt(compared)+' 个输出与基准一致　·　'+k.waves+' 组 × 64 路',bad?'pending':'ok');
+      '✓ '+fmt(compared)+(isFP()?' 个 FP32 输出 · 原始内核':' 个输出与基准一致')+'　·　'+k.waves+' 组 × 64 路',bad?'pending':'ok');
     box.dataset.ready='true';
     el('Write').max=Math.max(0,trace.count-1);el('Write').value=el('Write').max;
     el('Write').disabled=!trace.count;
@@ -166,7 +178,7 @@ const Fox3Lab=(()=>{
     };
     timeout=setTimeout(()=>error('运行超时，请检查循环与同步'),120000);
     const test=name==='digits'?Uint8Array.from(atob(DIGIT_TEST),c=>c.charCodeAt(0)):null;
-    w.postMessage({libs,chip:model,source:src.value,name,hand:files[name+'.g7'],waves:+el('Waves').value,
+    w.postMessage({libs,chip:model,source:src.value,name,hand:files[name+(isFP()?'.fox3':'.g7')],waves:+el('Waves').value,
        test,model:name==='digits'?JSON.parse(files['model.json']):null});
   }
   function update(){
@@ -177,7 +189,7 @@ const Fox3Lab=(()=>{
     name=preset.value;txt('Name',name+'.fox3');
     src.value=(!fresh&&drafts.has(name))?drafts.get(name):files[name+'.fox3'];
     src.setSelectionRange(0,0);src.scrollTop=src.scrollLeft=0;update();
-    el('Waves').disabled=['vector','dispatch'].includes(name);
+    el('Waves').disabled=isFP()||['vector','dispatch'].includes(name);
     if(el('Waves').disabled)el('Waves').value=4;
     start();
   }

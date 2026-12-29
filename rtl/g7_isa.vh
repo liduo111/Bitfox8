@@ -68,4 +68,15 @@
 `define G7_PACKB   8'h4d  // T
 `define G7_MM      8'h4e  // W
 `define G7_MMA     8'h4f  // W
+`define G7_VFADD    8'h50  // binary32
+`define G7_VFSUB    8'h51  // binary32
+`define G7_VFMUL    8'h52  // binary32
+`define G7_VFMA     8'h53  // binary32
+`define G7_VFMIN    8'h54  // binary32
+`define G7_VFMAX    8'h55  // binary32
+`define G7_VFEQ     8'h56  // binary32
+`define G7_VFLT     8'h57  // binary32
+`define G7_VFLE     8'h58  // binary32
+`define G7_VITOF    8'h59  // binary32
+`define G7_VFTOI    8'h5a  // binary32
 `endif

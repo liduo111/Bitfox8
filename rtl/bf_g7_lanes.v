@@ -39,7 +39,8 @@ module bf_g7_lanes(
     input wire seed,feed,reduce,accumulate,replace_sum,tile,write_dot,write_load,write_unpack,
     input wire [255:0] left,right,
     input wire [2047:0] load_data,input wire [511:0] unpack_data,
-    output wire [2047:0] destination,write_data,output wire [511:0] packed_bytes
+    input wire fp_write,input wire [2047:0] fp_data,
+    output wire [2047:0] operand_a,operand_b,destination,write_data,output wire [511:0] packed_bytes
 );
     wire [31:0] first[0:63];
     wire [31:0] ext={{20{imm[11]}},imm};
@@ -53,6 +54,8 @@ module bf_g7_lanes(
         wire [31:0] b=use_b ? vr[rd_b] : 32'd0;
         wire [31:0] d=use_d ? vr[rd_d] : 32'd0;
         assign first[i]=a;
+        assign operand_a[32*i+:32]=a;
+        assign operand_b[32*i+:32]=b;
         assign destination[32*i+:32]=d;
         assign packed_bytes[8*i+:8]=d[7:0];
         wire lt=$signed(a)<$signed(b);
@@ -94,7 +97,7 @@ module bf_g7_lanes(
                 default:alu=0;
             endcase
         end
-        assign write_data[32*i+:32]=write_dot ? dot : write_load ? load_data[32*i+:32] :
+        assign write_data[32*i+:32]=fp_write ? fp_data[32*i+:32] : write_dot ? dot : write_load ? load_data[32*i+:32] :
                           write_unpack ? {24'd0,unpack_data[8*i+:8]} : alu;
     end endgenerate
 endmodule

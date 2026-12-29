@@ -41,7 +41,7 @@
 .fcPlot{display:grid;place-items:center;border:1px solid var(--edge);border-radius:7px;background:#09131e;overflow:hidden;height:clamp(120px,20vh,225px)}
 #fcPlot{display:block;max-width:100%;width:auto;height:100%;max-height:clamp(120px,20vh,225px);object-fit:contain;image-rendering:pixelated;cursor:crosshair;touch-action:manipulation}
 #fcCaption{font-size:14px;margin:0 0 7px;color:#e0edfa}
-#fcValue,#fcLane{font:600 13px/1.5 var(--mono);color:var(--mint);overflow-wrap:anywhere}
+#fcValue{white-space:pre-line}#fcValue,#fcLane{font:600 13px/1.5 var(--mono);color:var(--mint);overflow-wrap:anywhere}
 #fcLab input[type=range]{width:100%;min-width:0;accent-color:var(--mint);margin:9px 0 5px}
 #fcNotes{margin:1px 0 0;line-height:1.55}#fcBadge{margin-left:auto;font-family:var(--mono)}
 .fcInspect{flex:1}

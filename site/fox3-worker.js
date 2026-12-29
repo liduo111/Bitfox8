@@ -9,8 +9,19 @@ self.onmessage=event=>{
     k=compiled.gpu;
     const g=G7Host.attach(new WebAssembly.Instance(chip).exports);
     const Z=G7Runs;
-    let result,control,errors=0,compared=0,extra='',width=0,height=0;
-    if(name==='dispatch'){
+    let result,control,reference,splitDiff=0,errors=0,compared=0,extra='',width=0,height=0;
+    if(name==='float'||name==='polynomial'){
+      const original=Fox3.compile(hand).gpu;
+      control=FPRuns.run(g,Fox3.compile(FPRuns.split(hand)).gpu,name);
+      const baseline=original.words.length===k.words.length&&original.words.every((v,i)=>v===k.words[i])?null:FPRuns.run(g,original,name);
+      result=FPRuns.run(g,k,name);reference=control.raw;
+      result.raw.forEach((value,i)=>{
+        if(baseline&&value!==baseline.raw[i])errors++;
+        if(value!==reference[i])splitDiff++;
+        compared++;
+      });
+      extra='分开乘加的示例与当前输出有 '+splitDiff+' 个位模式不同。'+(name==='float'?'前两项接近抵消，保留低位会影响结果。':'使用 Horner 法从高阶到低阶计算。');
+    }else if(name==='dispatch'){
       if(!compiled.cpu)throw Error('此示例需要 host 块');
       g.power();
       const d=g.x.d;
@@ -63,7 +74,7 @@ self.onmessage=event=>{
     const {record,raw,stats}=result;
     const {at,packed,...payload}=record;
     self.postMessage({record:payload,raw,stats,control:control?.stats,errors,compared,extra,
-      width,height,k,cpu:compiled.cpu?B32.pack(compiled.cpu):null});
+      width,height,k,reference,splitDiff,cpu:compiled.cpu?B32.pack(compiled.cpu):null});
   }catch(e){
     self.postMessage({error:e.message,line:e.line||k?.map[e.pc]?.line});
   }

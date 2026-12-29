@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
-target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V7.1.html'
+target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V7.2.html'
 local=not target.startswith('https://')
 url=Path(target).resolve().as_uri() if local else target
 with sync_playwright() as pw:
@@ -36,9 +36,15 @@ with sync_playwright() as pw:
     done()
     p.click('[data-fc=profile]')
     assert '含输入' in p.inner_text('#fcProfile')
-    for name in ['digits','fractal','dispatch','vector']:
+    for name in ['float','polynomial','digits','fractal','dispatch','vector']:
         p.select_option('#fcPreset',name)
         done()
+        if name=='float':
+            assert '333' in p.inner_text('#fcMetrics') and '345' in p.inner_text('#fcMetrics')
+            assert '1.4210855e-14' in p.inner_text('#fcValue')
+            assert 'FP32' in p.inner_text('#fcProfile')
+        if name=='polynomial':
+            assert '256' in p.inner_text('#fcMetrics') and '336' in p.inner_text('#fcMetrics')
         if name=='dispatch':
             assert '512' in p.inner_text('#fcState')
         p.screenshot(path='generated/fc-'+name+'.png')
@@ -69,5 +75,5 @@ with sync_playwright() as pw:
     done()
     p.click('#fcClose')
     assert p.is_visible('#g7Lab') and not errors,errors
-    print('PASS Fox Compute five RTL demos, source map, exports, edit, diagnostics and 27 responsive layouts')
+    print('PASS Fox Compute seven RTL demos, source map, exports, edit, diagnostics and 27 responsive layouts')
     browser.close()

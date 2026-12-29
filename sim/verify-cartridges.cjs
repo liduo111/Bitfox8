@@ -1,5 +1,5 @@
 // Unpack this cartridge collection, then invoke this file from the root
-// of the matching Bitfox8-V7.1 source checkout using Node.js 20+.
+// of the matching Bitfox8-V7.2 source checkout using Node.js 20+.
 const fs=require('node:fs'),assert=require('node:assert/strict'),path=require('node:path');
 const base=path.resolve(process.argv[2]||__dirname);
 const root=process.cwd(),P=require(root+'/site/program.js'),M=require(root+'/site/machine.js');
