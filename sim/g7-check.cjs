@@ -238,3 +238,86 @@ if(stress){
   console.log('PASS all four 256x160 Q12 fractals, atomic ticket counts, RGB and iterations, full-range matrix seeds');
 }
 console.log('PASS dense and partial batches, tied classes, blanks, extreme pixels, invalid lengths');
+
+// Native clients hold valid and payload stable until a grant. Alternate
+// single-bank atomic bursts and randomized gaps. The old value must
+// arrive at the correct socket on precisely the following edge.
+function contend(offset,n,seed){
+  const p=x.pins,live=[0,0],answers=[],prev=[false,false],issued=[0,0];
+  let clock=0,stalled=0;
+  p.fill(0);p[11]=(offset/4)*65537;p[13]=1;p[17]=1;
+  while(answers.length<2*n){
+    a(++clock<24*n,'native socket starvation');
+    for(let k=0;k<2;k++)if(!live[k]&&issued[k]<n){
+      seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+      live[k]=+(clock<n||seed>>>30!==0);
+    }
+    p[10]=live[0]|(live[1]<<1)|(2<<2)|(2<<4);
+    x.step();
+    for(let k=0;k<2;k++){
+      const accepted=!!(p[37]&(1<<k)),reply=!!(p[37]&(4<<k));
+      a.equal(reply,prev[k]);
+      if(reply)answers.push(p[38+4*k+(offset/4)%4]);
+      if(accepted){a(live[k]);live[k]=0;issued[k]++}
+      else if(live[k])stalled++;
+      prev[k]=accepted;
+    }
+  }
+  p.fill(0);
+  a.deepEqual(issued,[n,n]);a(stalled>n/2);
+  return answers;
+}
+function finish(p){
+  for(let i=0;i<10000;i++)if(g.read(4)&2)break;
+  const stats=g.counters(),record=g.trace();
+  a(stats.done&&!stats.busy&&!stats.fault&&stats.irq);
+  if(!record.lost)inspect({program:p.image,stats,record});
+  return stats;
+}
+if(stress){
+  g.power();
+  const tickets=256,n=2048,addr=12;
+  x.write(M+addr,0);
+  const p=g.program(['.waves 4','WID s1','LI s2,'+tickets,'LI s3,1','LI s4,'+addr,
+      'SHL s5,s1,10','ADDI s5,s5,16','loop: ATADD s6,s4,s3','ST s6,s5',
+      'ADDI s5,s5,4','SUB s2,s2,s3','BNZ s2,loop','END'].join('\n'),{irq:true});
+  w.g7_capture(3);g.command(1);
+  const peers=contend(addr,n,789),s=finish(p);
+  const claimed=[...x.download(M+16,4*tickets).words];
+  const all=[...claimed,...peers].sort((x,y)=>x-y);
+  a.equal(x.read(M+addr),all.length);
+  a.deepEqual(all,Array.from({length:5120},(_,i)=>i));a(s.wait>0);
+  a.equal(s.writes,4*tickets);a.equal(s.reads,4*tickets);
+  console.log('PASS four G7 waves and two native clients, 5120 distinct same-word atomic tickets with tagged replies');
+
+  for(const name of ['matmul','panels','stream']){
+    g.power();
+    const bytes=R.inputs(27),inputs=new Uint32Array(bytes.buffer);
+    x.upload(M,inputs);
+    x.upload(M+32768,new Uint32Array(16384).fill(0xdeadbeef));
+    x.write(M+98316,0);
+    const image=g.program(text('site/'+name+'.g7'),{waves:4,irq:true});
+    for(let j=0;j<2;j++)x.submit(j,{from:M,to:M+131072+32768*j,bytes:32768,irq:true,tag:49+j});
+    w.g7_capture(3);g.command(1);
+    const log=contend(98316,4096,173);
+    a.deepEqual(log.sort((a,b)=>a-b),Array.from({length:8192},(_,i)=>i));
+    const s=finish(image);
+    a(s.wait>0&&s.beats===8192&&s.reads===2048&&s.writes===4096);
+    a.equal(x.read(M+98316),8192);a.equal(d.status().dma,1);
+    g.command(2);a.equal(d.status().dma,1);
+    for(let j=0;j<2;j++){
+      x.wait(j);const c=x.completion(j);a.equal(c.tag,49+j);a.equal(c.error,0);
+      a.deepEqual(x.download(M+131072+32768*j,8192).words,inputs);
+    }
+    a.equal(d.status().dma,0);
+    a.deepEqual(new Int32Array(x.download(M+32768,16384).words.buffer),R.matrix(bytes));
+    console.log('PASS',name,'four waves, 2x32 KiB DMA and 8192 atomics,',s.cycles,'clocks,',s.wait,'denied grants');
+  }
+  g.program(text('site/panels.g7'));g.command(1);
+  for(let j=0;j<800;j++)x.step();
+  a(g.read(4)&1);g.power();a.equal(g.read(4),0);a.equal(g.read(5),0);
+  a.equal(execute('MM v3,s0,s0,128',{allowFault:true}).stats.fault,6);
+  a.equal(execute('TRAP',{allowFault:true}).stats.fault,7);
+  a.equal(execute('END').stats.cycles,2);
+  console.log('PASS reset during active matrix work, invalidated descriptors and clean subsequent dispatch');
+}
