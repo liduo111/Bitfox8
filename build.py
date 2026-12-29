@@ -16,12 +16,12 @@ for name in ['bitfox32.v','b32_math.v','b32_isa.vh','bf_b32_soc.v','b32_program.
 for name in ['ridge.b32','packed.b32','stack.b32','copy.b32','interrupt.b32','b32.js','b32-host.js']:
     files[name]=read('site/'+name)
 files['ridge65.asm']=read('generated/ridge65.asm')
-fox2=['fox2-check','fox2-regs','fox2-loops','fox2-link','fox2','fox2-profile','fox2-programs','fox2-editor','fox2-views','fox2-lab']
+fox2=['fox2-check','fox2-regs','fox2-loops','fox2-link','fox2','fox2-profile','fox2-programs','fox2-inspect','fox2-editor','fox2-views','fox2-lab']
 for name in ['memory','math','tensor','tasks']:files['lib/'+name+'.fox2']=read('site/lib/'+name+'.fox2')
-for name in ['ridge','matrix','stack','dot']:files[name+'.fox2']=read('site/'+name+'.fox2')
+for name in ['ridge','matrix','stack','dot','heap','buffers','signal']:files[name+'.fox2']=read('site/'+name+'.fox2')
 for name in ['network.inc','matrix-mac.b32','matrix-dot8.b32','matrix-tiled.b32']:
     files[name]=read('experiments/fox2/'+name)
-for name in fox2[:7]:files[name+'.js']=read('site/'+name+'.js')
+for name in fox2[:8]:files[name+'.js']=read('site/'+name+'.js')
 files['shader.js']=read('site/shader.js')
 files['driver.js']=read('site/driver.js')
 files['train.py']=read('experiments/driver/train.py')

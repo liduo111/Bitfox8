@@ -1,0 +1,67 @@
+// Fox 2.0 · 堆与碎片。每次 show() 都能看到真实的分配器状态。
+// 第 5 步总共还有 384 字节，但最大的连续空隙只有 256 字节。
+use memory(1024);
+
+u32 phase;
+u32 fragmentation;
+u32 stale;
+u32 recovered;
+u32 peak;
+
+void main() {
+    u32 a = alloc(192);
+    fill(a, 0, 192, 0x11);
+    phase = 1;
+    show();
+
+    u32 b = alloc(256);
+    fill(b, 0, 256, 0x22);
+    phase = 2;
+    show();
+
+    u32 c = alloc(128);
+    u32 d = alloc(320);
+    phase = 3;
+    show();
+
+    free(b);
+    phase = 4;
+    show();
+
+    u32 e = alloc(320);
+    fragmentation = mem_error();
+    if (e || fragmentation != MEM_FULL) trap();
+    phase = 5;
+    show();
+
+    free(c);
+    phase = 6;
+    show();
+
+    e = alloc(320);
+    if (!e || load32(e, 0) != 0) trap();
+    copy(e, a, 192);
+    phase = 7;
+    show();
+
+    // 旧句柄不能写入刚刚复用这段地址的新块。
+    store8(b, 0, 0xff);
+    stale = mem_error();
+    recovered = load32(e, 0);
+    if (stale != MEM_STALE || recovered != 0x11111111) trap();
+    phase = 8;
+    show();
+
+    free(d);
+    e = resize(e, 704);
+    if (!e) trap();
+    peak = mem_peak();
+    phase = 9;
+    show();
+
+    free(a);
+    free(e);
+    phase = 10;
+    if (mem_live() || mem_largest() != HEAP_BYTES) trap();
+    show();
+}
