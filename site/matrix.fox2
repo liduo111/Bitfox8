@@ -1,0 +1,32 @@
+// Fox 2.0 · C = A × B · INT8 inputs, INT32 results
+// B 按列连续存放。矩阵计算阶段开始前，由 CPU 生成两份输入。
+// 把 N 改成 31 可以观察无法按四字节对齐时的标量路径。
+const i32 N = 32;
+i32 c[N*N] @ 0;
+i8 a[N*N] @ 4096;
+i8 bt[N*N] @ 5120;
+u32 elapsed @ 6144;
+
+void main() {
+    u32 seed = 13;
+    for (i32 i = 0; i < N*N; i++) {
+        seed = seed * 1664525 + 1013904223;
+        a[i] = i8(seed >> 24);
+    }
+    for (i32 i = 0; i < N*N; i++) {
+        seed = seed * 1664525 + 1013904223;
+        bt[i] = i8(seed >> 24);
+    }
+
+    u32 start = cycles();
+    for (i32 row = 0; row < N; row++) {
+        for (i32 col = 0; col < N; col++) {
+            i32 sum = 0;
+            for (i32 k = 0; k < N; k++) {
+                sum += a[row*N + k] * bt[col*N + k];
+            }
+            c[row*N + col] = sum;
+        }
+    }
+    elapsed = cycles() - start - 1;
+}

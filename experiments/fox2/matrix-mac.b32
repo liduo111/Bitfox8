@@ -1,0 +1,45 @@
+; Bitfox B32   C[32,32] = A[32,32] x B[32,32]
+; Signed INT8 input, signed INT32 output. SRAM byte addresses are decimal.
+; 0..4095 C, 4096..5119 A, 5120..6143 transposed B. All row-major.
+; After HLT, r12 is the matrix loop cost (CPU clocks).
+; Both variants generate identical input matrices in B32.
+    MOVI r1, 4096
+    MOVI r2, 6144
+    MOVI r3, 13
+    LI r4, 1664525
+    LI r5, 1013904223
+Fill:
+    MUL r3, r3, r4
+    ADD r3, r3, r5
+    SHRI r6, r3, 24
+    SB r6, r1, 0
+    ADDI r1, r1, 1
+    BNE r1, r2, Fill
+
+    CSRR r11, CYCLES
+    MOVI r1, 4096
+    MOVI r2, 5120
+    MOVI r3, 6144
+    MOVI r4, 0
+Row:
+    ADDI r5, r1, 32
+    MOV r6, r2
+Column:
+    MOV r7, r1
+    MOVI r8, 0
+Inner:
+    LB r9, r7, 0
+    LB r10, r6, 0
+    MAC r8, r9, r10
+    ADDI r7, r7, 1
+    ADDI r6, r6, 1
+    BNE r7, r5, Inner
+    SW r8, r4, 0
+    ADDI r4, r4, 4
+    BNE r6, r3, Column
+    MOV r1, r5
+    BNE r1, r2, Row
+    CSRR r12, CYCLES
+    SUB r12, r12, r11
+    ADDI r12, r12, -1
+    HLT

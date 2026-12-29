@@ -15,5 +15,9 @@ PASS B32 packed generation 3 words 20
 PASS B32 stack generation 4 words 21
 PASS B32 interrupt generation 5 words 22
 PASS B32 copy generation 6 words 38
-PASS 6 BFX2 files match sources and disassembly and execute on one B32 model
-PASS Bitfox8-V6.6-cartridges.zip 15 compiled programs and sources, two CPUs
+PASS Fox 2 ridge generation 7 words 677
+PASS Fox 2 matrix generation 8 words 123
+PASS Fox 2 dot generation 9 words 17
+PASS Fox 2 stack generation 10 words 28
+PASS 10 BFX2 files match sources and disassembly and execute on one B32 model
+PASS Bitfox8-V6.7-cartridges.zip 19 compiled programs and sources, two CPUs

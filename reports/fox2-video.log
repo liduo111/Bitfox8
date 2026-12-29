@@ -1,0 +1,18 @@
+ridge handScalar kernel 1490.73 total 779407 bytes 2164 retired 452045 stalls 303561 loads 210934 stack 0 spills 0 reloads 0 DOT8 0
+ridge hand kernel 550.73 total 332907 bytes 2164 retired 233545 stalls 75561 loads 51334 stack 0 spills 0 reloads 0 DOT8 22800
+ridge tuned kernel 377.73 total 250732 bytes 2508 retired 171795 stalls 73186 loads 48959 stack 0 spills 0 reloads 0 DOT8 22800
+ridge plain kernel 5054.05 total 2507174 bytes 2460 retired 1981154 stalls 404607 loads 218405 stack 16 spills 0 reloads 0 DOT8 0
+ridge scalar kernel 1448.73 total 776018 bytes 2272 retired 451795 stalls 306361 loads 213734 stack 0 spills 0 reloads 0 DOT8 0
+ridge compact kernel 584.73 total 370852 bytes 2096 retired 250402 stalls 101637 loads 77410 stack 16 spills 0 reloads 0 DOT8 22800
+ridge fast kernel 380.73 total 268718 bytes 2708 retired 180095 stalls 79311 loads 55084 stack 0 spills 0 reloads 0 DOT8 22800
+PASS 7 B32 racers, all 475 features, hidden layers, signed scores and actions, 476 updates, P1 at 440, HP 3
+PASS each mode matches 29,245,440 RGB565 pixels and 380,800 PCM samples, 21084512 GPU clocks
+PASS four input replays, 1651 updates across 7 implementations, 3 crashes, 1 timeouts
+matrix handScalar kernel 332931 total 349327 bytes 148 retired 214160 stalls 100352 loads 65536 stack 0 spills 0 reloads 0 DOT8 0
+matrix hand kernel 87171 total 103567 bytes 148 retired 66704 stalls 26624 loads 16384 stack 0 spills 0 reloads 0 DOT8 8192
+matrix tuned kernel 40035 total 56431 bytes 432 retired 33648 stalls 20480 loads 10240 stack 0 spills 0 reloads 0 DOT8 8192
+matrix plain kernel 838981 total 877911 bytes 364 retired 674067 stalls 166912 loads 65536 stack 0 spills 0 reloads 0 DOT8 0
+matrix scalar kernel 150753 total 167155 bytes 1356 retired 89077 stalls 75776 loads 40960 stack 0 spills 0 reloads 0 DOT8 0
+matrix compact kernel 59490 total 75892 bytes 280 retired 46198 stalls 26624 loads 16384 stack 0 spills 0 reloads 0 DOT8 8192
+matrix fast kernel 40161 total 56563 bytes 492 retired 33781 stalls 20480 loads 10240 stack 0 spills 0 reloads 0 DOT8 8192
+PASS 7 matrix programs, 2048 signed inputs, 1024 full results, fixed seed 13, all timer windows match the retirement trace

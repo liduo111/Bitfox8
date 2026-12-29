@@ -5,6 +5,8 @@ const fs=require('node:fs'),path=require('node:path'),{parseArgs}=require('node:
 const {compile}=require('../site/fox.js');
 const M=require('../site/machine.js'),P=require('../site/program.js');
 const help=[
+  'Fox 2.0 · .fox2 or --cpu b32 · compile/run .fox2 and inspect/run .bfx2',
+  '  node tools/fox.cjs --cpu b32 --help',
   'Fox · Bitfox 8 ISA 6.5 · Node 20+',
   '  node tools/fox.cjs compile in.fox [-o out.bfx] [--asm out.asm] [--map out.json] [--no-opt] [--target 6]',
   '  node tools/fox.cjs run in.fox|in.bfx [--frames 1] [--budget 65536] [--held 0] [--no-opt] [--json]',
@@ -15,10 +17,14 @@ const help=[
 function main(){
   const {values:v,positionals:p}=parseArgs({allowPositionals:true,options:{
     out:{short:'o',type:'string'},asm:{type:'string'},map:{type:'string'},frames:{type:'string'},
-    budget:{type:'string'},target:{type:'string'},entry:{type:'string'},held:{type:'string'},
+    budget:{type:'string'},target:{type:'string'},entry:{type:'string'},held:{type:'string'},cpu:{type:'string'},
+    profile:{type:'boolean'},compact:{type:'boolean'},scalar:{type:'boolean'},
     'no-opt':{type:'boolean'},json:{type:'boolean'},help:{short:'h',type:'boolean'}
   }});
+  if(v.cpu!==undefined&&!['b32','b8'].includes(v.cpu))throw Error('--cpu expects b8 or b32');
+  if(v.cpu==='b32'||v.cpu===undefined&&/\.(?:fox2|bfx2)$/i.test(p[1]||''))return require('./fox2.cjs')();
   if(v.help||!p.length)return console.log(help);
+  if(v.profile||v.compact||v.scalar)throw Error('Use --cpu b32 for this option');
   const [command,file]=p;
   if(!file||p.length!==2||!['compile','run','inspect'].includes(command))throw Error(help);
   function num(k,def,lo,hi){

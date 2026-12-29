@@ -6,6 +6,15 @@
 
 No user-visible changes recorded yet. 当前没有待发布的用户可见变更。
 
+## [V6.7.0](https://github.com/liduo111/Bitfox8/releases/tag/v6.7.0) · 2026-12-29
+
+[Fox 2.0](https://liduo111.github.io/Bitfox8/?lab=fox2&v=6.7.0) · [程序与调用约定 / Language and ABI](guides/fox2.md) · [结果 / Measurements](reports/fox2-video.log)
+
+- Fox 2.0 emits B32 assembly, source maps and BFX2. Signed and unsigned types, stack arrays, recursion, a four-argument ABI and guard traps share one backend. Fox 1.0 and BFX1 remain available. 新增 B32 后端、函数调用约定、栈与数组边界检查，保留 8 位编译路径。
+- Fast builds use register allocation, load reuse, automatic DOT8, scalar tails, unrolling and four-column blocking. The [racer](site/ridge.fox2) and [matrix](site/matrix.fox2) use ordinary loops. 在相同硬件模型上比较七种实现，快速模式相对手写展开版的决策与矩阵周期分别多 0.79% 和 0.31%，完整 CPU 程序分别多 7.17% 和 0.23%。
+- The [offline editor](site/fox2-lab.js) adds source-level stops, lane inspection, matrix CSV and local remeasurement. 增加 [19 份可装载程序](scripts/cartridges.py)和[包含 14 个对照程序的实验包](scripts/benchmarks.py)。
+- Separate [Icarus](reports/fox2-cross.log), [BigInt](reports/fox2-stress.log), [browser](reports/fox2-ui.log) and [video](reports/fox2-video.log) checks run in CI. 逐项比较 475 次决策、每路 29,245,440 个像素与 380,800 个音频采样，并覆盖接管、撞车和超时。结果来自仿真。
+
 ## [V6.6.0](https://github.com/liduo111/Bitfox8/releases/tag/v6.6.0) · 2026-12-29
 
 [B32 实验台 / Processor lab](https://liduo111.github.io/Bitfox8/?lab=b32&v=6.6.0) · [Architecture / 架构](guides/b32.md) · [Changes / 变更](https://github.com/liduo111/Bitfox8/compare/v6.5.0...v6.6.0)

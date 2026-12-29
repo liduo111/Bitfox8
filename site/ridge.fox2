@@ -1,0 +1,214 @@
+// 云脊竞速 / RIDGELINE · Fox 2.0 · B32
+// 整个驾驶网络、物理更新和场景提交都在芯片上执行。
+// 先观察第 30 次决策，再改下面的增压速度并重新编译。
+const i32 BOOST_SPEED = 10;
+const i32 CRUISE = 6;
+const i32 BRAKE = 3;
+const i32 FINISH = 8;
+
+u16 distance @ 0;
+u8 car       @ 2  = 128;
+u8 gap       @ 3  = 128;
+u8 opponent  @ 4  = 128;
+u8 passed    @ 5;
+u8 shield    @ 6;
+u8 speed     @ 7  = CRUISE;
+u8 steer     @ 8  = 128;
+u8 bend      @ 9  = 128;
+u8 tank      @ 10 = 48;
+u8 boost     @ 11;
+u8 ticks     @ 12;
+u8 hp        @ 13 = 3;
+u8 result    @ 14;
+u8 seconds   @ 15;
+u8 target    @ 16;
+u8 lane      @ 17;
+u8 finish    @ 18;
+i32 decision @ 32;
+u32 elapsed  @ 36;
+
+// Eight inputs, 16 hidden units, four signed scores.
+i8 features[8]  @ 528;
+i8 hidden[16]   @ 536;
+i32 scores[4]   @ 552;
+
+i32 predict() {
+    features[0] = 2 * (car - 128);
+    features[1] = 2 * (opponent - 128);
+    features[2] = gap - 128;
+    features[3] = 8 * (steer - 128);
+    features[4] = 6 * (speed - 6);
+    features[5] = (bend - 128) >> 2;
+    features[6] = 2 * (tank - 24);
+    features[7] = 2 * shield;
+
+    for (i32 row = 0; row < 16; row++) {
+        i32 sum = bias[row];
+        for (i32 k = 0; k < 8; k++) {
+            sum += features[k] * weights[row * 8 + k];
+        }
+        hidden[row] = min(127, max(0, (sum + 32) >> 6));
+    }
+    for (i32 row = 0; row < 4; row++) {
+        i32 sum = bias[row + 16];
+        for (i32 k = 0; k < 16; k++) {
+            sum += hidden[k] * weights[128 + row * 16 + k];
+        }
+        scores[row] = sum;
+    }
+
+    // 前三项取最大值，相同分数保留较早的一项。
+    i32 best = scores[0];
+    i32 straight = scores[1];
+    i32 right = scores[2];
+    i32 accelerate = scores[3];
+    i32 pad = 1;
+    if (straight > best) {
+        best = straight;
+        pad = 0;
+    }
+    if (right > best) pad = 2;
+    if (accelerate > 0) pad |= 16;
+    return pad;
+}
+
+void hit() {
+    shield = 23;
+    speed = BRAKE;
+    boost = 0;
+    hp--;
+    if (!hp) result = 2;
+}
+
+void drive(i32 pad) {
+    boost = 0;
+    if (ticks == 29) {
+        seconds++;
+        if (seconds >= 40 && !finish) {
+            result = 2;
+            return;
+        }
+        ticks = 0;
+    } else ticks++;
+    if (shield) shield--;
+
+    i32 goal = CRUISE;
+    if (finish) {
+        finish--;
+        if (!finish) {
+            result = 1;
+            return;
+        }
+    } else if (shield >= 10 || (pad & 32)) {
+        goal = BRAKE;
+    } else if (tank && (pad & 16)) {
+        tank--;
+        boost = 1;
+        goal = BOOST_SPEED;
+    }
+    target = goal;
+    speed += (speed < goal) - (speed > goal);
+    distance += speed;
+    bend = sin8((distance >> 3) + 18);
+    if (finish) return;
+
+    i32 turn = (pad & 1) ? 125 : (pad & 2) ? 131 : 128;
+    steer += (steer < turn) - (steer > turn);
+    i32 pos = car + steer - 128;
+    if (speed >= 5) pos += (bend < 62) - (bend >= 194);
+    if (pos < 74 || pos >= 183) {
+        if (pos < 74) {
+            car = 88;
+            steer = 131;
+        } else {
+            car = 168;
+            steer = 125;
+        }
+        if (!shield) hit();
+        return;
+    }
+    car = pos;
+    i32 next = gap + speed - BRAKE;
+    gap = next;
+    if (next >= 256) {
+        passed++;
+        if (passed == FINISH) {
+            finish = 36;
+            return;
+        }
+        tank = min(tank + 24, 48);
+        i32 route = passed & 3;
+        opponent = !route ? 128 : route == 2 ? 88 : 168;
+    } else if (next >= 225 && u32(pos - opponent + 27) < 55) {
+        gap = 72;
+        if (!shield) hit();
+    }
+}
+
+void present() {
+    out(0, distance);
+    out(1, distance >> 8);
+    out(2, car);
+    out(3, gap);
+    out(4, opponent);
+    out(5, passed);
+    out(6, shield);
+    out(7, speed);
+    out(8, steer);
+    out(9, bend);
+    out(10, tank);
+    out(11, boost);
+    out(12, ticks);
+    out(13, hp);
+    out(14, result);
+    out(15, seconds);
+    out(16, target);
+    out(17, lane);
+    out(18, finish);
+    show();
+}
+
+void main() {
+    out(247, 6);
+    i32 pad = 0;
+    while (true) {
+        drive(pad);
+        present();
+        if (result) return;
+
+        u32 start = cycles();
+        pad = predict();
+        elapsed = cycles() - start - 1;
+        decision = pad;
+        i32 held = KEY & 51;
+        if (held) pad = held;
+    }
+}
+
+// 原始训练参数，按神经元逐行排列。与手写程序使用相同的 272 字节。
+i8 weights[192] @ 256 = {
+    0, 0, 71, 0, 0, 0, 1, 3,
+    -82, -72, 0, 0, 0, 1, 0, 0,
+    -9, -10, 49, -3, 1, -1, 0, 3,
+    -32, -39, -3, 2, 1, 1, 6, -2,
+    -37, -41, 3, 1, -1, 1, 1, 4,
+    22, 30, 0, 0, -3, 0, -1, -2,
+    74, -43, 0, 0, -1, 0, 0, 0,
+    -2, -1, -128, -2, 1, 0, 1, 6,
+    -1, 1, -128, -1, 2, -1, 1, 4,
+    36, 34, 0, -1, 1, 0, -1, 2,
+    0, 3, 127, -2, 2, -1, 2, 8,
+    83, -53, 0, 0, 0, 0, 0, 0,
+    1, 2, -2, 0, -4, 1, 1, -8,
+    18, 98, 0, 1, 1, 0, 0, 0,
+    24, 92, 0, 0, 0, -1, 0, 0,
+    -37, -45, -1, -2, 1, -2, -7, -4,
+    5, -128, -15, -63, -65, 11, 80, -6, 2, 10, 1, 96, 1, 58, 83, -63,
+    -4, 12, -3, 4, -4, 14, -1, 1, -2, 13, 2, -3, 3, 0, 5, -1,
+    -11, 127, 5, 52, 55, -11, -107, 3, -2, -37, 3, -118, 5, -62, -80, 50,
+    89, 1, 45, -16, 20, -12, -11, -128, -128, 5, 114, 8, 1, -1, 2, -8
+};
+i32 bias[20] @ 448 = {
+    -15, 829, 1905, 3824, 3448, -181, -4603, 986, 553, 403, 384, -5193, -471, -1109, -1498, 3835,
+    -833, 331, 312, 79
+};

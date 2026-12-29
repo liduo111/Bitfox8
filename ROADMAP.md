@@ -1,6 +1,6 @@
 # Roadmap · 路线图
 
-[V6.6 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v6.6.0) · [What shipped · 已发布](CHANGELOG.md)
+[V6.7 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v6.7.0) · [What shipped · 已发布](CHANGELOG.md)
 
 Completed work links to verification. Open items are proposals without a fixed schedule or board. 已完成的任务附验证记录，其余为候选实验。
 
@@ -71,7 +71,7 @@ The [V5.5 interface](guides/bus.md) is the starting point. V5.5 已具备控制�
 - [ ] Compile color expressions into the two temporary registers and eight slots of the fragment ISA. 像素表达式超出寄存器或指令容量时给出诊断。
 - [ ] Define buffer layouts and upload, dispatch, wait and readback on one queue. 用同一接口切换软件参考与硬件实现，核对每一步的输出。
 - [x] Replay all 475 decisions with signed [CPU DOT8](reports/b32-video.log). 已在同一颗 B32 上比较标量和四路实现，保留两个旧核基线。
-- [ ] Count traffic and wait states on a second workload before choosing a GPU compute model or a dedicated tensor unit. 先测第二类任务的访存与等待，再决定通用计算和专用单元的分工。
+- [x] Count [matrix loads and stalls](generated/fox2-stats.json) alongside neural racing. 在两项负载上对照访存量和等待周期。
 
 [Arithmetic experiment and proposed API · 实验与接口草案](guides/compute.md)
 
@@ -79,9 +79,14 @@ The [V5.5 interface](guides/bus.md) is the starting point. V5.5 已具备控制�
 
 - [x] Deliver a [selectable CPU](guides/b32.md), [BFX2 loader](reports/b32.log) and [CLI](reports/b32-cli.log). 核对中断、精确异常、最大程序和双槽切换。
 - [x] Cross-check the [browser model and RTL](reports/b32-cross.log) and preserve the default 8-bit console. 逐周期验证算术、递归和设备程序，逐次验证整场比赛。
-- [ ] Proposed V6.7 milestone. Specify a B32 calling convention, argument and return registers, callee saves and stack alignment. 用递归、嵌套调用、溢出和栈边界测试约定。
-- [ ] Add a Fox compiler target for signed and unsigned B32 arithmetic and arrays. Preserve explicit BFX1 output. 用小程序验证 32 位整数、数组偏移和函数调用，保留 8 位编译路径。
-- [ ] Compare compiled and handwritten Ridgeline on identical weights and inputs. Check all hidden values, actions and frames. 编译器先生成标量代码，再尝试 DOT8，记录代码尺寸、栈峰值、溢出到内存的次数和周期。
+- [x] Define a [B32 ABI](guides/fox2.md) and verify [nested calls, register pressure and the stack guard](reports/fox2-check.log). 明确寄存器保存和参数传递规则。
+- [x] Compile signed and unsigned arithmetic, arrays and recursion to BFX2. 保留原有 BFX1 输出，交叉验证[随机算术](reports/fox2-stress.log)与[独立 RTL](reports/fox2-cross.log)。
+- [x] Compare [neural racing and matrix multiplication](reports/fox2-video.log) against two generations of handwritten assembly. 比较七路实现，记录代码大小、访存、栈与执行周期。
+
+## I · B32 runtime / 程序运行时
+
+- [ ] Measure allocation, bounds checks, fragmentation and reuse under the 16 KiB limit. 在静态数据和栈的边界内验证动态缓冲区。
+- [ ] Provide library routines and a complete, observable example running on B32. 实现可复用的标准库和程序生命周期管理，用实际任务测量成本。
 
 ## Later questions · 长期方向
 

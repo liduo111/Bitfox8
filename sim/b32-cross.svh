@@ -22,10 +22,14 @@ task verify_ram(input integer idx);begin
 end endtask
 task compare_programs;
     reg [31:0] cases,race,meta,n,value;
-    integer j;
+    integer j,halt_cases;
+    reg fox;
     begin
-        stream=$fopen("../generated/b32-cross.txt","r");
-        if(!stream)$fatal(1,"Run node sim/b32-cross.cjs first");
+        fox=$test$plusargs("fox2");
+        halt_cases=0;
+        if(fox)stream=$fopen("../generated/fox2-cross.txt","r");
+        else stream=$fopen("../generated/b32-cross.txt","r");
+        if(!stream)$fatal(1,"Prepare the B32 or Fox 2 reference first");
         read_u32(cases);
         for(cross_case=0;cross_case<cases;cross_case=cross_case+1)begin
             reset=1;repeat(2)tick;reset=0;
@@ -38,8 +42,9 @@ task compare_programs;
                 if(!running)next_frame;
                 if(race)begin
                     while(running)tick;
-                    if(halted || reason!=0)$fatal(1,"B32 stopped early");
-                    cross_frames=cross_frames+1;
+                    if((halted!==(race==2)) || reason!==0)$fatal(1,"B32 stopped unexpectedly");
+                    if(race==2)halt_cases=halt_cases+1;
+                    else cross_frames=cross_frames+1;
                 end else begin tick;cross_clocks=cross_clocks+1;end
                 cross_field=0;
                 verify_u32(dut.cycles);verify_u32(pc);
@@ -54,17 +59,25 @@ task compare_programs;
                     if(dut.wr)verify_u32(dut.wdata);
                     else if(dut.ack)verify_u32(dut.rdata);
                 end
-                if(race)begin
+                if(race==2)begin
+                    for(j=0;j<4096;j=j+1)verify_ram(j);
+                end else if(race)begin
                     for(j=0;j<10;j=j+1)verify_ram(j);
                     for(j=132;j<142;j=j+1)verify_ram(j);
                     for(j=0;j<19;j=j+1)verify_u32(observed[j]);
+                    if(fox)verify_u32(observed[247]);
                 end
             end
         end
         if($fscanf(stream,"%h",value)==1)$fatal(1,"extra data in B32 reference");
         $fclose(stream);
-        if(cases!=8 || cross_clocks<10000 || cross_frames!=476)$fatal(1,"B32 cross coverage");
-        $display("PASS B32 Icarus vs WebAssembly, %0d cycles, %0d race updates, all GPRs, counters, IRQ, SRAM, scores and scene writes",
-                 cross_clocks,cross_frames);
+        if(fox)begin
+            if(cases!=4 || halt_cases!=3 || cross_frames!=476)$fatal(1,"Fox 2 cross coverage");
+            $display("PASS Fox 2 Icarus vs WebAssembly, 476 race updates, all GPRs, scores and scene writes, 3 full SRAM images");
+        end else begin
+            if(cases!=8 || cross_clocks<10000 || cross_frames!=476)$fatal(1,"B32 cross coverage");
+            $display("PASS B32 Icarus vs WebAssembly, %0d cycles, %0d race updates, all GPRs, counters, IRQ, SRAM, scores and scene writes",
+                     cross_clocks,cross_frames);
+        end
     end
 endtask

@@ -1,0 +1,4 @@
+hand first store 88 last 87167 kernel 87171
+tuned first store 154 last 40030 kernel 40035
+fast first store 156 last 40156 kernel 40161
+PASS 3072 timestamped B32 stores, all three output images match
