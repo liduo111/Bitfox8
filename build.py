@@ -11,17 +11,20 @@ files['course.cjs']=read('sim/course.cjs')
 files['bf_map.vh']=read('rtl/bf_map.vh')
 for f in ['ridge65.vh','ridge65.mem']:files[f]=read('rtl/'+f)
 for f in ['ridge.fox','dot.fox','machine.js','program.js','fox-parse.js','fox-check.js','fox.js']:files[f]=read('site/'+f)
-for name in ['bitfox32.v','b32_math.v','b32_isa.vh','bf_b32_soc.v','b32_program.v','b32_sram.v']:
+for name in ['bitfox32.v','b32_math.v','b32_isa.vh','bf_b32_soc.v','b32_program.v','b32_sram.v','bf_line_ram.v','bf_banks.v','bf_xmem.v','bf_axi128.v','bf_xdma.v','bf_fifo4.v']:
     files[name]=read('rtl/'+name)
 for name in ['ridge.b32','packed.b32','stack.b32','copy.b32','interrupt.b32','b32.js','b32-host.js']:
     files[name]=read('site/'+name)
 files['ridge65.asm']=read('generated/ridge65.asm')
 fox2=['fox2-check','fox2-regs','fox2-loops','fox2-link','fox2','fox2-profile','fox2-programs','fox2-inspect','fox2-editor','fox2-views','fox2-runtime-ui','fox2-lab']
-for name in ['memory','math','tensor','tasks']:files['lib/'+name+'.fox2']=read('site/lib/'+name+'.fox2')
-for name in ['ridge','matrix','stack','dot','heap','buffers','signal','digits']:files[name+'.fox2']=read('site/'+name+'.fox2')
+for name in ['memory','math','tensor','tasks','fabric']:files['lib/'+name+'.fox2']=read('site/lib/'+name+'.fox2')
+for name in ['ridge','matrix','stack','dot','heap','buffers','signal','digits','tiles','batch']:files[name+'.fox2']=read('site/'+name+'.fox2')
 for name in ['network.inc','matrix-mac.b32','matrix-dot8.b32','matrix-tiled.b32']:
     files[name]=read('experiments/fox2/'+name)
 for name in fox2[:8]:files[name+'.js']=read('site/'+name+'.js')
+files['model.json']=pack(json.loads(read('experiments/digits/model.json')))
+files['fabric.json']=read('generated/fabric.json')
+for name in ['xmem.js','fabric-runs.js']:files[name]=read('site/'+name)
 files['digit-examples.json']=pack(json.loads(read('experiments/digits/model.json'))['examples'])
 buffers=json.loads(read('generated/fox2-runtime.json'))['buffers']
 files['buffer-stats.json']=pack({k:buffers[k] for k in ('crc','elapsed','cycles','codeBytes','loads','retired','stalls')})
@@ -30,6 +33,6 @@ files['driver.js']=read('site/driver.js')
 files['train.py']=read('experiments/driver/train.py')
 files['draw.cjs']=read('site/draw.cjs')
 wasm=base64.b64encode(Path('generated/bitfox.wasm').read_bytes()).decode()
-app='const B64='+pack(wasm)+',ASM='+pack(json.loads(read('generated/asm.json')))+',MESHES='+pack(json.loads(read('generated/meshes.json')))+',INT8_MODEL='+read('experiments/driver/driver.json').strip()+',B32_STATS='+read('generated/b32-stats.json').strip()+',FOX_STATS='+read('generated/fox-stats.json').strip()+',FOX2_STATS='+read('generated/fox2-stats.json').strip()+',files='+pack(files)+';\n'+read('site/app.js').replace('/*DUAL*/','\n'.join(read('site/'+s+'.js') for s in ['machine','program','fox-parse','fox-check','fox','controller','shader','driver','ridge','dual','bus','studio','obj','mesh','bench','b32','b32-host','b32-lab']+fox2))
-out=read('site/index.html').replace('/*CSS*/',read('site/style.css')+read('site/dual.css')+read('site/bus.css')+read('site/studio.css')+read('site/ridge.css')+read('site/bench.css')+read('site/b32-lab.css')+read('site/fox2-lab.css')+read('site/fox2-runtime.css')).replace('<!--FOX2-->',read('site/fox2-lab.html').replace('<!--RUNTIME-->',read('site/fox2-runtime.html'))).replace('<!--B32-->',read('site/b32-lab.html')).replace('<!--FOX-->',read('site/bench.html')).replace('<!--ICON-->',read('site/fox.svg')).replace('/*APP*/',app)
-Path('generated/Bitfox8-V6.8.html').write_bytes(out.encode())
+app='const B64='+pack(wasm)+',ASM='+pack(json.loads(read('generated/asm.json')))+',MESHES='+pack(json.loads(read('generated/meshes.json')))+',INT8_MODEL='+read('experiments/driver/driver.json').strip()+',B32_STATS='+read('generated/b32-stats.json').strip()+',FOX_STATS='+read('generated/fox-stats.json').strip()+',FOX2_STATS='+read('generated/fox2-stats.json').strip()+',files='+pack(files)+';\n'+read('site/app.js').replace('/*DUAL*/','\n'.join(read('site/'+s+'.js') for s in ['machine','program','fox-parse','fox-check','fox','controller','shader','driver','ridge','dual','bus','studio','obj','mesh','bench','b32','b32-host','b32-lab']+fox2+['xmem','fabric-runs','soc-lab']))
+out=read('site/index.html').replace('/*CSS*/',read('site/style.css')+read('site/dual.css')+read('site/bus.css')+read('site/studio.css')+read('site/ridge.css')+read('site/bench.css')+read('site/b32-lab.css')+read('site/fox2-lab.css')+read('site/fox2-runtime.css')+read('site/soc-lab.css')).replace('<!--SOC-->',read('site/soc-lab.html')).replace('<!--FOX2-->',read('site/fox2-lab.html').replace('<!--RUNTIME-->',read('site/fox2-runtime.html'))).replace('<!--B32-->',read('site/b32-lab.html')).replace('<!--FOX-->',read('site/bench.html')).replace('<!--ICON-->',read('site/fox.svg')).replace('/*APP*/',app)
+Path('generated/Bitfox8-V6.9.html').write_bytes(out.encode())

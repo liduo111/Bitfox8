@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
-target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V6.8.html'
+target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V6.9.html'
 url=target if target.startswith('https://') else Path(target).resolve().as_uri()
 with sync_playwright() as pw:
     browser=pw.chromium.launch(channel='chrome',headless=True,args=['--mute-audio'])
@@ -13,7 +13,7 @@ with sync_playwright() as pw:
     pg.on('pageerror',lambda e:errors.append(str(e)))
     def go(params):
         pg.goto(url+('&' if '?' in url else '?')+params,timeout=75000)
-        assert pg.inner_text('.version')=='V6.8'
+        assert pg.inner_text('.version')=='V6.9'
         assert not errors,errors
     ev=pg.evaluate
     wait=pg.wait_for_function

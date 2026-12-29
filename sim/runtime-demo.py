@@ -1,4 +1,4 @@
-"""Record the V6.8 workbench in Chrome, offline. Requires Playwright and
+"""Record the V6.9 workbench in Chrome, offline. Requires Playwright and
 imageio-ffmpeg. Only the presentation layout and captions change. All
 panels use the usual Fox compiler, controls, uploads and B32 model.
 """
@@ -10,7 +10,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / 'generated'
-URL = (OUT / 'Bitfox8-V6.8.html').as_uri() + '?lab=fox2&example='
+URL = (OUT / 'Bitfox8-V6.9.html').as_uri() + '?lab=fox2&example='
 W, H, FPS = 1600, 900, 30
 CSS = """
 #fox2Lab {
@@ -79,7 +79,7 @@ STAGE = """
   const box=document.getElementById('fox2Lab');
   const left=document.createElement('div');
   left.id='film';
-  left.innerHTML='<div class="branding">BITFOX 8 <i>V6.8</i></div>'+
+  left.innerHTML='<div class="branding">BITFOX 8 <i>V6.9</i></div>'+
     '<div class="section"></div><div class="headline"></div><div class="subhead"></div>'+
     '<div class="copy"></div><div class="fact"><span class="value"></span><span class="unit"></span></div>'+
     '<div class="foot"><div class="steps"></div>FOX 2.0  /  B32  /  RTL SIMULATION</div>';
@@ -265,7 +265,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--still', action='store_true', help='only capture the key screens')
     options = parser.parse_args()
-    movie = OUT / 'Bitfox8-V6.8-demo.mp4'
+    movie = OUT / 'Bitfox8-V6.9-runtime.mp4'
     errors = []
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='chrome', headless=True, args=['--mute-audio'])
