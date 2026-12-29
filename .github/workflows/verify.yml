@@ -23,6 +23,8 @@ jobs:
           package-manager-cache: false
       - name: Verify both CPUs, toolchains, race replays, graphics, web builds and links
         run: python3 scripts/check.py
+      - name: Build, unpack and execute all 15 release cartridges
+        run: python3 scripts/cartridges.py
   b32:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
