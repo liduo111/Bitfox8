@@ -32,8 +32,12 @@ const FoxParse=(()=>{
     tokens.push({s:'<EOF>',line,col});
     return tokens;
   }
-  function parse(source){
+  function parse(source,{b32=false}={}){
     const tokens=lex(source.replace(/\r\n?/g,'\n'));
+    // Width in bytes. A negative width is signed. The default vocabulary,
+    // including names such as "i32" in a Fox 1 program, is unchanged.
+    const types=b32?{u8:1,u16:2,u32:4,i8:-1,i16:-2,i32:-4}:{u8:1,u16:2};
+    const isType=s=>Object.hasOwn(types,s);
     let i=0,depth=0;
     const peek=()=>tokens[i],take=()=>tokens[i++];
     const eat=s=>peek().s===s?take():null;
@@ -41,13 +45,13 @@ const FoxParse=(()=>{
     function enter(){if(++depth>96)fail(peek(),'括号或语句嵌套过深')}
     function identifier(){
       const t=peek();
-      if(!/^[a-zA-Z_]/.test(t.s)||reserved.has(t.s))fail(t,'需要名称');
+      if(!/^[a-zA-Z_]/.test(t.s)||reserved.has(t.s)||isType(t.s))fail(t,'需要名称');
       return take().s;
     }
     function type(allowVoid=false){
-      if(eat('u8'))return 1;
-      if(eat('u16'))return 2;
+      if(isType(peek().s))return types[take().s];
       if(allowVoid&&eat('void'))return 0;
+      if(b32)fail(peek(),'需要整数类型'+(allowVoid?'或 void':''));
       fail(peek(),allowVoid?'需要 u8、u16 或 void':'需要 u8 或 u16');
     }
     function expression(min=1){
@@ -60,10 +64,12 @@ const FoxParse=(()=>{
         n=expression();need(')');
       }else if(/^\d/.test(t.s)||t.s==='true'||t.s==='false'){
         take();const value=t.s==='true'?1:t.s==='false'?0:Number(t.s);
-        if(!Number.isInteger(value)||value>65535)fail(t,'数值必须在 0..65535 范围内');
+        if(b32){
+          if(!Number.isInteger(value)||value>0xffffffff)fail(t,'数值超出 32 位范围');
+        }else if(!Number.isInteger(value)||value>65535)fail(t,'数值必须在 0..65535 范围内');
         n={kind:'num',t,value};
       }else{
-        const name=(t.s==='u8'||t.s==='u16')?take().s:identifier();
+        const name=isType(t.s)?take().s:identifier();
         if(eat('(')){
           const args=[];
           if(!eat(')')){
@@ -107,7 +113,7 @@ const FoxParse=(()=>{
     }
     function action(decl=false){
       const t=peek();
-      if(decl&&(t.s==='const'||t.s==='u8'||t.s==='u16')){
+      if(decl&&(t.s==='const'||isType(t.s))){
         const constant=!!eat('const'),size=type();
         return binding(t,identifier(),size,false,constant);
       }
