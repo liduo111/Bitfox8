@@ -8,6 +8,7 @@ const help=[
   'Fox 2.0 · B32 / BFX2 · Node.js 20+',
   '  node tools/fox.cjs compile in.fox2 [-o out.bfx2] [--asm out.b32] [--map out.json]',
   '  node tools/fox.cjs run in.fox2|in.bfx2 [--frames 1] [--held 0] [--budget 4194304] [--profile]',
+  '  --keys file.bin sends one raw 0..63 byte per dispatch, followed by zero. Replaces --held.',
   '  node tools/fox.cjs inspect in.bfx2',
   'Source options: --scalar (no automatic DOT8), --compact (no outer expansion), --no-opt.',
   'Use --json on any command. A .fox file needs --cpu b32 to select Fox 2.'
@@ -15,7 +16,7 @@ const help=[
 function main(argv=process.argv.slice(2)){
   const {values:v,positionals:p}=parseArgs({args:argv,allowPositionals:true,options:{
     out:{type:'string',short:'o'},asm:{type:'string'},map:{type:'string'},cpu:{type:'string'},
-    frames:{type:'string'},budget:{type:'string'},held:{type:'string'},profile:{type:'boolean'},
+    frames:{type:'string'},budget:{type:'string'},held:{type:'string'},keys:{type:'string'},profile:{type:'boolean'},
     scalar:{type:'boolean'},compact:{type:'boolean'},'no-opt':{type:'boolean'},
     json:{type:'boolean'},help:{type:'boolean',short:'h'}
   }});
@@ -27,7 +28,7 @@ function main(argv=process.argv.slice(2)){
   if(!binary&&!['.fox2','.fox'].includes(ext)||binary&&cmd==='compile'||!binary&&cmd==='inspect')throw Error(help);
   for(const k in v){
     if(cmd!=='compile'&&['asm','out','map'].includes(k)||
-       cmd!=='run'&&['frames','held','profile','budget'].includes(k)||
+       cmd!=='run'&&['frames','held','keys','profile','budget'].includes(k)||
        binary&&['scalar','compact','no-opt'].includes(k))throw Error('Unsupported --'+k);
   }
   function num(key,fallback,low,high){
@@ -61,14 +62,23 @@ function main(argv=process.argv.slice(2)){
       out+' · '+label+' · '+map.stats.dot8+' DOT8 · '+map.stats.spillSlots+' spill slots');
     return;
   }
-  const frames=num('frames',1,1,10000),held=num('held',0,0,63),budget=num('budget',4194304,1,4194304);
+  let keys;
+  if(v.keys!==undefined){
+    if(v.held!==undefined)throw Error('Choose one of --held or --keys');
+    const info=fs.statSync(v.keys);
+    if(!info.isFile()||!info.size||info.size>9999)throw Error('--keys expects 1..9999 bytes');
+    keys=fs.readFileSync(v.keys);
+    if(keys.some(k=>k>63))throw Error('--keys expects byte values 0..63');
+  }
+  const frames=num('frames',keys?keys.length+1:1,1,10000);
+  const held=num('held',0,0,63),budget=num('budget',4194304,1,4194304);
   const mod=new WebAssembly.Module(fs.readFileSync(path.join(__dirname,'../generated/bitfox.wasm')));
   const d=H.attach(new WebAssembly.Instance(mod).exports);
   d.power();const upload=d.load(pkg);d.launch();
   const profiler=v.profile?Prof.open(d,build||{}):null;
   let state,shows=0;
   for(let i=0;i<frames;i++){
-    state=(profiler||d).run({held,edges:i?0:held,budget,clocks:4194304});
+    state=(profiler||d).run({held,edges:keys?keys[i]||0:i?0:held,budget,clocks:4194304});
     if(state.rc!==1)break;
     shows++;
   }
