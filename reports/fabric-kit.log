@@ -1,4 +1,4 @@
 PASS copy accounting, all competing DMA addresses and bank conflicts, 128 ticket replies
 PASS 16384 independent INT32 products and 96 tile checkpoints
 PASS 100 model scores, 10 classifications and the kernel cycle records
-PASS Bitfox8-V7.1-fabric.zip 20 files, extracted and verified
+PASS Bitfox8-V7.2-fabric.zip 20 files, extracted and verified

@@ -10,16 +10,17 @@ const FoxParse=(()=>{
     e.line=t.line;e.column=t.col;e.detail=why;
     throw e;
   }
-  function lex(source){
+  function lex(source,gpu=false){
     const tokens=[];
     let pos=0,line=1,col=1;
     if(source.length>131072)fail({line,col},'源程序超过 128 Ki 个字符');
-    const regex=/\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/|[a-zA-Z_]\w*|0[xX][0-9a-fA-F]+|0[bB][01]+|\d+|<<=|>>=|[<>]=|[<>]{2}|==|!=|\+\+|--|&&|\|\||[+\-*/%&|^]=|[(){}[\],;?:@!~+\-*/%&|^=<>]/y;
+    const regex=/\s+|\/\/[^\n]*|\/\*[\s\S]*?\*\/|[a-zA-Z_]\w*|0[xX][0-9a-fA-F]+|0[bB][01]+|(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?|<<=|>>=|[<>]=|[<>]{2}|==|!=|\+\+|--|&&|\|\||[+\-*/%&|^]=|[(){}[\],;?:@!~+\-*/%&|^=<>]/y;
     while(pos<source.length){
       regex.lastIndex=pos;
       const m=regex.exec(source),at={line,col};
       if(!m)fail(at,'无法识别字符 '+source[pos]);
       const s=m[0];
+      if(!gpu&&/^(?:\d|\.)/.test(s)&&/[.eE]/.test(s)&&!/^0[xX]/.test(s))fail(at,'此目标不支持浮点常量');
       if(s==='/'&&source[pos+1]==='*')fail(at,'块注释未结束');
       if(!/^(?:\s|\/[/*])/.test(s)){
         if(s.length>128)fail(at,'标识符或数值太长');
@@ -33,13 +34,13 @@ const FoxParse=(()=>{
     return tokens;
   }
   function parse(source,{b32=false,lineOffset=0,gpu=false}={}){
-    const tokens=lex(source.replace(/\r\n?/g,'\n'));
+    const tokens=lex(source.replace(/\r\n?/g,'\n'),gpu);
     if(lineOffset)for(const token of tokens)token.line+=lineOffset;
     // Width in bytes. A negative width is signed. The default vocabulary,
     // including names such as "i32" in a Fox 1 program, is unchanged.
     const types=b32?{u8:1,u16:2,u32:4,i8:-1,i16:-2,i32:-4}:{u8:1,u16:2};
     // Kernel types never reserve names in Fox 1 or Fox 2 programs.
-    if(gpu)Object.assign(types,{v32:'v',buffer:'buffer'});
+    if(gpu)Object.assign(types,{v32:'v',buffer:'buffer',f32:'f'});
     const isType=s=>Object.hasOwn(types,s);
     let i=0,depth=0;
     const peek=()=>tokens[i],take=()=>tokens[i++];
@@ -65,6 +66,8 @@ const FoxParse=(()=>{
         take();n={kind:'unary',t,op:t.s,value:expression(11)};
       }else if(eat('(')){
         n=expression();need(')');
+      }else if(gpu&&/^[\d.]/.test(t.s)&&!/^0[xX]/.test(t.s)&&/[.eE]/.test(t.s)){
+        take();n={kind:'decimal',t,value:t.s};
       }else if(/^\d/.test(t.s)||t.s==='true'||t.s==='false'){
         take();const value=t.s==='true'?1:t.s==='false'?0:Number(t.s);
         if(b32){

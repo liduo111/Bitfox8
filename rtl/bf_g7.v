@@ -27,6 +27,8 @@ module bf_g7(
     reg [7:0] cause_pc;
     reg [1:0] cause_wave;
     wire [7:0] fetch,issue_op;
+    wire fp_feed,fp_wb;
+    reg [31:0] fp_beats,fp_writes,fp_fmas;
     wire [2:0] arg_addr;
     wire [31:0] arg_data=|(args_valid & (8'd1<<arg_addr)) ? arguments[arg_addr] : 32'd0;
     wire finished,issued,vector_op,store_active,bar_release;
@@ -102,6 +104,10 @@ module bf_g7(
             26:result=wave_ops[2];27:result=wave_ops[3];
             28:result=busy ? {28'd0,eligible} : 32'd0;
             29:result=prefetch;
+            48:result=32'h00010410; // binary32, 4 pipeline stages, 16 lanes
+            49:result=fp_beats;
+            50:result=fp_writes;
+            51:result=fp_fmas;
             default:bad=1;
         endcase
     end
@@ -132,6 +138,7 @@ module bf_g7(
     wire [1:0] wait_bits=request & ~grant;
     always @(posedge clk)begin
         if(launch || flush || begin_load || release_code)begin
+            fp_beats<=0;fp_writes<=0;fp_fmas<=0;
             clocks<=0;ops<=0;vectors<=0;beats<=0;reads<=0;writes<=0;
             misses<=0;overlap<=0;barriers<=0;dots<=0;stalls<=0;prefetch<=0;
         end else if(live)begin
@@ -139,6 +146,9 @@ module bf_g7(
             if(issued)ops<=ops+1;
             else stalls<=stalls+1;
             if(vector_op)vectors<=vectors+1;
+            if(fp_feed)fp_beats<=fp_beats+1;
+            if(fp_wb)fp_writes<=fp_writes+1;
+            if(issued && issue_op==`G7_VFMA)fp_fmas<=fp_fmas+1;
             if(mac_beat)beats<=beats+1;
             if(grant[0])reads<=reads+1;
             if(grant[1])writes<=writes+1;
@@ -166,6 +176,7 @@ module bf_g7(
         .finished(finished),.exception(exception),.wave(wave),.event_bus(event_bus),
         .wb_data(wb_data),.packed_bytes(packed_bytes),.vector_we(vector_we),.pack_we(pack_we),
         .pc_set(pc_set),.eligible(eligible),.issued(issued),.mac_beat(mac_beat),
+        .fp_feed(fp_feed),.fp_wb(fp_wb),
         .vector_op(vector_op),.store_active(store_active),.bar_release(bar_release),.issue_op(issue_op)
     );
 endmodule

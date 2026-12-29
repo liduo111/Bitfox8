@@ -48,6 +48,9 @@ jobs:
         run: |
           iverilog -g2012 -s b32 -o /tmp/g7.vvp *.v ../sim/b32.sv
           vvp /tmp/g7.vvp +g7
+          (cd .. && node sim/fp-vectors.cjs --stress)
+          iverilog -g2012 -s fp_lane -o /tmp/fp_lane.vvp bf_g7_fp_lane.v ../sim/fp_lane.sv
+          vvp /tmp/fp_lane.vvp
       - name: Measure all 24 launch configurations on independent AXI pins
         working-directory: rtl
         run: |
@@ -56,6 +59,8 @@ jobs:
           (cd .. && node tools/fox3.cjs build site/panels.fox3 -o generated/g7-fox3-panels)
           (cd .. && node tools/fox3.cjs build site/digits.fox3 -o generated/g7-fox3-digits)
           ../generated/objg7/Vbf_b32_soc --fox
+          (cd .. && node sim/fp-check.cjs --stress)
+          ../generated/objg7/Vbf_b32_soc --replay ../generated/fp32-native.bin
       - name: Check Fox Compute compilation, dispatch and 16 independent native measurements
         run: |
           node sim/fox3-check.cjs --stress

@@ -20,9 +20,31 @@ const Fox3=(()=>{
   }
   function type(t,size){
     if(size===-4)return 's';
-    if(size==='v')return 'v';
+    if(size==='v'||size==='f')return size;
     if(size==='buffer')return 'buffer';
-    fail(t,'内核类型需要 i32、v32 或 buffer 参数');
+    fail(t,'内核类型需要 i32、v32、f32 或 buffer 参数');
+  }
+  // Parse the decimal rational directly. Avoid a double rounding through
+  // host binary64 at the midpoint between adjacent binary32 values.
+  function decimal(t,literal){
+    const [number,power='0']=literal.toLowerCase().split('e');
+    const signed=number.startsWith('-'),sign=signed?0x80000000:0;
+    const [whole,part='']=number.replace('-','').split('.');
+    const shift=Number(power)-part.length;
+    let n=BigInt(whole+part),d=1n;
+    if(!n||shift< -256)return sign;
+    if(shift>64)fail(t,'浮点常量溢出');
+    if(shift>0)n*=10n**BigInt(shift);else d=10n**BigInt(-shift);
+    let e=n.toString(2).length-d.toString(2).length;
+    if((e<0?n<<BigInt(-e):n)<(e>0?d<<BigInt(e):d))e--;
+    e=Math.max(-126,e);
+    if(e<=23)n<<=BigInt(23-e);else d<<=BigInt(e-23);
+    let mant=n/d;
+    const twice=2n*(n%d);
+    if(twice>d||(twice===d&&(mant&1n)))mant++;
+    if(mant===16777216n){mant>>=1n;e++}
+    if(e>127)fail(t,'浮点常量溢出');
+    return sign+(e+126)*8388608+Number(mant);
   }
   function lower(source,tree,fn,functions,options){
     const rows=[],loops=[],scopes=[new Map()],calls=new Set();
@@ -63,13 +85,33 @@ const Fox3=(()=>{
       return (u&4095)?calc(t,'s','OR',hi,s(t,imm(u&4095))):hi;
     }
     function v(t,q){
+      if(q.fp)fail(t,'浮点数需要显式转换为整数或位模式');
       if(q.bank==='v')return q;
       if(literal(q)&&!q.k)return zero('v');
       if(literal(q)&&q.k>=-2048&&q.k<=2047)return calc(t,'v','VADDI',zero('v'),q.k);
       return calc(t,'v','SPLAT',s(t,q));
     }
-    function cast(t,bank,q){return bank==='s'?s(t,q):v(t,q)}
+    function cast(t,bank,q){return bank==='s'?s(t,q):bank==='f'?asFloat(t,q):v(t,q)}
+    function view(q,fp){
+      if(!!q.fp===fp)return q;
+      const d=fresh('v',q.t||fn.t);
+      emit(q.t||fn.t,'MOV',d,q);d.fp=fp;return d;
+    }
+    function fpBits(t,word){return view(v(t,imm(word)),true)}
+    function asFloat(t,x){
+      if(x.fp)return x;
+      if(literal(x))return fpBits(t,decimal(t,String(x.k)));
+      fail(t,'需要 f32，可使用 f32(x) 转换整数或 from_bits(x) 解释位模式');
+    }
+    function floatOp(t,op,...a){
+      const d=calc(t,'v',op,...a.map(q=>asFloat(t,q)));d.fp=true;return d;
+    }
     function binary(t,op,a,b){
+      if(a.fp||b.fp){
+        const instr={'+':'VFADD','-':'VFSUB','*':'VFMUL'}[op];
+        if(!instr)fail(t,'不支持的浮点运算 '+op);
+        return floatOp(t,instr,a,b);
+      }
       if(literal(a)&&literal(b))return fold(t,op,a.k,b.k);
       if(literal(a)&&['+','*','&','|','^'].includes(op))[a,b]=[b,a];
       const vec=a.bank==='v'||b.bank==='v',bank=vec?'v':'s';
@@ -132,6 +174,10 @@ const Fox3=(()=>{
     function pred(t,n){
       let [op,a,b]=test(n);
       if(op==='>'||op==='>='){[a,b]=[b,a];op=op==='>'?'<':'<='}
+      if(a.fp||b.fp){
+        const value=calc(t,'v',op==='<'?'VFLT':op==='<='?'VFLE':'VFEQ',asFloat(t,a),asFloat(t,b));
+        emit(t,op==='!='?'PEQ':'PNE',null,value,zero('v'));lastPred='';return;
+      }
       const ins={'<':'PLT','<=':'PLE','==':'PEQ','!=':'PNE'}[op];
       const x=v(t,a),y=v(t,b),sig=[ins,key(x),key(y)].join();
       if(lastPred!==sig)emit(t,ins,null,x,y);
@@ -172,6 +218,7 @@ const Fox3=(()=>{
       if(++work>30000)fail(n.t,'内联表达式过大');
       const {t,kind,op}=n;
       if(kind==='num')return imm(n.value);
+      if(kind==='decimal')return fpBits(t,decimal(t,n.value));
       if(kind==='name')return resolve(t,n.name);
       if(kind==='index'){
         const d=fresh('v',t);emit(t,'VLD',d,address(n));return d;
@@ -179,15 +226,17 @@ const Fox3=(()=>{
       if(kind==='unary'){
         const a=expr(n.value);
         if(op==='+')return a;
+        if(op==='-'&&a.fp)return view(binary(t,'^',view(a,false),imm(0x80000000)),true);
         if(op==='-')return binary(t,'-',imm(0),a);
         if(op==='~')return binary(t,'^',a,imm(-1));
         if(op==='!'&&literal(a))return imm(!a.k);
       }
       if(kind==='binary')return binary(t,op,expr(n.left),expr(n.right));
       if(kind==='select'){
-        const a=v(t,expr(n.yes)),b=v(t,expr(n.no));
+        const left=expr(n.yes),right=expr(n.no),bank=left.fp||right.fp?'f':'v';
+        const a=cast(t,bank,left),b=cast(t,bank,right);
         pred(t,n.test);
-        const q=fresh('v',t);emit(t,'VSEL',q,a,b);return q;
+        const q=fresh('v',t);emit(t,'VSEL',q,a,b);q.fp=bank==='f';return q;
       }
       if(kind==='call')return call(n,false);
       fail(t,'无法作为表达式使用');
@@ -210,6 +259,9 @@ const Fox3=(()=>{
           case 'barrier':case 'fence':case 'trap':
             arity(0);emit(t,name==='barrier'?'BAR':name.toUpperCase(),null);return;
           case 'store':arity(2);emit(t,'ST',null,a(1),a(0));return;
+          case 'storef':
+            if(args.length!==2)arity(3);
+            emit(t,'STV',null,asFloat(t,vals[1]),a(0),args.length===2?zero('s'):a(2));return;
           case 'store64':
             if(args.length!==2)arity(3);
             emit(t,'STV',null,b(1),a(0),args.length===2?zero('s'):a(2));return;
@@ -224,6 +276,25 @@ const Fox3=(()=>{
         const d=fresh(bank,t);emit(t,op,d,...params);return d;
       }
       switch(name){
+        case 'f32':{
+          arity(1);
+          if(literal(vals[0])||vals[0].fp)return asFloat(t,vals[0]);
+          const q=calc(t,'v','VITOF',b(0));q.fp=true;return q;
+        }
+        case 'ftoi':arity(1);return calc(t,'v','VFTOI',asFloat(t,vals[0]));
+        case 'as_bits':arity(1);return view(asFloat(t,vals[0]),false);
+        case 'from_bits':arity(1);return view(b(0),true);
+        case 'loadf':{
+          arity(1);const q=effect('v','VLD',a(0));q.fp=true;return q;
+        }
+        case 'fma':{
+          arity(3);
+          const [x,y,z]=vals.map(q=>asFloat(t,q));
+          const d=fresh('v',t);d.fp=true;emit(t,'MOV',d,z);
+          emit(t,'VFMA',d,x,y).acc=true;return d;
+        }
+        case 'fmin':case 'fmax':
+          arity(2);return floatOp(t,name==='fmin'?'VFMIN':'VFMAX',...vals);
         case 'wave_id':arity(0);return calc(t,'s','WID');
         case 'wave_count':arity(0);return calc(t,'s','NWAVE');
         case 'lane_id':arity(0);return calc(t,'v','VID');
@@ -261,7 +332,7 @@ const Fox3=(()=>{
         if(frame.has(p.name))fail(p.t,'重复参数 '+p.name);
         const bank=type(p.t,p.size);
         if(bank==='buffer'||bank==='s'&&vals[i].bank==='v')fail(t,'内联参数类型不匹配');
-        frame.set(p.name,bank==='v'?v(t,vals[i]):vals[i]);
+        frame.set(p.name,bank==='s'?vals[i]:cast(t,bank,vals[i]));
       });
       const saved=scopes.splice(1),old=lineOverride;
       lineOverride=lineOverride||t;
@@ -287,7 +358,7 @@ const Fox3=(()=>{
       if(q.fixed||!q.id||!q.local)fail(t,'不可写的变量 '+left.name);
       const value=expr(right);
       const result=op==='='?value:binary(t,op.slice(0,-1),q,value);
-      emit(t,'MOV',q,cast(t,q.bank,result));
+      emit(t,'MOV',q,cast(t,q.fp?'f':q.bank,result));
     }
     function scoped(n){scopes.push(new Map());stmt(n);scopes.pop()}
     function stmt(n){
@@ -301,7 +372,7 @@ const Fox3=(()=>{
           if(bank!=='s')fail(t,'常量需要 const i32');
           bind(t,n.name,imm(frozen(t,value)));return;
         }
-        const d=fresh(bank,t);d.local=true;
+        const d=fresh(bank==='f'?'v':bank,t);d.local=true;d.fp=bank==='f';
         emit(t,'MOV',d,cast(t,bank,value));bind(t,n.name,d);return;
       }
       if(kind==='assign')return assign(n);
@@ -376,7 +447,7 @@ const Fox3=(()=>{
   }
   function compile(source,options={}){
     source=source.replace(/\r\n?/g,'\n');
-    const tokens=P.lex(source);
+    const tokens=P.lex(source,true);
     let part=source,host='',hasHost=false;
     const start=tokens.findIndex((t,i)=>t.s==='host'&&tokens[i+1].s==='{');
     if(start>=0){

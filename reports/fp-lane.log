@@ -1,0 +1,2 @@
+PASS binary32 RTL, 122880 exact results including pipeline bubbles
+../sim/fp_lane.sv:48: $finish called at 661675 (1s)

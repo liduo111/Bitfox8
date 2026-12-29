@@ -135,6 +135,9 @@ struct Device{
     }
     void program(const std::string& name,unsigned waves){
         auto image=file("../generated/g7-"+(fox?"fox3-"+name:name)+".bfg7");
+        loadImage(image,waves);
+    }
+    void loadImage(const Words& image,unsigned waves){
         check(image.size()>=5&&image[0]==0x37474642&&(image[1]>>24)==1,"bad BFG7");
         unsigned n=image[1]&65535;
         check(n<=256&&image.size()==4+n,"BFG7 size");
@@ -180,6 +183,45 @@ struct Device{
             name.c_str(),m,waves,boot,in,dispatch,out,in+dispatch+out,events,rd(13),beats,
             load,store,rd(18),loadOverlap,storeOverlap);
         return result;
+    }
+    // Freshly synthesized data path. Feed the original bits and command
+    // stream on public pins. Compare the exact full-width results.
+    void replay(const std::string& path){
+        const Words packet=file(path);
+        check(packet.at(0)==0x31584346 && packet.at(1)>0,"invalid compute fixture");
+        size_t cursor=2;
+        auto take=[&](unsigned count){
+            check(cursor+count<=packet.size(),"short compute packet");
+            Words out(packet.begin()+cursor,packet.begin()+cursor+count);
+            cursor+=count;
+            return out;
+        };
+        unsigned checked=0;
+        for(unsigned job=0;job<packet[1];job++){
+            const auto h=take(12),image=take(h[0]),args=take(h[1]);
+            auto input=take(h[2]),expected=take(h[4]);
+            Words result(expected.size()+4,0xdecafbad);
+            reset();loadImage(image,(image.at(1)>>16)&255);
+            transfer(h[3],result,true);transfer(0,input,true);
+            for(unsigned i=0;i<args.size();i++)wr(32+i,args[i]);
+            wr(3,1);
+            unsigned status=0;
+            for(unsigned i=0;i<2000000 && !(status&2);i++)status=rd(4);
+            check(status==26,"compute fault");
+            transfer(h[3],result,false);
+            check(events==h[5]&&rd(12)==h[5]&&rd(13)==h[6],"compute issue timing");
+            check(rd(16)==h[7]&&rd(17)==h[8],"compute traffic");
+            check(rd(49)==h[9]&&rd(50)==h[10]&&rd(51)==h[11],"FP timing");
+            for(unsigned i=0;i<result.size();i++){
+                if(result[i]!=(i<expected.size()?expected[i]:0xdecafbad)){
+                    std::fprintf(stderr,"mismatch job %u, word %u, result %08x\n",job,i,result[i]);
+                    check(false,"compute result or guard");
+                }
+            }
+            checked+=unsigned(expected.size());
+        }
+        check(cursor==packet.size(),"unused fixture bytes");
+        std::printf("PASS Verilator AXI, %u programs, %u words and exact cycle counters\n",packet[1],checked);
     }
     void matrix(FILE* log){
         Words input(8192,0),reference(16384);
@@ -252,6 +294,9 @@ struct Device{
 };
 int main(int argc,char **argv){
     auto model=std::make_unique<Device>();
+    if(argc==3&&std::string(argv[1])=="--replay"){
+        model->replay(argv[2]);model->t.final();return 0;
+    }
     model->fox=argc>1&&std::string(argv[1])=="--fox";
     FILE* log=std::fopen(model->fox?"../generated/fox3-native.csv":"../generated/g7-native.csv","wb");
     check(log!=nullptr,"open timing table");

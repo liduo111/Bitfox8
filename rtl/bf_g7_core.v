@@ -15,6 +15,7 @@ module bf_g7_core(
     output wire [511:0] packed_bytes,output wire vector_we,pack_we,
     output wire [31:0] pc_set,output wire [3:0] eligible,
     output wire issued,mac_beat,vector_op,store_active,bar_release,
+    output wire fp_feed,fp_wb,
     output wire [7:0] issue_op
 );
     reg [3:0] active,blocked,rotation;
@@ -24,14 +25,18 @@ module bf_g7_core(
     wire [1:0] reader;
     wire [3:0] target;
     reg unpacking;
-    reg [3:0] pending,queued_mm;
+    reg [3:0] pending,queued_mm,fp_pending;
+    wire fp_active=|fp_pending;
+    wire fp_occupied;
+    wire [5:0] fp_dest;
+    wire [2047:0] fp_a,fp_b,fp_data;
     reg [5:0] math_reg,mul_reg,add_reg;
     reg [5:0] remaining;
     reg [3:0] a_group,b_group;
     wire math_busy=|pending;
     wire dot_wb;
     wire [3:0] waiting_ld=reading ? 4'b1<<reader : 4'b0;
-    assign eligible=active & ~(blocked | waiting_ld | pending);
+    assign eligible=active & ~(blocked | waiting_ld | pending | fp_pending);
     // When both operand ports become free, favor waves that have
     // already decoded an MM. The other issue slots remain available
     // to address arithmetic, stores, independent vector work and fences.
@@ -62,6 +67,8 @@ module bf_g7_core(
     wire [31:0] d=|(sm & (16'd1<<id)) ? sr[rd] : 0;
     wire [63:0] pred=|(pvalid & bitwave) ? flags[wave] : 64'd0;
     wire [63:0] condition;
+    wire fp_op=op>=`G7_VFADD && op<=`G7_VFTOI;
+    wire fp_start=issued && fp_op;
     wire scalar_op=op>=`G7_LI && op<=`G7_ANY;
     wire alu_op=(op>=`G7_VID && op<=`G7_VSEL) ||
                 op==`G7_VANDI || op==`G7_VXORI || op==`G7_VRELU;
@@ -77,7 +84,7 @@ module bf_g7_core(
     wire need_read=op==`G7_LD || atomic || load_vec || fill;
     wire need_store=op==`G7_ST || store_vec;
     wire tile_op=fill || insert || unpack || mm;
-    wire reserved=(finish_read && !loading) || (dot_wb && op!=`G7_MM) || unpacking;
+    wire reserved=(fp_wb && !fp_op) || (finish_read && !loading) || (dot_wb && op!=`G7_MM) || unpacking;
     wire try_wave=live && |eligible && !reserved;
     // Independent read and write ports in tile RAM enable a wave to
     // bring in the next panel during another wave's dot. Reserve every
@@ -91,7 +98,11 @@ module bf_g7_core(
     wire overlap_fill=fill && (remaining==0 || in_use<d[3:0] ||
                       {1'b0,in_use}>={1'b0,d[3:0]}+last_row[7:3]+5'd1);
     // Stores use captured operands. FENCE waits for visibility at SRAM.
-    wire structural=(reading && (need_read || ((tile_op || dot) && (!loading || hits_fill)))) ||
+    // One architectural vector write port. Returning FP beats cannot
+    // collide with a previous read, integer dot or tile extraction.
+    wire fp_conflict=(fp_op && (fp_occupied || reading || math_busy || unpacking)) ||
+                     (fp_active && (need_read || unpack || dot));
+    wire structural=fp_conflict || (reading && (need_read || ((tile_op || dot) && (!loading || hits_fill)))) ||
                     (math_busy && (need_read || tile_op || dot) && !overlap_fill && !(op==`G7_MM && remaining==0)) ||
                     (need_store && writing) || (op==`G7_FENCE && (reading || writing));
 
@@ -109,9 +120,10 @@ module bf_g7_core(
     always @* begin
         error=0;
         if(selected_pc>=length)error=1;
-        else if(!(op<=`G7_NOP || scalar_op || alu_op || predicate_op ||
+        else if(!(op<=`G7_NOP || fp_op || scalar_op || alu_op || predicate_op ||
                   need_read || need_store || insert || unpack || dot))error=2;
-        else if((shift_op && imm>=32) || (op==`G7_ARG && imm>=8) ||
+        else if((fp_op && (imm!=0 || id==0 || ((op==`G7_VITOF || op==`G7_VFTOI) && ib!=0))) ||
+                (shift_op && imm>=32) || (op==`G7_ARG && imm>=8) ||
                 (op==`G7_VSHX && !(imm==1 || imm==2 || imm==4 || imm==8 || imm==16 || imm==32)) ||
                 (op>=`G7_JMP && op<=`G7_BGE && imm>=256))error=3;
         else if(op==`G7_TRAP)error=7;
@@ -130,11 +142,11 @@ module bf_g7_core(
     end
     assign exception=try_wave && !structural ? error : 0;
     assign issued=try_wave && !structural && error==0;
-    assign vector_op=issued && (alu_op || predicate_op || dot || insert || unpack);
+    assign vector_op=issued && (fp_op || alu_op || predicate_op || dot || insert || unpack);
     assign store_active=writing;
     wire branch=op==`G7_JMP || (op==`G7_BZ && a==0) || (op==`G7_BNZ && a!=0) ||
                 (op==`G7_BLT && $signed(a)<$signed(b)) || (op==`G7_BGE && $signed(a)>=$signed(b));
-    wire empty=!reading && !writing && !math_busy && !unpacking;
+    wire empty=!fp_active && !reading && !writing && !math_busy && !unpacking;
     assign finished=live && active==0 && empty;
     assign bar_release=live && active!=0 && blocked==active && empty;
     always @(posedge clk)begin
@@ -174,10 +186,10 @@ module bf_g7_core(
     wire [2047:0] vector_load,snapshot;
     wire [5:0] load_reg={reader,target};
     wire [5:0] sw=scalar_result ? load_reg : rd;
-    wire [5:0] vw=vector_result ? load_reg : dot_wb ? add_reg : unpacking ? math_reg : rd;
+    wire [5:0] vw=fp_wb ? fp_dest : vector_result ? load_reg : dot_wb ? add_reg : unpacking ? math_reg : rd;
     wire scalar_we=live && sw[3:0]!=0 && (scalar_result || (issued && scalar_op));
     assign vector_we=live && vw[3:0]!=0 &&
-                     (vector_result || dot_wb || unpacking || (issued && alu_op));
+                     (fp_wb || vector_result || dot_wb || unpacking || (issued && alu_op));
     assign pack_we=issued && insert;
     always @(posedge clk)begin
         if(scalar_we)sr[sw]<=scalar_result ? scalar_load : alu;
@@ -283,6 +295,16 @@ module bf_g7_core(
         .group(remaining!=0 ? b_group : mm ? b[3:0] : a[3:0]),.word_index(k),
         .columns8(cb),.height(hb),.column(right),.block8(block_b)
     );
+    always @(posedge clk)begin
+        if(launch || !live)fp_pending<=0;
+        else fp_pending<=(fp_pending & ~(fp_wb ? 4'b1<<fp_dest[5:4] : 4'd0)) |
+                         (fp_start ? bitwave : 4'd0);
+    end
+    bf_g7_fp floating(
+        .clk(clk),.live(live),.launch(launch),.start(fp_start),.op(op),.rd(rd),
+        .va(fp_a),.vb(fp_b),.vc(snapshot),.occupied(fp_occupied),.feed(fp_feed),
+        .retire(fp_wb),.dest(fp_dest),.data(fp_data)
+    );
     bf_g7_lanes lanes(
         .clk(clk),.rd_a(ra),.rd_b(rb),.rd_d(rd),.wr_addr(vw),
         .use_a(|(vm & (16'd1<<ia))),.use_b(|(vm & (16'd1<<ib))),
@@ -292,6 +314,7 @@ module bf_g7_core(
         .accumulate(live && add_valid),.replace_sum(add_zero),
         .tile(fetch_valid),.write_dot(dot_wb),.write_load(vector_result),.write_unpack(unpacking),
         .left(left),.right(right),.load_data(vector_load),.unpack_data(from_b ? block_b : block_a),
+        .operand_a(fp_a),.operand_b(fp_b),.fp_write(fp_wb),.fp_data(fp_data),
         .destination(snapshot),.write_data(wb_data),.packed_bytes(packed_bytes)
     );
     // Passive observation. Flags and the data write describe the current
@@ -300,7 +323,7 @@ module bf_g7_core(
     // pipeline one edge later and retain the previous issue's tag.
     wire [1:0] beat_wave=vector_dot ? wave : math_reg[5:4];
     assign event_bus={active,blocked,eligible,beat_wave,vw,fetch,exception,
-                      4'd0,wave,imm[3:0],read_op,op,bar_release,pack_we,vector_we,structural,
+                      2'd0,fp_wb,fp_feed,wave,imm[3:0],read_op,op,bar_release,pack_we,vector_we,structural,
                       writing,reading,grant,math_busy,mac_beat,issued,live,
                       code,clocks};
 endmodule

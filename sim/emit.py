@@ -1,6 +1,6 @@
 """Compile the flattened Yosys word netlists to a small two-state C simulator.
 
-Supported subset: one rising clock, unsigned bit vectors <=32 bits per scalar,
+Supported subset: one rising clock, unsigned bit vectors up to 64 bits per scalar,
 wider ports, DFFs and ordinary muxes split into 32-bit words, RAM with
 disjoint write enables and asynchronous reads. DFF and memory
 updates are committed together. Unknown don't-care bits map to 0. Reject
@@ -43,6 +43,23 @@ def emit(top,tag):
             parts.append(exp);i=k
         if v or not parts:parts.append(hex(v)+'u')
         return '('+'|'.join(parts)+')'
+    def wide_cell(kind,co,p):
+        # Preserve the exact Yosys widths. In particular the FP datapath
+        # exposes 24 x 24 -> 48 multiplies and 52-bit align/add operations.
+        # No host floating-point arithmetic participates in the model.
+        def wide(port):
+            bits=co[port]
+            assert len(bits)<=64 and not num(p.get(port+'_SIGNED','0'))
+            parts=[f'((unsigned long long){val(bits[j:j+32])}<<{j})' for j in range(0,len(bits),32)]
+            return '('+'|'.join(parts)+')'
+        a=wide('A')
+        if kind=='not':return '(~'+a+')'
+        b=wide('B')
+        if kind in ('shl','shr'):
+            op='<<' if kind=='shl' else '>>'
+            return f'({b}<64u?({a}{op}{b}):0ull)'
+        assert kind in ('mul','and','or','xor','add','sub','eq','lt','le','ge','gt','ne'),kind
+        return f'({a}{ops[kind]}{b})'
     def cell(kind,co,p):
         def arg(n):
             raw=val(co[n])
@@ -159,6 +176,16 @@ def emit(top,tag):
             if kind=='read':
                 addr=val(co['A']);array,depth=p
                 ex=f'({addr}<{depth}u?{array}[{addr}]:0u)'
+            elif kind not in ('reduce_or','reduce_bool','pmux','mux') and any(
+                    len(co.get(k,[]))>32 for k in ('A','B','Y')):
+                assert len(co['Y'])<=64
+                body.append(f'const unsigned long long {name}_wide={wide_cell(kind,co,p)};')
+                for j in range(0,len(co['Y']),32):
+                    part=co['Y'][j:j+32]
+                    word=name+'_part'+str(j)
+                    body.append(f'const u32 {word}=(u32)({name}_wide>>{j})&{mask(len(part))};')
+                    reg(word,part)
+                continue
             else:ex=cell(kind,co,p)
             body.append(f'const u32 {name}=((u32){ex})&{mask(len(co["Y"]))};')
             reg(name,co['Y'])

@@ -1,0 +1,15 @@
+PASS FP32 · 114688 lane words, 11 opcodes, full-pipeline tags, saturation, signed zero, decimal ties, deadline recovery
+Native AXI replay fp32 21 jobs
+kernel,waves,words,issued,cycles,fp_beats,fp_writes,fma_vectors,input,output,total,cold
+isa,1,43,43,258,44,11,1,50,179,493,763
+isa,2,43,86,507,88,22,2,98,358,969,1239
+isa,3,43,129,747,132,33,3,146,537,1436,1706
+isa,4,43,172,994,176,44,4,194,716,1909,2179
+float_fma,4,15,60,333,32,8,4,194,67,600,702
+float_split,4,16,64,345,48,12,0,194,67,612,720
+polynomial_fma,4,37,148,256,80,20,20,66,67,394,628
+polynomial_split,4,36,144,336,160,40,0,66,67,475,703
+cast,4,24,96,257,80,20,0,66,67,394,550
+dependent,1,187,187,1481,720,180,180,66,19,1570,2704
+dependent,2,187,374,1520,1440,360,360,66,35,1625,2759
+dependent,4,187,748,3006,2880,720,720,66,67,3145,4279

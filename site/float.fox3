@@ -1,0 +1,10 @@
+// y = max(0, a*x+b). Different values in all 256 lanes.
+// The first two lanes are chosen so separate MUL and ADD lose precision.
+kernel void affine() @ 4, 10000 {
+    i32 address = wave_id() * 256;
+    f32 x = loadf(address);
+    f32 a = loadf(address + 1024);
+    f32 b = loadf(address + 2048);
+    f32 y = fma(x, a, b);
+    storef(address + 3072, fmax(y, 0.0));
+}

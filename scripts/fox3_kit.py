@@ -11,8 +11,9 @@ from cartridges import NAME as CARDS
 NAME=CARDS.removesuffix('-cartridges')+'-fox-compute'
 
 def main():
-    modules='fox-parse b32 b32-host fox2-check fox2-regs fox2-loops fox2-link fox2 xmem fabric-runs g7 g7-host g7-runs fox3-ir fox3 fox-compute'.split()
+    modules='fox-parse b32 b32-host fox2-check fox2-regs fox2-loops fox2-link fox2 xmem fabric-runs g7 g7-host g7-runs fox3-ir fox3 fox-compute fp-runs'.split()
     paths=['site/'+k+'.js' for k in modules]
+    paths+=['sim/fp-reference.cjs','sim/fp-check.cjs','sim/compute-replay.cjs','reports/fp32.csv']
     paths+=['tools/fox3.cjs','generated/bitfox.wasm','reports/fox3.csv',
             'sim/fox3-check.cjs','sim/fox3-bench.cjs','experiments/digits/model.json','experiments/digits/test.bin']
     paths+=['site/'+k+'.g7' for k in ['vector','panels','fractal','digits']]
@@ -34,6 +35,7 @@ node tools/fox3.cjs run site/dispatch.fox3 --host
 node tools/fox3.cjs build site/panels.fox3 -o generated/panels
 node sim/fox3-check.cjs --stress
 node sim/fox3-bench.cjs
+node sim/fp-check.cjs
 
 images/ contains the assembled kernels, instruction maps and the B32 driver.
 程序由随包的 Verilog 电路模型执行。周期数据仅适用于这个模型和输入。
@@ -50,6 +52,7 @@ https://github.com/liduo111/Bitfox8/blob/main/guides/fox3.md
         sdk=base/NAME
         node(sdk,'sim/fox3-check.cjs')
         node(sdk,'sim/fox3-bench.cjs')
+        node(sdk,'sim/fp-check.cjs')
         for p in sorted((sdk/'site').glob('*.fox3')):
             node(sdk,'tools/fox3.cjs','build',str(p),'-o','generated/'+p.stem)
         for p in (sdk/'images').iterdir():

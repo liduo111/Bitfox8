@@ -9,16 +9,16 @@ import zipfile
 
 ROOT=Path(__file__).resolve().parents[1]
 GEN=ROOT/'generated'
-NAME='Bitfox8-V7.1-cartridges'
+NAME='Bitfox8-V7.2-cartridges'
 GAMES=['road','orbit','bloom','sky','guard','ridge','ridge-fox','ridge-turbo','dot']
 B32=['ridge','scalar','packed','stack','interrupt','copy']
 FOX2=['ridge','matrix','dot','stack','heap','buffers','signal','digits','tiles','batch','dispatch']
 LIBRARIES=['memory','math','tensor','tasks','fabric']
-README="""BITFOX 8   /   V7.1   /   BFX1 + BFX2
+README="""BITFOX 8   /   V7.2   /   BFX1 + BFX2
 
 26 份可装载程序及源码  /  Twenty-six loadable programs with sources
 
-打开下载的 Bitfox8-V7.1.html 或进入对应网页。先解压程序包。
+打开下载的 Bitfox8-V7.2.html 或进入对应网页。先解压程序包。
 01..09  在 Fox 编译器用「打开文件」选择 .bfx，预览后点「装载并运行」。
 10..15  在 B32 CPU 用「打开文件」选择 .bfx2，点「继续」。可直接打开 source 里的 .b32。
 16..24  在 Fox 2.0 打开 source 里的 .fox2 可以编辑源码，或直接装载 .bfx2 运行。
@@ -27,12 +27,12 @@ README="""BITFOX 8   /   V7.1   /   BFX1 + BFX2
 按 Esc 关闭实验台。按 Ctrl + Enter 重新编译或汇编当前源码。
 两种 CPU 采用独立的指令编码和装载地址。BFX1 与 BFX2 不可混用。
 
-Unzip, then use the offline V7.1 HTML or one of these links.
-01..09  Fox + BFX1   https://liduo111.github.io/Bitfox8/?lab=fox&v=7.1.0
-10..15  B32 + BFX2   https://liduo111.github.io/Bitfox8/?lab=b32&v=7.1.0
-16..24  Fox 2.0      https://liduo111.github.io/Bitfox8/?lab=fox2&v=7.1.0
-24..25  SoC lab      https://liduo111.github.io/Bitfox8/?lab=soc&mode=digits&v=7.1.0
-26      G7 dispatch  https://liduo111.github.io/Bitfox8/?lab=fox2&example=dispatch&v=7.1.0
+Unzip, then use the offline V7.2 HTML or one of these links.
+01..09  Fox + BFX1   https://liduo111.github.io/Bitfox8/?lab=fox&v=7.2.0
+10..15  B32 + BFX2   https://liduo111.github.io/Bitfox8/?lab=b32&v=7.2.0
+16..24  Fox 2.0      https://liduo111.github.io/Bitfox8/?lab=fox2&v=7.2.0
+24..25  SoC lab      https://liduo111.github.io/Bitfox8/?lab=soc&mode=digits&v=7.2.0
+26      G7 dispatch  https://liduo111.github.io/Bitfox8/?lab=fox2&example=dispatch&v=7.2.0
 Choose 打开文件 and select an image for that CPU. In Fox, choose 装载并运行
 after previewing. In B32, press 继续. Use source/ for editable originals.
 The six .asm files target Bitfox 8. Assemble these using tools/fox.cjs.
@@ -71,7 +71,7 @@ node tools/fox.cjs run 25-fox2-batch.bfx2 --xmem-in batch-input.bin --frames 11 
 
 在完整源码目录下可以复验每个文件。Node.js 20+ 即可。
 To reassemble and execute every image from the separate source root, run
-node /path/to/Bitfox8-V7.1-cartridges/verify.cjs
+node /path/to/Bitfox8-V7.2-cartridges/verify.cjs
 
 File                         CPU    Words      CRC
 """

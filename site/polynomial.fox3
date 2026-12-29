@@ -1,0 +1,11 @@
+// Degree-five polynomial on [-1,1], evaluated in Horner order.
+kernel void polynomial() @ 4, 10000 {
+    i32 address = wave_id() * 256;
+    f32 x = loadf(address);
+    f32 y = fma(x, 0.008333333, 0.041666667);
+    y = fma(x, y, 0.16666667);
+    y = fma(x, y, 0.5);
+    y = fma(x, y, 1.0);
+    y = fma(x, y, 1.0);
+    storef(address + 1024, y);
+}

@@ -7,4 +7,4 @@ PASS matrix all seven kits match source, listing, program, results and calibrate
 PASS 475 decisions and 476 update costs per build, 8192 timestamped writes for eight matrix kernels
 PASS 16 seeds for 31x31, 1922 signed inputs and 961 outputs per pair, explicit padding and clocks
 PASS Python replay of 475 signed actions, 14 totals, 1024 products and 8192 store time bounds
-PASS Bitfox8-V7.1-benchmarks.zip 49 files, 14 executable BFX2 controls
+PASS Bitfox8-V7.2-benchmarks.zip 49 files, 14 executable BFX2 controls

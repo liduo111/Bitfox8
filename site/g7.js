@@ -67,7 +67,18 @@ RDB 4b vd sa part
 PACKA 4c vd sa part
 PACKB 4d vd sa part
 MM 4e vd sa sb width
-MMA 4f vd sa sb width`.split('\n')){
+MMA 4f vd sa sb width
+VFADD 50 vd va vb
+VFSUB 51 vd va vb
+VFMUL 52 vd va vb
+VFMA 53 vd va vb
+VFMIN 54 vd va vb
+VFMAX 55 vd va vb
+VFEQ 56 vd va vb
+VFLT 57 vd va vb
+VFLE 58 vd va vb
+VITOF 59 vd va
+VFTOI 5a vd va`.split('\n')){
     const [name,hex,...fields]=row.split(' ');
     const item={name,opcode:parseInt(hex,16),fields};
     ops.set(name,item);codes.set(item.opcode,item);
