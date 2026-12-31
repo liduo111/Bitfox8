@@ -1,4 +1,4 @@
-// B32 V7.0. Public addresses are BYTE OFFSETS in the 256 KiB aperture.
+// B32 V7.6. Shared addresses are BYTE OFFSETS in the 256 KiB aperture.
 // DMA submissions are asynchronous. Wait before reusing an array or line.
 const u32 SHARED_BYTES = 262144;
 const u32 __fx_xmem = 0x20000000;
@@ -214,3 +214,156 @@ u32 npu_wait() {
 }
 
 void npu_release() { __fx_mmio_write(__fx_n75 + 12, 16); }
+
+// M76 ABI 1. 64-byte external addresses, 128-byte local copy bases.
+// Four credits per queue. The two external directions are independent.
+const u32 MEM_LOAD = 0;
+const u32 MEM_STORE = 1;
+const u32 MEM_COPY = 2;
+const u32 __fx_flow = 0x40006700;
+
+u32 memory_version() { return __fx_mmio_read(0x40006004); }
+
+u32 __fx_memq(u32 ch) {
+    if (ch > 2) trap();
+    if (ch == MEM_COPY) return 0x40006600;
+    return 0x40006300 + (ch << 7);
+}
+
+u32 memory_ready(u32 ch) {
+    return !(__fx_mmio_read(__fx_memq(ch) + 32) & 0x2004);
+}
+
+void __fx_post(u32 ch, u32 remote, u32 local, u32 bytes) {
+    if (!memory_ready(ch)) trap();
+    u32 q = __fx_memq(ch);
+    __fx_mmio_write(q, remote);
+    __fx_mmio_write(q + 4, local);
+    __fx_mmio_write(q + 8, bytes);
+    __fx_mmio_write(q + 12, 1);
+}
+
+void ddr_load(u32 remote, u32 dst, u32 bytes, u32 tag) {
+    if (((remote | dst) & 63) || tag > 65535) trap();
+    __fx_post(MEM_LOAD, remote, __fx_span(dst, bytes), bytes);
+    __fx_mmio_write(0x4000631c, tag << 16);
+}
+
+void ddr_store(u32 src, u32 remote, u32 bytes, u32 tag) {
+    if (((remote | src) & 63) || tag > 65535) trap();
+    __fx_post(MEM_STORE, remote, __fx_span(src, bytes), bytes);
+    __fx_mmio_write(0x4000639c, tag << 16);
+}
+
+void xram_copy(u32 src, u32 dst, u32 bytes, u32 tag) {
+    if (((src | dst) & 127) || tag > 65535) trap();
+    __fx_post(MEM_COPY, __fx_span(src, bytes), __fx_span(dst, bytes), bytes);
+    __fx_mmio_write(0x4000661c, tag << 16);
+}
+
+void xram_fill(u32 dst, u32 bytes, u32 pattern, u32 tag) {
+    if ((dst & 127) || tag > 65535) trap();
+    __fx_post(MEM_COPY, 0, __fx_span(dst, bytes), bytes);
+    __fx_mmio_write(0x40006618, pattern);
+    __fx_mmio_write(0x4000661c, (tag << 16) | 2);
+}
+
+u32 memory_wait(u32 ch) {
+    u32 q = __fx_memq(ch);
+    u32 state = __fx_mmio_read(q + 32);
+    if ((state & 0x2000) || !(state & 0x70)) trap();
+    while (!(state & 2)) state = __fx_mmio_read(q + 32);
+    u32 meta = __fx_mmio_read(q + 36);
+    __fx_mmio_write(q + 56, 1);
+    if (meta & 0xf0) trap();
+    return meta >> 16;
+}
+
+// Stage a normal N75 descriptor first. Reserve both DDR queues until
+// completion and release them with stream_wait. Keep the N75 claim.
+void stream_start(u32 remote_in, u32 remote_out) {
+    if ((remote_in | remote_out) & 63) trap();
+    __fx_mmio_write(__fx_flow, remote_in);
+    __fx_mmio_write(__fx_flow + 4, remote_out);
+    __fx_mmio_write(__fx_flow + 8, 1);
+}
+
+u32 stream_wait() {
+    u32 state = __fx_mmio_read(__fx_flow + 12);
+    if ((state & 16) || !(state & 3)) trap();
+    while (!(state & 2)) state = __fx_mmio_read(__fx_flow + 12);
+    u32 ticks = __fx_mmio_read(__fx_flow + 16);
+    __fx_mmio_write(__fx_flow + 8, 2);
+    if (state & 0xfff00) trap();
+    npu_wait();
+    return ticks;
+}
+
+// Stage each contiguous copy separately before posting a pair.
+// The common doorbell enqueues both snapshots atomically. Each engine
+// validates geometry independently and owns its own completion token.
+void dma_prepare(u32 ch, u32 src, u32 dst, u32 bytes) {
+    u32 from = __fx_span(src, bytes);
+    u32 to = __fx_span(dst, bytes);
+    if (from + bytes > to && to + bytes > from) trap();
+    u32 q = __fx_available(ch);
+    __fx_mmio_write(q, from);
+    __fx_mmio_write(q + 4, to);
+    __fx_mmio_write(q + 8, bytes);
+    __fx_mmio_write(q + 12, 1);
+}
+
+void dma_post_pair(u32 tag0, u32 tag1) {
+    if (tag0 > 16383 || tag1 > 16383) trap();
+    if (__fx_mmio_read(0x40006524) != 3) trap();
+    __fx_mmio_write(0x40006524, (tag0 << 2) | (tag1 << 18));
+}
+
+// Stage geometry once per retained queue. Pitches follow data movement
+// (source first). Submitting snapshots the geometry with the addresses.
+// Re-stage after the last completion is popped, or after a 1-D job.
+void memory_rect(u32 ch, u32 rows, u32 src_pitch, u32 dst_pitch) {
+    if (!rows || rows > 4096 || !memory_ready(ch)) trap();
+    if (ch == MEM_COPY && rows > 2048) trap();
+    u32 q = __fx_memq(ch);
+    __fx_mmio_write(q + 12, rows);
+    if (ch == MEM_STORE) {
+        __fx_mmio_write(q + 16, dst_pitch);
+        __fx_mmio_write(q + 20, src_pitch);
+    } else {
+        __fx_mmio_write(q + 16, src_pitch);
+        __fx_mmio_write(q + 20, dst_pitch);
+    }
+}
+
+void __fx_rect_cmd(u32 q, u32 first, u32 second, u32 width) {
+    if ((__fx_mmio_read(q + 32) & 0x3004) != 0x1000) trap();
+    __fx_mmio_write(q, first);
+    __fx_mmio_write(q + 4, second);
+    __fx_mmio_write(q + 8, width);
+}
+
+void ddr_load_rect(u32 remote, u32 dst, u32 width, u32 tag) {
+    if (((remote | dst) & 63) || tag > 65535) trap();
+    __fx_rect_cmd(0x40006300, remote, __fx_span(dst, width), width);
+    __fx_mmio_write(0x4000631c, tag << 16);
+}
+
+void ddr_store_rect(u32 src, u32 remote, u32 width, u32 tag) {
+    if (((remote | src) & 63) || tag > 65535) trap();
+    __fx_rect_cmd(0x40006380, remote, __fx_span(src, width), width);
+    __fx_mmio_write(0x4000639c, tag << 16);
+}
+
+void xram_copy_rect(u32 src, u32 dst, u32 width, u32 tag) {
+    if (((src | dst) & 127) || tag > 65535) trap();
+    __fx_rect_cmd(0x40006600, __fx_span(src, width), __fx_span(dst, width), width);
+    __fx_mmio_write(0x4000661c, tag << 16);
+}
+
+void xram_fill_rect(u32 dst, u32 width, u32 pattern, u32 tag) {
+    if ((dst & 127) || tag > 65535) trap();
+    __fx_rect_cmd(0x40006600, 0, __fx_span(dst, width), width);
+    __fx_mmio_write(0x40006618, pattern);
+    __fx_mmio_write(0x4000661c, (tag << 16) | 2);
+}

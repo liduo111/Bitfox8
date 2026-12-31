@@ -1,11 +1,16 @@
 // N75: signed INT8 GEMM, dense and fused two-layer inference.
 // One command owner at a time. The cache is private and explicitly
 // managed. REUSE requires a successful load of the same weight layout.
-module bf_n75 #(parameter integer LG=4)(
+module bf_n75 #(parameter integer LG=4,DUPLEX=0)(
     input wire clk,reset,relaunch,cs,wr,host,
     input wire [5:0] regno,input wire [31:0] payload,input wire [3:0] lanes,
     output reg [31:0] result,output reg bad,output reg busy,output wire irq,
     output wire [3:0] request,output wire store,output wire [11:0] row,
+    // DUPLEX=1 reserves the original pins for reads and sends writes
+    // here. Each direction can accept a different subset on this edge.
+    output wire stream_ok,stream_commit,output wire [3:0] stream_error,
+    output wire [18:0] input_bytes,output_bytes,output wire [11:0] output_row,first_panel,weight_row,
+    output wire [3:0] put,output wire [11:0] put_row,input wire [3:0] put_grant,
     output wire [511:0] wdata,input wire [3:0] grant,input wire [511:0] values,
     output wire [127:0] events,output wire quant,output wire [255:0] hidden
 );
@@ -135,7 +140,28 @@ module bf_n75 #(parameter integer LG=4)(
     wire [4:0] credits;
     wire [3:0] cause=cancel ? 4'd9 : expired ? 4'd8 : {2'd0,error};
     wire warm=launch ? payload==REUSE : reused;
-    bf_n75_core #(.LG(LG)) engine(
+    wire publish;
+    // Streaming requires a packed input prefix and output suffix. The
+    // general N75 command path still accepts arbitrary disjoint regions.
+    wire prefix=a_end<={4'd0,ybase} && w_end<={4'd0,ybase} && (!bias || b_end<={4'd0,ybase});
+    assign stream_ok=DUPLEX!=0 && owned && owner==host && !busy && !done && !invalid && (digit || prefix);
+    assign input_bytes=DUPLEX==0 ? 0 : digit ? {m,6'd0}+19'd2048 : {1'd0,ybase,6'd0};
+    assign output_bytes=DUPLEX==0 ? 0 : digit ? {1'd0,m,5'd0}+{2'd0,m,4'd0} :
+                        {y_end[12:0],6'd0}-{1'd0,ybase,6'd0};
+    assign output_row=DUPLEX==0 ? 0 : ybase;
+    assign stream_error=DUPLEX!=0 && done ? fault : 0;
+    // Canonical GEMM consumes the first R input rows, then every
+    // weight, then the rest of A. Export two cuts without changing the
+    // external image. Other layouts retain their natural linear order.
+    wire panel_order=DUPLEX!=0 && !digit && h==0 && !bias && abase==0 &&
+                     m>{5'd0,R} && a_end=={4'd0,wbase} && w_end=={4'd0,ybase};
+    assign first_panel=panel_order ? {9'd0,chunks}<<LG : 12'd0;
+    assign weight_row=panel_order ? wbase : 12'd0;
+    assign stream_commit=DUPLEX!=0 && publish && wfire;
+    wire [2:0] written={2'd0,put_grant[0]}+{2'd0,put_grant[1]}+
+                       {2'd0,put_grant[2]}+{2'd0,put_grant[3]};
+    bf_n75_core #(.LG(LG),.DUPLEX(DUPLEX)) engine(
+        .publish(publish),.put(put),.put_row(put_row),.put_grant(put_grant),
         .clk(clk),.live(live),.digit(digit),.warm(warm),.bias(bias),.relu(relu),
         .shift(shift),.m(m),.k(k),.n(n),.h(h),.gh(gh),.pitch(pitch),.chunks(chunks),
         .abase(abase),.wbase(wbase),.bbase(bbase),.ybase(ybase),.clocks(clocks),
@@ -182,10 +208,13 @@ module bf_n75 #(parameter integer LG=4)(
             clocks<=clocks+32'd1;
             if(issue)issues<=issues+32'd1;
             if(tile)tiles<=tiles+32'd1;
-            if(store)writes<=writes+{29'd0,lines};
+            if(DUPLEX!=0)begin
+                writes<=writes+{29'd0,written};
+                reads<=reads+{29'd0,lines};
+            end else if(store)writes<=writes+{29'd0,lines};
             else reads<=reads+{29'd0,lines};
             if(stall)waits<=waits+32'd1;
-            if(issue && |grant)overlap<=overlap+32'd1;
+            if(issue && (|grant || (DUPLEX!=0 && |put_grant)))overlap<=overlap+32'd1;
             if(preload)loads<=loads+32'd1;
             if(starved)starvation<=starvation+32'd1;
             if(blocked)throttle<=throttle+32'd1;

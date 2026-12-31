@@ -2,13 +2,16 @@
 // schedule H0 H1 Y0 H2 Y1 ... Ylast hides the quantizer dependency.
 // A group's tag follows the dot pipeline. Credits cover in-flight and
 // queued outputs together so the array never loses a completed tile.
-module bf_n75_core #(parameter integer LG=4,R=1<<LG)(
+module bf_n75_core #(parameter integer LG=4,R=1<<LG,DUPLEX=0)(
     input wire clk,live,digit,warm,bias,relu,
     input wire [4:0] shift,input wire [12:0] m,input wire [8:0] k,
     input wire [7:0] n,input wire [6:0] h,input wire [3:0] gh,pitch,
     input wire [2:0] chunks,input wire [11:0] abase,wbase,bbase,ybase,
     input wire [31:0] clocks,output wire finished,output wire [1:0] error,
     output wire [3:0] req,output wire store,output wire [11:0] row,
+    // DUPLEX=1 reserves the original pins for reads and sends writes
+    // here. Each direction can accept a different subset on this edge.
+    output wire publish,output wire [3:0] put,output wire [11:0] put_row,input wire [3:0] put_grant,
     output wire [511:0] wdata,input wire [3:0] take,input wire [511:0] values,
     output wire issue,tile,second,rfire,wfire,stall,preload,starved,blocked,
     output wire [2:0] lines,output reg [4:0] credits,
@@ -21,12 +24,27 @@ module bf_n75_core #(parameter integer LG=4,R=1<<LG)(
     wire [3:0] mask;
     wire [511:0] rdata;
     wire urgent;
+    wire shared_fire,shared_wait;
     bf_n75_bus bus(
         .clk(clk),.live(live),.preload(urgent),.read(read),.raddr(raddr),
-        .rfire(rfire),.reply(reply),.rdata(rdata),.write(write),.waddr(waddr),.mask(mask),
-        .wfire(wfire),.req(req),.store(store),.row(row),.take(take),
-        .values(values),.stall(stall),.lines(lines)
+        .rfire(rfire),.reply(reply),.rdata(rdata),.write(DUPLEX==0 && write),.waddr(waddr),.mask(mask),
+        .wfire(shared_fire),.req(req),.store(store),.row(row),.take(take),
+        .values(values),.stall(shared_wait),.lines(lines)
     );
+    generate if(DUPLEX!=0)begin: independent
+        reg [3:0] sent;
+        assign put=live && write ? mask & ~sent : 4'd0;
+        assign put_row=waddr;
+        wire pending=|(put & ~put_grant);
+        assign wfire=live && write && !pending;
+        assign stall=shared_wait || pending;
+        always @(posedge clk)sent<=pending ? sent | put_grant : 4'd0;
+    end else begin: shared
+        assign put=0;
+        assign put_row=0;
+        assign wfire=shared_fire;
+        assign stall=shared_wait;
+    end endgenerate
 
     reg [12:0] base,released;
     reg [4:0] step;
@@ -143,7 +161,7 @@ module bf_n75_core #(parameter integer LG=4,R=1<<LG)(
         .pitch(pitch),.clocks(clocks),.valid(valid && !mid),.final_group(final_group),
         .final_block(final_block),.group_id(col),.nonzero(nz),.sums(sums),.offsets(offsets),
         .pop(pop),.write(write),.waddr(waddr),.mask(mask),.wdata(wdata),
-        .wfire(wfire),.finished(finished)
+        .wfire(wfire),.finished(finished),.publish(publish)
     );
 
     // Four little-endian trace words: job clock, array, fabric, epilogue.

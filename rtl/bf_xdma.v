@@ -4,6 +4,7 @@
 `include "bf_map.vh"
 module bf_xdma #(parameter integer LOCAL_ACCESS=0)(
     input wire clk,reset,relaunch,
+    input wire pair_push,input wire [15:0] pair_command,output wire pair_ready,
     input wire cs,wr,host,input wire [5:0] regno,input wire [31:0] payload,
     input wire [3:0] lanes,output reg [31:0] result,output reg bad,
     output wire busy,irq,
@@ -24,7 +25,12 @@ module bf_xdma #(parameter integer LOCAL_ACCESS=0)(
     assign irq=available && completion[1];
     wire flush=reset || (relaunch && owned && !owner);
     wire action=cs && wr && |lanes && !bad && !flush;
-    wire push=action && regno==7;
+    // A paired submission reserves both idle engines on the same edge.
+    // Geometry checks and completions still belong to each descriptor.
+    assign pair_ready=owned && owner==host && dirty && !full && !busy && !flush;
+    wire push=(action && regno==7) || (pair_push && pair_ready);
+    wire [31:0] command=pair_push ?
+        {2'd0,pair_command[15:2],14'd0,pair_command[1:0]} : payload;
     wire retire=action && regno==14 && payload==1;
     wire abandon=action && regno==14 && payload==2;
     wire launch=!running && queued!=0;
@@ -64,7 +70,8 @@ module bf_xdma #(parameter integer LOCAL_ACCESS=0)(
         if(flush || release_owner || abandon)begin
             src<=0;dst<=0;width_bytes<=0;rows<=1;src_pitch<=0;dst_pitch<=0;
             pattern<=0;dirty<=0;
-        end else if(action && regno<=7)begin
+        end else if(push)dirty<=0;
+        else if(action && regno<=7)begin
             dirty<=!push;
             case(regno)
                 0:src<=payload;
@@ -84,7 +91,7 @@ module bf_xdma #(parameter integer LOCAL_ACCESS=0)(
     end
     bf_fifo4 #(.WIDTH(256)) commands(
         .clk(clk),.reset(flush),.push(push),.pop(launch),
-        .din({payload,pattern,dst_pitch,src_pitch,rows,width_bytes,dst,src}),
+        .din({command,pattern,dst_pitch,src_pitch,rows,width_bytes,dst,src}),
         .front(desc),.level(queued)
     );
 

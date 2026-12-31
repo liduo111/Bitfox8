@@ -19,6 +19,9 @@ static unsigned word(FILE *fp){
 int main(int argc,char** argv){
     const bool compute=argc>1&&std::strcmp(argv[1],"--g7")==0;
     auto holder=std::make_unique<Vbitfox_system>();auto& t=*holder;
+    // This video test has no external memory controller or peer cores.
+    t.ddr_clk=t.peer_valid=t.tile_rd=t.tile_wr=0;
+    t.m_ddr_awready=t.m_ddr_wready=t.m_ddr_bvalid=t.m_ddr_arready=t.m_ddr_rvalid=0;
     t.s_mem_awvalid=t.s_mem_wvalid=t.s_mem_arvalid=t.s_mem_bready=t.s_mem_rready=t.acc_valid=0;
     t.s_axi_awvalid=t.s_axi_wvalid=t.s_axi_arvalid=0;
     t.s_axi_bready=t.s_axi_rready=1;

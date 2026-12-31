@@ -8,8 +8,8 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT/'generated'
-NAME = 'Bitfox8-V7.5-fabric'
-DOC = """BITFOX 8  /  V7.5   ·   shared-memory experiment kit
+NAME = 'Bitfox8-V7.6-fabric'
+DOC = """BITFOX 8  /  V7.6   ·   shared-memory experiment kit
 解压后在此目录运行 python verify.py。无需安装第三方包或 HDL 工具。
 Run python verify.py after extracting. Only the Python standard library is needed.
 
@@ -28,8 +28,8 @@ batch-output.bin  每张图 10 个分数、预测类别和内核周期。12 litt
 fabric.json  完整计时和合成测试集统计。Totals exclude program load and reset.
 These are RTL clocks. Placement, board timing and DRAM are outside this test.
 
-在完整的 V7.5 源码根目录中复跑。把下面的目录替换成解压后的实际路径。
-From the V7.5 source checkout, set file paths to their extracted locations.
+在完整的 V7.6 源码根目录中复跑。把下面的目录替换成解压后的实际路径。
+From the V7.6 source checkout, set file paths to their extracted locations.
 node tools/fox.cjs run tiles.fox2 --xmem-in tile-input.bin --held 32 --frames 33 --xmem-out replay.bin --range 32768,65536
 node tools/fox.cjs run batch.fox2 --xmem-in batch-input.bin --frames 11 --xmem-out scores.bin --range 131072,480
 Compare replay.bin and scores.bin byte-for-byte with tile-output.bin and batch-output.bin.
@@ -37,8 +37,8 @@ Full reproduction from the checkout, including the held-out synthetic images
 node sim/xmem-workloads.cjs --stress
 python scripts/fabric_kit.py
 
-https://liduo111.github.io/Bitfox8/?lab=soc&v=7.5.0
-https://github.com/liduo111/Bitfox8/blob/v7.5.0/guides/fabric.md
+https://liduo111.github.io/Bitfox8/?lab=soc&v=7.6.0
+https://github.com/liduo111/Bitfox8/blob/v7.6.0/guides/fabric.md
 """
 
 def main():

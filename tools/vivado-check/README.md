@@ -1,5 +1,20 @@
 # 赤狐 8 的 Vivado 命令行预检
 
+## M76 存储与互连
+
+在仓库根目录用 Tcl 检查源文件、参数和跨时钟约束脚本。安装 Vivado 后，把 `YOUR_PART` 替换为实际器件名。最后两个数字是系统和外存用户接口的目标周期，单位为纳秒。
+
+```sh
+tclsh sim/m76-probe.tcl
+tclsh tools/vivado-check/m76.tcl dma example-part 10 5 check
+vivado -mode batch -source tools/vivado-check/m76.tcl -tclargs dma YOUR_PART 10 5 synth
+vivado -mode batch -source tools/vivado-check/m76.tcl -tclargs grid YOUR_PART 10 5 route
+```
+
+这是模块级实验。已通过 Tcl 文件与模拟端点匹配检查，Vivado 综合和布线仍待执行。实际工程还要检查 [跨时钟约束](m76_cdc.tcl) 及报告中的端点、时序例外、复位和板级外存控制器。详见 [M76 设计说明](../../guides/m76.md)。
+
+## 经典 CPU
+
 这份预检只验证电脑上的 Vivado 能否针对指定器件综合赤狐 8 CPU。它不会连接开发板、下载比特流、修改 Flash 或申请许可。两种目标只需挑选一项。完整仓库中默认读取 [当前 CPU](../../rtl/bitfox8.v)，包含 V6.5 双模式指令译码、12 位 PC 和返回栈。单独提取此工具目录时默认使用附带的历史内核。请核对日志中的 `BITFOX_INPUT` 和源码路径。
 
 | 目标 | 器件 |

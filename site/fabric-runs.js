@@ -93,7 +93,8 @@ const FabricRuns=(()=>{
   // Same two independent rectangles in both layouts. Row starts either
   // all hit bank 0 (64 B pitch) or rotate through all banks (80 B).
   function pair(x,pitch,rows=128){
-    check((pitch===64||pitch===80)&&rows>0&&rows<=512,'行距或行数无效');
+    check(Number.isInteger(pitch)&&pitch>0&&pitch%16===0&&Number.isInteger(rows)&&
+          rows>0&&rows<=512&&pitch*rows<=65536,'行距或行数无效');
     x.power();
     const cases=[0,1].map(ch=>{
       const src=M+ch*65536,to=src+131072;

@@ -1,0 +1,42 @@
+// One B32, up to eight independent 128^3 GEMMs. Pack each A and B^T
+// pair in the next 32 KiB of external memory. Results begin at 256 KiB.
+// Optional independent copy and round trip exercise the vacant XRAM.
+use fabric;
+u32 finished @ 0;
+u32 service @ 4;
+u32 sum @ 8;
+u32 last @ 12;
+u32 ticket @ 16;
+u32 local_work @ 20;
+
+void main() {
+    if (memory_version() != 0x70600) trap();
+    u32 jobs = 1 + (KEY & 7);
+    // A cold read caches a value that the wide engine will replace.
+    shared_write(131072, 17);
+    if (shared_read(131072) != 17) trap();
+    xram_fill(131072, 65536, 0x76a55a67, 11);
+    xram_copy(131072, 196608, 65536, 12);
+    if (memory_wait(MEM_COPY) != 11) trap();
+    if (memory_wait(MEM_COPY) != 12) trap();
+    if (shared_read(131072) != 0x76a55a67) trap();
+    ddr_store(196608, 786432, 65533, 13);
+    if (memory_wait(MEM_STORE) != 13) trap();
+    ddr_load(786432, 131072, 65533, 14);
+    if (memory_wait(MEM_LOAD) != 14) trap();
+
+    npu_begin(0, 250000);
+    npu_shape(128, 128, 0, 128);
+    npu_buffers(0, 16384, 0, 32768);
+    while (finished < jobs) {
+        stream_start(finished * 32768, 262144 + finished * 65536);
+        ticket = shared_ticket(114688);
+        for (u32 i = 0; i < 32; i++) local_work += i * i;
+        service += stream_wait();
+        last = shared_read(32768);
+        sum += last;
+        finished++;
+        show();
+    }
+    npu_release();
+}

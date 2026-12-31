@@ -27,5 +27,5 @@ PASS digits-2000 core 9444390 30142 3836 with I/O 9460655 44411 18104 cold 94659
 PASS 19 pin replay packets. B32 long runs previously measured
 PASS B32, G7 × 4, N75 × 4, 208 images in 6 batches
 PASS B32, G7 × 4, N75 × 4, 216 images in 6 batches
-PASS Bitfox8-V7.5-batch.html 150 sizes, 22752 images with repeats
-PASS Bitfox8-V7.5-npu.zip 98 files, CLI, B32, G7, N75, batch sweep, tensor plans, race vision and RTL
+PASS Bitfox8-V7.6-batch.html 150 sizes, 22752 images with repeats
+PASS Bitfox8-V7.6-npu.zip 100 files, CLI, B32, G7, N75, batch sweep, tensor plans, race vision and RTL

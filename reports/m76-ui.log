@@ -1,0 +1,8 @@
+PASS joint m76 9306 clocks, 184864 B read, 229264 B written, saved summary matches
+PASS R16 and R32, full trace vs hardware counters, snapshots, playback, source download
+PASS narrow / wide DMA and full duplex, dual submit, cache bypass and DDR latency
+PASS B32 interleaving, 15,264 pixel matches, row addresses and external stalls
+PASS N75 flow and sequential paths, Fox 3 kernel selection, Fox 2 firmware and cancellation
+PASS all report downloads
+PASS 99 layouts, 55 checked runs, deep links and zero page errors
+PASS M76 report, both languages, 16 clock profiles, 224 pairs, N75, SRAM, cache, 10 CSVs and 24 layouts

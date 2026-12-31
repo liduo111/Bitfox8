@@ -1,6 +1,6 @@
 # Roadmap · 路线图
 
-[V7.5 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v7.5.0) · [What shipped · 已发布](CHANGELOG.md)
+[V7.6 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v7.6.0) · [What shipped · 已发布](CHANGELOG.md)
 
 Completed work links to verification. Open items are proposals without a fixed schedule or board. 已完成的任务附验证记录，其余为候选实验。
 
@@ -107,6 +107,7 @@ Each comparison includes launch, synchronization and collection. 未完成的版
 - [x] V7.3 · [Mixed precision](guides/mixed.md). FP16 和 BF16 输入，FP32 累加，测量分块重用和有效吞吐。
 - [x] V7.4 · [FoxBLAS, FoxNN and profiling](guides/libraries.md). 2,000 张合成图的层间复用减少 384,000 字节读写，另有[实测调优](reports/library-tuning.csv)和 [B32 调度](reports/library-host.csv)。
 - [x] V7.5 · [N75 neural processor](guides/n75.md). INT8 双路乘法、跨层复用、量化、[三芯片同题对照](reports/n75.csv)、[端口竞争](reports/n75-check.log)、[四档资源效率](reports/n75-devices.csv)、[协议验证](reports/n75-proof.log)和[赛车卷积](reports/n75-vision.log)。
-- [ ] Measure a streaming model with on-device preprocessing and compact results. R32 的矩阵已达到当前读写量的带宽下限。下一项候选实验是减小主机搬运量，并对照同一份完整输出。
+- [x] V7.6 · [M76 memory and interconnect](guides/m76.md). 八区独立读写、两级缓存、[多请求者并发](reports/m76-concurrent.csv)、宽 DMA、[异步外存接口](reports/m76-async.csv)及[流水推理](reports/m76-workloads.csv)。[资源评估](reports/m76-area.csv)对照兼容版和两档阵列。
+- [ ] Measure on-device preprocessing and compact results. 保留 M76 的完整输出作对照，测量只传回分类结果能节省多少带宽，并检验同一条数据流的端到端延迟。
 - [ ] Place and route a board-sized configuration. 选板后验证最高频率、拥塞、功耗和外部接口，保留每种配置的时序报告。
-- [ ] V8 · Multiple B32 workers. 先定义每核启动、中断、故障隔离、内存顺序与队列归属，再检验任务分配公平性、共享数据一致性和扩展效率。
+- [ ] V8 · Multiple B32 workers. 在 M76 标量端口上接入更多 B32 实例，先定义每核启动、中断、故障隔离、内存顺序与队列归属，再检验任务分配公平性、共享数据一致性和扩展效率。

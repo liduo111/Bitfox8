@@ -28,9 +28,11 @@ SOURCES={
     'bf_scan8':'bf_scan8.v',
 }
 
-def measure(top, source, tool, reuse, lg=None):
-    label=top if lg is None else f'{top}-r{1<<lg}'
+def measure(top, source, tool, reuse, lg=None, *, label=None, params=None):
+    label=label or (top if lg is None else f'{top}-r{1<<lg}')
     configure='' if lg is None else f'chparam -set LG {lg} {top}; '
+    if params:
+        configure='chparam '+''.join(f'-set {k} {v} ' for k,v in params.items())+top+'; '
     log=GEN/('area-'+label+'.log')
     script=(f'read_verilog -sv {source}; {configure}'
             f'synth_xilinx -family xc7 -top {top} -noiopad -noclkbuf; '

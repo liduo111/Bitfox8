@@ -1,5 +1,5 @@
-/* The original console keeps its physical controls. Both accelerators
-   share the two-button slot in the console header. */
+/* The original console keeps its physical controls. M76, N75 and G7
+   share one group in the console header. */
 header .accelButtons{display:flex;gap:4px;align-items:center}
 header #openN75{background:#145c4e;color:#edfdf3;border-radius:7px;padding:9px 10px;box-shadow:0 2px #093e36}
 @media(max-width:1270px){header,.playing header{gap:7px}header #openN75{font-size:11px;padding-inline:5px}}

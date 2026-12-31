@@ -1,0 +1,27 @@
+// Two 48-line RGB888 fields -> a single progressive 159 x 96 frame.
+// Only 477 bytes per row are pixels. Each stage has a different pitch.
+use fabric;
+void main() {
+    if (memory_version() != 0x70600) trap();
+
+    // Fetch fields and initialize a disjoint destination concurrently.
+    memory_rect(MEM_LOAD, 96, 512, 640);
+    ddr_load_rect(3968, 0, 477, 1);
+    memory_rect(MEM_COPY, 96, 0, 768);
+    xram_fill_rect(131072, 768, 0xcdcdcdcd, 2);
+    if (memory_wait(MEM_LOAD) != 1) trap();
+    if (memory_wait(MEM_COPY) != 2) trap();
+
+    // Every other destination row, first even, then odd. Queue both
+    // descriptors before collecting either completion.
+    memory_rect(MEM_COPY, 48, 640, 1536);
+    xram_copy_rect(0, 131072, 477, 3);
+    xram_copy_rect(30720, 131840, 477, 4);
+    if (memory_wait(MEM_COPY) != 3) trap();
+    if (memory_wait(MEM_COPY) != 4) trap();
+
+    memory_rect(MEM_STORE, 96, 768, 576);
+    ddr_store_rect(131072, 134912, 477, 5);
+    if (memory_wait(MEM_STORE) != 5) trap();
+    show();
+}

@@ -10,7 +10,7 @@ module bf_n75_sink #(parameter integer LG=4,R=1<<LG)(
     input wire [255:0] offsets,
     output wire pop,output reg write,output reg [11:0] waddr,
     output reg [3:0] mask,output reg [511:0] wdata,
-    input wire wfire,output wire finished
+    input wire wfire,output wire finished,output reg publish
 );
     wire push=valid && (group_id[0] || final_group);
     reg [4:0] rd,wr;
@@ -69,6 +69,9 @@ module bf_n75_sink #(parameter integer LG=4,R=1<<LG)(
     endgenerate
 
     reg a_valid,b_valid,c_valid,a_last,b_last,c_last,a_nz,b_nz,c_nz;
+    // Only the last column panel makes a dense row contiguous.
+    // Compact records publish every completed 64-byte output beat.
+    reg a_final,b_final,c_final;
     reg [11:0] a_addr,b_addr,c_addr;
     reg [7:0] width;
     reg [383:0] row_sums;
@@ -79,14 +82,15 @@ module bf_n75_sink #(parameter integer LG=4,R=1<<LG)(
         else if(advance)begin
             a_valid<=serving;b_valid<=a_valid;c_valid<=b_valid;
             if(serving)begin
+                a_final<=md[3];
                 a_last<=last_row && md[4] && md[3];
                 a_addr<=row_addr+{9'd0,panel};
                 width<=n-{1'd0,panel,4'd0};
                 {a_nz,row_sums}<=tree[1];bias_vec<=addends[rd[3:0]];
             end
-            if(a_valid)begin b_last<=a_last;b_nz<=a_nz;b_addr<=a_addr;end
+            if(a_valid)begin b_final<=a_final;b_last<=a_last;b_nz<=a_nz;b_addr<=a_addr;end
             if(b_valid)begin
-                c_last<=b_last;c_nz<=b_nz;c_addr<=b_addr;delayed<=scores;
+                c_final<=b_final;c_last<=b_last;c_nz<=b_nz;c_addr<=b_addr;delayed<=scores;
             end
         end
     end
@@ -126,7 +130,7 @@ module bf_n75_sink #(parameter integer LG=4,R=1<<LG)(
         if(!live)begin
             write<=0;position<=0;flush<=0;dest<=ybase;last_write<=0;
         end else if(advance)begin
-            write<=0;mask<=15;
+            write<=0;mask<=15;publish<=digit || c_final;
             if(flush)begin
                 flush<=0;write<=1;last_write<=1;
                 waddr<=dest;mask<=remainder;wdata<={128'd0,stash};

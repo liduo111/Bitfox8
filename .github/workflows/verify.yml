@@ -28,6 +28,54 @@ jobs:
           set -o pipefail
           python3 -u scripts/cartridges.py | tee generated/cartridges.log
           diff -u reports/cartridges.log generated/cartridges.log
+  memory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install the M76 RTL and Wasm toolchains
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends iverilog verilator yosys tcl
+          python3 -m venv "$RUNNER_TEMP/m76"
+          "$RUNNER_TEMP/m76/bin/pip" install 'ziglang==0.14.1'
+          "$RUNNER_TEMP/m76/bin/python" -c 'import ziglang, pathlib; print(pathlib.Path(ziglang.__file__).parent)' >> "$GITHUB_PATH"
+          npm ci --ignore-scripts
+      - name: Rebuild the memory system and verify real Verilog against all three portable models
+        run: |
+          zig version
+          python3 -u scripts/m76.py --ddr --proof --grid --stress --rebuild --native --async-ddr --jobs 3
+      - name: Check Vivado script inputs and synthetic clock crossing endpoints
+        run: tclsh sim/m76-probe.tcl
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Test both extracted kits, CLI replay and independent NumPy calculations
+        run: |
+          python3 -m venv "$RUNNER_TEMP/ref"
+          "$RUNNER_TEMP/ref/bin/pip" install 'numpy==2.1.3'
+          python3 scripts/n75_kit.py
+          set -o pipefail
+          python3 -u scripts/m76_kit.py | tee generated/m76-kit.log
+          diff -u reports/m76-kit.log generated/m76-kit.log
+          "$RUNNER_TEMP/ref/bin/python" -u scripts/numpy_kit.py | tee generated/m76-numpy.log
+          diff -u reports/m76-numpy.log generated/m76-numpy.log
+      - name: Verify every M76 lab configuration and both directions of each timing pair
+        run: node sim/m76-sweep.cjs --jobs 3
   npu:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
@@ -282,7 +330,7 @@ jobs:
           vvp /tmp/runtime.vvp +cross +runtime
   workbench:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -300,6 +348,8 @@ jobs:
           "$RUNNER_TEMP/fox/bin/python" sim/fox3-ui.py
           "$RUNNER_TEMP/fox/bin/python" sim/n75-ui.py
           "$RUNNER_TEMP/fox/bin/python" sim/n75-batch-ui.py
+          "$RUNNER_TEMP/fox/bin/python" sim/m76-ui.py
+          "$RUNNER_TEMP/fox/bin/python" sim/m76-report-ui.py
   rtl:
     runs-on: ubuntu-24.04
     timeout-minutes: 30

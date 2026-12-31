@@ -1,0 +1,247 @@
+/* M76 telemetry is independent of the running console. */
+header #openM76{color:#d2fff6;background:#163844;border-radius:7px;padding:9px 7px;box-shadow:0 2px #091e29}
+@media(max-width:1270px){header #openM76{font-size:11px;padding-inline:4px}}
+@media(max-width:850px){header #openM76{font-size:10px;padding-inline:3px}}
+@media(max-width:590px){header #openM76{padding:7px 3px}}
+#m76Lab{
+ --ink:#e8f1f6;--muted:#a4b5c6;--line:#2a3947;--panel:#131f2b;--a:#62e6d4;--b:#ffaf70;--c:#9baaff;
+ --num:"Cascadia Mono",Consolas,"SFMono-Regular",monospace;
+ color-scheme:dark;background:#0b141e;border:1px solid #354859;border-radius:18px;color:var(--ink);
+ width:min(1420px,97vw);max-width:100vw;max-height:100dvh;height:min(965px,96dvh);padding:0;
+ text-align:left;font:14px/1.48 system-ui,"Microsoft YaHei UI",sans-serif;overflow:auto;
+ font-variant-numeric:tabular-nums;overscroll-behavior:contain;box-shadow:0 32px 130px #0009
+}
+#m76Lab::backdrop{background:#040c15db;backdrop-filter:blur(7px)}
+#m76Lab [hidden]{display:none!important}
+#m76Lab *{box-sizing:border-box}
+#m76Lab .m76shell{padding:0 clamp(14px,2.1vw,32px) 24px;min-width:0}
+#m76Lab h2,#m76Lab h3,#m76Lab p{font:inherit;margin:0}
+#m76Lab h2{font-size:21px;font-weight:720;line-height:1.35;letter-spacing:.1px}
+#m76Lab h3{font-weight:670;font-size:15px;letter-spacing:.3px}
+#m76Lab small{color:var(--muted);font:11px var(--num);letter-spacing:1.6px}
+#m76Lab button,#m76Lab select{font-size:13px;letter-spacing:0;min-height:32px;color:var(--ink);background:#202e3d;border:1px solid #36495c;border-radius:7px;padding:6px 11px}
+#m76Lab select{padding:5px 8px;max-width:100%}
+#m76Lab button:disabled,#m76Lab select:disabled{opacity:.48;cursor:default;filter:none}
+#m76Lab :focus-visible{outline:2px solid var(--a);outline-offset:2px}
+#m76Lab .m76prime{background:var(--a);color:#0a2626;border-color:var(--a);padding-inline:20px;font-weight:730}
+#m76Lab .m76top,#m76Lab .m76nav,#m76Lab .m76section,#m76Lab .m76tools,#m76Lab .m76controls,#m76Lab .m76player,#m76Lab .m76message,#m76Options{display:flex;align-items:center;gap:10px;min-width:0}
+#m76Lab .m76top{padding:17px 0 14px;gap:13px}
+#m76Lab .m76hint{display:flex;align-items:center;gap:12px;color:var(--muted);margin-left:auto;font-size:13px}
+#m76Lab i{display:inline-block;width:3px;height:3px;border-radius:4px;background:#718399}
+#m76Lab #m76Close{font-size:21px;margin-left:10px;background:transparent;padding:2px 9px;color:#c0cfde}
+#m76Lab .m76nav{border-block:1px solid var(--line);gap:clamp(5px,1.6vw,25px)}
+#m76Lab .m76nav button{position:relative;padding:13px 3px;font-size:14px;color:var(--muted);background:transparent;border:none;border-radius:0}
+#m76Lab .m76nav button[aria-pressed="true"]{color:var(--a)}
+#m76Lab .m76nav button[aria-pressed="true"]::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:3px;background:currentColor;border-radius:2px}
+#m76Lab .m76controls{padding-top:15px;flex-wrap:wrap;justify-content:space-between}
+#m76Options{flex-wrap:wrap;column-gap:18px}
+#m76Options label,#m76Code label{display:inline-flex;gap:7px;align-items:center;color:var(--muted);font-size:13px}
+#m76Lab .m76note{color:var(--muted);font-size:13px}
+#m76Lab .m76message{padding:10px 0 11px;justify-content:space-between;font-size:12px;color:var(--muted)}
+#m76State{display:flex;align-items:center;gap:7px}
+#m76State::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--a);box-shadow:0 0 7px #62e6d45e}
+#m76State.wait::before{background:var(--b)}
+#m76State.error{color:#ffa59a}
+#m76State.error::before{background:currentColor}
+#m76Lab .m76stats{display:grid;grid-template-columns:repeat(4,1fr);margin-bottom:14px;border-radius:12px;border:1px solid #28394a;background:linear-gradient(115deg,#162a35,#121e2b 75%)}
+#m76Stats>div{padding:12px 20px;position:relative;min-width:0}
+#m76Stats>div+div::before{content:"";position:absolute;left:0;top:19%;height:62%;border-left:1px solid #334454}
+#m76Stats span,#m76Stats em{font-size:12px;color:#b2c4d3;display:block;font-style:normal;overflow-wrap:anywhere}
+#m76Stats b,#m76Meter b{display:block;font:600 clamp(24px,2.25vw,34px)/1.24 var(--num);margin:2px 0;letter-spacing:-1px}
+#m76Stats b em,#m76Meter b em{letter-spacing:0;margin-left:8px;font:12px var(--num);color:#adc0d3;display:inline}
+#m76Stats>div:nth-child(2) b{color:var(--a)}
+#m76Stats>div:nth-child(4) b{color:var(--b)}
+#m76Lab .m76instruments,#m76Lab .m76bottom{display:grid;gap:14px;grid-template-columns:minmax(0,1fr) clamp(302px,26vw,373px)}
+#m76Lab .m76bottom{margin-top:14px;grid-template-columns:1fr 1fr}
+#m76Lab section{padding:15px 17px;min-width:0;background:var(--panel);border-radius:12px;border:1px solid var(--line)}
+#m76Lab .m76section{justify-content:space-between;min-height:28px}
+#m76Lab .m76section select{min-height:26px;font:12px var(--num);padding:2px 4px}
+#m76Lab .m76legend{display:flex;gap:14px;margin-left:auto;color:#b9c7d6;font-size:12px}
+#m76Lab .m76legend span{display:inline-flex;gap:5px;align-items:center}
+#m76Lab .m76legend span::before{content:"";width:9px;height:9px;background:var(--a);border-radius:2px}
+#m76Lab .m76legend span:nth-child(2)::before{background:var(--b)}
+#m76Lab .m76legend span:nth-child(3)::before{background:var(--c)}
+#m76Lab .m76plot{margin:12px 0 5px;position:relative;height:clamp(242px,32dvh,335px);user-select:none}
+#m76Trace{display:block;width:100%;height:100%;cursor:crosshair;touch-action:pan-y;image-rendering:auto}
+#m76Cursor{position:absolute;top:0;bottom:22px;width:1px;background:#f9ffff;box-shadow:0 0 4px #001;pointer-events:none}
+#m76Cursor b{position:absolute;top:-3px;left:-4px;width:9px;height:7px;clip-path:polygon(0 0,100% 0,50% 100%);background:white}
+#m76Empty{position:absolute;inset:0;display:grid;place-items:center;background:#131f2bf0;color:var(--muted)}
+#m76Lab .m76player{gap:7px}
+#m76Lab .m76player button{font-size:12px;min-height:28px;padding:4px 10px}
+#m76Seek{width:0;min-width:0;flex:1;accent-color:var(--a);cursor:pointer}
+#m76Tick{color:var(--a);font:13px var(--num)}
+#m76Meter{margin:15px 0 11px;font-size:12px;color:var(--muted)}
+#m76Meter b{color:var(--ink);font-size:30px}
+#m76Banks{display:grid;grid-template-columns:repeat(8,1fr);gap:5px}
+#m76Banks div{text-align:center;font:11px var(--num);color:#b4c6d6}
+#m76Banks span{display:block;border-radius:3px;margin-top:4px;padding:5px 0;background:#223142;color:#768b9c}
+#m76Banks .mr{background:var(--a);color:#092825;font-weight:bold}
+#m76Banks .ma{background:var(--c);color:#09183c;font-weight:bold}
+#m76Banks .mw{background:var(--b);color:#352113;font-weight:bold}
+#m76Tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:16px;min-height:25px}
+#m76Tags span{font:12px var(--num);color:#d0d9ff;background:#2a385b;border:1px solid #384d76;border-radius:5px;padding:3px 7px}
+#m76Signals{margin-top:13px;padding-top:11px;border-top:1px solid var(--line);font-size:12px;line-height:1.75;color:#b1c3d6}
+#m76Lab section p,#m76Bench p{font-size:13px;color:#b5c5d7;line-height:1.75;margin-top:8px}
+#m76Lab strong{font-weight:650;color:var(--a)}
+#m76Lab .m76bottom h3{font-size:14px}
+#m76Lab .m76bars{display:grid;gap:8px;margin-top:11px}
+#m76Lab .m76bar{display:grid;grid-template-columns:minmax(98px,auto) 1fr minmax(64px,auto);align-items:center;gap:8px;font-size:12px;color:#c0d0df}
+#m76Lab .m76bar span{height:8px;border-radius:3px;background:#263749;overflow:hidden}
+#m76Lab .m76bar i{height:100%;border-radius:3px;display:block;background:var(--c)}
+#m76Lab .m76bar.current i{background:var(--a)}
+#m76Lab .m76bar.current{color:var(--a)}
+#m76Lab .m76bar b{text-align:right;font:13px var(--num)}
+#m76Lab .m76tools{margin-top:14px;flex-wrap:wrap;gap:7px}
+#m76Lab .m76tools span{margin-right:auto;color:var(--muted);font-size:12px}
+#m76Lab .m76tools button{min-height:29px;font-size:12px;padding-block:4px}
+#m76Code{margin-top:16px}
+#m76Code label{margin-right:10px}
+#m76Code pre{background:#08121c;font:13px/1.65 var(--num);color:#c3d7e9;padding:17px;border-radius:10px;overflow:auto;max-height:48dvh}
+#m76Bench section{margin-top:16px;padding:18px 22px}
+#m76Bench .m76roll{overflow:auto;margin-top:14px;max-width:100%}
+#m76Bench table{min-width:100%;border-collapse:collapse;white-space:nowrap;color:#d6e4ed;font:13px/1.5 var(--num)}
+#m76Bench :is(th,td){padding:7px 10px;background:none;text-align:right;border:0;border-bottom:1px solid var(--line);color:inherit}
+#m76Bench :is(th,td):first-child{text-align:left}
+#m76Bench th{font:600 12px system-ui;color:#9db3c7;background:#1c2b3c}
+#m76Bench .best{color:var(--a);background:#142f34}
+#m76Bench tr:hover{background:#1d2d3c}
+@media(min-width:901px) and (max-height:810px){
+ #m76Lab .m76top{padding:10px 0}
+ #m76Lab .m76nav button{padding-block:10px}
+ #m76Lab .m76controls{padding-top:9px}
+ #m76Lab .m76message{padding-block:6px}
+ #m76Stats>div{padding:9px 17px}
+ #m76Stats b{font-size:26px}
+ #m76Lab .m76stats{margin-bottom:10px}
+ #m76Lab section{padding:11px 14px}
+ #m76Lab .m76bottom{margin-top:10px}
+ #m76Lab .m76plot{height:232px}
+ #m76Lab .m76tools{margin-top:9px}
+}
+@media(max-width:1060px){
+ #m76Lab .m76nav{gap:5px;justify-content:space-between}
+ #m76Lab .m76nav button{font-size:13px}
+ #m76Stats>div{padding-inline:13px}
+}
+@media(max-width:900px){
+ #m76Lab{width:100%;height:100dvh;border-radius:0;border:none}
+ #m76Lab .m76nav{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding-block:4px}
+ #m76Lab .m76nav button{padding:8px 2px;font-size:13px}
+ #m76Lab .m76nav button[aria-pressed=true]{background:#173538}
+ #m76Lab .m76nav button[aria-pressed=true]::after{display:none}
+ #m76Lab .m76hint{display:none}
+ #m76Lab #m76Close{margin-left:auto}
+ #m76Lab .m76instruments,#m76Lab .m76bottom{grid-template-columns:1fr;gap:11px}
+ #m76Lab .m76bottom{margin-top:11px}
+ #m76Lab .m76stats{grid-template-columns:repeat(2,1fr);margin-bottom:11px}
+ #m76Stats>div:nth-child(3):before{display:none}
+ #m76Stats>div{padding-block:9px}
+ #m76Lab .m76tools span{width:100%}
+ #m76Lab .m76probe{display:grid;grid-template-columns:1fr 1fr;gap:8px 16px}
+ #m76Lab .m76probe .m76section{grid-column:1/-1}
+ #m76Lab .m76probe :is(#m76Meter,#m76Signals,#m76Tags){margin:0}
+ #m76Signals{border:none;padding-top:0}
+ #m76Tags{align-content:start}
+}
+@media(max-width:590px){
+ #m76Lab .m76top{padding:12px 0;gap:9px}
+ #m76Lab h2{font-size:18px}
+ #m76Lab .m76nav button{font-size:12px;min-height:28px;padding-block:6px}
+ #m76Lab .m76controls,#m76Options{gap:7px}
+ #m76Lab .m76controls{padding-top:11px}
+ #m76Options label,#m76Code label{font-size:12px;gap:4px}
+ #m76Lab button,#m76Lab select{font-size:12px;padding-inline:7px}
+ #m76Lab .m76prime{padding-inline:10px}
+ #m76Lab .m76message{padding-block:8px;display:block}
+ #m76Setup{display:none}
+ #m76Stats b{font-size:22px}
+ #m76Stats b em{font-size:11px;margin-left:4px}
+ #m76Stats span,#m76Stats>div>em{font-size:11px}
+ #m76Lab section,#m76Bench section{padding:11px}
+ #m76Lab .m76section{gap:6px;flex-wrap:wrap}
+ #m76Lab h3{font-size:14px}
+ #m76Lab .m76legend{font-size:11px;gap:7px;margin-left:0}
+ #m76Lab .m76section select{font-size:11px}
+ #m76Lab .m76plot{height:244px}
+ #m76Lab .m76player{gap:4px}
+ #m76Lab .m76player button{font-size:12px;padding-inline:8px}
+ #m76Lab .m76probe{display:block}
+ #m76Lab .m76probe :is(#m76Tags,#m76Signals){margin-top:10px}
+ #m76Lab #m76Meter b{display:inline-block;font-size:24px;margin-right:9px}
+ #m76Lab .m76bar{grid-template-columns:minmax(91px,auto) 1fr minmax(57px,auto)}
+ #m76Lab .m76bar b{font-size:12px}
+ #m76Code label{display:flex;margin-bottom:7px}
+ #m76File{width:0;flex:1}
+}
+@media(max-width:360px){
+ #m76Lab .m76shell{padding-inline:9px}
+ #m76Lab .m76nav button{font-size:11px}
+ #m76Stats>div{padding:8px}
+ #m76Stats b{font-size:19px}
+ #m76Lab .m76legend{order:3;flex-basis:100%}
+}
+
+#m76Bench .m76section{flex-wrap:wrap}
+#m76Bench .m76section h3{margin-right:auto}
+#m76Bench select{font:13px system-ui;padding:5px}
+#m76Bench .m76scale{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:15px 0 10px}
+#m76Bench .m76scale>div{padding:14px 15px;border:1px solid var(--line);border-radius:9px;background:#0d1823}
+#m76Bench .m76scale>div>b{font-size:13px}
+#m76Bench .m76scale>div>div{display:grid;grid-template-columns:31px 1fr 58px;align-items:center;gap:5px;color:var(--a);font:13px var(--num);margin-top:8px}
+#m76Bench .m76scale>div>div+div{color:var(--c)}
+#m76Bench .m76scale div div b{text-align:right}
+#m76Bench .m76scale span{height:8px;background:#243243;border-radius:3px}
+#m76Bench .m76scale i{height:100%;background:currentColor;display:block}
+#m76Bench .m76scale small{display:block;margin-top:11px;letter-spacing:0;font:12px system-ui}
+@media(max-width:1050px){#m76Bench .m76scale{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){#m76Bench .m76scale{grid-template-columns:1fr}}
+
+@media(min-width:1271px){
+ header,.playing header{column-gap:6px}
+ header h1{font-size:clamp(23px,2.1vw,30px)}
+ header .brand{gap:8px}
+}
+@media(max-width:510px){
+ header h1{font-size:15px;letter-spacing:-.8px}
+ header .brand{gap:3px}
+ header .brand svg{width:18px}
+}
+@media(max-width:465px){
+ header h1{font-size:13px}
+ header .utility,header #openMesh,header #openFox2,header #openB32,header #openSoc{padding-inline:3px;font-size:10px}
+ header,.playing header{column-gap:3px}
+}
+@media(max-width:370px){
+ header .brand h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ header .brand svg{width:27px}
+}
+@media(min-width:1271px) and (max-height:767px){
+ header .version,header .slots{display:none}
+ header .brand{margin-right:auto;gap:5px}
+ header h1{font-size:25px}
+}
+@media(min-width:1271px) and (min-height:811px){
+ header .utility{padding-inline:4px}
+ header #openMesh span{display:none}
+}
+
+#m76Picture{margin-bottom:14px}
+#m76Picture .m76section{font-size:12px;color:var(--muted);flex-wrap:wrap}
+#m76Picture .m76section h3{color:var(--ink)}
+#m76Picture .m76pair{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin:12px auto;max-width:1120px}
+#m76Picture .m76image{position:relative;border-radius:7px;overflow:hidden;background:#0a101d}
+#m76Picture canvas{display:block;width:100%;height:auto;image-rendering:pixelated;cursor:crosshair}
+#m76Picture i{display:block;position:absolute;inset-inline:0;height:1px;width:auto;background:#ddfff4ce;pointer-events:none;box-shadow:0 1px 2px #18283a}
+#m76Picture i::after,#m76Picture i::before{content:"";position:absolute;background:var(--a);left:0;top:-3px;width:7px;height:7px}
+#m76Picture i::after{right:0;left:auto}
+#m76Picture .m76label,#m76Picture .m76rowpick{display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:space-between;color:#c1cede;font-size:13px}
+#m76Picture .m76label{margin-top:8px}
+#m76Picture output{font:13px var(--num);color:var(--a)}
+#m76Picture .m76rowpick{max-width:1120px;margin:auto;gap:12px}
+#m76Picture .m76rowpick input{flex:1;min-width:80px;accent-color:var(--a)}
+@media(max-width:620px){
+ #m76Picture .m76pair{gap:8px}
+ #m76Picture .m76label,#m76Picture output{font-size:11px}
+ #m76Picture .m76rowpick{gap:6px}
+ #m76Picture .m76rowpick output{width:100%}
+}

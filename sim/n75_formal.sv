@@ -154,6 +154,11 @@ module n75_control_proof(
     wire [31:0] result,clocks;
     wire bad,busy,irq,store,quant;
     wire [3:0] request,grant=0;
+    // The historical single-port controller has no independent writer.
+    wire [3:0] put,stream_error,put_grant=0;
+    wire [11:0] put_row,output_row,first_panel,weight_row;
+    wire [18:0] input_bytes,output_bytes;
+    wire stream_ok,stream_commit;
     wire [11:0] row;
     wire [511:0] wdata,values=0;
     wire [127:0] events;

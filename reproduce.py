@@ -1,4 +1,4 @@
-"""Rebuild and test Bitfox V7.5. See README.md for the command-line prerequisites."""
+"""Rebuild and test Bitfox V7.6. See README.md for the command-line prerequisites."""
 import argparse,os,subprocess,sys,shutil
 from pathlib import Path
 root=Path(__file__).resolve().parent
@@ -209,6 +209,8 @@ run('node','sim/race-check.cjs',*(['--native','--all'] if args.rtl else []),log=
 if args.rtl:
     run('node','sim/ridge-duel.cjs',log='duel.log')
 if args.browser:
+    run(sys.executable,'sim/m76-ui.py',log='m76-ui.log')
+    run(sys.executable,'sim/m76-report-ui.py',log='m76-report-ui.log')
     run(sys.executable,'sim/n75-ui.py',log='n75-ui.log')
     run(sys.executable,'sim/fox3-ui.py',log='fox3-ui.log')
     run(sys.executable,'sim/ui.py',log='ui.log')
@@ -219,4 +221,4 @@ if args.browser:
     run(sys.executable,'sim/runtime-ui.py',log='runtime-ui.log')
     run(sys.executable,'sim/soc-ui.py',log='soc-ui.log')
     run(sys.executable,'sim/g7-ui.py',log='g7-ui.log')
-print('PASS  generated/Bitfox8-V7.5.html')
+print('PASS  generated/Bitfox8-V7.6.html')

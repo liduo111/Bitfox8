@@ -1,6 +1,9 @@
 // Board-independent V7 top. Provide a 25.2 MHz pixel clock and synchronous
 // active-high reset. Buttons [5:0] brake, boost, B/back, A/ok, next, previous.
-module bitfox_system #(parameter integer STABLE=100800, B32=0, NPU_LG=4)(
+`include "bf_m76_pins.vh"
+module bitfox_system #(parameter integer STABLE=100800, B32=0, NPU_LG=4,
+    M76=1,ASYNC_DDR=1,CACHE_LEVEL=2,HASH=1)(
+    `BF_M76_PORTS
     // B32 only. Tie unused request inputs low. Native port 0 occupies
     // the low slice of each acc_* bus, port 1 the high slice.
     input wire [3:0] s_mem_awid, input wire [31:0] s_mem_awaddr, input wire [7:0] s_mem_awlen,
@@ -105,7 +108,8 @@ module bitfox_system #(parameter integer STABLE=100800, B32=0, NPU_LG=4)(
         assign x=0;
         assign insn=0;
         assign din=0;
-        bf_b32_soc #(.NPU_LG(NPU_LG)) cpu(
+        bf_b32_soc #(.NPU_LG(NPU_LG),.M76(M76),.ASYNC_DDR(ASYNC_DDR),.CACHE_LEVEL(CACHE_LEVEL),.HASH(HASH)) cpu(
+            `BF_M76_LINK
             .g7_busy(g7_busy),.g7_irq(g7_irq),.g7_mac(g7_mac),.g7_vwrite(),.g7_pack(),
             .npu_busy(),.npu_irq(),.npu_quant(),.npu_events(),.npu_hidden(),
             .g7_lanes(),.g7_bytes(),.g7_events(),
@@ -150,6 +154,7 @@ module bitfox_system #(parameter integer STABLE=100800, B32=0, NPU_LG=4)(
             .tx_addr(tx_addr), .tx_data(tx_data), .tx_strb(tx_strb), .tx_wait(tx_wait)
         );
     end else begin : classic_cpu
+        `BF_M76_IDLE
         assign s_mem_awready=0; assign s_mem_wready=0; assign s_mem_bid=0; assign s_mem_bresp=0;
         assign s_mem_bvalid=0; assign s_mem_arready=0; assign s_mem_rid=0; assign s_mem_rdata=0;
         assign s_mem_rresp=0; assign s_mem_rlast=0; assign s_mem_rvalid=0; assign acc_ready=0;

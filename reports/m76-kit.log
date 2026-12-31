@@ -1,0 +1,15 @@
+PASS M76 extracted joint 9306 clocks, CLI trace and saved summary
+PASS M76 extracted cache 2049 clocks, CLI trace and saved summary
+PASS M76 extracted gpu 9649 clocks, CLI trace and saved summary
+PASS M76 extracted flow 2673 clocks, CLI trace and saved summary
+PASS M76 extracted boot 3044 clocks, CLI trace and saved summary
+PASS M76 extracted boot 22269 clocks, CLI trace and saved summary
+PASS duplex and payload {"bytes":131072,"legacy_engine":8194,"legacy_window":8199,"narrow_engine":8194,"narrow_window":8199,"wide_engine":1027,"wide_window":1032,"copy_payload_per_engine_clock":127.626095,"engine_speedup":7.978578,"axi128_window":8288,"axi128_aggregate":31.629344,"tile_window":1025,"tile_aggregate":255.750244,"tile_full_clocks":1024}
+PASS pitches 32 faster 16 slower 0
+PASS shared and private reuse, bypass controls and concurrent stream
+PASS AXI512 system-clock target, shared / duplex, 1..768 cycles
+PASS matrix outputs, hidden activations, ordering, legacy and M76 timing
+PASS 2000 outputs, hidden activations, ordering, legacy and M76 timing
+PASS mixed clients and autonomous firmware, R16 and R32
+PASS M76 verified 10 references
+PASS Bitfox8-V7.6-memory.zip 220 files, RTL, models, firmware and benchmarks

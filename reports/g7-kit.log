@@ -4,4 +4,4 @@ PASS B32 = G7 = Python on 48000 activations, 20000 scores, 2000 predictions
 PASS all 10240 Julia pixels and iteration counts
 PASS two Fox CPU drivers, embedded G7 words, BFX2 checksums and four offload rows
 PASS 24 matching hardware timing rows and 8802 measured pipeline cycles
-PASS Bitfox8-V7.5-compute.zip 44 files extracted and verified
+PASS Bitfox8-V7.6-compute.zip 44 files extracted and verified

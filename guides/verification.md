@@ -2,6 +2,24 @@
 
 [Home](../README.md) · [Hardware](architecture.md) · [中文说明](hardware.zh-CN.md)
 
+## M76 system regression
+
+[Design, measurement windows and supported tools](m76.md) · [RTL checks](../reports/m76-check.log) · [Browser](../reports/m76-ui.log) · [Native](../reports/m76-native.log) · [Formal](../reports/m76-proof.log)
+
+```sh
+python scripts/m76.py
+node tools/m76.cjs boot --program fields
+python scripts/m76.py --all --jobs 2
+tclsh sim/m76-probe.tcl
+python scripts/m76_kit.py
+```
+
+The first two commands run from a checkout with Python and Node. The full suite adds the locked npm dependencies, Zig 0.14.1, Icarus, Yosys, Verilator, a C++20 toolchain, Playwright and Chrome. Run `npm ci --ignore-scripts` before rebuilding. The longer `--search` sweep is included in `--all`. Compare `reports/m76-*.csv` and `generated/m76-results.json` with the rerun, including both array sizes and the independent clocks. Use `python scripts/m76_area.py --yosys yosys` for the separate synthesis study. The portable memory kit has a smaller list of requirements in its README.
+
+The [offline report](../docs/m76.html) reads all ten tables from the checkout. `python sim/m76-report-ui.py` checks both languages, 24 layouts, all 224 timing pairs and every download. `node sim/m76-sweep.cjs --jobs 3` compares all [670 configurations](../reports/m76-sweep.csv) against reviewed clocks and bank grants. For an independent reference, run `python scripts/n75_kit.py` and `python scripts/m76_kit.py`, install NumPy (CI uses 2.1.3) and run `python scripts/numpy_kit.py`. The [kit replay](../reports/m76-kit.log) and [NumPy run](../reports/m76-numpy.log) record the expected output. The [checker](../sim/numpy-check.py) reconstructs the signed matrix product, all hidden activations and class scores, and RGB scanlines from [measured buffers](../sim/numpy-export.cjs).
+
+## N75 compatibility experiments
+
 The NPU sweep uses Icarus Verilog 13.0 for four concurrent four-state simulations. The NPU job builds the [pinned upstream release](https://github.com/steveicarus/iverilog/tree/dfeee909ed9f20b4870dd93423156c0170c0e1ff) in a temporary directory. Other jobs retain the runner's distribution packages. For slower hosts, reduce `--jobs` to one. That changes elapsed host time without changing the simulated circuits, stimuli or clock counts.
 
 ## Choose a test
@@ -93,7 +111,7 @@ The [runtime guide](runtime.md) gives commands for all four cartridges and the I
 - [Four-way race](../sim/b32-race.cjs) covers two full B8 neural baselines when passed `--baseline` or `--video`. A quick run executes both B32 programs and checks the saved numbers. Review the causes before running `node sim/b32-race.cjs --video --write` to replace the statistics and cartridge. Then refresh the browser build and compare the independent results again.
 - [Chrome](../sim/b32-ui.py) tests BFX2 imports, edits, breakpoints, device examples, the full race, manual loss, two-finger takeover, cancellation and layouts. Run `python sim/b32-ui.py` from the root for offline use, or pass the base HTTPS URL to probe a deployment.
 - [The 28-second recording](../sim/b32-demo.py) uses NumPy, Pillow, imageio-ffmpeg, Playwright, Chrome and a local Chinese font. Run `python sim/b32-demo.py`. It captures 476 actual frames at 30 updates per second, the 24 kHz motor, and four debugger views. The recording tool adds the surrounding counters, highlights and labels.
-- [Cartridge packaging](../scripts/cartridges.py) writes `generated/Bitfox8-V7.5-cartridges.zip` after testing the extracted archive. [The verifier](../sim/verify-cartridges.cjs) runs the six original games against classic ROM for 4,614 dispatches, then boots two Fox games and a dot product on the same B8 instance. A second B32 instance boots both neural drivers and four arithmetic, stack and device examples, followed by eleven Fox 2.0 programs including the G7 launch. [Results](../reports/cartridges.log).
+- [Cartridge packaging](../scripts/cartridges.py) writes `generated/Bitfox8-V7.6-cartridges.zip` after testing the extracted archive. [The verifier](../sim/verify-cartridges.cjs) runs the six original games against classic ROM for 4,614 dispatches, then boots two Fox games and a dot product on the same B8 instance. A second B32 instance boots both neural drivers and four arithmetic, stack and device examples, followed by eleven Fox 2.0 programs including the G7 launch. [Results](../reports/cartridges.log).
 
 ## V6.5 CPU, compiler and loader
 

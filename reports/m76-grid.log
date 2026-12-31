@@ -1,0 +1,5 @@
+PASS M76 flat byte history {"cache":2,"flat":false,"clock":142856,"reads":702261,"writes":505619,"atomics":100531,"fast":3324,"shared":8560,"multicast":41157,"dual":94864,"peak":43}
+PASS four-state M76 pins, 3726 clocks
+PASS M76 flat byte history {"cache":2,"flat":true,"clock":142848,"reads":701566,"writes":505650,"atomics":100801,"fast":3271,"shared":8556,"multicast":40797,"dual":94847,"peak":43}
+PASS M76 flat byte history {"cache":1,"flat":false,"clock":142820,"reads":706371,"writes":507047,"atomics":99716,"fast":3233,"shared":0,"multicast":41567,"dual":94970,"peak":43}
+PASS M76 flat byte history {"cache":0,"flat":false,"clock":142821,"reads":707026,"writes":507240,"atomics":99640,"fast":0,"shared":0,"multicast":41845,"dual":94997,"peak":43}
