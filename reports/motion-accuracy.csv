@@ -1,0 +1,13 @@
+scene,order,clips,shape,horizontal,vertical,zoom,joint
+clear,normal,1152,1152,1152,1152,1152,1152
+clear,reversed,1152,1152,1152,1152,1152,1152
+clear,repeat-first,1152,640,384,384,608,58
+street,normal,1152,1152,1152,1152,1152,1152
+street,reversed,1152,1152,1152,1152,1152,1152
+street,repeat-first,1152,623,384,384,570,59
+rain,normal,1152,1148,1146,1152,1152,1142
+rain,reversed,1152,1147,1149,1151,1152,1143
+rain,repeat-first,1152,553,384,384,570,51
+shade,normal,1152,1149,1147,1151,1152,1143
+shade,reversed,1152,1149,1147,1151,1151,1142
+shade,repeat-first,1152,561,384,384,535,55
