@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-FILES = ('async', 'area', 'workloads', 'transfer', 'stride', 'cache', 'concurrent', 'cpu', 'ddr')
+FILES = ('async', 'area', 'workloads', 'transfer', 'stride', 'cache', 'concurrent', 'cpu', 'ddr', 'sweep')
 
 
 def build(publish=False):
@@ -22,6 +22,27 @@ def build(publish=False):
     for row in tables['transfer']:
         if abs(float(row['tile_aggregate']) - 2 * int(row['bytes']) / int(row['tile_window'])) > 1e-6:
             raise ValueError('Directional byte count disagrees with the trace')
+    pairs = {}
+    for row in tables['sweep']:
+        if row['route'] not in ('ddr', 'flow'):
+            continue
+        key = tuple(row[k] for k in ('rows','task','duplex','latency','stalls'))
+        paths = pairs.setdefault(key, {})
+        if row['route'] in paths:
+            raise ValueError(f'Duplicate path {key}')
+        paths[row['route']] = row
+    if len(tables['sweep']) != 670 or len(pairs) != 224:
+        raise ValueError('Incomplete M76 sweep')
+    gains = []
+    for key, pair in pairs.items():
+        a, b = pair['ddr'], pair['flow']
+        if a['other_clocks'] != b['clocks'] or b['other_clocks'] != a['clocks']:
+            raise ValueError(f'Inconsistent timing pair {key}')
+        gains.append(dict(zip(('rows','task','duplex','latency','stalls'),key),
+                          serial=int(a['clocks']),stream=int(b['clocks'])))
+    total = sum(map(len,tables.values()))
+    # Preserve all 670 rows for download. Only chart the 224 comparable pairs.
+    tables['sweep'] = gains
     payload = json.dumps({'csv':sources, 'rows':tables}, ensure_ascii=False, separators=(',', ':'))
     template = (ROOT / 'site/m76-report.html').read_text(encoding='utf8')
     if template.count('@@MEASUREMENTS@@') != 1:
@@ -35,7 +56,7 @@ def build(publish=False):
         public.write_bytes(buf)
     if not public.exists() or public.read_bytes() != buf:
         raise SystemExit('Review the M76 report and run python scripts/m76_report.py --publish-copy')
-    print('PASS', out.name, len(sources), 'CSV files,', sum(map(len,tables.values())), 'measurements')
+    print('PASS', out.name, len(sources), 'CSV files,', total, 'rows,', len(gains), 'paired jobs')
 
 
 if __name__ == '__main__':

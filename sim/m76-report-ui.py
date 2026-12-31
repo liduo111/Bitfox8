@@ -2,6 +2,7 @@
 import csv
 from pathlib import Path
 import sys
+from urllib.parse import parse_qs, urlsplit
 
 from playwright.sync_api import sync_playwright
 
@@ -29,6 +30,10 @@ with sync_playwright() as pw:
     assert '153' in page.inner_text('#winner')
     if local:
         page.screenshot(path='generated/m76-report.png')
+    with source('sweep').open(encoding='utf8', newline='') as f:
+        measured = {(r['task'], int(r['rows']), int(r['duplex']), int(r['latency']), int(r['stalls'])):
+                    (int(r['clocks']), int(r['other_clocks'])) for r in csv.DictReader(f) if r['route']=='flow'}
+    assert len(measured)==224
     count = 0
     for language in ['zh-CN','en']:
         assert page.get_attribute('html','lang') == language
@@ -59,6 +64,31 @@ with sync_playwright() as pw:
                     row = find('workloads', task=task, engine='N75-R'+str(n), route=mode)
                     for key in ['core','window','bytes']:
                         assert f"{int(row[key]):,}" in entry, (task,n,mode,key,entry)
+        for i,task in enumerate(['matrix','2000']):
+            page.locator('#scenario button').nth(i).click()
+            for j,n in enumerate([16,32]):
+                page.locator('#array button').nth(j).click()
+                for dual in [0,1]:
+                    page.locator('#link button').nth(dual).click()
+                    assert page.locator('#matrix button[aria-pressed=true]').count()==1
+                    cells=page.locator('#matrix button').all_text_contents()
+                    assert len(cells)==28
+                    links=page.locator('#matrix button').evaluate_all("""buttons=>buttons.map(b=>{
+                        b.click();
+                        return [document.getElementById('spot').href,document.getElementById('compare').innerText];
+                    })""")
+                    for k,latency in enumerate([1,24,96,128,256,512,768]):
+                        for col,stalls in enumerate([0,10,25,40]):
+                            a,b=measured[task,n,dual,latency,stalls]
+                            assert cells[k*4+col]==f'{b/a:.2f}×'
+                            address,details=links[k*4+col]
+                            assert f'{b:,} → {a:,}' in details
+                            parsed=urlsplit(address)
+                            assert parsed.netloc=='liduo111.github.io' and parsed.path=='/Bitfox8/'
+                            q=parse_qs(parsed.query)
+                            for field,val in dict(lab='memory',tab='flow',route='flow',rows=n,task=task,
+                                                  latency=latency,stalls=stalls,duplex=str(bool(dual)).lower()).items():
+                                assert q[field]==[str(val)],(q,field)
         for idx,n in enumerate([16,128,512]):
             page.locator('#lines button').nth(idx).click()
             entry = page.inner_text('#reuse')
@@ -73,8 +103,8 @@ with sync_playwright() as pw:
                 assert f"{float(row[key]):.2f}" in page.inner_text('#copy')
         assert 'NaN' not in page.inner_text('body')
         page.click('#lang')
-    assert page.locator('#exports button').count()==9
-    for key in ['async','area','workloads','transfer','stride','cache','concurrent','cpu','ddr']:
+    assert page.locator('#exports button').count()==10
+    for key in ['async','area','workloads','transfer','stride','cache','concurrent','cpu','ddr','sweep']:
         with page.expect_download() as d:
             page.get_by_role('button', name=key+'.csv', exact=True).click()
         assert d.value.suggested_filename == source(key).name
@@ -83,4 +113,4 @@ with sync_playwright() as pw:
     assert page.get_attribute('html','lang')=='en' and '153 clocks' in page.inner_text('#winner')
     assert not errors,errors
     browser.close()
-    print('PASS M76 report, both languages, 16 clock profiles, N75, SRAM, cache, 9 CSVs and',count,'layouts')
+    print('PASS M76 report, both languages, 16 clock profiles, 224 pairs, N75, SRAM, cache, 10 CSVs and',count,'layouts')

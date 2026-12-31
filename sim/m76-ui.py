@@ -194,7 +194,7 @@ with sync_playwright() as pw:
     page.select_option('#m76Metric','density')
     assert 'NaN' not in page.inner_text('.m76scale')
     assert '1392' in page.inner_text('#m76Bench section:first-child')
-    for key in ['transfer','cache','stride','workloads','cpu','ddr','concurrent','async','area']:
+    for key in ['transfer','cache','stride','workloads','cpu','ddr','concurrent','async','area','sweep']:
         p=Path('reports/m76-'+key+'.csv')
         if not p.exists():raise ValueError('missing reference '+str(p))
         assert export('#m76Tables button:text-is("'+key+'")')==p.read_bytes().replace(b'\r\n',b'\n')

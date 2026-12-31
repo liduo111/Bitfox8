@@ -25,6 +25,7 @@ node tools/m76.cjs boot --rows 16 --jobs 8
 node tools/m76.cjs boot --program fields
 node tools/m76.cjs --help
 node sim/m76-bench.cjs
+node sim/m76-sweep.cjs --jobs 3
 
 Open docs/m76.html offline to explore the measurements in Chinese or English.
 双语报告位于 docs/m76.html，可离线查看资源与系统吞吐。

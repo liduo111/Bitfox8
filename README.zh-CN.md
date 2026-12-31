@@ -32,6 +32,8 @@
 
 后两行使用同一个外存模型，读写共享每拍 64 字节，延迟 24 拍。从配置完成后搬入输入开始计时，到结果全部写回为止。[片上双向测试](https://liduo111.github.io/Bitfox8/?lab=memory&tab=copy&path=tile&v=7.6.0)用 1,025 拍同时读、写各 128 KiB，合计 **255.75 字节/拍**。整机混合任务平均每拍获准读写 44.50 字节。[切换 G7 的三种程序](https://liduo111.github.io/Bitfox8/?lab=memory&tab=gpu&v=7.6.0)还能看到，只换互连、保留原矩阵程序时，GPU 核心反而多花了 14 拍。
 
+[点选外存延迟与暂停概率](https://liduo111.github.io/Bitfox8/m76.html?v=7.6.0#heat)。在这次固定种子的 224 对 NPU 实验里，流水方案全部更快，吞吐提升为 1.26 到 2.45 倍。每一格都可以跳到电路实验台复测。[670 组原始数据](reports/m76-sweep.csv)覆盖八个实时实验的全部可选组合。
+
 **NPU 阵列翻倍一定更快吗？** [切换外存时钟](https://liduo111.github.io/Bitfox8/?lab=memory&tab=bench&v=7.6.0)。在连续执行八个任务的固件测试里，共享外存接口最快时 R32 胜出，最慢时 R16 反而早 **153 拍**完成。[XC7 综合估算](reports/m76-area.csv)显示，R16 子系统需要 167,869 个逻辑单元，比兼容配置增加 22.1%，仍使用 140 块 RAMB36 和 880 个 DSP48。目前运行一颗 B32，另有[三个预留核接口](https://liduo111.github.io/Bitfox8/?lab=memory&tab=cache&v=7.6.0)用仿真请求验证缓存失效和原子操作。实板时序、真实外存带宽及功耗仍待测量。
 
 [设计与复现](guides/m76.md) · [Verilog 源码](rtl/bf_m76_grid.v) · [下载独立实验包](https://github.com/liduo111/Bitfox8/releases/download/v7.6.0/Bitfox8-V7.6-memory.zip) · [独立引脚复核](reports/m76-native.log) · [NumPy 独立校验包](https://github.com/liduo111/Bitfox8/releases/download/v7.6.0/Bitfox8-V7.6-numpy.zip) · [形式验证](reports/m76-proof.log)

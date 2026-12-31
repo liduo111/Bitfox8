@@ -74,6 +74,8 @@ jobs:
           diff -u reports/m76-kit.log generated/m76-kit.log
           "$RUNNER_TEMP/ref/bin/python" -u scripts/numpy_kit.py | tee generated/m76-numpy.log
           diff -u reports/m76-numpy.log generated/m76-numpy.log
+      - name: Verify every M76 lab configuration and both directions of each timing pair
+        run: node sim/m76-sweep.cjs --jobs 3
   npu:
     runs-on: ubuntu-24.04
     timeout-minutes: 40

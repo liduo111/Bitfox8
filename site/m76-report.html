@@ -82,6 +82,22 @@ td:first-child{font-family:inherit;font-weight:600}
 tbody tr:nth-child(2){background:#deeee5}
 #exports{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
 #exports button{font:14px var(--mono);padding:7px 12px}
+.map{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(280px,1fr);gap:26px;align-items:center;margin-top:18px}
+.map .tabs{margin-bottom:8px}
+#matrix{display:grid;grid-template-columns:52px repeat(4,minmax(0,1fr));gap:6px;align-items:center}
+#matrix b{font:600 14px var(--mono);color:var(--mute);text-align:center}
+#matrix button{border:1px solid transparent;font:600 15px var(--mono);padding:11px 0;color:var(--ink)}
+#matrix button:hover{border-color:var(--ink)}
+#matrix button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+#compare{margin:20px 0 17px}
+#compare strong{font:700 30px var(--mono);color:var(--teal)}
+#compare p{margin:.3em 0}
+#spot{font-size:14px}
+@media(max-width:800px){.map{grid-template-columns:minmax(0,1fr);gap:18px}}
+@media(max-width:490px){
+ #matrix{gap:5px;grid-template-columns:38px repeat(4,minmax(0,1fr))}
+ #matrix b,#matrix button{font-size:12px}
+}
 footer{border-top:1px solid var(--line);padding:20px 0 30px;font-size:14px;color:var(--mute)}
 @media(max-width:840px){
  .charts{grid-template-columns:minmax(0,1fr);gap:20px}
@@ -150,26 +166,44 @@ footer{border-top:1px solid var(--line);padding:20px 0 30px;font-size:14px;color
   <p id="workfoot" class="note"></p>
  </section>
  <section class="block">
-  <div class="kicker">02 &nbsp; / &nbsp; SRAM</div>
+  <div class="kicker">02 &nbsp; / &nbsp; AXI512</div>
+  <h2 id="heat"></h2>
+  <p id="heatnote"></p>
+  <div class="map">
+   <div>
+    <div id="matrix"></div>
+    <p id="caption" class="note"></p>
+   </div>
+   <div>
+    <div id="scenario" class="tabs"></div>
+    <div id="array" class="tabs"></div>
+    <div id="link" class="tabs"></div>
+    <div id="compare" aria-live="polite"></div>
+    <a id="spot" href="https://liduo111.github.io/Bitfox8/?lab=memory&amp;tab=flow"></a>
+   </div>
+  </div>
+ </section>
+ <section class="block">
+  <div class="kicker">03 &nbsp; / &nbsp; SRAM</div>
   <div class="row"><h2 id="port"></h2><select id="bytes"></select></div>
   <div class="metrics" id="copy" aria-live="polite"></div>
   <p id="copyfoot"></p>
  </section>
  <section class="block">
-  <div class="kicker">03 &nbsp; / &nbsp; L1 + L2</div>
+  <div class="kicker">04 &nbsp; / &nbsp; L1 + L2</div>
   <div class="row"><h2 id="cache"></h2><div class="tabs" id="lines"></div></div>
   <p id="cachenote"></p>
   <div class="tiles" id="reuse" aria-live="polite"></div>
   <p id="cachefoot" class="note"></p>
  </section>
  <section class="block">
-  <div class="kicker">04 &nbsp; / &nbsp; XC7</div>
+  <div class="kicker">05 &nbsp; / &nbsp; XC7</div>
   <h2 id="resources"></h2>
   <table id="area"></table>
   <p id="areanote"></p>
  </section>
  <section class="block">
-  <div class="kicker">05 &nbsp; / &nbsp; CSV</div>
+  <div class="kicker">06 &nbsp; / &nbsp; CSV</div>
   <h2 id="review"></h2>
   <p id="scope"></p><div id="exports"></div>
  </section>
@@ -187,6 +221,7 @@ const fmt=(n,k=0)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:k,max
 const text=(id,s)=>$(id).textContent=s;
 const sizes=[3,5,7,11], area=rows.area.filter(d=>d.design.startsWith('soc'));
 let english=new URL(location.href).searchParams.get('lang')==='en',dual=0,half=11,active=16,lines=128;
+let model='2000',arraySize=16,independent=0,latency=24,stalls=0;
 const t=(zh,en)=>english?en:zh, clocks=v=>fmt(v)+t(' 拍',' clocks');
 function choices(id,label,options,selected,change){
  const box=$(id);
@@ -289,6 +324,57 @@ function cache(){
  text('cachefoot',t('命中次数 ','Cache hits ')+hit+t('。关掉宽口流量，三个请求源的总用时为 ','. Without tile traffic, total time across three clients is ')+
   fmt(row(0,0).window)+' → '+clocks(row(2,0).window)+t('。','.'));
 }
+function detail(r){
+ const gain=r.serial/r.stream;
+ $('compare').innerHTML='<strong>'+fmt(gain,2)+'×</strong>'+
+  '<p>'+t('延迟 ','Latency ')+clocks(latency)+t(' · 暂停概率 ',' · Stall probability ')+stalls+'%</p>'+
+  '<div class="sub">'+t('顺序 → 流水','Sequential → overlapped')+'  '+fmt(r.serial)+' → '+clocks(r.stream)+'</div>';
+ const query=new URLSearchParams({lab:'memory',tab:'flow',task:model,rows:arraySize,route:'flow',
+  latency,stalls,duplex:Boolean(independent),v:'7.6.0'});
+ $('spot').href='https://liduo111.github.io/Bitfox8/?'+query;
+ text('spot',t('在实验台运行所选条件 ↗','Run this configuration in M76 ↗'));
+}
+function heatmap(){
+ const matrix=$('matrix'),samples=rows.sweep.filter(r=>r.task===model&&+r.rows===arraySize&&+r.duplex===independent);
+ matrix.replaceChildren();
+ for(const header of [t('拍','Clk'),'0%','10%','25%','40%']){
+  const label=document.createElement('b');label.textContent=header;matrix.append(label);
+ }
+ for(const l of [1,24,96,128,256,512,768]){
+  const label=document.createElement('b');label.textContent=l;matrix.append(label);
+  for(const s of [0,10,25,40]){
+   const r=samples.find(entry=>+entry.latency===l&&+entry.stalls===s);
+   const gain=r.serial/r.stream;
+   const b=document.createElement('button');
+   b.textContent=fmt(gain,2)+'×';
+   const parts=[clocks(l),t('暂停概率 ','Stalls ')+s+'%',b.textContent,fmt(r.serial)+' → '+clocks(r.stream)];
+   b.title=parts.join(' · ');b.setAttribute('aria-label',b.title);
+   b.style.background='hsl(163 51% '+(96-33*Math.min(1.5,Math.max(0,gain-1)))+'%)';
+   const selected=l===latency&&s===stalls;
+   b.setAttribute('aria-pressed',String(selected));
+   b.onclick=()=>{
+    matrix.querySelector('[aria-pressed=true]').setAttribute('aria-pressed','false');
+    latency=l;stalls=s;b.setAttribute('aria-pressed','true');detail(r);
+   };
+   matrix.append(b);
+   if(selected)detail(r);
+  }
+ }
+}
+function renderGrid(){
+ const gains=rows.sweep.map(r=>r.serial/r.stream);
+ const lo=fmt(Math.min(...gains),2),hi=fmt(Math.max(...gains),2);
+ const count=gains.filter(g=>g>1).length;
+ text('heat',t('外存变慢，流水传输还能快多少？','How well does overlap handle a slower memory?'));
+ text('heatnote',t('每格显示顺序用时除以流水用时。行是外存延迟，列是随机暂停概率，颜色越深收益越大。点选一格可查看原始拍数并复测。',
+  'Each cell divides sequential time by overlapped time. Rows vary latency and columns vary random stalls. Darker cells show larger gains. Select a cell for both measurements and a live rerun.'));
+ text('caption',t('固定种子。全部 '+gains.length+' 对中，流水传输在 '+count+' 对中胜出。加速比 '+lo+'× 至 '+hi+'×。',
+  'Fixed seed. Overlap wins '+count+' of '+gains.length+' measured pairs. Range '+lo+'× to '+hi+'×.'));
+ choices('scenario',t('工作负载','Workload'),[['matrix',t('矩阵','Matrix')],['2000',t('2,000 张图','2,000 images')]],model,v=>{model=v;heatmap()});
+ choices('array',t('扫描阵列','Sweep array'),[[16,'R16'],[32,'R32']],arraySize,v=>{arraySize=v;heatmap()});
+ choices('link',t('外存带宽','Memory bandwidth'),[[0,t('读写共享','Shared')],[1,t('独立双向','Duplex')]],independent,v=>{independent=v;heatmap()});
+ heatmap();
+}
 function render(){
  document.documentElement.lang=english?'en':'zh-CN';
  text('title',t('NPU 阵列翻倍，整机能快多少？','When do twice as many NPU rows pay off?'));
@@ -323,12 +409,12 @@ function render(){
  text('areanote',t('Yosys ABC9 面向 XC7 的综合估算。R16 的逻辑单元估算值增加 22.1%，RAMB36 和 DSP48 数量不变。比较包含 B32、G7、N75 与存储通路，未包含显示及板级外存控制器。',
  'Yosys ABC9 estimates for XC7 include B32, G7, N75 and memory paths. R16 uses 22.1% more estimated logic cells with unchanged RAMB36 and DSP48 counts. Display and board-level DRAM controller logic are excluded.'));
  text('review',t('下载原始表格，复核每个数字','Download the underlying measurements'));
- text('scope',t('本报告从九份 CSV 读取固定种子的仿真与综合记录。频率比只表示模型中的时钟关系。尚未测量实板带宽、最高频率或功耗。当前含一颗 B32，另三个接口由仿真程序驱动。',
- 'Nine CSVs contain deterministic simulation and synthesis results. Clock ratios describe the model. Board bandwidth, frequency and power remain unmeasured. One B32 runs code. Traffic generators drive the other three scalar ports.'));
+ text('scope',t('本报告从十份 CSV 读取固定种子的仿真与综合记录。频率比只表示模型中的时钟关系。尚未测量实板带宽、最高频率或功耗。当前含一颗 B32，另三个接口由仿真程序驱动。',
+ 'Ten CSVs contain deterministic simulation and synthesis results. Clock ratios describe the model. Board bandwidth, frequency and power remain unmeasured. One B32 runs code. Traffic generators drive the other three scalar ports.'));
  text('guide',t('硬件设计与计时说明 ↗','Architecture and methodology ↗'));
  text('kit',t('独立实验包 ↗','Memory kit ↗'));
  text('source',t('V7.6.0 源码 ↗','V7.6.0 sources ↗'));
- scale();work();copy();cache();
+ scale();work();renderGrid();copy();cache();
 }
 for(const r of rows.transfer){
  const v=+r.bytes;

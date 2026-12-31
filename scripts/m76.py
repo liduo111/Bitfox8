@@ -40,6 +40,7 @@ def main():
     p.add_argument('--jobs',type=int,default=2,help='native build concurrency')
     p.add_argument('--reuse',action='store_true',help='reuse native object files with matching cache keys')
     p.add_argument('--search',action='store_true',help='re-run the complete Fox 3 schedule sweep')
+    p.add_argument('--sweep',action='store_true',help='repeat all 670 M76 lab configurations')
     p.add_argument('--browser',action='store_true',help='repack and test the offline HTML')
     p.add_argument('--all',action='store_true',help='enable all the above verification stages')
     a = p.parse_args()
@@ -55,6 +56,8 @@ def main():
     for opts in [[],['--r32']]:
         run('node','sim/m76-check.cjs',*opts,*stress)
     run('node','sim/m76-tune.cjs',*(['--search'] if a.search or a.all else []))
+    if a.sweep or a.all:
+        run('node','sim/m76-sweep.cjs','--jobs',str(min(a.jobs,8)))
     if a.native or a.all:
         for rows in [16,32]:
             run(PY,'scripts/m76_native.py','--rows',str(rows),'--jobs',str(a.jobs),
