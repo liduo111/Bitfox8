@@ -8,6 +8,7 @@
   const embed=window.parent!==window;
   let english=query.get('lang')==='en',worker=null,running=false,dirty=false;
   let error='',counter=0,warming=false,codeFile='',exporting=false,leaveEditor=false;
+  let pixels=null,generatedCount=144,fileRead=0,initialTick=Number(query.get('tick'));
   const tabNames=['lab','trace','bench','code'],tasks=['motion','pulse','relay','tasks'];
   const t=(a,b)=>english?b:a;
   const num=n=>Number(n).toLocaleString('en-US'),hex=(n,w=8)=>(n>>>0).toString(16).padStart(w,'0').toUpperCase();
@@ -26,6 +27,7 @@
   const config={policy:'stream',scene:'street',order:'normal',count:144,seed:813,first:0,port:'dual',
     placement:'auto',width:3,rounds:5,recover:false,batch:16,waves:2,slice:512,fault:'',sensorSeed:81,snapshot:false,resident:false};
   function setForm(params={}){
+    setPixels(null);
     for(const [k,value] of Object.entries(config)){
       const input=$(k),next=params[k]??value;
       if(input.type==='checkbox')input.checked=next===true||next==='1';
@@ -116,7 +118,13 @@
     $('restore').disabled=running||exporting||extras.includes(codeFile);
     $('resident').disabled=running||!!(isDevice&&$('fault').value);
     $('editor').readOnly=running||extras.includes(codeFile);
-    $('link').disabled=changed()||running||!location.href.startsWith('http');
+    const local=motion&&!!pixels;
+    $('controls').classList.toggle('fromFile',local);
+    $('count').disabled=local||running||exporting;
+    $('clearPixels').hidden=!local;
+    $('clearPixels').disabled=$('readPixels').disabled=running||exporting;
+    $('savePixels').disabled=!a?.pixels||running||dirty||exporting||!!error;
+    $('link').disabled=local||changed()||running||!location.href.startsWith('http');
     $('link').hidden=!location.href.startsWith('http');
     $('binary').disabled=$('export').disabled=$('traceSave').disabled=!a||running||dirty||exporting||!!error;
     if(a?.failure||a?.resident)$('export').disabled=true;
@@ -129,7 +137,8 @@
       (a.resident?t(' · 复用程序与权重',' · resident image'):'')+(a.snapshot?t(' · DMA 快照',' · DMA copy'):'')+
       (u.data?.modified?t(' · 已修改',' · edited'):'')+(a.trace.cut?t(' · 事件截断',' · event log truncated'):'');
     const preview=a&&changed()&&!u.data.modified&&!dirty;
-    $('status').textContent=msg+(preview?t(' · 示例运行，编辑器仍保留修改',' · example run, edits preserved'):'');
+    $('status').textContent=(local?t('本地输入 · ','Local pixels · '):'')+msg+
+      (preview?t(' · 示例运行，编辑器仍保留修改',' · example run, edits preserved'):'');
     $('error').hidden=!error||u.page==='bench';
     $('error').textContent=error;
   }
@@ -153,7 +162,7 @@
   function received({data}){
     if(data.kind==='result'){
       running=false;u.data=data;dirty=false;
-      trace.prepare();display.refresh(true);
+      trace.prepare(initialTick);initialTick=0;display.refresh(true);
       if(u.page==='code'&&leaveEditor)u.page='lab';
       render();
     }else if(data.kind==='progress'){
@@ -180,8 +189,10 @@
     }
     if(u.task==='motion'){
       const mode=$('policy').value;
-      Object.assign(o,{mode,count:int('count'),scene:$('scene').value,order:$('order').value,
-        first:int('first'),seed:int('seed'),batch:int('batch'),waves:int('waves'),quantum:2048,
+      if(pixels)o.pixels=pixels;
+      else Object.assign(o,{count:int('count'),scene:$('scene').value,order:$('order').value,
+        first:int('first'),seed:int('seed')});
+      Object.assign(o,{mode,batch:int('batch'),waves:int('waves'),quantum:2048,
         resident:$('resident').checked,snapshot:mode!=='cpu'&&$('snapshot').checked});
       const f=$('fault').value;
       if(mode!=='cpu'&&f){o[f+'Budget']=1;o.expectFailure=f==='npu'?0x208:0x108}
@@ -194,6 +205,7 @@
     return o;
   }
   function run(builtin=false,fromEditor=false){
+    fileRead++;
     leaveEditor=fromEditor;
     if(exporting)return;
     if(running){
@@ -238,7 +250,35 @@
   for(const b of all('[data-core]'))b.onclick=()=>{
     u.cores=+b.dataset.core;change();render();
   };
-  for(const el of all('#controls input,#controls select'))el.addEventListener('input',change);
+  for(const el of all('#controls input:not([type=file]),#controls select'))el.addEventListener('input',change);
+  function setPixels(data){
+    fileRead++;
+    if(data&&!pixels)generatedCount=$('count').value||144;
+    if(data||pixels)$('count').value=data?data.length/1024:generatedCount;
+    pixels=data;
+    $('pixelError').hidden=true;
+  }
+  on('readPixels','click',()=>$('pixelsFile').click());
+  on('clearPixels','click',()=>{setPixels(null);change();render()});
+  on('savePixels','click',()=>sendDownload(new Blob([u.data.result.pixels]),'motion4.bin'));
+  on('pixelsFile','change',async e=>{
+    const file=e.target.files[0],read=++fileRead;
+    e.target.value='';
+    if(!file||running||exporting)return;
+    try{
+      if(!file.size||file.size%1024||file.size>144*1024)throw Error();
+      const data=new Uint8Array(await file.arrayBuffer());
+      if(read!==fileRead||exporting)return;
+      if(data.some(x=>x>127))throw Error();
+      setPixels(data);u.clip=0;u.errorClip=false;
+      run();
+    }catch{
+      if(read!==fileRead)return;
+      $('pixelError').hidden=false;
+      $('pixelError').textContent=t('读取失败，输入未变。请检查文件长度和像素值。',
+        'File rejected. Check the size and pixel range. The input is unchanged.');
+    }
+  });
   on('run','click',()=>run(false,u.page==='code'));on('compile','click',()=>run(false,true));
   on('defaults','click',()=>{setForm();change();render()});
   on('advanced','click',()=>expose($('details').hidden));
@@ -268,6 +308,7 @@
       if(String(value)!==String(typeof v==='boolean'?+v:v))q.set(k,value);
     }
     if(english)q.set('lang','en');
+    if(u.page==='trace'&&u.data&&!dirty)q.set('tick',$('at').value);
     if(u.task==='motion'&&$('pick'))q.set('clip',$('pick').value);
     try{
       await navigator.clipboard.writeText(out.href);

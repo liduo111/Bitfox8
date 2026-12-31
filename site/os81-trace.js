@@ -14,7 +14,7 @@ function timelineUI(u){
   const name=k=>typeof k==='number'?t('任务 ','Task ')+k:
     ({kernel:t('内核','Kernel'),sleep:'WFI',halt:t('结束','Halted')})[k]||'—';
   const labels=['H0','H1','H2','H3','GPU','NPU','DMA'];
-  function prepare(){
+  function prepare(start){
     const {result:a,pins}=u.data;
     stop=a.clocks.execution-1;
     events=[...a.trace.events,...a.trace.mmio.map(([at,offset,value])=>({at,kind:'mmio',hart:0,offset,value}))]
@@ -38,6 +38,7 @@ function timelineUI(u){
     if(!hits.length)hits=events.filter(e=>e.kind==='timer'||e.kind==='device').map(e=>e.at);
     if(!hits.length)hits=events.filter(e=>e.kind==='resume').map(e=>e.at);
     at=hits.length?hits[Math.floor(hits.length*.43)]:Math.ceil(stop/2);
+    if(Number.isInteger(start)&&start>=1&&start<=stop)at=start;
     $('zoom').value='0';$('filter').value='all';
     picture=null;
   }

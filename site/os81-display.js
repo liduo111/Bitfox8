@@ -90,14 +90,14 @@ function dashboardUI(u){
     let off=clip*16;
     for(const [i,choices] of names().entries()){
       const scores=a.scores.slice(off,off+choices.length);
-      const id=(a.predictions[clip]>>>(8*i))&255,truth=a.labels[4*clip+i];
-      const correct=id===truth,min=Math.min(...scores),scale=Math.max(1,Math.max(...scores)-min);
+      const id=(a.predictions[clip]>>>(8*i))&255,truth=a.labels?.[4*clip+i];
+      const correct=truth===undefined||id===truth,min=Math.min(...scores),scale=Math.max(1,Math.max(...scores)-min);
       const divs=Array.from(scores,(s,j)=>`<i title="${choices[j]} · ${s}" class="${id===j?(correct?'win':'win wrong'):''}" style="--size:${6+94*(s-min)/scale}%"></i>`);
       lines.push(`<div><div class="row"><span>${heads()[i]}</span>
-        <strong>${choices[id]} <b class="${correct?'':'miss'}">${correct?'✓':'×'}</b></strong></div>
+        <strong>${choices[id]} <b class="${correct?'':'miss'}">${truth===undefined?'':correct?'✓':'×'}</b></strong></div>
         <div class="logits">${divs.join('')}</div>
         ${correct?'':`<small class="miss">${t('标签','Label')} · ${choices[truth]}</small>`}</div>`);
-      details.push(`<section><h3>${heads()[i]} · ${choices[truth]}</h3>${Array.from(scores,(s,j)=>
+      details.push(`<section><h3>${heads()[i]} · ${choices[truth??id]}</h3>${Array.from(scores,(s,j)=>
         `<div class="row ${j===id?'high':''}"><span>${choices[j]}</span><code>${num(s)}</code></div>`).join('')}</section>`);
       off+=choices.length;
     }
@@ -119,7 +119,7 @@ function dashboardUI(u){
           <canvas id="stage${i}"></canvas><small>${data.BYTES_PER_ELEMENT===1?'INT8':'INT32'} · ${num(Math.min(...x))} … ${num(Math.max(...x))}</small></section>`;
       }).join('')}</div>`:''}
       <p>${stages.length?t('L1 和 L3 来自设备内部打包引脚，其余取自共享内存。绿色为正，橙色为负，各层独立缩放。','L1 and L3 are tapped at pack outputs. Other layers come from shared memory. Each scale is local, with positive values in green and negatives in orange.'):t('纯 CPU 模式下中间激活保留在各核私有存储中。','The CPU path retains its intermediate activations in private storage.')}</p>
-      <p>${t('下面列出全部 16 个原始分数。小标题为正确标签，着色行为预测。条形按每项的分数范围缩放。','All 16 raw scores. Headings show the labels, highlighted rows show predictions. Bars use the range within each head.')}</p>
+      <p>${!a.labels?t('无标签输入。以下是全部 16 个原始分数，着色行为预测。','Unlabeled input. Highlighted rows show predictions across all 16 scores.'):t('下面列出全部 16 个原始分数。小标题为正确标签，着色行为预测。条形按每项的分数范围缩放。','All 16 raw scores. Headings show the labels, highlighted rows show predictions. Bars use the range within each head.')}</p>
       <div id="scores">${details.join('')}</div>`;
     for(const [i,[,,data,n,w]] of stages.entries())
       raster($('stage'+i),data.subarray(n*clip,n*clip+n),w,n/w,{signed:true});
@@ -128,7 +128,7 @@ function dashboardUI(u){
   function motion(){
     const a=u.data.result;
     $('workTitle').innerHTML='Motion-4 <span>4 × 16 × 16</span>';
-    $('workStatus').innerHTML=`<span>${t('四项全对','All correct')}</span>${a.accuracy.joint} / ${a.count}`;
+    $('workStatus').innerHTML=!a.accuracy?t('无标签输入','Unlabeled input'):`<span>${t('四项全对','All correct')}</span>${a.accuracy.joint} / ${a.count}`;
     $('visual').innerHTML=`<div class="preview">
       <div class="input"><canvas id="video" aria-label="16 by 16 input"></canvas><div id="film">${[0,1,2,3].map(i=>
        `<button data-i="${i}" aria-label="Frame ${i+1}"><canvas></canvas></button>`).join('')}</div></div>
@@ -136,7 +136,7 @@ function dashboardUI(u){
       <div id="playback"><button id="play"></button><button id="prevClip" aria-label="Previous clip">‹</button>
       <span id="label"></span><button id="nextClip" aria-label="Next clip">›</button>
       <input type="range" id="pick" aria-label="Clip" min="0" max="${a.count-1}">
-      <button id="mistake">${a.accuracy.errors.length?t('下个错例','Next error'):t('看雨幕错例','Rain errors')}</button></div>`;
+      <button id="mistake" ${a.accuracy?'':'hidden'}>${a.accuracy?.errors.length?t('下个错例','Next error'):t('看雨幕错例','Rain errors')}</button></div>`;
     on('pick','input',e=>inspect(+e.target.value));
     on('prevClip','click',()=>inspect(clip-1));on('nextClip','click',()=>inspect(clip+1));
     on('play','click',()=>{playing=!playing;drawFrame()});
@@ -145,6 +145,7 @@ function dashboardUI(u){
       if(b){playing=false;frame=Number(b.dataset.i);drawFrame()}
     });
     on('mistake','click',()=>{
+      if(!a.accuracy)return;
       const errors=a.accuracy.errors;
       if(!errors.length)u.rain();
       else inspect(errors.find(x=>x>clip)??errors[0]);

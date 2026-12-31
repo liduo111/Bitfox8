@@ -86,6 +86,14 @@
    <label data-motion class="tick"><input id="resident" type="checkbox"><span data-en="Warm restart">复用装载</span></label>
    <label data-relay class="tick"><input id="recover" type="checkbox"><span data-en="Force NPU retry">触发一次 NPU 重试</span></label>
    <button id="defaults" class="plain" data-en="Restore defaults">恢复默认</button>
+   <div id="pixelsBox" data-motion>
+    <input type="file" id="pixelsFile" accept=".bin,application/octet-stream" hidden>
+    <button class="plain" id="readPixels" data-en="Open pixels…">读取像素文件…</button>
+    <button class="plain" id="savePixels" data-en="Save pixels ↓">导出当前像素 ↓</button>
+    <button class="plain" id="clearPixels" data-en="Use generator" hidden>换回生成器</button>
+    <span data-en="Local .bin · 1–144 clips · 4 × 16 × 16 bytes per clip · values 0–127, no labels">本地 .bin · 1–144 段 · 每段 4 × 16 × 16 字节 · 数值 0–127，不带标签</span>
+    <span id="pixelError" role="alert" hidden></span>
+   </div>
   </div>
  </section>
  <div class="strip" id="strip">

@@ -80,8 +80,9 @@ with sync_playwright() as pw:
     def tab(key):
         click('[data-page=' + key + ']')
 
-    page.goto(lab + 'clip=10')
+    page.goto(lab + 'clip=10&tick=117')
     check(page, 12101)
+    assert L('#at').input_value() == '117'
     assert ('17,348' in L('#metrics').inner_text() and '3,072' in L('#metrics').inner_text()
             and '144 / 144' in L('#workStatus').inner_text())
     assert L('#pick').input_value() == '10' and L('#predictions .win').count() == 4
@@ -135,6 +136,41 @@ with sync_playwright() as pw:
     click('#locate')
     assert L('#inspect').is_visible()
     print('PASS FoxOS offline UI, real clips and errors, hidden layers, pin cursor, events and downloads', flush=True)
+
+    tab('lab')
+    click('#advanced')
+    clips = download('#savePixels')
+    assert len(clips) == 144 * 1024 and max(clips) <= 127
+    L('#pick').fill('0')
+    logits = L('#scores code').all_text_contents()
+
+    def upload(raw):
+        L('#pixelsFile').set_input_files({'name': 'my-clips.bin', 'mimeType': 'application/octet-stream',
+                                          'buffer': raw})
+
+    for bad in (b'', bytes(1023), bytes(145*1024), bytes([128]) * 1024):
+        upload(bad)
+        L('#pixelError').wait_for()
+        assert L('#scores code').all_text_contents() == logits
+    upload(clips)
+    L('#clearPixels').wait_for()
+    check(page, 12110)
+    assert 'Unlabeled' in L('#workStatus').inner_text() and L('#mistake').is_hidden()
+    assert L('#predictions b').all_text_contents() == ['']*4
+    assert L('#scores code').all_text_contents() == logits and download('#savePixels') == clips
+    assert L('#link').is_disabled() and L('#scene').is_hidden() and L('#count').is_disabled()
+    assert package('motion', 12110) == binary
+    geometry()
+    upload(clips[:1024])
+    page.wait_for_function("document.getElementById('count').value==='1'")
+    check(page)
+    assert L('#scores code').all_text_contents() == logits
+    click('#clearPixels')
+    assert L('#count').input_value() == '144' and L('#count').is_enabled()
+    click('#run')
+    check(page, 12110)
+    assert '141 / 144' in L('#workStatus').inner_text()
+    print('PASS unlabeled pixel round trip, one-clip tail, rejected files and selected clock', flush=True)
 
     tab('bench')
     assert L('#bars .meter').count() == 6 and L('#map [data-variant]').count() == 72

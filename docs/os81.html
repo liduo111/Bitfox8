@@ -82,6 +82,10 @@ nav button.on:after{content:"";height:3px;background:var(--fire);position:absolu
 .tick{height:34px;gap:4px;cursor:pointer}
 .tick input{width:16px;height:16px}
 #defaults{font-size:13px;margin-left:auto;height:34px}
+#pixelsBox{display:flex;align-items:center;flex:1 1 100%;min-width:0;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--muted)}
+#pixelsBox button{color:var(--teal)}
+#pixelError{color:#a2321c;flex-basis:100%;font-weight:650}
+#controls.fromFile label:has(#scene,#order,#seed,#first){display:none!important}
 .strip{min-height:46px;font-size:12px;gap:6px;padding:6px 2px;color:var(--muted)}
 #state{display:flex;align-items:center;gap:9px;min-width:0}
 #state i{flex:none;background:#21896c;box-shadow:0 0 0 4px #1681621c;width:7px;height:7px;border-radius:50%;margin-left:4px}
@@ -479,6 +483,14 @@ footer a{white-space:nowrap}
    <label data-motion class="tick"><input id="resident" type="checkbox"><span data-en="Warm restart">复用装载</span></label>
    <label data-relay class="tick"><input id="recover" type="checkbox"><span data-en="Force NPU retry">触发一次 NPU 重试</span></label>
    <button id="defaults" class="plain" data-en="Restore defaults">恢复默认</button>
+   <div id="pixelsBox" data-motion>
+    <input type="file" id="pixelsFile" accept=".bin,application/octet-stream" hidden>
+    <button class="plain" id="readPixels" data-en="Open pixels…">读取像素文件…</button>
+    <button class="plain" id="savePixels" data-en="Save pixels ↓">导出当前像素 ↓</button>
+    <button class="plain" id="clearPixels" data-en="Use generator" hidden>换回生成器</button>
+    <span data-en="Local .bin · 1–144 clips · 4 × 16 × 16 bytes per clip · values 0–127, no labels">本地 .bin · 1–144 段 · 每段 4 × 16 × 16 字节 · 数值 0–127，不带标签</span>
+    <span id="pixelError" role="alert" hidden></span>
+   </div>
   </div>
  </section>
  <div class="strip" id="strip">
@@ -4814,7 +4826,7 @@ function timelineUI(u){
   const name=k=>typeof k==='number'?t('任务 ','Task ')+k:
     ({kernel:t('内核','Kernel'),sleep:'WFI',halt:t('结束','Halted')})[k]||'—';
   const labels=['H0','H1','H2','H3','GPU','NPU','DMA'];
-  function prepare(){
+  function prepare(start){
     const {result:a,pins}=u.data;
     stop=a.clocks.execution-1;
     events=[...a.trace.events,...a.trace.mmio.map(([at,offset,value])=>({at,kind:'mmio',hart:0,offset,value}))]
@@ -4838,6 +4850,7 @@ function timelineUI(u){
     if(!hits.length)hits=events.filter(e=>e.kind==='timer'||e.kind==='device').map(e=>e.at);
     if(!hits.length)hits=events.filter(e=>e.kind==='resume').map(e=>e.at);
     at=hits.length?hits[Math.floor(hits.length*.43)]:Math.ceil(stop/2);
+    if(Number.isInteger(start)&&start>=1&&start<=stop)at=start;
     $('zoom').value='0';$('filter').value='all';
     picture=null;
   }
@@ -5074,14 +5087,14 @@ function dashboardUI(u){
     let off=clip*16;
     for(const [i,choices] of names().entries()){
       const scores=a.scores.slice(off,off+choices.length);
-      const id=(a.predictions[clip]>>>(8*i))&255,truth=a.labels[4*clip+i];
-      const correct=id===truth,min=Math.min(...scores),scale=Math.max(1,Math.max(...scores)-min);
+      const id=(a.predictions[clip]>>>(8*i))&255,truth=a.labels?.[4*clip+i];
+      const correct=truth===undefined||id===truth,min=Math.min(...scores),scale=Math.max(1,Math.max(...scores)-min);
       const divs=Array.from(scores,(s,j)=>`<i title="${choices[j]} · ${s}" class="${id===j?(correct?'win':'win wrong'):''}" style="--size:${6+94*(s-min)/scale}%"></i>`);
       lines.push(`<div><div class="row"><span>${heads()[i]}</span>
-        <strong>${choices[id]} <b class="${correct?'':'miss'}">${correct?'✓':'×'}</b></strong></div>
+        <strong>${choices[id]} <b class="${correct?'':'miss'}">${truth===undefined?'':correct?'✓':'×'}</b></strong></div>
         <div class="logits">${divs.join('')}</div>
         ${correct?'':`<small class="miss">${t('标签','Label')} · ${choices[truth]}</small>`}</div>`);
-      details.push(`<section><h3>${heads()[i]} · ${choices[truth]}</h3>${Array.from(scores,(s,j)=>
+      details.push(`<section><h3>${heads()[i]} · ${choices[truth??id]}</h3>${Array.from(scores,(s,j)=>
         `<div class="row ${j===id?'high':''}"><span>${choices[j]}</span><code>${num(s)}</code></div>`).join('')}</section>`);
       off+=choices.length;
     }
@@ -5103,7 +5116,7 @@ function dashboardUI(u){
           <canvas id="stage${i}"></canvas><small>${data.BYTES_PER_ELEMENT===1?'INT8':'INT32'} · ${num(Math.min(...x))} … ${num(Math.max(...x))}</small></section>`;
       }).join('')}</div>`:''}
       <p>${stages.length?t('L1 和 L3 来自设备内部打包引脚，其余取自共享内存。绿色为正，橙色为负，各层独立缩放。','L1 and L3 are tapped at pack outputs. Other layers come from shared memory. Each scale is local, with positive values in green and negatives in orange.'):t('纯 CPU 模式下中间激活保留在各核私有存储中。','The CPU path retains its intermediate activations in private storage.')}</p>
-      <p>${t('下面列出全部 16 个原始分数。小标题为正确标签，着色行为预测。条形按每项的分数范围缩放。','All 16 raw scores. Headings show the labels, highlighted rows show predictions. Bars use the range within each head.')}</p>
+      <p>${!a.labels?t('无标签输入。以下是全部 16 个原始分数，着色行为预测。','Unlabeled input. Highlighted rows show predictions across all 16 scores.'):t('下面列出全部 16 个原始分数。小标题为正确标签，着色行为预测。条形按每项的分数范围缩放。','All 16 raw scores. Headings show the labels, highlighted rows show predictions. Bars use the range within each head.')}</p>
       <div id="scores">${details.join('')}</div>`;
     for(const [i,[,,data,n,w]] of stages.entries())
       raster($('stage'+i),data.subarray(n*clip,n*clip+n),w,n/w,{signed:true});
@@ -5112,7 +5125,7 @@ function dashboardUI(u){
   function motion(){
     const a=u.data.result;
     $('workTitle').innerHTML='Motion-4 <span>4 × 16 × 16</span>';
-    $('workStatus').innerHTML=`<span>${t('四项全对','All correct')}</span>${a.accuracy.joint} / ${a.count}`;
+    $('workStatus').innerHTML=!a.accuracy?t('无标签输入','Unlabeled input'):`<span>${t('四项全对','All correct')}</span>${a.accuracy.joint} / ${a.count}`;
     $('visual').innerHTML=`<div class="preview">
       <div class="input"><canvas id="video" aria-label="16 by 16 input"></canvas><div id="film">${[0,1,2,3].map(i=>
        `<button data-i="${i}" aria-label="Frame ${i+1}"><canvas></canvas></button>`).join('')}</div></div>
@@ -5120,7 +5133,7 @@ function dashboardUI(u){
       <div id="playback"><button id="play"></button><button id="prevClip" aria-label="Previous clip">‹</button>
       <span id="label"></span><button id="nextClip" aria-label="Next clip">›</button>
       <input type="range" id="pick" aria-label="Clip" min="0" max="${a.count-1}">
-      <button id="mistake">${a.accuracy.errors.length?t('下个错例','Next error'):t('看雨幕错例','Rain errors')}</button></div>`;
+      <button id="mistake" ${a.accuracy?'':'hidden'}>${a.accuracy?.errors.length?t('下个错例','Next error'):t('看雨幕错例','Rain errors')}</button></div>`;
     on('pick','input',e=>inspect(+e.target.value));
     on('prevClip','click',()=>inspect(clip-1));on('nextClip','click',()=>inspect(clip+1));
     on('play','click',()=>{playing=!playing;drawFrame()});
@@ -5129,6 +5142,7 @@ function dashboardUI(u){
       if(b){playing=false;frame=Number(b.dataset.i);drawFrame()}
     });
     on('mistake','click',()=>{
+      if(!a.accuracy)return;
       const errors=a.accuracy.errors;
       if(!errors.length)u.rain();
       else inspect(errors.find(x=>x>clip)??errors[0]);
@@ -5372,6 +5386,7 @@ function comparisonUI(u){
   const embed=window.parent!==window;
   let english=query.get('lang')==='en',worker=null,running=false,dirty=false;
   let error='',counter=0,warming=false,codeFile='',exporting=false,leaveEditor=false;
+  let pixels=null,generatedCount=144,fileRead=0,initialTick=Number(query.get('tick'));
   const tabNames=['lab','trace','bench','code'],tasks=['motion','pulse','relay','tasks'];
   const t=(a,b)=>english?b:a;
   const num=n=>Number(n).toLocaleString('en-US'),hex=(n,w=8)=>(n>>>0).toString(16).padStart(w,'0').toUpperCase();
@@ -5390,6 +5405,7 @@ function comparisonUI(u){
   const config={policy:'stream',scene:'street',order:'normal',count:144,seed:813,first:0,port:'dual',
     placement:'auto',width:3,rounds:5,recover:false,batch:16,waves:2,slice:512,fault:'',sensorSeed:81,snapshot:false,resident:false};
   function setForm(params={}){
+    setPixels(null);
     for(const [k,value] of Object.entries(config)){
       const input=$(k),next=params[k]??value;
       if(input.type==='checkbox')input.checked=next===true||next==='1';
@@ -5480,7 +5496,13 @@ function comparisonUI(u){
     $('restore').disabled=running||exporting||extras.includes(codeFile);
     $('resident').disabled=running||!!(isDevice&&$('fault').value);
     $('editor').readOnly=running||extras.includes(codeFile);
-    $('link').disabled=changed()||running||!location.href.startsWith('http');
+    const local=motion&&!!pixels;
+    $('controls').classList.toggle('fromFile',local);
+    $('count').disabled=local||running||exporting;
+    $('clearPixels').hidden=!local;
+    $('clearPixels').disabled=$('readPixels').disabled=running||exporting;
+    $('savePixels').disabled=!a?.pixels||running||dirty||exporting||!!error;
+    $('link').disabled=local||changed()||running||!location.href.startsWith('http');
     $('link').hidden=!location.href.startsWith('http');
     $('binary').disabled=$('export').disabled=$('traceSave').disabled=!a||running||dirty||exporting||!!error;
     if(a?.failure||a?.resident)$('export').disabled=true;
@@ -5493,7 +5515,8 @@ function comparisonUI(u){
       (a.resident?t(' · 复用程序与权重',' · resident image'):'')+(a.snapshot?t(' · DMA 快照',' · DMA copy'):'')+
       (u.data?.modified?t(' · 已修改',' · edited'):'')+(a.trace.cut?t(' · 事件截断',' · event log truncated'):'');
     const preview=a&&changed()&&!u.data.modified&&!dirty;
-    $('status').textContent=msg+(preview?t(' · 示例运行，编辑器仍保留修改',' · example run, edits preserved'):'');
+    $('status').textContent=(local?t('本地输入 · ','Local pixels · '):'')+msg+
+      (preview?t(' · 示例运行，编辑器仍保留修改',' · example run, edits preserved'):'');
     $('error').hidden=!error||u.page==='bench';
     $('error').textContent=error;
   }
@@ -5517,7 +5540,7 @@ function comparisonUI(u){
   function received({data}){
     if(data.kind==='result'){
       running=false;u.data=data;dirty=false;
-      trace.prepare();display.refresh(true);
+      trace.prepare(initialTick);initialTick=0;display.refresh(true);
       if(u.page==='code'&&leaveEditor)u.page='lab';
       render();
     }else if(data.kind==='progress'){
@@ -5544,8 +5567,10 @@ function comparisonUI(u){
     }
     if(u.task==='motion'){
       const mode=$('policy').value;
-      Object.assign(o,{mode,count:int('count'),scene:$('scene').value,order:$('order').value,
-        first:int('first'),seed:int('seed'),batch:int('batch'),waves:int('waves'),quantum:2048,
+      if(pixels)o.pixels=pixels;
+      else Object.assign(o,{count:int('count'),scene:$('scene').value,order:$('order').value,
+        first:int('first'),seed:int('seed')});
+      Object.assign(o,{mode,batch:int('batch'),waves:int('waves'),quantum:2048,
         resident:$('resident').checked,snapshot:mode!=='cpu'&&$('snapshot').checked});
       const f=$('fault').value;
       if(mode!=='cpu'&&f){o[f+'Budget']=1;o.expectFailure=f==='npu'?0x208:0x108}
@@ -5558,6 +5583,7 @@ function comparisonUI(u){
     return o;
   }
   function run(builtin=false,fromEditor=false){
+    fileRead++;
     leaveEditor=fromEditor;
     if(exporting)return;
     if(running){
@@ -5602,7 +5628,35 @@ function comparisonUI(u){
   for(const b of all('[data-core]'))b.onclick=()=>{
     u.cores=+b.dataset.core;change();render();
   };
-  for(const el of all('#controls input,#controls select'))el.addEventListener('input',change);
+  for(const el of all('#controls input:not([type=file]),#controls select'))el.addEventListener('input',change);
+  function setPixels(data){
+    fileRead++;
+    if(data&&!pixels)generatedCount=$('count').value||144;
+    if(data||pixels)$('count').value=data?data.length/1024:generatedCount;
+    pixels=data;
+    $('pixelError').hidden=true;
+  }
+  on('readPixels','click',()=>$('pixelsFile').click());
+  on('clearPixels','click',()=>{setPixels(null);change();render()});
+  on('savePixels','click',()=>sendDownload(new Blob([u.data.result.pixels]),'motion4.bin'));
+  on('pixelsFile','change',async e=>{
+    const file=e.target.files[0],read=++fileRead;
+    e.target.value='';
+    if(!file||running||exporting)return;
+    try{
+      if(!file.size||file.size%1024||file.size>144*1024)throw Error();
+      const data=new Uint8Array(await file.arrayBuffer());
+      if(read!==fileRead||exporting)return;
+      if(data.some(x=>x>127))throw Error();
+      setPixels(data);u.clip=0;u.errorClip=false;
+      run();
+    }catch{
+      if(read!==fileRead)return;
+      $('pixelError').hidden=false;
+      $('pixelError').textContent=t('读取失败，输入未变。请检查文件长度和像素值。',
+        'File rejected. Check the size and pixel range. The input is unchanged.');
+    }
+  });
   on('run','click',()=>run(false,u.page==='code'));on('compile','click',()=>run(false,true));
   on('defaults','click',()=>{setForm();change();render()});
   on('advanced','click',()=>expose($('details').hidden));
@@ -5632,6 +5686,7 @@ function comparisonUI(u){
       if(String(value)!==String(typeof v==='boolean'?+v:v))q.set(k,value);
     }
     if(english)q.set('lang','en');
+    if(u.page==='trace'&&u.data&&!dirty)q.set('tick',$('at').value);
     if(u.task==='motion'&&$('pick'))q.set('clip',$('pick').value);
     try{
       await navigator.clipboard.writeText(out.href);
