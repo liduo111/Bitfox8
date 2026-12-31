@@ -1,4 +1,10 @@
-# Architecture notes · V7.5
+# Architecture notes · V7.6
+
+[The M76 guide](m76.md) covers the active B32 system profile, its two-level scalar caches, atomic operations, 8 × 32 KiB shared SRAM, independent bank reads and writes, accelerator ports and external AXI512 clock bridge. The [B32 console top](../rtl/bitfox_system.v) selects this profile by default when `B32=1`. The console still boots B8 by default. The [M76 lab](https://liduo111.github.io/Bitfox8/?lab=memory&v=7.6.0) selects the single-clock M76 variant for interactive replay. Native tests also exercise asynchronous clocks.
+
+## Compatibility profile · V7.5
+
+The bare B32 subsystem keeps `M76=0` as its default so earlier labs and timing controls use the following routes.
 
 The B32 build couples one CPU to the [G7 programmable GPU](g7.md), [N75 neural processor](n75.md) and V6 graphics pipeline. B32 can issue MMIO commands while AXI4 moves input. G7 runs uploaded instructions on P6 and P7. N75 takes a descriptor at `0x40006400` and shares P1 through P4 with DMA. Each bank accepts a single 16-byte transfer per clock. N75 reassembles four independently granted stripes and retains its weights and hidden activations locally. A [contention test](../reports/n75-check.log) runs G7 and N75 concurrently with both DMA channels, two atomic clients and AXI4. The display path keeps its own memory.
 

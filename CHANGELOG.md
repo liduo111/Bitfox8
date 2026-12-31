@@ -2,6 +2,15 @@
 
 [Downloads · 下载](https://github.com/liduo111/Bitfox8/releases) · [Roadmap · 计划](ROADMAP.md)
 
+## V7.6.0 · M76 memory and interconnect / 存储与片上互连
+
+- [M76](guides/m76.md) gives the B32 top eight independently arbitrated read and write banks, multicast reads, same-row exclusion, two cache levels and atomic operations. One B32 and three extra scalar ports share 256 KiB with the accelerators. 保留 B8 默认配置和 V7.5 对照，三个额外接口用请求发生器检验未来多核共享数据的行为。
+- [Local transport](reports/m76-transfer.csv) adds a 128-byte tile port, paired DMA submission and a wide 2D copy/fill engine. 128 KiB 单向复制从 8,194 拍降至 1,027 拍。双向各传 128 KiB 用时 1,025 拍。[32 种行距](reports/m76-stride.csv)均有独立记录。
+- [External memory](rtl/bf_m76_dma.v) supports simultaneous 512-bit AXI4 reads and writes, outstanding bursts, page splitting and optional asynchronous clocks. [N75 streaming](rtl/bf_m76_flow.v) overlaps loading, computation and readback. 同一共享外存模型下，R16 矩阵任务 3,774 → 2,364 拍，2,000 张推理 7,464 → 3,972 拍。[16 组异步整机测量](reports/m76-async.csv)展示 R32 何时受带宽限制。
+- [B32 firmware](site/m76.fox2) boots eight matrix jobs and checks atomic tickets. [A second program](site/fields.fox2) interleaves odd and even RGB888 rows. [G7 schedule search](sim/m76-tune.cjs) separates resident and first-use costs. [实验台](https://liduo111.github.io/Bitfox8/?lab=memory&v=7.6.0)支持逐拍检查、点击图像追踪地址、导出轨迹和[命令行](tools/m76.cjs)回放。
+- [The bilingual report](docs/m76.html) compares 16 dual-clock runs and exports all nine CSVs. [独立 NumPy 校验](sim/numpy-check.py)复算 24 组 M76 任务和两组图像读回结果。
+- [Verification](scripts/m76.py) covers four-state simulation, native pin comparison, formal properties with negative controls and browser replay. [XC7 estimates](reports/m76-area.csv) keep R16 at 140 RAMB36 and 880 DSP48, with 22.1% more estimated logic. 本版提供 Vivado 命令行预检，实板时序、DDR 和功耗尚未测量。
+
 ## V7.5.0 · N75 neural processor / 专用神经网络处理器
 
 - [N75](guides/n75.md) adds a configurable signed INT8 array to the B32 subsystem. Packed DSP pairs, banked weights, streaming panels and two hidden buffers overlap movement, quantization and arithmetic. B32 或主机可提交单层、融合两层任务，复用权重，接收完成中断。N75 与 G7、双路 DMA、原子操作和 AXI4 通过了[并发测试](reports/n75-check.log)。

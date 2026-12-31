@@ -2,37 +2,65 @@
 
 # BITFOX 8  ·  赤狐 8
 
-**Run the same neural network on a CPU, a programmable GPU and a dedicated NPU. Follow a single prediction down to the clock.**
+**A CPU, GPU and NPU share one memory. Scrub the trace to see which one waits and what keeps it waiting.**
 
-Bitfox 8 brings two CPU architectures, hardware graphics, tensor computation, the Fox compilers and a playable racing game into one offline file.
+Bitfox 8 puts two CPU architectures, programmable graphics and compute, neural acceleration, the Fox compilers and a playable racing game into a single offline page.
 
-[**Open the N75 lab**](https://liduo111.github.io/Bitfox8/?lab=npu&v=7.5.0) · [**简体中文**](README.zh-CN.md) · [Bilingual report](https://github.com/liduo111/Bitfox8/releases/download/v7.5.0/Bitfox8-V7.5-report.html) · [64-second tour](https://github.com/liduo111/Bitfox8/releases/download/v7.5.0/Bitfox8-V7.5-tour.mp4) · [Offline HTML](https://github.com/liduo111/Bitfox8/releases/download/v7.5.0/Bitfox8-V7.5.html) · [Source and cartridges](https://github.com/liduo111/Bitfox8/releases/tag/v7.5.0)
+[**Open M76**](https://liduo111.github.io/Bitfox8/?lab=memory&v=7.6.0) · [**简体中文**](README.zh-CN.md) · [M76 report](https://liduo111.github.io/Bitfox8/m76.html?lang=en&v=7.6.0) · [N75 report](https://github.com/liduo111/Bitfox8/releases/download/v7.6.0/Bitfox8-V7.6-report.html) · [64-second tour](https://github.com/liduo111/Bitfox8/releases/download/v7.6.0/Bitfox8-V7.6-tour.mp4) · [Offline HTML](https://github.com/liduo111/Bitfox8/releases/download/v7.6.0/Bitfox8-V7.6.html) · [Source and cartridges](https://github.com/liduo111/Bitfox8/releases/tag/v7.6.0)
 
 [![Verify](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml/badge.svg)](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml)
-[![V7.5](https://img.shields.io/badge/V7.5-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v7.5.0)
+[![V7.6](https://img.shields.io/badge/V7.6-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v7.6.0)
 
-[**Decision 30**](https://liduo111.github.io/Bitfox8/?lab=fox2&decision=30&v=7.5.0) · [Inspect a DOT8](https://liduo111.github.io/Bitfox8/?lab=fox2&break=dot&v=7.5.0) · [Matrix explorer](https://liduo111.github.io/Bitfox8/?lab=fox2&example=matrix&v=7.5.0) · [Compare seven builds](https://liduo111.github.io/Bitfox8/?lab=fox2&tab=compare&v=7.5.0) · [Play the 8-bit console](https://liduo111.github.io/Bitfox8/?v=7.5.0)
+[**Decision 30**](https://liduo111.github.io/Bitfox8/?lab=fox2&decision=30&v=7.6.0) · [Inspect a DOT8](https://liduo111.github.io/Bitfox8/?lab=fox2&break=dot&v=7.6.0) · [Matrix explorer](https://liduo111.github.io/Bitfox8/?lab=fox2&example=matrix&v=7.6.0) · [Compare seven builds](https://liduo111.github.io/Bitfox8/?lab=fox2&tab=compare&v=7.6.0) · [Play the 8-bit console](https://liduo111.github.io/Bitfox8/?v=7.6.0)
 
 </div>
 
+## V7.6 · How fast can the chips exchange data?
+
+[Start with one picture](https://liduo111.github.io/Bitfox8/?lab=memory&tab=boot&program=fields&v=7.6.0). The input stores all even scanlines first, then the odd ones. [Fox 2 firmware](site/fields.fox2) boots on B32 and programs five DMA descriptors. Each RGB row spans 477 bytes, so a single stray write could damage the padding. Click any row to follow it from input to output. The page displays the bytes read back from simulated external memory. All **15,264 pixels** match in **3,044 clocks** at the default settings.
+
+[![The two input fields, the interleaved image and the selected row in both memory layouts](docs/images/m76-fields.png)](https://liduo111.github.io/Bitfox8/?lab=memory&tab=boot&program=fields&v=7.6.0)
+
+[Run the whole machine](https://liduo111.github.io/Bitfox8/?lab=memory&tab=joint&v=7.6.0). B32, G7, N75 and five DMA engines are busy together for **607 of 9,306 clocks**. M76 divides 256 KiB into eight banks with independent read and write arbitration. In the [trace](docs/images/m76-joint.png), select **看峰值** to inspect all sixteen grants on one clock. The test checks the final contents of every bank.
+
+| Experiment | Control | M76 | Throughput gain |
+|---|---:|---:|---:|
+| [128 KiB copy](reports/m76-transfer.csv), engine clocks | 8,194 | **1,027** | 7.98× |
+| [Two descriptors, 64-byte stride](reports/m76-stride.csv), legacy fabric vs paired M76 | 519 | **138** | 3.76× |
+| [128³ INT8 matrix](reports/m76-workloads.csv), R16 sequential vs overlapped external I/O | 3,774 | **2,364** | 1.60× |
+| [2,000 digit images](reports/m76-workloads.csv), same R16 comparison | 7,464 | **3,972** | 1.88× |
+
+The last two rows include input, execution and full output after setup, with one shared 64 B/clock memory model and 24 clocks of latency. The [duplex test](https://liduo111.github.io/Bitfox8/?lab=memory&tab=copy&path=tile&v=7.6.0) moves 128 KiB **each way** in 1,025 clocks, or **255.75 B/clock** combined on chip. The mixed workload averages 44.50 B/clock in bank grants. [Check the original G7 kernel and its tuned replacements](https://liduo111.github.io/Bitfox8/?lab=memory&tab=gpu&v=7.6.0) for an example where a wider memory system alone costs 14 clocks.
+
+**Should you double the NPU?** [Vary the memory clock](https://liduo111.github.io/Bitfox8/?lab=memory&tab=bench&v=7.6.0). In the eight-job firmware test, R32 wins at the fastest shared interface. At the slowest, R16 finishes **153 clocks earlier**. [XC7 synthesis](reports/m76-area.csv) estimates 167,869 logic cells for the R16 subsystem, up 22.1% from the compatibility build, with the same 140 RAMB36 and 880 DSP48 blocks. The simulation runs one B32 core. [Three additional scalar ports](https://liduo111.github.io/Bitfox8/?lab=memory&tab=cache&v=7.6.0) exercise cache invalidation and atomics with generated requests. Board timing, external DRAM and power remain unmeasured.
+
+[Memory architecture and reproduction](guides/m76.md) · [Verilog](rtl/bf_m76_grid.v) · [Download the memory kit](https://github.com/liduo111/Bitfox8/releases/download/v7.6.0/Bitfox8-V7.6-memory.zip) · [Independent replay](reports/m76-native.log) · [NumPy checker](https://github.com/liduo111/Bitfox8/releases/download/v7.6.0/Bitfox8-V7.6-numpy.zip) · [Formal checks](reports/m76-proof.log)
+
+```sh
+node tools/m76.cjs boot --program fields
+node tools/m76.cjs flow --task 2000 --rows 32 --duplex true
+```
+
+The N75 lab below retains the V7.5 memory path so you can reproduce the earlier processor comparison.
+
 ## V7.5 · Which processor should run this network?
 
-[Draw a digit](https://liduo111.github.io/Bitfox8/?lab=npu&task=draw&v=7.5.0) or [explore 2,000 test images](https://liduo111.github.io/Bitfox8/?lab=npu&v=7.5.0). Inspect the 24 hidden activations and ten scores, then jump to any of the 16 mistakes. The three processors agree on every prediction. In the large tests the page runs G7 and N75 on demand and shows the verified B32 recording. Press **重测 B32** to replay the long CPU program. Small tests run all three.
+[Draw a digit](https://liduo111.github.io/Bitfox8/?lab=npu&task=draw&v=7.6.0) or [explore 2,000 test images](https://liduo111.github.io/Bitfox8/?lab=npu&v=7.6.0). Inspect the 24 hidden activations and ten scores, then jump to any of the 16 mistakes. The three processors agree on every prediction. In the large tests the page runs G7 and N75 on demand and shows the verified B32 recording. Press **重测 B32** to replay the long CPU program. Small tests run all three.
 
-[![The N75 lab compares the CPU, GPU and NPU on identical digit images and exposes the hardware issue trace](docs/images/n75-digits.png)](https://liduo111.github.io/Bitfox8/?lab=npu&v=7.5.0)
+[![The N75 lab compares the CPU, GPU and NPU on identical digit images and exposes the hardware issue trace](docs/images/n75-digits.png)](https://liduo111.github.io/Bitfox8/?lab=npu&v=7.6.0)
 
 | INT8 work, first run | B32 CPU | G7 GPU | N75 R16 | N75 vs G7 | N75 vs B32 |
 |---|---:|---:|---:|---:|---:|
-| [128 × 128 × 128 matrix](https://liduo111.github.io/Bitfox8/?lab=npu&task=matrix&v=7.5.0), core clocks | 2,431,761 | 8,799 | **2,141** | **4.11×** | 1,135.81× |
+| [128 × 128 × 128 matrix](https://liduo111.github.io/Bitfox8/?lab=npu&task=matrix&v=7.6.0), core clocks | 2,431,761 | 8,799 | **2,141** | **4.11×** | 1,135.81× |
 | Matrix with I/O | 2,438,005 | 15,016 | **8,356** | **1.80×** | 291.77× |
 | 2,000 images, 64 → 24 → 10, core clocks | 9,444,390 | 30,142 | **3,836** | **7.86×** | 2,462.04× |
 | Images with I/O | 9,460,655 | 44,411 | **18,104** | **2.45×** | 522.57× |
 
 All timings are simulated clock counts. Core time includes internal transfers and first weight load. I/O adds AXI input, launch, completion and output. [The full table](reports/n75.csv) also counts cold setup and resident weights separately. G7 uses the fastest measured wave count for each workload. All 16,384 matrix words, 48,000 hidden bytes, 20,000 scores and 2,000 labels match. The model gets **1,984 / 2,000** synthetic images right.
 
-[Choose a batch under a latency budget](https://liduo111.github.io/Bitfox8/n75-batch.html?lang=en&v=7.5.0). Across [150 measured sizes](reports/n75-batch.csv), a 1,000-clock budget admits **97 images** on a first submission or **118** with resident weights. The result includes transfers. At 22–25 images, streaming costs three extra clocks. From 29 onward it helps at every measured point.
+[Choose a batch under a latency budget](https://liduo111.github.io/Bitfox8/n75-batch.html?lang=en&v=7.6.0). Across [150 measured sizes](reports/n75-batch.csv), a 1,000-clock budget admits **97 images** on a first submission or **118** with resident weights. The result includes transfers. At 22–25 images, streaming costs three extra clocks. From 29 onward it helps at every measured point.
 
-[Watch the host read while the NPU computes](https://liduo111.github.io/Bitfox8/?lab=npu&tab=io&v=7.5.0). A separate N75-only scheduling experiment drains completed rows early. Competition slows the core, yet the last result arrives sooner. Matrix time including transfers falls from 8,356 to **6,706** clocks and batch inference from 18,104 to **14,859**. The main table keeps sequential downloads on all three processors.
+[Watch the host read while the NPU computes](https://liduo111.github.io/Bitfox8/?lab=npu&tab=io&v=7.6.0). A separate N75-only scheduling experiment drains completed rows early. Competition slows the core, yet the last result arrives sooner. Matrix time including transfers falls from 8,356 to **6,706** clocks and batch inference from 18,104 to **14,859**. The main table keeps sequential downloads on all three processors.
 
 | XC7 mapping, isolated module | DSP48 | RAMB36 | Estimated logic cells | Useful MAC / clock / DSP, batch |
 |---|---:|---:|---:|---:|
@@ -42,23 +70,23 @@ All timings are simulated clock counts. Core time includes internal transfers an
 | **N75 R16** | **512** | **8** | **32,707** | **1.809** |
 | N75 R32 | 1,024 | 8 | 56,063 | 0.969 |
 
-[Explore four builds](https://liduo111.github.io/Bitfox8/?lab=npu&tab=area&v=7.5.0). R16 leads in useful MACs per thousand estimated logic cells on both tests. It issues up to **1,024 signed INT8 MACs per clock** and sustains 95.66% of peak on the matrix, 90.43% on the batch and 1.93% on a single image. R32 reaches the matrix memory traffic floor of 1,536 cycles. The full B32 subsystem with R16, G7, DMA and memory maps to 880 DSPs and 140 RAMB36 blocks. These are synthesis estimates. Board timing, power and placement remain open.
+[Explore four builds](https://liduo111.github.io/Bitfox8/?lab=npu&tab=area&v=7.6.0). R16 leads in useful MACs per thousand estimated logic cells on both tests. It issues up to **1,024 signed INT8 MACs per clock** and sustains 95.66% of peak on the matrix, 90.43% on the batch and 1.93% on a single image. R32 reaches the matrix memory traffic floor of 1,536 cycles. The full B32 subsystem with R16, G7, DMA and memory maps to 880 DSPs and 140 RAMB36 blocks. These are synthesis estimates. Board timing, power and placement remain open.
 
-[Compare four Icarus traces on one clock axis](https://liduo111.github.io/Bitfox8/?lab=npu&tab=waves&v=7.5.0) or [download the VCDs](https://github.com/liduo111/Bitfox8/releases/download/v7.5.0/Bitfox8-V7.5-waves.zip). R32 spends 3,531 of 3,578 batch clocks transferring data. Doubling DSPs from R16 raises throughput by only 7.2% on this batch.
+[Compare four Icarus traces on one clock axis](https://liduo111.github.io/Bitfox8/?lab=npu&tab=waves&v=7.6.0) or [download the VCDs](https://github.com/liduo111/Bitfox8/releases/download/v7.6.0/Bitfox8-V7.6-waves.zip). R32 spends 3,531 of 3,578 batch clocks transferring data. Doubling DSPs from R16 raises throughput by only 7.2% on this batch.
 
-[Program a custom layer](https://liduo111.github.io/Bitfox8/?lab=npu&tab=custom&v=7.5.0) · [N75 guide](guides/n75.md) · [NPU SDK](https://github.com/liduo111/Bitfox8/releases/download/v7.5.0/Bitfox8-V7.5-npu.zip) · [B32 driver](site/n75.fox2) · [Convolution](examples/n75-conv.json) · [Area and efficiency](reports/n75-devices.csv) · [Scale sweep](reports/n75-scale.csv) · [Raw XC7 results](reports/xc7-npu.txt)
+[Program a custom layer](https://liduo111.github.io/Bitfox8/?lab=npu&tab=custom&v=7.6.0) · [N75 guide](guides/n75.md) · [NPU SDK](https://github.com/liduo111/Bitfox8/releases/download/v7.6.0/Bitfox8-V7.6-npu.zip) · [B32 driver](site/n75.fox2) · [Convolution](examples/n75-conv.json) · [Area and efficiency](reports/n75-devices.csv) · [Scale sweep](reports/n75-scale.csv) · [Raw XC7 results](reports/xc7-npu.txt)
 
 ### A frame from our own racing game
 
-[Open the race vision experiment](https://liduo111.github.io/Bitfox8/?lab=npu&tab=vision&v=7.5.0). Pick a car or a lane marker, inspect nine RGB contributions behind one pixel, then edit a 3 × 3 filter. B8 drives the game, V6 renders the scene and the host resizes and arranges the pixels. N75 computes eight feature maps. Packing six overlapping windows into one row cuts the 80 × 60 run from **40,099 to 13,389** device clocks including setup and transfers. All 38,400 outputs match the single-window layout and an independent reference. [Read the measurements](reports/n75-vision.log).
+[Open the race vision experiment](https://liduo111.github.io/Bitfox8/?lab=npu&tab=vision&v=7.6.0). Pick a car or a lane marker, inspect nine RGB contributions behind one pixel, then edit a 3 × 3 filter. B8 drives the game, V6 renders the scene and the host resizes and arranges the pixels. N75 computes eight feature maps. Packing six overlapping windows into one row cuts the 80 × 60 run from **40,099 to 13,389** device clocks including setup and transfers. All 38,400 outputs match the single-window layout and an independent reference. [Read the measurements](reports/n75-vision.log).
 
-[![B8 and V6 render the scene, while N75 computes signed edge responses across eight channels](docs/images/n75-vision.png)](https://liduo111.github.io/Bitfox8/?lab=npu&tab=vision&v=7.5.0)
+[![B8 and V6 render the scene, while N75 computes signed edge responses across eight channels](docs/images/n75-vision.png)](https://liduo111.github.io/Bitfox8/?lab=npu&tab=vision&v=7.6.0)
 
 ## V7.4 · Where did the 384,000 bytes go?
 
-[Inspect a misclassified digit](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=classify&tab=profile&v=7.5.0) and compare all ten scores. FoxNN feeds 24 hidden activations per image directly to the next matrix operation. Across 2,000 synthetic images this removes one 192,000-byte write and one read. The exact same 20,000 logits produce the same 1,984 correct predictions.
+[Inspect a misclassified digit](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=classify&tab=profile&v=7.6.0) and compare all ten scores. FoxNN feeds 24 hidden activations per image directly to the next matrix operation. Across 2,000 synthetic images this removes one 192,000-byte write and one read. The exact same 20,000 logits produce the same 1,984 correct predictions.
 
-[![A misclassified digit, ten scores, execution timeline and Fox source hotspots](docs/images/foxnn-profile.png)](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=classify&tab=profile&v=7.5.0)
+[![A misclassified digit, ten scores, execution timeline and Fox source hotspots](docs/images/foxnn-profile.png)](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=classify&tab=profile&v=7.6.0)
 
 | Four-wave classifier | G7 clocks | With transfers | Cold start | Shared-memory traffic |
 |---|---:|---:|---:|---:|
@@ -69,48 +97,48 @@ Using the same input bytes and the same readback layout, the B32 DOT8 program ta
 
 The fused path takes **17.1% fewer core clocks** than the [already fused V7.1 program](reports/fox3.csv) at 36,346 clocks. The separate control above isolates the effect of intermediate storage inside one launch. The profiler counts every clock and connects hot instructions to editable source.
 
-[Try a different matrix shape](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=dense&tab=profile&v=7.5.0) and time each FoxBLAS schedule, or [have B32 dispatch a BF16 network twice](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=mlp&tab=profile&v=7.5.0). Three waves win the FP16 dense example. Four win the BF16 network. Download the Fox, G7 and B32 programs and replay them offline.
+[Try a different matrix shape](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=dense&tab=profile&v=7.6.0) and time each FoxBLAS schedule, or [have B32 dispatch a BF16 network twice](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=mlp&tab=profile&v=7.6.0). Three waves win the FP16 dense example. Four win the BF16 network. Download the Fox, G7 and B32 programs and replay them offline.
 
-[API and examples](guides/libraries.md) · [All kernels](reports/libraries.csv) · [12 tuning trials](reports/library-tuning.csv) · [B32 dispatch](reports/library-host.csv) · [XC7 estimate](reports/xc7-libraries.txt) · [Offline SDK](https://github.com/liduo111/Bitfox8/releases/download/v7.5.0/Bitfox8-V7.5-fox-compute.zip)
+[API and examples](guides/libraries.md) · [All kernels](reports/libraries.csv) · [12 tuning trials](reports/library-tuning.csv) · [B32 dispatch](reports/library-host.csv) · [XC7 estimate](reports/xc7-libraries.txt) · [Offline SDK](https://github.com/liduo111/Bitfox8/releases/download/v7.6.0/Bitfox8-V7.6-fox-compute.zip)
 
 ## V7.3 · One matrix, two storage formats
 
-Run the same input through [FP16](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=mixed&tab=profile&v=7.5.0) and [BF16](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=bfloat&tab=profile&v=7.5.0). Click any cell to compare GPU readback with an original-input double-precision reference, then switch to the signed error map. Both programs keep the accumulator in FP32 through 2,097,152 fused multiply-adds. Three waves reach **98.81%** matrix pipeline utilization in 132,653 core clocks or 140,929 clocks including transfers.
+Run the same input through [FP16](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=mixed&tab=profile&v=7.6.0) and [BF16](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=bfloat&tab=profile&v=7.6.0). Click any cell to compare GPU readback with an original-input double-precision reference, then switch to the signed error map. Both programs keep the accumulator in FP32 through 2,097,152 fused multiply-adds. Three waves reach **98.81%** matrix pipeline utilization in 132,653 core clocks or 140,929 clocks including transfers.
 
-[![Mixed matrix and signed error map](docs/images/mixed-error.png)](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=mixed&tab=profile&v=7.5.0)
+[![Mixed matrix and signed error map](docs/images/mixed-error.png)](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=mixed&tab=profile&v=7.6.0)
 
 [Mixed precision guide](guides/mixed.md) · [Measurements](reports/mixed.csv) · [Fox source](site/mixed.fox3) · [Resource estimates](reports/xc7-mixed.txt)
 
 ## V7.2 · Two answers to one expression
 
-Select the first output in the [FP32 experiment](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=float&tab=profile&v=7.5.0). Separate multiplication and addition return zero. A single rounding preserves 2⁻⁴⁶. Both programs execute on G7. In the [degree-five polynomial](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=polynomial&tab=profile&v=7.5.0), fusion reduces core time from 336 clocks to 256 for 256 inputs.
+Select the first output in the [FP32 experiment](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=float&tab=profile&v=7.6.0). Separate multiplication and addition return zero. A single rounding preserves 2⁻⁴⁶. Both programs execute on G7. In the [degree-five polynomial](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=polynomial&tab=profile&v=7.6.0), fusion reduces core time from 336 clocks to 256 for 256 inputs.
 
-[![FP32 output bits and measured hardware clocks](docs/images/fp32-fma.png)](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=float&tab=profile&v=7.5.0)
+[![FP32 output bits and measured hardware clocks](docs/images/fp32-fma.png)](https://liduo111.github.io/Bitfox8/?lab=compute&kernel=float&tab=profile&v=7.6.0)
 
 [FP32 contract and tests](guides/fp32.md) · [Measurements](reports/fp32.csv) · [Four-stage pipeline](rtl/bf_g7_fp_lane.v) · [Area estimates](reports/xc7-fp32.txt)
 
 ## V7.1 · Write GPU kernels in Fox
 
-Edit a kernel in [Fox Compute](https://liduo111.github.io/Bitfox8/?lab=compute&v=7.5.0), click a machine instruction to find its source, inspect any captured 64-lane writeback or watch B32 submit a second job to a resident kernel. The workbench runs compiled and handwritten images on the same Verilog-derived model.
+Edit a kernel in [Fox Compute](https://liduo111.github.io/Bitfox8/?lab=compute&v=7.6.0), click a machine instruction to find its source, inspect any captured 64-lane writeback or watch B32 submit a second job to a resident kernel. The workbench runs compiled and handwritten images on the same Verilog-derived model.
 
-[![Fox 3 source, matrix and linked G7 instructions](docs/images/fox3-panels.png)](https://liduo111.github.io/Bitfox8/?lab=compute&v=7.5.0)
+[![Fox 3 source, matrix and linked G7 instructions](docs/images/fox3-panels.png)](https://liduo111.github.io/Bitfox8/?lab=compute&v=7.6.0)
 
 With four waves, 2,000 synthetic digits take 36,346 core clocks in Fox versus 37,555 in assembly. The 128³ product saves three core clocks but adds 285 clocks when program loading counts. Inspect [25 pairwise comparisons](reports/fox3-bench.log) and [16 independent Verilator runs](reports/fox3-native.csv).
 
-[Programming guide](guides/fox3.md) · [B32 dispatch](site/dispatch.fox3) · [Download SDK](https://github.com/liduo111/Bitfox8/releases/download/v7.5.0/Bitfox8-V7.5-fox-compute.zip) · [Cycle breakdown](reports/fox3.csv)
+[Programming guide](guides/fox3.md) · [B32 dispatch](site/dispatch.fox3) · [Download SDK](https://github.com/liduo111/Bitfox8/releases/download/v7.6.0/Bitfox8-V7.6-fox-compute.zip) · [Cycle breakdown](reports/fox3.csv)
 
 ## V7.0 · Follow a dot product from instruction to writeback
 
-[Open the G7 lab](https://liduo111.github.io/Bitfox8/?lab=g7&mode=matrix&v=7.5.0) and click a square in the result. The timeline jumps to the clock when **64 signed results** appeared together. Try one resident wave, then four. The multipliers stay the same. More work can issue while another wave waits for data.
+[Open the G7 lab](https://liduo111.github.io/Bitfox8/?lab=g7&mode=matrix&v=7.6.0) and click a square in the result. The timeline jumps to the clock when **64 signed results** appeared together. Try one resident wave, then four. The multipliers stay the same. More work can issue while another wave waits for data.
 
-[![Interactive G7 timeline, 128 by 128 output and a 64-lane register write](docs/images/g7-matrix.png)](https://liduo111.github.io/Bitfox8/?lab=g7&mode=matrix&v=7.5.0)
+[![Interactive G7 timeline, 128 by 128 output and a 64-lane register write](docs/images/g7-matrix.png)](https://liduo111.github.io/Bitfox8/?lab=g7&mode=matrix&v=7.6.0)
 
 | Same input and result format | B32 execution | G7 execution | B32 with I/O | G7 with I/O | Speedup with I/O |
 |---|---:|---:|---:|---:|---:|
-| [128 × 128 INT8 matrix product](https://liduo111.github.io/Bitfox8/?lab=g7&mode=matrix&v=7.5.0) | 2,431,761 | 8,802 | 2,438,005 | 15,019 | **162.33×** |
-| [One digit](https://liduo111.github.io/Bitfox8/?lab=g7&mode=digits&batch=1&v=7.5.0) | 5,112 | 397 | 5,254 | 542 | **9.69×** |
-| [Ten digits](https://liduo111.github.io/Bitfox8/?lab=g7&mode=digits&v=7.5.0) | 47,610 | 593 | 47,824 | 800 | **59.78×** |
-| [2,000 synthetic test images](https://liduo111.github.io/Bitfox8/?lab=g7&mode=digits&batch=2000&v=7.5.0) | 9,444,390 | 37,555 | 9,460,655 | 51,824 | **182.55×** |
+| [128 × 128 INT8 matrix product](https://liduo111.github.io/Bitfox8/?lab=g7&mode=matrix&v=7.6.0) | 2,431,761 | 8,802 | 2,438,005 | 15,019 | **162.33×** |
+| [One digit](https://liduo111.github.io/Bitfox8/?lab=g7&mode=digits&batch=1&v=7.6.0) | 5,112 | 397 | 5,254 | 542 | **9.69×** |
+| [Ten digits](https://liduo111.github.io/Bitfox8/?lab=g7&mode=digits&v=7.6.0) | 47,610 | 593 | 47,824 | 800 | **59.78×** |
+| [2,000 synthetic test images](https://liduo111.github.io/Bitfox8/?lab=g7&mode=digits&batch=2000&v=7.6.0) | 9,444,390 | 37,555 | 9,460,655 | 51,824 | **182.55×** |
 
 These are **simulated clock counts** at equal frequency. I/O covers input, submission through completion and readback. Program loading is separate. Choose **含装载** to include it. The CPU controls are the existing Fox 2 programs using packed DOT8. The GPU runs [hand-written kernels](site/panels.g7). The initial CPU numbers come from the checked replay. **重跑 B32** runs the CPU locally and compares its output with the GPU's. [All 24 configurations](reports/g7-timings.csv) matched an [independent Verilator run](reports/nativeg7-test.log).
 
@@ -118,7 +146,7 @@ These are **simulated clock counts** at equal frequency. I/O covers input, submi
 
 **Why does the gap grow with the batch?** One wave can process eight images. A single image still pays for loading the weights and leaves most rows unused. On 2,000 images, four waves reuse the weights and keep the next work ready. All 48,000 hidden activations and 20,000 scores agree with B32. The model gets 1,984 labels right. Select **看错例** to inspect the other sixteen.
 
-| [Neural inference](https://liduo111.github.io/Bitfox8/?lab=g7&mode=digits&v=7.5.0) | [Integer fractals](https://liduo111.github.io/Bitfox8/?lab=g7&mode=fractal&width=256&v=7.5.0) |
+| [Neural inference](https://liduo111.github.io/Bitfox8/?lab=g7&mode=digits&v=7.6.0) | [Integer fractals](https://liduo111.github.io/Bitfox8/?lab=g7&mode=fractal&width=256&v=7.6.0) |
 |---|---|
 | ![One prediction and the hidden layer](docs/images/g7-digits.png) | ![Julia pixels returned by G7](docs/images/g7-julia.png) |
 | Read individual activations, inspect all ten scores and export the batch. | Four waves claim work with atomic adds. G7 computes iterations and RGB with ordinary integer instructions. |
@@ -129,22 +157,22 @@ The [B32 build](rtl/bf_b32_soc.v) has one CPU, a [64-lane compute GPU](rtl/bf_g7
 
 A [full-system test](reports/native32-g7.log) runs the neural racer, G7, DMA and two native clients together. The captures with G7 active and idle agree on [921,600 pixels and 2,400 audio samples](reports/b32-g7.log). These V7.0 measurements use the original integer pipeline. See the [FP32 measurements](guides/fp32.md) for the floating extension. There is no CUDA binary compatibility or measured FPGA clock. The [area report](reports/xc7-blocks.txt) maps G7 alone to an estimated 64,581 logic cells, 324 DSP48E1 and 32 RAMB36E1.
 
-[Edit a kernel](https://liduo111.github.io/Bitfox8/?lab=g7&mode=code&v=7.5.0) · [Launch from Fox](https://liduo111.github.io/Bitfox8/?lab=fox2&example=dispatch&v=7.5.0) · [ISA and measurements](guides/g7.md) · [CLI](tools/g7.cjs) · [Experiment kit and Python verifier](https://github.com/liduo111/Bitfox8/releases/download/v7.0.0/Bitfox8-V7.0-compute.zip)
+[Edit a kernel](https://liduo111.github.io/Bitfox8/?lab=g7&mode=code&v=7.6.0) · [Launch from Fox](https://liduo111.github.io/Bitfox8/?lab=fox2&example=dispatch&v=7.6.0) · [ISA and measurements](guides/g7.md) · [CLI](tools/g7.cjs) · [Experiment kit and Python verifier](https://github.com/liduo111/Bitfox8/releases/download/v7.0.0/Bitfox8-V7.0-compute.zip)
 
 ## V6.9 · One address change puts four memory banks to work
 
-[Copy 4 KiB with two DMA channels](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&pitch=64&v=7.5.0). Start at a **64 B** row pitch. Four requesters compete for bank 0 while three banks sit idle. Select **80 B** and each new row starts one bank further along. The same 512 reads and writes now split evenly across all four banks. Time from submission through the last completion poll drops from **519 to 138 clocks**. Scrub the trace to inspect each address, grant and retry.
+[Copy 4 KiB with two DMA channels](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&pitch=64&v=7.6.0). Start at a **64 B** row pitch. Four requesters compete for bank 0 while three banks sit idle. Select **80 B** and each new row starts one bank further along. The same 512 reads and writes now split evenly across all four banks. Time from submission through the last completion poll drops from **519 to 138 clocks**. Scrub the trace to inspect each address, grant and retry.
 
-[![Four simultaneous bank transfers in the cycle inspector](docs/images/soc-banks.png)](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&v=7.5.0)
+[![Four simultaneous bank transfers in the cycle inspector](docs/images/soc-banks.png)](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&v=7.6.0)
 
 **How does a single B32 process six times its local memory capacity?** Two 128 × 128 INT8 inputs and an INT32 output occupy 96 KiB. The 256 KiB shared region holds the complete tensors. B32 claims a stripe of rows and queues the next input while it computes the current tile. Each completed 16 × 32 block goes back to its place in shared RAM, lighting up the corresponding part of the heatmap.
 
 | Experiment | What you can verify |
 |---|---|
-| [Compare copies](https://liduo111.github.io/Bitfox8/?lab=soc&mode=copy&v=7.5.0) | A 1 KiB copy takes 93 clocks including configuration and polling, down from 1,551. Including upload, acknowledgement and readback, 3,093 becomes 247. |
-| [Claim tickets](https://liduo111.github.io/Bitfox8/?lab=soc&mode=tickets&v=7.5.0) | Two test clients obtain 64 distinct tickets from one counter. Two independent counters finish faster and each starts at zero. |
-| [Step the tiles](https://liduo111.github.io/Bitfox8/?lab=soc&mode=matrix&v=7.5.0) · [Edit the source](https://liduo111.github.io/Bitfox8/?lab=fox2&example=tiles&v=7.5.0) | 524,288 DOT8 instructions and 2,431,761 CPU clocks. An [independent Verilator run](reports/nativemem-test.log) checked all 16,384 INT32 outputs. |
-| [Classify a batch](https://liduo111.github.io/Bitfox8/?lab=soc&mode=digits&v=7.5.0) | Upload weights and ten inputs once, execute and read back in 47,824 clocks. A separate run checked 48,000 activations and 20,000 scores on 2,000 synthetic examples. |
+| [Compare copies](https://liduo111.github.io/Bitfox8/?lab=soc&mode=copy&v=7.6.0) | A 1 KiB copy takes 93 clocks including configuration and polling, down from 1,551. Including upload, acknowledgement and readback, 3,093 becomes 247. |
+| [Claim tickets](https://liduo111.github.io/Bitfox8/?lab=soc&mode=tickets&v=7.6.0) | Two test clients obtain 64 distinct tickets from one counter. Two independent counters finish faster and each starts at zero. |
+| [Step the tiles](https://liduo111.github.io/Bitfox8/?lab=soc&mode=matrix&v=7.6.0) · [Edit the source](https://liduo111.github.io/Bitfox8/?lab=fox2&example=tiles&v=7.6.0) | 524,288 DOT8 instructions and 2,431,761 CPU clocks. An [independent Verilator run](reports/nativemem-test.log) checked all 16,384 INT32 outputs. |
+| [Classify a batch](https://liduo111.github.io/Bitfox8/?lab=soc&mode=digits&v=7.6.0) | Upload weights and ten inputs once, execute and read back in 47,824 clocks. A separate run checked 48,000 activations and 20,000 scores on 2,000 synthetic examples. |
 
 Computing a full 128-term reduction removes the work of merging four partial sums. This accounts for most of the matrix gain. Prefetch saves another 5,328 clocks in this layout. With 32 × 32 × 32 tiles it **costs** 96 clocks. See [all four runs](generated/fabric.json).
 
@@ -156,7 +184,7 @@ The [top level](rtl/bitfox_system.v) selects a single-core B8 or B32. The SoC la
 
 ## V6.8 · Draw a digit for the processor
 
-[Open the sketchpad](https://liduo111.github.io/Bitfox8/?lab=fox2&example=digits&sample=3&v=7.5.0), draw a 7 over the sample and press **识别**. The browser streams 64 grayscale values through six input bits. [Fox code](site/digits.fox2) compiled to BFX2 runs a 64 → 24 → 10 INT8 network on the [B32 CPU](rtl/bitfox32.v). Inspect the 24 hidden activations, ten signed scores and register writes.
+[Open the sketchpad](https://liduo111.github.io/Bitfox8/?lab=fox2&example=digits&sample=3&v=7.6.0), draw a 7 over the sample and press **识别**. The browser streams 64 grayscale values through six input bits. [Fox code](site/digits.fox2) compiled to BFX2 runs a 64 → 24 → 10 INT8 network on the [B32 CPU](rtl/bitfox32.v). Inspect the 24 hidden activations, ten signed scores and register writes.
 
 [![The B32 sketchpad with ten scores and 24 hidden activations](docs/images/runtime-preview.png)](https://github.com/liduo111/Bitfox8/releases/download/v6.8.0/Bitfox8-V6.8-demo.mp4)
 
@@ -164,10 +192,10 @@ The [training script](experiments/digits/train.py) generates 10,000 synthetic ex
 
 | Open an experiment | What to look for |
 |---|---|
-| [Dynamic matrix](https://liduo111.github.io/Bitfox8/?lab=fox2&example=buffers&phase=4&v=7.5.0) | Inspect 1,024 outputs, then free the inputs. The same CSV is still available. The kernel takes 43,219 clocks, the full program 61,032. |
-| [Heap fragmentation](https://liduo111.github.io/Bitfox8/?lab=fox2&example=heap&phase=5&v=7.5.0) | 384 bytes are free. The largest hole has 256. Go one step forward to see adjacent spaces merge. |
-| [Three tasks](https://liduo111.github.io/Bitfox8/?lab=fox2&example=signal&phase=110&v=7.5.0) | One CPU samples, filters and displays a signal at three intervals using a shared 64-byte ring buffer. |
-| [Library breakpoint](https://liduo111.github.io/Bitfox8/?lab=fox2&example=buffers&break=dot&v=7.5.0) | Step the first executed DOT8 inside `tensor.fox2` with F10. Its four signed products leave 20,863 in r8. |
+| [Dynamic matrix](https://liduo111.github.io/Bitfox8/?lab=fox2&example=buffers&phase=4&v=7.6.0) | Inspect 1,024 outputs, then free the inputs. The same CSV is still available. The kernel takes 43,219 clocks, the full program 61,032. |
+| [Heap fragmentation](https://liduo111.github.io/Bitfox8/?lab=fox2&example=heap&phase=5&v=7.6.0) | 384 bytes are free. The largest hole has 256. Go one step forward to see adjacent spaces merge. |
+| [Three tasks](https://liduo111.github.io/Bitfox8/?lab=fox2&example=signal&phase=110&v=7.6.0) | One CPU samples, filters and displays a signal at three intervals using a shared 64-byte ring buffer. |
+| [Library breakpoint](https://liduo111.github.io/Bitfox8/?lab=fox2&example=buffers&break=dot&v=7.6.0) | Step the first executed DOT8 inside `tensor.fox2` with F10. Its four signed products leave 20,863 in r8. |
 
 The [runtime](site/lib) is written in Fox. Import `memory`, `math`, `tensor` and `tasks` to use dynamic buffers, fixed point, vector and matrix operations and cooperative scheduling. Programs share the existing 16 KiB SRAM, ISA and loader. Tasks run on one core and explicitly return control to the scheduler.
 
@@ -188,7 +216,7 @@ The [neural racer](site/ridge.fox2) and [matrix product](site/matrix.fox2) use o
 
 The strongest controls use [unrolled layers](experiments/fox2/network.inc) and [four-column blocking](experiments/fox2/matrix-tiled.b32). Fox spends three extra clocks per decision. Most of the full-race gap is in initialization, driving logic and scene updates. Fast builds use 2,708 and 492 code bytes, versus 2,508 and 432 for the tuned controls. All seven paths agree on all 475 actions, 29,245,440 pixels, 380,800 audio samples and 1,024 matrix results. These are simulation results for two workloads. The timers exclude upload and rendering.
 
-[![Three heatmaps at the same kernel clock, reconstructed from B32 stores](docs/images/fox2-stores.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&example=matrix&tab=compare&v=7.5.0)
+[![Three heatmaps at the same kernel clock, reconstructed from B32 stores](docs/images/fox2-stores.png)](https://liduo111.github.io/Bitfox8/?lab=fox2&example=matrix&tab=compare&v=7.6.0)
 
 Try **性能对比 → 本机复测** to rerun the three DOT8 builds of the racer. The matrix comparison also runs a fourth build using dynamic buffers. Open the matrix, select an output cell and click a bar to expand four signed products. Change `N` from 32 to 31 and press **Ctrl + Enter** to see the fallback when alignment can no longer be proved.
 
@@ -206,7 +234,7 @@ The [race log](https://github.com/liduo111/Bitfox8/releases/download/v7.0.0/Bitf
 
 ## V6.6 · A 32-bit CPU behind the wheel
 
-On decision 30 the neural driver scores boost at **−32,812**. Truncating to signed 16 bits would turn it into **+32,724** and ask the car to accelerate. Open [the paused workbench](https://liduo111.github.io/Bitfox8/?lab=b32&decision=30&v=7.5.0) to see the full score, then click **继续**. Hold the arrow keys or the touch controls to take the wheel. Release to hand it back. The engine toggle plays audio from the RTL motor.
+On decision 30 the neural driver scores boost at **−32,812**. Truncating to signed 16 bits would turn it into **+32,724** and ask the car to accelerate. Open [the paused workbench](https://liduo111.github.io/Bitfox8/?lab=b32&decision=30&v=7.6.0) to see the full score, then click **继续**. Hold the arrow keys or the touch controls to take the wheel. Release to hand it back. The engine toggle plays audio from the RTL motor.
 
 The [2,176-byte cartridge](generated/ridge32.bfx2) contains an [assembly game](site/ridge.b32), a trained **8 → 16 → 4** network and its weights. On every driving decision the CPU reads the car state, constructs eight inputs, performs 192 signed multiply-accumulates, chooses a controller action and advances the game. It sends scene bytes to the existing GPU and issues SHOW. The [assembly replay](docs/images/b32-race.png) shows the resulting RGB565 stream and activations.
 
@@ -232,19 +260,19 @@ All four programs match on the hidden layer, scores, actions and game state. The
 
 The [system top](rtl/bitfox_system.v) selects a core at build time. Both use the shared 4 KiB scratchpad, DMA and AXI4-Lite fabric. The lab pauses the default console and opens a separate RTL simulation. The old menu and six games still run on Bitfox 8. Fox 1.0 continues to target that CPU. B32 runs bare-metal programs.
 
-1. [Stop before DOT8](https://liduo111.github.io/Bitfox8/?lab=b32&break=dot&v=7.5.0). Press **单周期** to see the wait state and **单指令** to see r3 change from −100 to 16,150 in signed mode.
-2. Try [a recursive call](https://liduo111.github.io/Bitfox8/?lab=b32&example=stack&v=7.5.0), [a timer expiring during division](https://liduo111.github.io/Bitfox8/?lab=b32&example=interrupt&v=7.5.0) or [an interrupt-driven DMA copy](https://liduo111.github.io/Bitfox8/?lab=b32&example=copy&v=7.5.0). Click a line number for a breakpoint. F10 steps, Ctrl + Enter rebuilds.
+1. [Stop before DOT8](https://liduo111.github.io/Bitfox8/?lab=b32&break=dot&v=7.6.0). Press **单周期** to see the wait state and **单指令** to see r3 change from −100 to 16,150 in signed mode.
+2. Try [a recursive call](https://liduo111.github.io/Bitfox8/?lab=b32&example=stack&v=7.6.0), [a timer expiring during division](https://liduo111.github.io/Bitfox8/?lab=b32&example=interrupt&v=7.6.0) or [an interrupt-driven DMA copy](https://liduo111.github.io/Bitfox8/?lab=b32&example=copy&v=7.6.0). Click a line number for a breakpoint. F10 steps, Ctrl + Enter rebuilds.
 3. Download [the cartridge pack](https://github.com/liduo111/Bitfox8/releases/download/v7.0.0/Bitfox8-V7.0-cartridges.zip). Open `.b32` or `.bfx2` in B32 and `.fox` or `.bfx` in Fox. Open `.fox2` in Fox 2.0. The offline HTML includes all three tools.
 
 [B32 architecture, timing and opcode table](guides/b32.md) · [Source of both byte kernels](experiments/b32/byte-kernels.cjs) · [Icarus cross-check](reports/b32-cross.log) · [Four-way replay](reports/b32-video.log) · [Resource estimates](reports/xc7-blocks.txt)
 
 ## V6.5 · Write the game, compile it and race it
 
-Open [the Fox workbench](https://liduo111.github.io/Bitfox8/?lab=fox&v=7.5.0). Change `BOOST_SPEED` on line 4 from 10 to 12, press **Ctrl + Enter**, then click **装载并运行**. Watch the speedometer climb to 360 km/h. The two programs finish first on updates 476 and 426 respectively. At 30 game updates per second, the new rule cuts race time from **15.87 to 14.20 seconds**.
+Open [the Fox workbench](https://liduo111.github.io/Bitfox8/?lab=fox&v=7.6.0). Change `BOOST_SPEED` on line 4 from 10 to 12, press **Ctrl + Enter**, then click **装载并运行**. Watch the speedometer climb to 360 km/h. The two programs finish first on updates 476 and 426 respectively. At 30 game updates per second, the new rule cuts race time from **15.87 to 14.20 seconds**.
 
-[![Ridgeline source beside a running CPU and GPU preview](docs/images/fox-editor.png)](https://liduo111.github.io/Bitfox8/?lab=fox&v=7.5.0)
+[![Ridgeline source beside a running CPU and GPU preview](docs/images/fox-editor.png)](https://liduo111.github.io/Bitfox8/?lab=fox&v=7.6.0)
 
-[300 km/h](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=load&v=7.5.0) · [360 km/h](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=turbo&v=7.5.0) · [Original assembly](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=classic&v=7.5.0) · [Compare CPU clocks](https://liduo111.github.io/Bitfox8/?lab=fox&tab=compare&v=7.5.0) · [Debug a dot product](https://liduo111.github.io/Bitfox8/?lab=fox&example=dot&v=7.5.0)
+[300 km/h](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=load&v=7.6.0) · [360 km/h](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=turbo&v=7.6.0) · [Original assembly](https://liduo111.github.io/Bitfox8/?game=ridge&cpu=classic&v=7.6.0) · [Compare CPU clocks](https://liduo111.github.io/Bitfox8/?lab=fox&tab=compare&v=7.6.0) · [Debug a dot product](https://liduo111.github.io/Bitfox8/?lab=fox&example=dot&v=7.6.0)
 
 The [Fox source](site/ridge.fox) goes through a parser, type checker and optimizer to produce [assembly](generated/ridge65.asm), a [438-byte executable](generated/ridge65.bfx) and a [source map](generated/ridge65.map.json). The host writes the new words into an inactive slot over AXI4-Lite. The circuit checks length and CRC before activating the program. No resynthesis is needed to change a game rule. Open **指令调试** to follow a statement through machine instructions, registers and private RAM.
 
@@ -258,7 +286,7 @@ The CPU retains an 8-bit data path and 16-bit instructions. Executable capacity 
 
 On V6.5 the classic, built-in Fox and uploaded Fox races match for every one of 146,227,200 pixels and 380,800 audio samples per run. Against the v6.1.0 archive, a [dashboard fix](reports/hud-diff.log) changes 014 to 270 on 16 frames. All other pixels and audio match.
 
-[Language and tutorial](guides/fox.md) · [ISA and loader](guides/isa65.md) · [Trace 222 host transfers](https://liduo111.github.io/Bitfox8/?bus=program&v=7.5.0) · [Replay evidence](reports/fox-video.log)
+[Language and tutorial](guides/fox.md) · [ISA and loader](guides/isa65.md) · [Trace 222 host transfers](https://liduo111.github.io/Bitfox8/?bus=program&v=7.6.0) · [Replay evidence](reports/fox-video.log)
 
 ## V6.1 · Ridgeline
 
@@ -310,17 +338,17 @@ Press **Enter** and a red car appears under a striped sun. A small CPU has just 
 
 Bitfox 8 lets you follow that journey in both directions. Start with a line of assembly and see its effect on the road. Start with a pixel and read the video signals that carry it. The project brings together a custom ISA, the Fox compiler, a two-pass assembler, a dual-slot program store, Verilog RTL, six games, a simulation compiler and a test bench that compares two independent execution paths.
 
-**V7.5 is a playable digital prototype.** The CPU, graphics, input and video pipeline have passed simulation. Physical FPGA timing, board wiring and monitor compatibility remain unverified.
+**V7.6 is a playable digital prototype.** The CPU, graphics, input and video pipeline have passed simulation. Physical FPGA timing, board wiring and monitor compatibility remain unverified.
 
 ## Explore the machine
 
 | What to try | What to look for |
 |---|---|
-| [N75 · Neural processor](https://liduo111.github.io/Bitfox8/?lab=npu&v=7.5.0) | Run the same tensors on B32, G7 and N75, inspect memory traffic and download B32 code. |
-| [G7 · Compute GPU](https://liduo111.github.io/Bitfox8/?lab=g7&mode=matrix&v=7.5.0) | Compare the processors, inspect writeback and edit a kernel. |
-| [SoC · Shared RAM](https://liduo111.github.io/Bitfox8/?lab=soc&v=7.5.0) | Scrub the four banks, compare copies, multiply tiles and run a batch of images. |
-| [Fox 2.0 · Compiler](https://liduo111.github.io/Bitfox8/?lab=fox2&v=7.5.0) | Follow a loop to DOT8, inspect matrix outputs and compare assembly. |
-| [B32 · Processor lab](https://liduo111.github.io/Bitfox8/?lab=b32&v=7.5.0) | Watch neural inference, step through assembly and inspect interrupt returns. |
+| [N75 · Neural processor](https://liduo111.github.io/Bitfox8/?lab=npu&v=7.6.0) | Run the same tensors on B32, G7 and N75, inspect memory traffic and download B32 code. |
+| [G7 · Compute GPU](https://liduo111.github.io/Bitfox8/?lab=g7&mode=matrix&v=7.6.0) | Compare the processors, inspect writeback and edit a kernel. |
+| [SoC · Shared RAM](https://liduo111.github.io/Bitfox8/?lab=soc&v=7.6.0) | Scrub the four banks, compare copies, multiply tiles and run a batch of images. |
+| [Fox 2.0 · Compiler](https://liduo111.github.io/Bitfox8/?lab=fox2&v=7.6.0) | Follow a loop to DOT8, inspect matrix outputs and compare assembly. |
+| [B32 · Processor lab](https://liduo111.github.io/Bitfox8/?lab=b32&v=7.6.0) | Watch neural inference, step through assembly and inspect interrupt returns. |
 | [V7.0 · Play the console](https://liduo111.github.io/Bitfox8/) | Select Ridgeline or compare renderers on the other five cartridges. |
 | [V3 · Compare renderers](https://liduo111.github.io/Bitfox8/compare/) | Pause and drag the divider across the tail lights. Canvas and the RGB565 circuit draw the same game state in different ways. |
 | [V1 · Program the CPU](https://liduo111.github.io/Bitfox8/cpu/) | Step through a program, inspect the registers or edit assembly. The original browser peripherals make experiments quick. |
@@ -464,7 +492,7 @@ These measurements describe the tested scenarios. They do not establish timing c
 
 ## Run and rebuild
 
-Download the [single HTML file](https://github.com/liduo111/Bitfox8/releases/download/v7.5.0/Bitfox8-V7.5.html) and open it locally, or clone the repository. Replaying the saved test vectors takes Python and Node.js. No FPGA tools or npm packages are needed for this check.
+Download the [single HTML file](https://github.com/liduo111/Bitfox8/releases/download/v7.6.0/Bitfox8-V7.6.html) and open it locally, or clone the repository. Replaying the saved test vectors takes Python and Node.js. No FPGA tools or npm packages are needed for this check.
 
 ~~~sh
 git clone https://github.com/liduo111/Bitfox8.git

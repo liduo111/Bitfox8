@@ -1,4 +1,6 @@
-# V7.5 · Shared memory and DMA / 共享内存与数据通路
+# V7.5 compatibility profile · Shared memory and DMA / 共享内存与数据通路
+
+For the V7.6 B32 system, see [M76](m76.md). 本页记录原四分区互连，便于复测旧实验。两个配置共用原来的地址空间和基础驱动。
 
 [实验台 / Try it](https://liduo111.github.io/Bitfox8/?lab=soc&mode=banks&pitch=64&v=7.0.0) · [原始数据 / Data kit](https://github.com/liduo111/Bitfox8/releases/download/v7.0.0/Bitfox8-V7.0-fabric.zip) · [记录 / Measurements](../generated/fabric.json) · [RTL](../rtl/bf_xmem.v) · [Fox](../site/lib/fabric.fox2)
 
