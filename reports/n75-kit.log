@@ -28,4 +28,4 @@ PASS 19 pin replay packets. B32 long runs previously measured
 PASS B32, G7 × 4, N75 × 4, 208 images in 6 batches
 PASS B32, G7 × 4, N75 × 4, 216 images in 6 batches
 PASS Bitfox8-V8.1-batch.html 150 sizes, 22752 images with repeats
-PASS Bitfox8-V8.1-npu.zip 100 files, CLI, B32, G7, N75, batch sweep, tensor plans, race vision and RTL
+PASS Bitfox8-V8.1-npu.zip 101 files, CLI, B32, G7, N75, batch sweep, tensor plans, race vision and RTL
