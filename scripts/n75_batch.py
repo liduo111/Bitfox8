@@ -21,7 +21,6 @@ def sample(sizes):
     lines = text.splitlines()
     assert lines[0] == HEADER and len(lines) == 1 + len(sizes)
     assert [int(s.split(',')[0]) for s in lines[1:]] == sizes
-    print('PASS B32, G7 × 4, N75 × 4,', sum(sizes), 'images in', len(sizes), 'batches', flush=True)
     return lines[1:]
 
 
@@ -32,6 +31,10 @@ def sweep(sizes, jobs):
         min(groups, key=lambda g: sum(g) + 40 * len(g)).append(size)
     with ThreadPoolExecutor(max_workers=jobs) as pool:
         data = [s for block in pool.map(sample, groups) for s in block]
+    # The SDK log is compared byte for byte. Report verified groups in
+    # ascending workload order regardless of worker completion order.
+    for group in sorted(groups, key=sum):
+        print('PASS B32, G7 × 4, N75 × 4,', sum(group), 'images in', len(group), 'batches', flush=True)
     return [HEADER] + sorted(data, key=lambda s: int(s.split(',')[0]))
 
 
