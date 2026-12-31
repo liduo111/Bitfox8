@@ -1,4 +1,4 @@
-// N75 batch sweep. Run at the root of the V7.5 NPU SDK or full source tree.
+// N75 batch sweep. Run at the root of the V7.6 NPU SDK or full source tree.
 const fs=require('node:fs'),assert=require('node:assert/strict');
 const get=p=>require('../'+p);
 const H=get('site/n75-host.js'),R=get('site/n75-runs.js'),G=get('site/g7-host.js');

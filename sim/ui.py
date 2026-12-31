@@ -1,7 +1,7 @@
 from playwright.sync_api import sync_playwright
 from pathlib import Path
 import sys
-target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V7.5.html'
+target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V7.6.html'
 html=target if target.startswith('https://') else Path(target).resolve().as_uri()
 with sync_playwright() as p:
     b=p.chromium.launch(channel='chrome',headless=True)
@@ -9,7 +9,7 @@ with sync_playwright() as p:
     errors=[]
     pg.on('pageerror',lambda e:errors.append(str(e)))
     pg.goto(html,timeout=60000)
-    assert pg.inner_text(".version")=="V7.5"
+    assert pg.inner_text(".version")=="V7.6"
     def snap(name):
         pg.screenshot(path='generated/'+name+'.png',full_page=True)
     def point(x,y):

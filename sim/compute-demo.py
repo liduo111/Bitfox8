@@ -9,7 +9,7 @@ import subprocess
 from playwright.sync_api import sync_playwright
 
 GEN=Path(__file__).resolve().parents[1]/'generated'
-PAGE=(GEN/'Bitfox8-V7.5.html').as_uri()+'?lab=compute&kernel=classify&tab=profile'
+PAGE=(GEN/'Bitfox8-V7.6.html').as_uri()+'?lab=compute&kernel=classify&tab=profile'
 FPS=24
 CSS="""
 #fcLab[open]{width:100vw;height:100vh;max-width:none;max-height:none;margin:0;
@@ -50,7 +50,7 @@ def record(p,pipe):
       const root=document.querySelector('#fcLab'),shell=document.createElement('div'),rail=document.createElement('div');
       shell.id='tourScreen';rail.id='tourRail';
       while(root.firstChild)shell.appendChild(root.firstChild);
-      rail.innerHTML='<div id="tourBrand">BITFOX <span>8</span> / V7.5</div><div id="tourStep"></div>'+
+      rail.innerHTML='<div id="tourBrand">BITFOX <span>8</span> / V7.6</div><div id="tourStep"></div>'+
         '<div id="tourTitle"></div><div id="tourValue"></div><div id="tourUnit"></div>'+
         '<div id="tourNote"></div><div id="tourFooter">FOX 3 · B32 + G7<br>OFFLINE RTL SIMULATION<br>01 DEVICE · 64 LOGICAL LANES</div>'+
         '<div id="tourTicks"></div>';
@@ -161,7 +161,7 @@ def main():
         ff=None
         if not opts.still:
             import imageio_ffmpeg
-            target=GEN/'Bitfox8-V7.5-compute-tour.mp4'
+            target=GEN/'Bitfox8-V7.6-compute-tour.mp4'
             ff=subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-y','-f','image2pipe',
                 '-framerate',str(FPS),'-vcodec','png','-i','pipe:0','-an','-pix_fmt','yuv420p',
                 '-c:v','libx264','-threads','3','-preset','fast','-crf','16','-movflags','+faststart',str(target)],stdin=subprocess.PIPE)

@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
-target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V7.5.html'
+target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V7.6.html'
 local=not target.startswith('https://')
 url=Path(target).resolve().as_uri() if local else target
 with sync_playwright() as pw:
@@ -36,7 +36,7 @@ with sync_playwright() as pw:
     def edit(src):
         pg.fill('#bEditor',src)
         pg.locator('#bEditor').press('Control+Enter')
-    assert pg.inner_text('.version')=='V7.5'
+    assert pg.inner_text('.version')=='V7.6'
     wait('$("#b32Lab").open&&$("#bCover").hidden')
     assert '541 / 16,384' in label('Occupancy')
     assert ev('getComputedStyle($("#bInk .bSymbol")).display==="inline"')

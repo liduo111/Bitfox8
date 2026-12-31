@@ -7,7 +7,7 @@ import subprocess
 from playwright.sync_api import sync_playwright
 
 GEN = Path(__file__).resolve().parents[1]/'generated'
-URL = (GEN/'Bitfox8-V7.5.html').as_uri()+'?lab=soc&mode=banks&pitch=64'
+URL = (GEN/'Bitfox8-V7.6.html').as_uri()+'?lab=soc&mode=banks&pitch=64'
 FPS = 24
 CSS = """
 #socLab[open]{display:grid;width:100vw;height:100vh;max-width:100vw;max-height:100vh;align-items:center;
@@ -36,7 +36,7 @@ def record(page, pipe):
     page.add_style_tag(content=CSS)
     page.evaluate("""()=>{
       const side=document.createElement('aside');
-      side.innerHTML='<div class="vID">BITFOX 8 <i>V7.5</i></div>'+
+      side.innerHTML='<div class="vID">BITFOX 8 <i>V7.6</i></div>'+
        '<div id="vSection">SoC / RTL SIMULATION</div>'+
        '<div id="vIndex"></div><div id="vHead"></div><div id="vValue"></div>'+
        '<div id="vUnit"></div><div id="vNote"></div>'+
@@ -131,7 +131,7 @@ def record(page, pipe):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--still', action='store_true')
-    movie=GEN/'Bitfox8-V7.5-soc.mp4'
+    movie=GEN/'Bitfox8-V7.6-soc.mp4'
     errors=[]
     with sync_playwright() as pw:
         browser=pw.chromium.launch(channel='chrome', headless=True, args=['--mute-audio'])

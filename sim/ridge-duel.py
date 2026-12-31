@@ -48,7 +48,7 @@ def render(folder, face):
            '-i', 'pipe:0', '-f', 's16le', '-ar', '24000', '-ac', '2', '-i', str(audio),
            '-c:v', 'libx264', '-threads', '4', '-preset', 'fast', '-crf', '15',
            '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '144k', '-movflags', '+faststart',
-           str(OUT / 'Bitfox8-V7.5-duel.mp4')]
+           str(OUT / 'Bitfox8-V7.6-duel.mp4')]
 
     @lru_cache(None)
     def font(size):
@@ -72,7 +72,7 @@ def render(folder, face):
     label(48, 40, 'BITFOX', 32)
     label(177, 40, '8', 32, ORANGE)
     label(226, 40, '云脊竞速    /    双路同步回放', 25)
-    label(753, 40, 'V7.5     ·     CPU + GPU     /     RTL 仿真', 18, MUTED)
+    label(753, 40, 'V7.6     ·     CPU + GPU     /     RTL 仿真', 18, MUTED)
     for x, color, title, subtitle in [
             (56, ORANGE, 'CPU 规则驾驶', '8 位游戏固件   /   ROM 06'),
             (744, AQUA, '神经网络驾驶', '主机计算   /   INT8   8 → 16 → 4')]:

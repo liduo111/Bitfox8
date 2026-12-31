@@ -1,5 +1,5 @@
 // Capture the R16 WebAssembly observer records. Run inside a
-// V7.5 source checkout. Only numerical checks and accepted signals are retained.
+// V7.6 source checkout. Only numerical checks and accepted signals are retained.
 const path=require('node:path'),fs=require('node:fs');
 const src=n=>path.resolve(process.cwd(),n);
 const H=require(src('site/n75-host.js')),R=require(src('site/n75-runs.js'));
