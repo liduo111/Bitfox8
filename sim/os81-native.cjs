@@ -4,6 +4,8 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
 const {create,model,OS,Net,stress}=require('./os81-fixture.cjs');
 const root=process.argv[2],rt=create(),jobs=[];
+const Relay=require('../site/relay.js'),Pulse=require('../site/pulse.js');
+const text=name=>fs.readFileSync('site/'+name,'utf8');
 const u32=a=>Buffer.from(Uint32Array.from(a).buffer);
 const bytes=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength);
 const variants=[
@@ -17,10 +19,14 @@ const variants=[
     {mode:'stream',count:85,batch:8,waves:1,scene:'shade',cores:2},
     {mode:'pipeline',count:144,scene:'rain'},{mode:'serial',count:144},
     {mode:'tasks',cores:2,quantum:2048}
-  ]:[])
+  ]:[]),
+  {mode:'pulse'}, {mode:'relay',width:3,rounds:5,retry:true},
+  ...(stress?[{mode:'relay',width:1,rounds:2,placement:'shared',quantum:128}]:[])
 ];
 for(const options of variants){
-  const {mode,cores=4}=options,task=mode==='tasks',key=task?0:Net.modes.indexOf(mode);
+  const {mode,cores=4}=options,task=mode==='tasks';
+  const engine=mode==='relay'?Relay:mode==='pulse'?Pulse:null;
+  const source=engine&&text(mode+'.fox4'),kernel=engine&&text('pulse.fox3');
   const name=mode+'-'+cores+'-'+jobs.length;
   const blocks=[];
   let hash=0x811c9dc5,n=0;
@@ -41,15 +47,23 @@ for(const options of variants){
     if(p.device_write){add(p.reg_offset);add(p.reg_value)}
     if(!(++n%128))blocks.push(hash);
   }
-  const a=rt[task?'tasks':'motion']({...options,guard:false,sample});
+  const a=engine?engine.run(rt,{...options,source,kernel,sample}):
+    rt[task?'tasks':'motion']({...options,guard:false,sample});
+  const key=task||engine?a.keys||0:Net.modes.indexOf(mode);
   if(n%128)blocks.push(hash);
   assert.equal(n+1,a.clocks.execution);
-  const program=rt.compile(task?'task':'motion',a.quantum);
-  const input=task?new Uint32Array(64):Net.input(model,rt.gpu,a.pixels,
+  const program=engine?OS.compile(source,{quantum:a.quantum}):rt.compile(task?'task':'motion',a.quantum);
+  const input=engine?engine.prepare(kernel,mode==='pulse'?81:options).input:
+    task?new Uint32Array(64):Net.input(model,rt.gpu,a.pixels,
     {...options,waves:a.waves,batch:a.batch}).words;
   const m=Net.map;
-  const results=task?[[0,a.raw]]:[[64,a.state]];
-  if(!task&&!a.failure){
+  const results=task||engine?[[0,a.raw]]:[[64,a.state]];
+  if(engine){
+    for(const offset of mode==='relay'?[81920,131072,180224]:[65536,131072,196608]){
+      const size=mode==='relay'&&offset===180224?20480:12288;
+      results.push([offset,rt.bus.read(offset,size).words]);
+    }
+  }else if(!task&&!a.failure){
     results.push([a.snapshot?m.snapshot:m.out,a.raw]);
     if(a.snapshot)results.push([m.out,a.raw]);
     if(key){
@@ -58,7 +72,7 @@ for(const options of variants){
     }
   }
   const h=[0x81345142,cores,key,a.clocks.execution,a.clocks.total,blocks.length,
-    input.length,results.length,+task,a.failure||0,a.clocks.read];
+    input.length,results.length,engine?2:+task,a.failure||0,a.clocks.read];
   const counters=a.stats.rows.flatMap(r=>[r.cycles,r.retired,r.stalls,r.redirects]);
   fs.writeFileSync(path.join(root,name+'.bin'),Buffer.concat([
     u32(h),u32(blocks),u32(counters),bytes(input),

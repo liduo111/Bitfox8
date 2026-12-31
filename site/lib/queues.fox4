@@ -1,0 +1,189 @@
+// FoxRT multi-client queues. Reserve a zeroed 4 KiB XRAM page per
+// service. Three independent pipes, one request per sender per pipe.
+// Only the broker owns device registers. Every client owns its arguments.
+// A head-of-line reservation can be preempted. The consumer sleeps until
+// the final pointer store and notification. It never skips that ticket.
+const u32 RQ_GPU=0;
+const u32 RQ_NPU=1;
+const u32 RQ_DMA=2;
+
+u32 rq_desc(u32 page, u32 device) {
+    if (device>2 || (page&0xfffc0fff)) trap();
+    return page+1024*device+256*thread_id()+64*os_id();
+}
+
+// A zero return means this client still has an unconsumed request.
+// A ticket embeds the device. The sequence wraps after 2^29 requests.
+// No more than 15 tickets can be outstanding in each 16-entry ring.
+u32 rq_prepare(u32 page, u32 device, u32 a, u32 b) {
+    u32 node=rq_desc(page,device);
+    if (shared_get(node) || shared_get(page+3584+((node>>4)&60))) return 0;
+    shared_set(node,0xffffffff);
+    shared_set(node+4,0);
+    shared_set(node+16,a);
+    shared_set(node+20,b);
+    return 1;
+}
+
+// Publish exactly one previously prepared request. No ring entry is
+// reserved until all argument words have a single, unambiguous owner.
+u32 rq_post(u32 page, u32 device, u32 c, u32 d) {
+    u32 node=rq_desc(page,device);
+    if (shared_get(node)!=0xffffffff) trap();
+    shared_set(node+24,c);
+    shared_set(node+28,d);
+    shared_set(node+32,cycles());
+    u32 ring=page+3072+128*device;
+    u32 turn=atomic_add(ring,1);
+    u32 ticket=((turn&0x1fffffff)<<2)+device+1;
+    shared_set(node,ticket);
+    u32 entry=ring+64+4*(turn&15);
+    if (shared_get(entry)) trap();
+    fence();
+    // Encode a valid pointer even when the descriptor address is zero.
+    shared_set(entry,node+1);
+    // Idle brokers advertise a specific unfilled head. If the engine
+    // already has work, its device IRQ is the next useful notification.
+    fence();
+    if (shared_get(ring+4)==turn) signal_threads(1);
+    return ticket;
+}
+
+u32 rq_ready(u32 page, u32 ticket) {
+    u32 node=rq_desc(page,(ticket-1)&3);
+    if (shared_get(node)!=ticket) trap();
+    return shared_get(node+4)==ticket;
+}
+
+u32 rq_wait(u32 page, u32 ticket) {
+    u32 node=rq_desc(page,(ticket-1)&3);
+    if (shared_get(node)!=ticket) trap();
+    while (shared_get(node+4)!=ticket) if (!os_wait(RT_IPI,RT_WATCHDOG)) trap();
+    fence();
+    u32 code=shared_get(node+8);
+    shared_set(node,0);
+    return code;
+}
+
+// Every registered client retires exactly once, after collecting all
+// its tickets. Distinct slots avoid an ABA race with early resubmission.
+void rq_done(u32 page) {
+    static for (u32 i=0;i<3;i++) if (shared_get(rq_desc(page,i))) trap();
+    u32 client=thread_id()*4+os_id();
+    if (atomic_swap(page+3584+client*4,1)) trap();
+    u32 count=atomic_add(page+3456,1)+1;
+    u32 target=shared_get(page+3472);
+    if (!target || count==target) signal_threads(1);
+}
+
+u32 rq_sequence(u32 dev) {
+    if (dev==0) return os_sequence(0);
+    if (dev==1) return os_sequence(1);
+    return os_sequence(2);
+}
+
+u32 rq_start(u32 dev, u32 node) {
+    u32 a=shared_get(node+16);
+    u32 b=shared_get(node+20);
+    u32 c=shared_get(node+24);
+    u32 d=shared_get(node+28);
+    if (!dev) {
+        rt_args(a,b,c,d);
+        return rt_gpu_start();
+    }
+    if (dev==1) {
+        rt_check(d);
+        os_store(0x434,d);
+        return rt_npu_start(a,b,c,0);
+    }
+    return rt_copy(a,b,c,d);
+}
+
+void rq_finish(u32 dev, u32 node) {
+    u32 elapsed=0;
+    u32 status=0;
+    if (!dev) {
+        status=(os_status(0)>>8)&15;
+        elapsed=os_duration(0);
+    } else if (dev==1) {
+        status=(os_status(1)>>8)&15;
+        elapsed=os_duration(1);
+    } else {
+        status=(os_status(2)>>4)&15;
+        if ((os_status(2)>>16)!=shared_get(node+28)) trap();
+        elapsed=os_duration(2);
+    }
+    shared_set(node+8,status);
+    shared_set(node+12,elapsed);
+    shared_set(node+40,cycles());
+    u32 ticket=shared_get(node);
+    fence();
+    shared_set(node+4,ticket);
+}
+
+// Call once on hart 0 after configuring G7 and N75. Width limits
+// outstanding hardware commands across all engines. The cursor rotates
+// even at width 1. A sleeping broker wakes on any producer or device IRQ.
+void rq_serve(u32 page, u32 clients, u32 width) {
+    if (thread_id() || !clients || clients>15 || !width || width>3) trap();
+    if (page&0xfffc0fff) trap();
+    u32 active[3];
+    u32 token[3];
+    u32 head[3];
+    for (u32 i=0;i<3;i++) {
+        active[i]=0;
+        head[i]=0;
+        token[i]=0;
+    }
+    shared_set(page+3472,clients);
+    u32 live=0;
+    u32 cursor=0;
+    while (shared_get(page+3456)!=clients) {
+        u32 wake=0;
+        for (u32 dev=0;dev<3;dev++) {
+            u32 slot=active[dev];
+            if (slot && rq_sequence(dev)==token[dev]) {
+                u32 node=slot-1;
+                rq_finish(dev,node);
+                active[dev]=0;
+                live--;
+                wake|=1<<((node>>8)&3);
+            }
+        }
+        u32 dev=cursor;
+        for (u32 k=0;k<3 && live<width;k++) {
+            u32 ring=page+3072+128*dev;
+            if (!active[dev]) {
+                u32 turn=head[dev];
+                u32 entry=ring+64+4*(turn&15);
+                // Arm before probing. The producer either sees the arm
+                // or its pointer is already visible to this probe.
+                shared_set(ring+4,turn);
+                fence();
+                u32 ptr=shared_get(entry);
+                if (ptr) {
+                    fence();
+                    u32 node=ptr-1;
+                    if ((node&0xfffffc3f)!=page+1024*dev) trap();
+                    if (shared_get(node)!=((turn&0x1fffffff)<<2)+dev+1) trap();
+                    shared_set(entry,0);
+                    head[dev]=turn+1;
+                    active[dev]=ptr;
+                    shared_set(node+36,cycles());
+                    token[dev]=rq_start(dev,node);
+                    live++;
+                    cursor=dev==2?0:dev+1;
+                }
+            }
+            dev++;
+            if (dev==3) dev=0;
+        }
+        if (wake) signal_threads(wake);
+        if (!os_wait(15,RT_WATCHDOG)) trap();
+    }
+    if (live) trap();
+    for (u32 i=0;i<3;i++) {
+        if (head[i]!=shared_get(page+3072+i*128)) trap();
+        shared_set(page+3460+i*4,head[i]);
+    }
+}

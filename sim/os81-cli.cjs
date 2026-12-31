@@ -15,7 +15,7 @@ function cli(ok,...args){
 function run(...args){return JSON.parse(cli(true,...args,'--json'))}
 try{
   for(const [demo,...args] of [['motion','--count','13','--scene','rain','--snapshot'],
-    ['pulse','--cores','3'],['tasks','--quantum','128']]){
+    ['relay','--retry','--rounds','1','--width','2'],['pulse','--cores','3'],['tasks','--quantum','128']]){
     const dir=file(demo),s=run('demo',demo,...args,'--dir',dir);
     const a=run('replay',dir);
     assert.equal(s.clocks.execution,a.clocks.execution);

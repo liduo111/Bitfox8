@@ -1,0 +1,107 @@
+// Twelve independent clients competing for three devices. This one
+// program runs with a single issue permit (KEY 1) or up to three.
+// One submission per task per round. Every fifth or later round on
+// four CPUs crosses the ring boundary. Completion is independent of
+// queue insertion order across devices.
+use os;
+use threads;
+use queues;
+
+const u32 Q=4096;
+const u32 INPUT=16384;
+const u32 FILTER=65536;
+const u32 LINEAR=81920;
+const u32 OUTPUT=131072;
+const u32 SNAP=180224;
+
+u32 submit(u32 dev, u32 hart, u32 budget, u32 seq) {
+    if (!dev) {
+        if (!rq_prepare(Q,0,FILTER,OUTPUT+hart*12288)) return 0;
+        return rq_post(Q,0,12288,512+hart*16);
+    }
+    if (dev==1) {
+        if (!rq_prepare(Q,1,INPUT,LINEAR+hart*12288)) return 0;
+        return rq_post(Q,1,(256<<16)|192,budget);
+    }
+    if (!rq_prepare(Q,2,INPUT+hart*128,SNAP+hart*20480)) return 0;
+    return rq_post(Q,2,20480,1+4*seq+hart);
+}
+
+// For each round, record the FIFO receipt and three on-target times.
+// Keep the failed attempt separate so a retry cannot hide it.
+void record(u32 item, u32 node, u32 ticket) {
+    shared_set(item,ticket);
+    shared_set(item+4,shared_get(node+32));
+    shared_set(item+8,shared_get(node+36));
+    shared_set(item+12,shared_get(node+40));
+}
+
+void main() {
+    u32 hart=thread_id();
+    u32 id=os_id();
+    u32 rounds=shared_get(4);
+    if (!rounds || rounds>16) trap();
+    // The same image compares sharing H0 with three clients against
+    // isolating the interrupt broker and using all slots on H1..H3.
+    u32 pinned=KEY>>2;
+    if (pinned && (thread_count()!=4 || pinned>2)) trap();
+    if (!id) {
+        if (!hart) {
+            rt_gpu_program(1024,shared_get(0),4,100000);
+            rt_npu_open(0,0,100000);
+            rt_weights(8192,0,0,16);
+        }
+        if (!pinned || hart) {
+            if (!os_spawn(1) || !os_spawn(2) || !os_spawn(3)) trap();
+        }
+        if (!hart) {
+            rq_serve(Q,3*thread_count(),KEY&3);
+            rt_release();
+            shared_set(16,os_sequence(0));
+            shared_set(20,os_sequence(1));
+            shared_set(24,os_sequence(2));
+            shared_set(28,0x524c4159);
+        }
+        if (!pinned || !hart) return;
+    }
+    u32 dev=id-1;
+    // Below this point hart is the logical stream owning an output,
+    // independent of which physical CPU executes the client.
+    if (pinned==1) {
+        u32 i=(hart-1)*4+id;
+        dev=i%3;
+        hart=i/3;
+    } else if (pinned==2) {
+        dev=hart-1;
+        hart=id;
+    }
+    u32 failed=0;
+    u32 address=rq_desc(Q,dev);
+    u32 last=0;
+    u32 total=0;
+    for (u32 seq=0;seq<rounds;seq++) {
+        u32 inject=dev==1 && !hart && !seq && shared_get(8);
+        u32 ticket=submit(dev,hart,inject?1:100000,seq);
+        if (!ticket || ticket<=last || (ticket-1)%4!=dev) trap();
+        if (!seq && submit(dev,hart,100000,seq)) trap();
+        u32 ready=rq_ready(Q,ticket);
+        if (ready>1) trap();
+        u32 status=rq_wait(Q,ticket);
+        if (inject) {
+            if (status!=8) trap();
+            record(15360,address,ticket);
+            failed++;
+            ticket=submit(dev,hart,100000,seq);
+            if (!ticket || rq_wait(Q,ticket)) trap();
+        } else if (status) trap();
+        record(12288+1024*dev+64*seq+hart*16,address,ticket);
+        total+=shared_get(address+12);
+        last=ticket;
+    }
+    u32 log=128+dev*64+hart*16;
+    shared_set(log,last);
+    shared_set(log+4,total);
+    shared_set(log+8,failed);
+    shared_set(log+12,rounds);
+    rq_done(Q);
+}

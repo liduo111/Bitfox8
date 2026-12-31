@@ -58,7 +58,10 @@ static void replay(DUT& t,const std::string& path,const std::string& name){
     }
     reset(t);
     const auto start=now;
-    if(h[8]){program(t,in);upload(t,0,input);}
+    // Boot modes 0 = dual port with publication mailbox, 1 = line,
+    // 2 = dual port with a single timed receipt range.
+    check(h[8]<=2,"boot mode");
+    if(h[8]==1){program(t,in);upload(t,0,input);}
     else dual(t,in,input);
     t.keys=h[2];cmd(t,4,cores);
     Word hash=0x811c9dc5,samples=0,index=0;
@@ -98,10 +101,10 @@ static void replay(DUT& t,const std::string& path,const std::string& name){
     check(now-start+h[10]==h[4],"bootstrap and drain");
     unsigned words=0,segment=0;
     for(const auto& [addr,ref]:expected){
-        if(h[8])verify(download(t,addr,ref.size()),ref);
+        if(h[8]==1)verify(download(t,addr,ref.size()),ref);
         else{
             verify(wide(t,addr,ref.size()),ref);
-            if(++segment==(h[9]?1:2))check(now-start==h[4],"cold transaction");
+            if(++segment==((h[9]||h[8]==2)?1u:2u))check(now-start==h[4],"cold transaction");
         }
         words+=ref.size();
     }

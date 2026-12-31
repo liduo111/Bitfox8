@@ -3,14 +3,15 @@
 const Fox2Link=(()=>{
   const web=typeof module==='undefined';
   const P=web?FoxParse:require('./fox-parse.js');
-  const names=['memory','math','tensor','tasks','fabric','hetero'];
+  const names=['memory','math','tensor','tasks','fabric','hetero','queues'];
+  const systemLib=name=>name==='hetero'||name==='queues';
   const source=file=>web?files[file]:require('node:fs').readFileSync(__dirname+'/'+file,'utf8');
   function link(tree){
     if(!tree.imports.length)return null;
     const want=new Map();
     for(const item of tree.imports){
       const {t,name,capacity}=item;
-      if(name==='hetero'&&!tree.system)P.fail(t,'hetero 需要 FoxOS 系统配置');
+      if(systemLib(name)&&!tree.system)P.fail(t,name+' 需要 FoxOS 系统配置');
       if(!names.includes(name))P.fail(t,'找不到标准库 '+name);
       if(want.has(name))P.fail(t,'重复引入 '+name);
       if(capacity!==undefined){
@@ -20,6 +21,7 @@ const Fox2Link=(()=>{
       }
       want.set(name,item);
     }
+    if(want.has('queues')&&!want.has('hetero'))want.set('hetero',{t:want.get('queues').t});
     if(want.has('tensor')){
       for(const name of ['memory','math'])if(!want.has(name))want.set(name,{t:want.get('tensor').t});
     }
@@ -39,7 +41,7 @@ const Fox2Link=(()=>{
     }
     let offset=lineStart-1;
     for(const name of names)if(want.has(name)){
-      const file='lib/'+name+(name==='hetero'?'.fox4':'.fox2');
+      const file='lib/'+name+(systemLib(name)?'.fox4':'.fox2');
       let content=source(file).trimEnd().replace(/\r\n?/g,'\n');
       if(name==='memory')content=content.replace('HEAP_BYTES = 4096','HEAP_BYTES = '+bytes);
       if(name==='tasks'){
@@ -47,7 +49,7 @@ const Fox2Link=(()=>{
         content=content.replace('TASK_COUNT = 1','TASK_COUNT = '+tasks.length)
                        .replace('    // Calls are inserted here.',dispatch);
       }
-      const lib=P.parse(content,{b32:true,lineOffset:offset,threaded:name==='hetero'});
+      const lib=P.parse(content,{b32:true,lineOffset:offset,threaded:systemLib(name)});
       const item={name,file,first:offset+1,last:lib.eof.line,content};
       modules.push(item);
       if(name==='memory')lib.vars.find(v=>v.name==='__fx_heap').alignment=16;

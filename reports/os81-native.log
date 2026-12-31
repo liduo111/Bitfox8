@@ -1,0 +1,16 @@
+PASS stream-4-0 12101 clocks, 95 checkpoints, 15568 words, status 0
+PASS pipeline-3-1 8376 clocks, 66 checkpoints, 5096 words, status 0
+PASS serial-1-2 9617 clocks, 76 checkpoints, 2508 words, status 0
+PASS cpu-4-3 20365 clocks, 160 checkpoints, 236 words, status 0
+PASS stream-4-4 3611 clocks, 29 checkpoints, 16 words, status 520
+PASS stream-4-5 4285 clocks, 34 checkpoints, 16 words, status 264
+PASS tasks-4-6 21994 clocks, 172 checkpoints, 64 words, status 0
+PASS cpu-4-7 205757 clocks, 1608 checkpoints, 2896 words, status 0
+PASS stream-4-8 13125 clocks, 103 checkpoints, 18448 words, status 0
+PASS stream-2-9 10037 clocks, 79 checkpoints, 9460 words, status 0
+PASS pipeline-4-10 19300 clocks, 151 checkpoints, 15568 words, status 0
+PASS serial-4-11 39629 clocks, 310 checkpoints, 15568 words, status 0
+PASS tasks-2-12 15728 clocks, 123 checkpoints, 64 words, status 0
+PASS pulse-4-13 7761 clocks, 61 checkpoints, 36928 words, status 0
+PASS relay-4-14 36013 clocks, 282 checkpoints, 49152 words, status 0
+PASS relay-4-15 38115 clocks, 298 checkpoints, 49152 words, status 0
