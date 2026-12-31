@@ -13,8 +13,8 @@ PUBLIC = ROOT/'docs/os81.html'
 NAME = 'Bitfox8-V8.1-system.html'
 LIBS = ('fox-parse b32 fox2-check fox2-regs fox2-loops fox2-link fox2 fox4 '
         'g7 fox3-ir fox3 m76-pins q8-host foxos foxos-trace motion motion-net '
-        'fox-transport fox-runtime pulse relay fox-bundle').split()
-SOURCES = ('motion.fox4 temporal.g7 switch.fox4 relay.fox4 pulse.fox4 pulse.fox3 foxos.b32 '
+        'fox-transport fox-runtime pulse relay duet fox-bundle').split()
+SOURCES = ('motion.fox4 temporal.g7 switch.fox4 relay.fox4 duet.fox4 pulse.fox4 pulse.fox3 foxos.b32 '
            'lib/hetero.fox4 lib/queues.fox4 lib/tasks.fox2 lib/math.fox2 lib/memory.fox2 lib/tensor.fox2 lib/fabric.fox2').split()
 
 
@@ -31,11 +31,11 @@ def make():
     data = dict(files={s: read(SITE/s) for s in SOURCES},
                 circuit=base64.b64encode((GEN/'os81.wasm').read_bytes()).decode('ascii'),
                 model=json.loads((ROOT/'experiments/motion/model.json').read_bytes()),
-                bench=table('os81-bench'), sweep=table('os81-search'),
+                bench=table('os81-bench'), sweep=table('os81-search'), duet=table('os81-duet'),
                 accuracy=table('motion-accuracy'), pulse=table('os81-pulse'))
     data['files']['bf_rt81.v'] = read(ROOT/'rtl/bf_rt81.v')
     code = '\n'.join(read(SITE/(s+'.js')) for s in LIBS+['os81-worker'])
-    view = '\n'.join(read(SITE/('os81-'+s+'.js')) for s in ['trace','display','view'])
+    view = read(SITE/'duet.js')+'\n'+'\n'.join(read(SITE/('os81-'+s+'.js')) for s in ['trace','display','view'])
     page = read(SITE/'os81.html')
     packet = json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', r'\u003c')
     for marker, part in [('<!--FOX-->', read(SITE/'fox.svg')), ('/*STYLE*/', read(SITE/'os81.css')),

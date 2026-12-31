@@ -3,28 +3,32 @@
   const $=id=>document.getElementById(id),all=s=>Array.from(document.querySelectorAll(s));
   const on=(id,event,fn)=>$(id).addEventListener(event,fn);
   const assets=JSON.parse($('payload').textContent);
+  assets.files['duet.fox4']=Duet.link(assets.files['motion.fox4'],assets.files['duet.fox4']);
   const query=new URLSearchParams(document.documentElement.dataset.query?
     decodeURIComponent(document.documentElement.dataset.query):location.search);
   const embed=window.parent!==window;
   let english=query.get('lang')==='en',worker=null,running=false,dirty=false;
   let error='',counter=0,warming=false,codeFile='',exporting=false,leaveEditor=false;
   let pixels=null,generatedCount=144,fileRead=0,initialTick=Number(query.get('tick'));
-  const tabNames=['lab','trace','bench','code'],tasks=['motion','pulse','relay','tasks'];
+  const tabNames=['lab','trace','bench','code'],tasks=['motion','duet','pulse','relay','tasks'];
   const t=(a,b)=>english?b:a;
   const num=n=>Number(n).toLocaleString('en-US'),hex=(n,w=8)=>(n>>>0).toString(16).padStart(w,'0').toUpperCase();
   const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
   const legend=parts=>`<div class="legend">${parts.map(([color,name])=>`<span style="--color:${color}">${esc(name)}</span>`).join('')}</div>`;
   const choose=(options,v,f)=>options.includes(v)?v:f;
-  const u={$,t,num,on,esc,hex,legend,assets,go,jump,preset,rain,retry,
+  const u={$,t,num,on,esc,hex,legend,assets,go,jump,preset,rain,retry,duetPreset,
     task:choose(tasks,query.get('task'),'motion'),page:choose(tabNames,query.get('tab'),'lab'),
     data:null,cores:4,errorClip:false,clip:0};
   const original=assets.files,sources={...original};
-  const files=()=>({motion:['motion.fox4','temporal.g7'],pulse:['pulse.fox4','pulse.fox3'],relay:['relay.fox4','pulse.fox3'],tasks:['switch.fox4']})[u.task];
+  const files=()=>({motion:['motion.fox4','temporal.g7'],duet:['duet.fox4','temporal.g7'],
+    pulse:['pulse.fox4','pulse.fox3'],relay:['relay.fox4','pulse.fox3'],tasks:['switch.fox4']})[u.task];
   const extras=['foxos.b32','lib/hetero.fox4','lib/queues.fox4','bf_rt81.v'];
   const trace=timelineUI(u),display=dashboardUI(u),comparison=comparisonUI(u);
+  $('duetSlice').innerHTML=$('slice').innerHTML;
   const url=URL.createObjectURL(new Blob([$('circuit').textContent],{type:'text/javascript'}));
   $('batch').innerHTML=Array.from({length:18},(_,i)=>`<option>${(i+1)*8}</option>`).join('');
   const config={policy:'stream',scene:'street',order:'normal',count:144,seed:813,first:0,port:'dual',
+    duetPolicy:'stripe',samples:320,duetSlice:2048,
     placement:'auto',width:3,rounds:5,recover:false,batch:16,waves:2,slice:512,fault:'',sensorSeed:81,snapshot:false,resident:false};
   function setForm(params={}){
     setPixels(null);
@@ -36,7 +40,7 @@
         if(!input.value||!input.validity.valid)input.value=value;
       }
     }
-    u.cores=choose([1,2,3,4],+params.cores,4);
+    u.cores=u.task==='duet'?4:choose([1,2,3,4],+params.cores,4);
     if($('fault').value)$('resident').checked=false;
     u.clip=Math.max(0,Math.min(143,Math.floor(+params.clip||0)));
   }
@@ -82,7 +86,9 @@
     $('title').textContent=label;
     $('controls').hidden=$('jobs').hidden=$('strip').hidden=u.page==='bench';
     $('policyBox').hidden=!motion;
-    $('sliceBox').hidden=motion;
+    $('sliceBox').hidden=motion||u.task==='duet';
+    $('cores').parentElement.hidden=u.task==='duet';
+    for(const el of all('[data-duet]'))el.hidden=u.task!=='duet';
     $('sensorBox').hidden=u.task!=='pulse';
     for(const el of all('[data-relay]'))el.hidden=u.task!=='relay';
     for(const option of all('#placement option:nth-child(n+3)'))option.disabled=u.cores!==4;
@@ -197,7 +203,8 @@
       const f=$('fault').value;
       if(mode!=='cpu'&&f){o[f+'Budget']=1;o.expectFailure=f==='npu'?0x208:0x108}
     }else{
-      o.quantum=int('slice');
+      o.quantum=int(u.task==='duet'?'duetSlice':'slice');
+      if(u.task==='duet')Object.assign(o,{placement:$('duetPolicy').value,samples:int('samples')});
       if(u.task==='pulse')o.seed=int('sensorSeed');
       if(u.task==='relay')Object.assign(o,{width:int('width'),rounds:int('rounds'),
         placement:u.cores===4?$('placement').value:'shared',retry:$('recover').checked});
@@ -229,6 +236,11 @@
     run(true);window.scrollTo({top:0});
   }
   function rain(){preset({mode:'stream',scene:'rain'},true)}
+  function duetPreset(row){
+    if(running||exporting)return;
+    setForm({duetPolicy:row.placement,duetSlice:row.quantum,samples:row.samples});
+    run(true);window.scrollTo({top:0});
+  }
   function retry(){$('fault').value='';run()}
   function change(){
     dirty=true;error='';
@@ -244,6 +256,7 @@
   for(const b of all('[data-task]'))b.onclick=()=>{
     if(running||exporting)return;
     u.task=b.dataset.task;u.data=null;u.clip=0;u.errorClip=false;
+    if(u.task==='duet')u.cores=4;
     sourcesForTask();run();
   };
   for(const b of all('[data-page]'))b.onclick=()=>go(b.dataset.page);

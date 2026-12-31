@@ -28,6 +28,7 @@ From the unzipped directory, with Node 22 or 24
     node tools/foxos.cjs demo motion --scene rain --count 17 --snapshot
     node tools/foxos.cjs demo motion --fault npu
     node tools/foxos.cjs demo pulse --cores 3
+    node tools/foxos.cjs demo duet --samples 320 --placement stripe
     node tools/foxos.cjs demo tasks --quantum 256
     node tools/foxos.cjs demo relay --placement split --rounds 5 --width 3 --retry
     node tools/foxos.cjs replay images/motion
@@ -79,7 +80,7 @@ def prepare(temp):
     ]
     patterns += ['site/'+k+'.js' for k in LIBS]
     patterns += ['site/'+k for k in SOURCES]
-    patterns += ['reports/os81-'+k+'.log' for k in ('bench', 'check', 'kernel', 'native', 'numpy', 'pins', 'proof', 'queues', 'ui')]
+    patterns += ['reports/os81-'+k+'.log' for k in ('bench', 'check', 'kernel', 'native', 'numpy', 'pins', 'proof', 'queues', 'duet', 'ui')]
     files = {'README.txt': README.encode(), 'docs/os81.html': make().encode()}
     for pattern in patterns:
         paths = sorted(ROOT.glob(pattern))
@@ -91,7 +92,7 @@ def prepare(temp):
                 data = data.replace(b'\r\n', b'\n')
             files[path.relative_to(ROOT).as_posix()] = data
     (temp/'images').mkdir()
-    for demo in ['motion', 'tasks', 'pulse', 'relay']:
+    for demo in ['motion', 'tasks', 'pulse', 'relay', 'duet']:
         folder = temp/'images'/demo
         tool(ROOT, 'demo', demo, '--dir', folder)
         for path in folder.iterdir():
@@ -112,7 +113,7 @@ def verify(sdk):
                    stdout=subprocess.PIPE)
     for name in ['isa', 'cli']:
         subprocess.run(['node', 'sim/os81-'+name+'.cjs'], cwd=sdk, check=True)
-    for demo, execution in [('motion', 12101), ('tasks', 18275), ('pulse', 7761), ('relay', 34417)]:
+    for demo, execution in [('motion', 12101), ('tasks', 18275), ('pulse', 7761), ('relay', 34417), ('duet', 12191)]:
         source = sdk/'images'/demo
         result = tool(sdk, 'replay', 'images/'+demo)
         expected = json.loads((source/'report.json').read_bytes())
@@ -142,7 +143,7 @@ def main():
             z.extractall(root)
         verify(root/NAME)
         archive.replace(GEN/archive.name)
-        print('PASS', archive.name, len(files), 'files, 4 boot packages, compiler, model, RTL and offline UI')
+        print('PASS', archive.name, len(files), 'files, 5 boot packages, compiler, model, RTL and offline UI')
 
 
 if __name__ == '__main__':

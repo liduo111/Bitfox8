@@ -87,7 +87,10 @@ CHAPTERS = [
     ('task=tasks&tab=code&lang=en', 18275, 'FOX 4.1    /    08', '调度也在芯片上', 'BFX2', 'Fox 源码  +  汇编内核',
      '一个镜像包含任务和内核。浏览器能导出这个镜像、输入和回执，命令行能重新运行并核对结果。',
      'The editor links the application and kernel. Export a boot package, then replay the same transaction in Node.'),
-    ('task=motion&tab=bench&lang=en', None, 'BENCHMARK    /    09', '同一份程序', '17.00×', '相对四核纯 CPU 的执行加速',
+    ('task=duet', 12191, 'DUET    /    09', '视频和滤波共存', '5,687', '320 点滤波的完成时间戳',
+     'H1 到 H3 分摊滤波，四核仍参与视频推理。总用时从 19,284 拍降至 12,191 拍。',
+     'Three tasks filter sensor data while four cores process video. Total execution falls from 19,284 to 12,191 clocks.'),
+    ('task=motion&tab=bench&lang=en', None, 'BENCHMARK    /    10', '同一份程序', '17.00×', '相对四核纯 CPU 的执行加速',
      '相同的 144 段街景输入，2,304 个分数完全一致。计入装载、启动和读回后，冷启动加速为 12.16 倍。',
      'For these 144 street clips, all 2,304 scores agree. Including transfers and launch, the cold speedup is 12.16×.')
 ]
@@ -116,6 +119,7 @@ def stills(p):
     p.set_viewport_size({'width': 1390, 'height': 1100})
     for name, query, ticks in [('motion', 'task=motion', 12101), ('motion-en', 'task=motion&lang=en', 12101),
                                ('relay', 'task=relay', 34417), ('relay-en', 'task=relay&lang=en', 34417),
+                               ('duet', 'task=duet', 12191), ('duet-en', 'task=duet&lang=en', 12191),
                                ('trace', 'task=motion&tab=trace&lang=en', 12101),
                                ('tasks', 'task=tasks', 18275), ('bench', 'tab=bench', None)]:
         load(p, query, ticks)
@@ -139,18 +143,18 @@ def chapter(p, index, entry):
     if index == 3:
         p.select_option('#zoom', '256')
         click(p, '#together')
-    stage = {3: 'trace', 8: 'code', 9: 'bench'}.get(index, 'lab')
+    stage = {3: 'trace', 8: 'code', 10: 'bench'}.get(index, 'lab')
     p.add_style_tag(content=CSS)
     p.evaluate("""([i,stage,kicker,title,stat,unit,zh,en])=>{
       document.body.dataset.capture=stage;
       const box=document.createElement('aside');
       box.id='chapter';
-      box.innerHTML='<div class="id">BITFOX 8 / SYSTEM <span>0'+i+' / 09</span></div>'+
+      box.innerHTML='<div class="id">BITFOX 8 / SYSTEM <span>'+String(i).padStart(2,'0')+' / 10</span></div>'+
         '<div class="steps"></div><div class="kicker"></div><div class="title"></div>'+
         '<div class="stat"></div><div class="unit"></div><div class="zh"></div><div class="en"></div>'+
         '<div class="sign"><b>V8.1.0　/　RTL REPLAY</b><br><span>电路仿真 · 按演示节奏回放</span><br>github.com/liduo111/Bitfox8</div>'+
         '<div class="time"></div>';
-      for(let j=1;j<=9;j++){
+      for(let j=1;j<=10;j++){
         const e=document.createElement("i");
         e.className=j===i?'now':j<i?'past':'';
         box.querySelector('.steps').append(e);
@@ -162,7 +166,7 @@ def chapter(p, index, entry):
     p.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
     assert p.evaluate("""()=>{const c=document.querySelector('#chapter');
        return c.scrollHeight<=innerHeight+1 && c.scrollWidth<=c.clientWidth+1}"""), index
-    end = {3: '#inspect', 8: '#code', 9: '#compare'}.get(index, '#chronicle')
+    end = {3: '#inspect', 8: '#code', 10: '#compare'}.get(index, '#chronicle')
     bottom = p.locator(end).evaluate('e=>e.getBoundingClientRect().bottom')
     assert bottom < 900, (index, bottom)
 
@@ -173,7 +177,7 @@ def record(p, pipe, preview):
         chapter(p, index, entry)
         length = FPS*SECONDS
         end = p.get_attribute('#clock', 'max')
-        steps = 1 if preview else (96 if index in (2, 4, 6, 8) else 48)
+        steps = 1 if preview else (96 if index in (2, 4, 6, 8, 9) else 48)
         for k in range(steps):
             ratio = .53 if preview else k/(steps-1)
             p.eval_on_selector('#chapter', "(e,x)=>e.style.setProperty('--progress',x+'%')", 100*ratio)
@@ -210,6 +214,9 @@ def record(p, pipe, preview):
                 p.eval_on_selector('#editor', '(e,a)=>{e.scrollTop=(e.scrollHeight-e.clientHeight)*a}',
                                    (ratio*2%1)*(.2 if k>=steps//2 else 1))
             if index == 9:
+                change(p, '#sample', round(ratio*319))
+                change(p, '#clock', max(1, round(ratio*int(end))))
+            if index == 10:
                 if k == 8:
                     p.select_option('#tune', 'common')
                 elif k == 18:

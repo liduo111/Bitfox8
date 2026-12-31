@@ -26,6 +26,8 @@ node tools/foxos.cjs demo motion --count 17 --scene rain --snapshot --trace even
 node tools/foxos.cjs demo motion --order repeat-first --resident
 node tools/foxos.cjs demo motion --fault gpu
 node tools/foxos.cjs demo pulse
+node tools/foxos.cjs demo duet --placement stripe --samples 320 --dir pair01
+node tools/foxos.cjs demo duet --placement split --quantum 64
 node tools/foxos.cjs demo relay --placement split --width 3 --rounds 5 --retry
 node tools/foxos.cjs demo tasks --quantum 128
 node tools/foxos.cjs help
@@ -134,6 +136,23 @@ Signals coalesce. A repeated post of the same bit does not count occurrences. Bi
 
 These are execution clocks on a fixed four-core system, quantum 512, seed 81. Each engine processes an independent stream. Repeated rounds exercise contention on the same data buffers. Receipts and the final contents of each buffer are checked. The 34,417-clock run has 4,356 clocks with all three devices busy. Including 80 KiB of input, program loading, launch, drain and the 16 KiB receipt window gives 36,995 clocks. Independent full-buffer reads are diagnostic. Reserving H0 helps this mix of short requests. Motion-4 keeps H0 available for inference between interrupts.
 
+## Duet · 两项工作同时到达
+
+[Run Duet](https://liduo111.github.io/Bitfox8/os81.html?task=duet&lang=en&v=8.1.0). One launch delivers 144 clips and a separate noisy sensor signal. The [link step](../site/duet.js) renames the entry of the frozen Motion program to `video_task` and appends [a second application entry](../site/duet.fox4). It uses the same `KEY=3` and program in all four placements. At fixed sample count, quantum and seed, only word 10 of the input changes. The independent filter computes `floor((x[i]+4x[i+1]+6x[i+2]+4x[i+3]+x[i+4]+8)/16)`. All inputs are signed 12-bit samples stored in 32-bit words. Adjacent partitions share four read-only boundary samples and write disjoint output ranges.
+
+H0 仍负责发命令、处理完成中断和执行视频分类。共享模式让 H3 的任务 1 执行滤波，独占模式将 H3 专门留给滤波，分摊模式让 H1、H2 和 H3 各拿一段采样交给任务 1。后者允许四核的任务 0 继续使用各自的向量单元。串行对照等待视频发布后才启动滤波。图里的视频和滤波结束位置来自 CPU 在程序中记录的时间戳，包含中间等待和抢占。点击任一时间戳即可定位到这一拍的指令。
+
+| [Duet](../reports/os81-duet.csv) · 320 samples, 4,375 words, Q = 2,048 | Video stamp | Last filter stamp | All tasks retired | Cold total |
+| --- | ---: | ---: | ---: | ---: |
+| Video first · 串行 | 12,076 | 19,194 | 19,284 | 24,793 |
+| Share H3 · 共享 | 12,066 | 15,047 | 15,137 | 20,646 |
+| Reserve H3 · 独占 | 12,383 | 7,645 | 12,687 | 18,196 |
+| Share H1–H3 · 分摊 | 12,096 | 5,687 | **12,191** | **17,700** |
+
+At the default size the distributed policy moves video publication by 20 clocks while finishing both jobs 7,093 clocks sooner. With just 16 outputs, a single sibling takes 12,231 clocks, ahead of 12,323 for three. With [a 64-clock time slice](https://liduo111.github.io/Bitfox8/os81.html?task=duet&duetSlice=64&samples=320&v=8.1.0) and 320 samples, the dedicated core wins at 12,927 clocks. Distribution spends 41,374 aggregate core clocks in the kernel and takes 17,673 elapsed clocks. A core-clock sum can exceed wall cycles. [The 68 trials](../sim/os81-duet.cjs) cover sample sizes, quanta, input changes and signed reference outputs. The comparison table in the lab replays built-in controls. A custom sample count or quantum outside the table keeps its live result and shows a labeled 320-point reference.
+
+`--samples` accepts multiples of 16 between 16 and 432. `--placement` takes `serial`, `shared`, `split` or `stripe`. In this workload the spare range at byte 26,880 holds up to 436 samples. Video results end at byte 240,896 exclusive. A 64-byte record follows with video time, count, policy, a tag and three filter intervals. Filtered words start at byte 240,960. Read both results after team retirement. The video marker alone covers only the first job.
+
 ## Motion-4 · What changed across four frames?
 
 每段输入包含 4 帧单通道像素。四个输出头同时识别图形类别、水平运动、垂直运动与放大或缩小。图形有左箭头、上箭头、右箭头、叉号、加号、圆环、菱形和暂停符号。每 144 段覆盖全部 8 × 3 × 3 × 2 种标签组合。测试按完整组取样。
@@ -229,7 +248,8 @@ In the full repository, `python scripts/os81.py --all --jobs 2` also builds and 
 | [Device protocol](../reports/os81-check.log) | Early and late watchdog expiry, withheld publication, retry without reset, partial tiles and inactive CPU partitions |
 | [FIFO pressure](../reports/os81-queues.log) | Three issue limits, three placements, 15 concurrent DMA clients and repeated ring wraps |
 | [Icarus](../reports/os81-pins.log) | 9,638 four-state clock samples including a padded tail, the hidden-layer packets and a DMA snapshot |
-| [Verilator](../reports/os81-native.log) | 16 independent SoC replays, 128-cycle checkpoints over qualified pins, per-core counters, clock totals and direct word comparisons |
+| [Verilator](../reports/os81-native.log) | 20 independent SoC replays, 128-cycle checkpoints over qualified pins, per-core counters, clock totals and direct word comparisons |
+| [Duet](../reports/os81-duet.log) | One combined image at each time slice, 2,304 scores, 144 classifications and every filtered word on each run |
 | [Formal checks](../reports/os81-proof.log) | Induction on the timeline handshake, a reachable stall at the top memory boundary and a failing inclusive-bound design. This is a local property proof |
 | [Evaluation](../reports/os81-numpy.log) | Independent NumPy integer calculations for the full test corpus, plus CPU and both software schedules on a 19-clip tail |
 | [UI](../reports/os81-ui.log) | Offline execution, source changes, traces, timeouts, mobile geometry, boot package replay and both launchers |

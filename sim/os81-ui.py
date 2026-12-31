@@ -220,6 +220,37 @@ with sync_playwright() as pw:
     click('#defaults')
     print('PASS schedule search, independent tunings, warm boot, timeout suppression and retry, DMA and CPU', flush=True)
 
+    click('[data-task=duet]')
+    check(page, 12191)
+    assert '12,096' in L('#metrics').inner_text() and '5,687' in L('#metrics').inner_text()
+    assert L('#duetWave polyline').count() == 2 and L('[data-duet-row]').count() == 4
+    assert L('#cores').is_hidden()
+    L('#sample').fill('319')
+    assert 'H3' in L('#sampleValue').inner_text() and '#320' in L('#sampleValue').inner_text()
+    combined = package('duet', 12191)
+    geometry()
+    click('[data-when="5687"]')
+    assert L('#inspect').is_visible() and L('#at').input_value() == '5687'
+    tab('lab')
+    click('[data-duet-row="0"]')
+    check(page, 19284)
+    assert L('#duetPolicy').input_value() == 'serial' and L('.duetBar').count() == 2
+    tab('code')
+    assert download('#binary') == combined
+    assert 'void video_task()' in L('#editor').input_value()
+    tab('lab')
+    L('#duetSlice').select_option('64')
+    L('#duetPolicy').select_option('stripe')
+    click('#run')
+    check(page, 17673)
+    click('[data-duet-row="2"]')
+    check(page, 12927)
+    L('#samples').fill('17')
+    click('#run')
+    check(page, state='error')
+    click('#defaults')
+    print('PASS Duet dual workload, FIR waveform, completion cursor, fixed image and placement crossover', flush=True)
+
     click('[data-task=pulse]')
     check(page, 7761)
     assert '293,779' in L('#workStatus').inner_text() and '895' in L('#metrics').inner_text()

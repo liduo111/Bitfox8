@@ -53,6 +53,7 @@ function execute(job){
   const {task,source,gpu,options}=job;
   const resources={...assets};
   if(task==='motion'){resources.source=source;resources.kernel=gpu}
+  if(task==='duet'){resources.duet=source;resources.kernel=gpu}
   if(task==='tasks')resources.task=source;
   if(task==='pulse'||task==='relay'){resources[task]=source;resources.filter=gpu}
   const key=[task,source,gpu].join('\0');
@@ -61,7 +62,7 @@ function execute(job){
   }
   const track=recorder();
   const opts={...options,limit:2500000,sample:track.sample,progress:n=>postMessage({kind:'progress',n})};
-  const program=task==='pulse'||task==='relay'?FoxOS.compile(source,{quantum:opts.quantum}):
+  const program=task==='pulse'||task==='relay'||task==='duet'?FoxOS.compile(source,{quantum:opts.quantum}):
     rt.compile(task==='motion'?'motion':'task',opts.quantum);
   let result;
   if(task==='motion'){
@@ -70,7 +71,8 @@ function execute(job){
       rt.motion({...options,resident:false,record:false,progress:opts.progress});
     }
     result=rt.motion(opts);
-  }else if(task==='pulse')result=Pulse.run(rt,{...opts,source,kernel:gpu});
+  }else if(task==='duet')result=Duet.run(rt,{...opts,source,model});
+  else if(task==='pulse')result=Pulse.run(rt,{...opts,source,kernel:gpu});
   else if(task==='relay')result=Relay.run(rt,{...opts,source,kernel:gpu});
   else result=rt.tasks(opts);
   const pins=track.done(result.clocks.execution);
@@ -78,7 +80,7 @@ function execute(job){
   last={job,resources,result,program,options:task==='tasks'?{...options,source}:options};
   postMessage({kind:'result',task,result,pins,listing,base:program.base,stack:program.stackBytes,
     modified:source!==files[task==='tasks'?'switch.fox4':task+'.fox4']||
-      (task!=='tasks'&&gpu!==files[task==='motion'?'temporal.g7':'pulse.fox3'])},
+      (task!=='tasks'&&gpu!==files[task==='motion'||task==='duet'?'temporal.g7':'pulse.fox3'])},
     [pins.pc.buffer,pins.flags.buffer]);
 }
 self.onmessage=({data})=>{

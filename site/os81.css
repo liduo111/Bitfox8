@@ -390,3 +390,34 @@ footer a{white-space:nowrap}
  #jobs button{padding-inline:3px;font-size:12px}
 }
 @media(max-width:380px){.timestamps{grid-template-columns:repeat(2,1fr)}}
+
+.ico.pair{border-top:3px solid;border-bottom:3px solid;width:14px;height:9px;transform:skew(-30deg)}
+#duetWave{border-radius:7px;position:relative;overflow:hidden;background:#081c23;margin:8px 0;cursor:crosshair}
+#duetWave svg{display:block;width:100%;height:100px}
+#duetWave polyline{fill:none;stroke-width:1.5;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+#duetWave i{position:absolute;left:var(--at);top:0;bottom:0;border-left:1px solid #ffc16c}
+.duetRead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.duetRead input{flex:1 1 95px;width:100%;margin:0}
+#sampleValue{color:#d7efec;min-width:16em;text-align:right;font:13px var(--mono)}
+#duetBars{margin:10px 0 6px}
+#duetBars .duetBar{display:grid;width:100%;grid-template-columns:55px minmax(0,1fr) 67px;font:12px var(--mono);align-items:center;text-align:left;border:0;padding:4px 0}
+.duetBar>span:nth-child(2){background:#294047;border-radius:2px}
+.duetBar i{display:block;height:9px;border-radius:2px}
+.duetBar b{text-align:right;font-size:12px}
+@media(max-width:970px){
+ #jobs button{padding-inline:8px}
+ #jobs .ico{display:none}
+}
+@media(max-width:550px){
+ #jobs button{font-size:12px;padding-inline:3px;flex:1 0 auto}
+ #jobs{gap:1px}
+ #workTitle span{font-size:10px}
+ #sampleValue{font-size:11px;min-width:13em}
+ #duetWave svg{height:86px}
+ #duetBars .duetBar{grid-template-columns:45px minmax(0,1fr) 61px;font-size:11px}
+ .duetBar b{font-size:11px}
+}
+@media(max-width:361px){
+ #jobs button{font-size:11px;padding-inline:2px}
+ #screen #workTitle span{display:none}
+}

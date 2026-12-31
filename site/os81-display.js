@@ -19,6 +19,10 @@ function dashboardUI(u){
       [t('创建任务','Spawns'),sum('fresh')],[t('时钟中断','Timers'),sum('timers')],
       [t('任务切换','Switches'),sum('switches')],[t('恢复核对','Restores'),sum('restored')],
       [t('系统调用','Syscalls'),sum('syscalls')],[t('核间中断','IPIs'),sum('ipi')]
+    ]:task==='duet'?[
+      [t('视频完成','Video end'),a.videoEnd],[t('滤波完成','Filter end'),a.sensorEnd],
+      [t('四项全对','Correct clips'),a.accuracy.joint],[t('采样点','Samples'),a.samples],
+      [t('设备同忙','Both busy'),c.both],[t('任务切换','Switches'),sum('switches')]
     ]:task==='relay'?[
       ['GPU',c.gpu],['NPU',c.npu],['DMA',c.dma],
       [t('并发峰值','Peak'),a.peak],[t('三设备同忙','All busy'),c.dmaBoth],[t('重试','Retries'),+a.retry]
@@ -32,7 +36,7 @@ function dashboardUI(u){
       ...(task==='motion'?[[t('两端乘加','Dual MAC'),c.dualMAC],[t('三类乘加','Triple MAC'),c.tripleMAC]]:
         [[t('三设备并行','With DMA'),c.dmaBoth],[t('进度通知','Signals'),c.posts]])
     ];
-    const footer=task==='motion'&&a.jobs?
+    const footer=(task==='motion'||task==='duet')&&a.jobs?
       t('各核完成段数','Clips per core')+'　'+Array.from(a.jobs.slice(0,a.cores),(v,i)=>'H'+i+' · '+v).join('　'):
       task==='relay'?t('队列容量','Queue depth')+'　3 × 16　·　'+num(a.commands.length)+t(' 个请求',' requests'):
       task==='pulse'?t('DMA 快照','Snapshot')+' 48 KiB　·　'+num(c.dma)+' '+t('拍','clocks'):
@@ -156,6 +160,57 @@ function dashboardUI(u){
     if(!playing||document.hidden||!$('video')||u.page!=='lab')return;
     frame=(frame+1)%4;drawFrame();
   },520);
+  function duet(){
+    const a=u.data.result,k=a.samples,L=a.clocks.execution;
+    const placements=t(['先视频后滤波','共享 H3','滤波独占 H3','分摊给 H1–H3'],
+      ['Video first','Share H3','Reserve H3','Share H1–H3']);
+    const title=mode=>placements[Duet.placements.indexOf(mode)];
+    const x=i=>(900*i/(k-1)).toFixed(2);
+    const poly=(v,off)=>Array.from({length:k},(_,i)=>x(i)+','+(63-v[off+i]*.028).toFixed(2)).join(' ');
+    const pct=n=>(n*100/L).toFixed(3)+'%';
+    const row=(caption,first,end,color)=>`<button class="duetBar" data-when="${end}" title="CLK ${first} … ${end}">
+      <span>${caption}</span><span><i style="margin-left:${pct(first)};width:${pct(end-first)};background:${color}"></i></span>
+      <b>${num(end)} ↗</b></button>`;
+    $('workTitle').innerHTML=`Duet <span>Motion-4 + FIR</span>`;
+    $('workStatus').textContent=title(a.placement);
+    $('visual').innerHTML=`${legend([['#a7b7e4',t('输入','Input')],['#69e7bd',t('滤波','Filter')]])}
+      <div id="duetWave"><svg role="img" aria-label="Input and filtered samples" viewBox="0 0 900 126" preserveAspectRatio="none">
+        <path d="M0,63H900 M0,20H900 M0,106H900" stroke="#2d464d"/>
+        <polyline points="${poly(a.sensor,2)}" stroke="#929eca"/>
+        <polyline points="${poly(a.filtered,0)}" stroke="#69e7bd"/></svg>
+        <i></i></div>
+      <div class="duetRead"><input type="range" aria-label="Sensor sample" id="sample" min="0" max="${k-1}"><output id="sampleValue"></output></div>
+      <div id="duetBars">${row(t('视频','Video'),0,a.videoEnd,'#71a2ed')}
+        ${a.intervals.map(({h,start,end})=>row('H'+h+' FIR',start,end,'#61cda9')).join('')}</div>
+      <small>${t('点击任一完成时间，跳到该拍的指令。色带包含等待和抢占。','Select an end time to see the instructions. Intervals include waits and preemption.')}</small>`;
+    const read=i=>{
+      $('sample').value=i;
+      $('duetWave').style.setProperty('--at',100*i/(k-1)+'%');
+      $('sampleValue').textContent=`#${i+1} · H${a.intervals.find(b=>i<b.hi).h}  ${a.sensor[i+2]} → ${a.filtered[i]}`;
+    };
+    read(Math.min(k-1,18));
+    on('sample','input',e=>read(+e.target.value));
+    on('duetWave','pointerdown',e=>{
+      const box=e.currentTarget.getBoundingClientRect();
+      read(Math.max(0,Math.min(k-1,Math.round((k-1)*(e.clientX-box.left)/box.width))));
+    });
+    for(const btn of document.querySelectorAll('[data-when]'))btn.onclick=()=>u.jump(+btn.dataset.when);
+    // These presets are measured cold results. Edited programs and
+    // unmatched configurations can still load a known control.
+    const find=(n,q)=>u.assets.duet.filter(b=>+b.seed===813&&+b.samples===n&&+b.quantum===q);
+    let rows=find(k,a.quantum);
+    if(!rows.length)rows=find(320,2048);
+    const best=Math.min(...rows.map(b=>+b.execution));
+    $('layers').hidden=u.page!=='lab';
+    $('layers').innerHTML=`<div class="hd"><h2>${t('双任务对照','Two-job controls')}</h2>
+      <b class="chip">${rows[0].samples} FIR · Q ${rows[0].quantum}</b></div>
+      <p>${t('按下下面的策略即可重跑内置对照。相同的四核程序同时收到 144 段视频和一组独立采样。视频与滤波列是程序记录的完成时间，执行列还包括所有任务退出。','Select a policy to replay a built-in control. One four-core binary receives 144 clips and independent samples together. Video and FIR show in-program end timestamps. Execution includes task retirement.')}</p>
+      <div class="scroll"><table><thead><tr><th>${t('策略','Policy')}</th><th>${t('视频','Video')}</th><th>FIR</th><th>${t('执行','Execution')}</th><th>${t('冷启动','Cold total')}</th></tr></thead>
+      <tbody>${rows.map((b,i)=>`<tr><td><button class="plain" data-duet-row="${i}">${title(b.placement)} ↗</button></td>
+      <td>${num(b.video_end)}</td><td>${num(b.sensor_end)}</td><td>${+b.execution===best?`<b class="chip">${num(best)}</b>`:num(b.execution)}</td><td>${num(b.total)}</td></tr>`).join('')}</tbody></table></div>
+      <p>${t('H0 调度加速器，同时参与视频推理。共享模式由 H3 的任务 1 滤波。独占模式让 H3 只做滤波。分摊模式把采样拆给 H1 到 H3 的任务 1，保留四个核的向量单元用于推理。试把 320 点的时间片改为 64 拍，观察策略排名的变化。','H0 dispatches the accelerators and works on video. Sharing uses H3 task 1. Reserving H3 gives it only the filter. Distributing across H1–H3 uses their second slots and keeps all four vector units available for inference. Try a 64-clock quantum at 320 samples.')}</p>`;
+    for(const b of document.querySelectorAll('[data-duet-row]'))b.onclick=()=>u.duetPreset(rows[+b.dataset.duetRow]);
+  }
   function sensors(){
     const a=u.data.result;
     $('workTitle').innerHTML='Pulse <span>384 × 128 → 32</span>';
@@ -302,12 +357,13 @@ function dashboardUI(u){
         <button id="retry">${t('关闭超时注入并重试','Retry without injection')}</button></div>`;
       $('retry').onclick=()=>u.retry();
     }else if(task==='motion')motion();
+    else if(task==='duet')duet();
     else if(task==='pulse')sensors();
     else if(task==='relay')relay();
     else tasks();
   }
   function empty(){
-    $('workTitle').textContent=u.task==='motion'?'Motion-4':u.task==='pulse'?'Pulse':u.task==='relay'?'Relay':'FoxOS';
+    $('workTitle').textContent=u.task==='motion'?'Motion-4':u.task==='duet'?'Duet':u.task==='pulse'?'Pulse':u.task==='relay'?'Relay':'FoxOS';
     $('workStatus').textContent='';
     $('visual').innerHTML=`<div class="empty"><b>Q8 × G7 × N75</b><small>${t('等待整机执行结果','Waiting for the SoC')}</small></div>`;
     $('metrics').innerHTML=`<div class="empty"><b>—</b><span>${t('完成后展示本次拍数','Counts appear after the run')}</span></div>`;
