@@ -247,7 +247,9 @@ module bitfox32 #(parameter integer Q8=0,BIG=1,SYSTEM=0)(
             Q_SEED,Q_READ,Q_BIAS,Q_QUAD:begin
                 writeback=op==Q_READ || op==Q_QUAD;
                 value=op==Q_QUAD ? packed_bytes : accumulator;
-                if(insn[19:6]!=0 || (op==Q_QUAD && imm[1:0]!=0))exception=2;
+                if(op==Q_QUAD && KERNEL)begin
+                    if(|insn[19:8] || imm[7:6]==3 || |imm[1:0])exception=2;
+                end else if(insn[19:6]!=0 || (op==Q_QUAD && imm[1:0]!=0))exception=2;
             end
             Q_REDUCE:begin value=summary;if(insn[19:0]!=0)exception=2;end
             Q_CLIP,Q_PACK:begin
@@ -294,6 +296,7 @@ module bitfox32 #(parameter integer Q8=0,BIG=1,SYSTEM=0)(
             .scalar_done(scalar_done),.scalar_result(scalar_result),
             .dst(insn[23:18]),.left(insn[17:9]),.right(insn[8:0]),.scalar(d),
             .sel(vstore ? {rd,imm[15:14]} : imm[5:0]),.quad(op==Q_QUAD),
+            .scale(KERNEL ? imm[7:6] : 2'd0),
             .value(accumulator),.summary(summary),.packed_bytes(packed_bytes),
             .ready(vready),.busy(vec_busy),.hazard(hazard)
         );

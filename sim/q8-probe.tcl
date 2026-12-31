@@ -15,8 +15,9 @@ proc probe {kind p expect {physical 4}} {
     } else {
         set want [list BIG_MASK=[expr {(1<<$p)-1}] HARTS=$physical]
     }
-    if {$kind in {soc soc-r32}} {
-        lappend want ASYNC_DDR=1 NPU_LG=[expr {$kind eq "soc" ? 4 : 5}]
+    if {$kind in {soc soc-r32 system}} {
+        lappend want ASYNC_DDR=1 NPU_LG=[expr {$kind eq "soc-r32" ? 5 : 4}]
+        if {$kind eq "system"} {lappend want SYSTEM=1}
         if {!$async} {error "no DDR constraints"}
     } elseif {$async} {error "unexpected DDR"}
     if {$params ne $want} {error "Wrong parameters for $kind"}
@@ -34,6 +35,7 @@ probe cluster 0 bf_q8_cluster 1
 probe soc 1 bf_q8_soc 2
 probe soc 4 bf_q8_soc
 probe soc-r32 2 bf_q8_soc
+probe system 4 bf_q8_soc
 foreach params {{core 2 part 8 4 check} {cluster 5 part 8 4 check}
                 {foo 1 part 8 4 check} {soc -2 part 8 4 check}
                 {memory 4 part 0 4 check} {soc 3 bad/part 8 4 check}
@@ -44,4 +46,4 @@ foreach params {{core 2 part 8 4 check} {cluster 5 part 8 4 check}
         error "Bad arguments accepted"
     }
 }
-puts "PASS Q8 batch manifests including 19 Icarus elaborations and 12 invalid inputs"
+puts "PASS Q8 batch manifests including 20 Icarus elaborations and 12 invalid inputs"

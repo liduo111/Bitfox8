@@ -27,7 +27,8 @@ module bf_q8_soc #(parameter integer BIG_MASK=15,CACHE_LEVEL=2,NPU_LG=4,ASYNC_DD
     output wire npu_busy,npu_irq,g7_busy,g7_irq,
     output wire npu_quant,g7_mac,g7_pack,output wire [127:0] npu_events,g7_events,
     output wire [255:0] npu_hidden,output wire [511:0] g7_bytes,
-    output wire device_write,output wire [11:0] reg_offset,output wire [31:0] reg_value
+    output wire device_write,output wire [11:0] reg_offset,output wire [31:0] reg_value,
+    output wire rt_notify,rt_hold,rt_poison,output wire [12:0] rt_published
 );
     wire [511:0] lines;
     wire device_cs,device_wr,relaunch;
@@ -63,6 +64,7 @@ module bf_q8_soc #(parameter integer BIG_MASK=15,CACHE_LEVEL=2,NPU_LG=4,ASYNC_DD
     wire idle=!(|xbusy || |m76_busy || g7_busy || npu_busy);
     wire irq=|xirq || |m76_irq || g7_irq || npu_irq;
     bf_q8_cluster #(.HARTS(HARTS),.BIG_MASK(BIG_MASK),.HAS_CTRL(1),.SYSTEM(SYSTEM)) cluster(
+        .wake_team(rt_notify),
         `BF_Q8_LINK
         .ready(ready),.response(response),.lines(lines),
         .device_idle(idle),.device_irq(irq),.device_bad(bad),.device_ready(ok),
@@ -71,7 +73,8 @@ module bf_q8_soc #(parameter integer BIG_MASK=15,CACHE_LEVEL=2,NPU_LG=4,ASYNC_DD
         .relaunch(relaunch),.local_req(local_req),.local_wr(local_wr),.local_row(local_row),
         .local_be(local_be),.local_din(local_din),.local_grant(local_grant),.local_dout(local_dout)
     );
-    bf_xmem #(.M76(1),.Q8(1),.NPU_LG(NPU_LG),.ASYNC_DDR(ASYNC_DDR),.CACHE_LEVEL(CACHE_LEVEL)) fabric(
+    bf_xmem #(.M76(1),.Q8(1),.NPU_LG(NPU_LG),.ASYNC_DDR(ASYNC_DDR),.CACHE_LEVEL(CACHE_LEVEL),.SYSTEM(SYSTEM)) fabric(
+        .rt_notify(rt_notify),.rt_hold(rt_hold),.rt_poison(rt_poison),.rt_published(rt_published),
         `BF_M76_TILE_LINK
         `BF_M76_DDR_LINK
         `BF_M76_PROBE_LINK

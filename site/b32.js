@@ -112,9 +112,10 @@ const B32=(()=>{
         if(k===ops.WFI){need(0);return base}
         if(k===ops.BAR){need(1);return base|unsigned(x,65535)}
         if(k===ops.VQ4){
-          need(2);const slot=unsigned(y,63);
+          const scale=system&&a.length===3?9-check(val(z),7,9,'VQ4 右移量应为 7..9'):0;
+          need(system&&z!==undefined?3:2);const slot=unsigned(y,63);
           if(slot&3)fail('VQ4 应从四的倍数开始');
-          return base|(reg(x)<<20)|slot;
+          return base|(reg(x)<<20)|(scale<<6)|slot;
         }
         if(k===ops.VST){
           need(3);const slot=unsigned(y,63),disp=val(z);
@@ -178,7 +179,11 @@ const B32=(()=>{
       if(k===ops.SVC)return word&0xffff00?raw:op+' '+h;
       if(k===ops.WFI)return word&0xffffff?raw:op;
       if(k===ops.BAR)return word&0xff0000?raw:op+' '+h;
-      if(k===ops.VQ4)return word&0xfffc3?raw:op+' '+x+', '+h;
+      if(k===ops.VQ4){
+        const scale=(word>>>6)&3;
+        if((word&0xfff03)||scale===3||(!system&&scale))return raw;
+        return op+' '+x+', '+(h&63)+(scale?', '+(9-scale):'');
+      }
       if(k===ops.VST)return op+' '+y+', '+((rd<<2)|(h>>>14))+', '+(word<<18>>16);
       if(k===ops.WAIT||k===ops.FENCE)return word&0xffffff?raw:op;
       if(k===ops.SEND||k===ops.VOR)return word&0xfffff?raw:op+' '+x;

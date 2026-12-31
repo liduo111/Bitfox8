@@ -4,8 +4,9 @@
 `include "bf_map.vh"
 `include "bf_m76_pins.vh"
 module bf_xmem #(parameter integer NPU_LG=4,
-    M76=0,ASYNC_DDR=1,CACHE_LEVEL=2,HASH=1,Q8=0)(
+    M76=0,ASYNC_DDR=1,CACHE_LEVEL=2,HASH=1,Q8=0,SYSTEM=0)(
     output wire [511:0] scalar_lines,
+    output wire rt_notify,rt_hold,rt_poison,output wire [12:0] rt_published,
     `BF_M76_PORTS
     output wire npu_busy,npu_irq,npu_quant,
     output wire [127:0] npu_events,output wire [255:0] npu_hidden,
@@ -125,16 +126,28 @@ module bf_xmem #(parameter integer NPU_LG=4,
     wire [3:0] shared_op;
     wire [255:0] shared_data;
     wire compute=(addr & 32'hfffff800)==`BF_COMPUTE;
-    bf_g7 compute_gpu(
-        .clk(clk),.reset(reset),.relaunch(relaunch),.cs(cs && compute),
+    wire neural=(addr & 32'hffffff00)==`BF_NPU;
+    wire rt_page=SYSTEM && regs && addr[11:5]==7'h07;
+    wire rt_armed,rt_tracking,rt_bad;
+    wire [31:0] rt_result;
+    wire n_start=neural && addr[7:2]==3 && (payload==1 || payload==32);
+    wire g_start=compute && addr[10:2]==3 && payload==1;
+    // Only one producer per arm. The asynchronous DDR flow engine and
+    // this on-chip timeline cannot own the same N75 at the same time.
+    wire rt_conflict=rt_armed && wr && (flow_page || (host && (compute || neural)) ||
+        (n_start && rt_tracking) || (g_start && !rt_tracking));
+    wire [1:0] gpu_raw;
+    assign gpu_req={gpu_raw[1],gpu_raw[0] && !rt_hold};
+    bf_g7 #(.STREAM(SYSTEM)) compute_gpu(
+        .clk(clk),.reset(reset),.relaunch(relaunch),.cs(cs && compute && !rt_conflict),
+        .stream_fault(rt_poison),
         .wr(wr),.host(host),.regno(addr[10:2]),.payload(payload),.lanes(lanes),
         .result(gpu_result),.bad(gpu_bad),.busy(g7_busy),.irq(g7_irq),
-        .request(gpu_req),.read_op(gpu_op),.word_addr(gpu_addr),.enables(gpu_be),
-        .operand(operand),.store_data(gpu_data),.grant(gpu_grant),.reply(gpu_reply),
+        .request(gpu_raw),.read_op(gpu_op),.word_addr(gpu_addr),.enables(gpu_be),
+        .operand(operand),.store_data(gpu_data),.grant({gpu_grant[1],gpu_grant[0] && !rt_hold}),.reply(gpu_reply),
         .line(values[895:768]),.event_bus(g7_events),.wb_data(g7_lanes),
         .packed_bytes(g7_bytes),.vector_we(g7_vwrite),.pack_we(g7_pack),.mac_beat(g7_mac)
     );
-    wire neural=(addr & 32'hffffff00)==`BF_NPU;
     wire n_bad,n_store;
     wire [31:0] n_result;
     wire [3:0] n_req,n_take,stripe_valid;
@@ -157,7 +170,7 @@ module bf_xmem #(parameter integer NPU_LG=4,
         .first_panel(first_panel),.weight_row(weight_row),
         .put(n_put),.put_row(n_put_row),.put_grant(n_put_grant),
         .clk(clk),.reset(reset),.relaunch(relaunch),
-        .cs(automatic_command || (cs && neural && !flow_busy)),.wr(automatic_command || wr),
+        .cs(automatic_command || (cs && neural && !flow_busy && !rt_conflict)),.wr(automatic_command || wr),
         .host(flow_busy ? flow_owner : host),.regno(automatic_command ? 6'd3 : addr[7:2]),
         .payload(automatic_command ? (flow_abort ? 32'd4 : 32'd1) : payload),
         .lanes(automatic_command ? 4'hf : lanes),
@@ -166,6 +179,24 @@ module bf_xmem #(parameter integer NPU_LG=4,
         .grant(n_take),.values(n_values),.events(npu_events),
         .quant(npu_quant),.hidden(npu_hidden)
     );
+    generate if(SYSTEM)begin: rt
+        bf_rt81 timeline(
+            .clk(clk),.reset(reset),.relaunch(relaunch),.cs(cs && rt_page),
+            .wr(wr),.host(host),.index(addr[4:2]),.lanes(lanes),.payload(payload),
+            .result(rt_result),.bad(rt_bad),.n_busy(npu_busy),.g_busy(g7_busy),
+            .flow_busy(flow_busy),.n_start(cs && wr && n_start && lanes==15 && !rt_conflict && !n_bad),
+            .origin(output_row),.wrow(n_put_row),.bytes(output_bytes),
+            .publish(stream_commit),.n_error(stream_error),
+            .read_req(gpu_raw[0]),.write_accept(gpu_req[1] && gpu_grant[1]),
+            .read_block(gpu_addr[15:4]),.write_line(gpu_addr[31:18]),.write_enable(gpu_be[3:0]),
+            .armed(rt_armed),.tracking(rt_tracking),.poison(rt_poison),
+            .published(rt_published),.hold_read(rt_hold),.notify(rt_notify)
+        );
+    end else begin: no_rt
+        assign {rt_armed,rt_tracking,rt_bad,rt_hold,rt_poison,rt_notify}=0;
+        assign rt_published=0;
+        assign rt_result=0;
+    end endgenerate
     wire [3:0] dma_req={wq[1] && !wl[1],rq[1] && !rl[1],wq[0] && !wl[0],rq[0] && !rl[0]};
     wire [63:0] dma_addr={wa[1],2'd0,ra[1],2'd0,wa[0],2'd0,ra[0],2'd0};
     generate if(M76==0)begin: classic
@@ -301,7 +332,7 @@ module bf_xmem #(parameter integer NPU_LG=4,
         assign mem_lock=locked[3:0] | locked[7:4];
 
         bf_m76_flow stream(
-            .clk(clk),.reset(reset),.relaunch(relaunch),.cs(cs && flow_page),
+            .clk(clk),.reset(reset),.relaunch(relaunch),.cs(cs && flow_page && !rt_conflict),
             .host(host),.wr(wr),.regno(addr[7:2]),.lanes(lanes),.payload(payload),
             .result(flow_data),.bad(flow_bad),.busy(m76_busy[3]),.irq(m76_irq[3]),
             .owner(flow_owner),.idle(free_dma),.available(completed),.errors(dma_errors),
@@ -424,11 +455,12 @@ module bf_xmem #(parameter integer NPU_LG=4,
             default:error=1;
         endcase
     end
-    assign bad=paired ? pair_bad : flow_page ? flow_bad : (flow_busy && (neural || external_page)) ? 1'b1 :
+    assign bad=rt_page ? rt_bad : rt_conflict ? 1'b1 :
+               paired ? pair_bad : flow_page ? flow_bad : (flow_busy && (neural || external_page)) ? 1'b1 :
                copy_page ? copy_bad : external_page ? ddr_bad : perf_page ? (perf_bad || (wr && |lanes)) :
                neural ? n_bad : compute ? gpu_bad : !regs ? illegal : addr[11:8]==0 ? error :
                addr[11:8]==1 ? invalid[0] : addr[11:8]==2 ? invalid[1] : 1'b1;
-    assign result=paired ? {30'd0,prepared} : flow_page ? flow_data : copy_page ? copy_data : external_page ? ddr_data : perf_page ? perf_data :
+    assign result=rt_page ? rt_result : paired ? {30'd0,prepared} : flow_page ? flow_data : copy_page ? copy_data : external_page ? ddr_data : perf_page ? perf_data :
                   neural ? n_result : compute ? gpu_result : !regs ? word_out : addr[11:8]==0 ? monitor :
                   addr[11:8]==1 ? status[0] : status[1];
 endmodule

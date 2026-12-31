@@ -8,7 +8,7 @@ ROOT=Path(__file__).resolve().parents[1]
 GEN=ROOT/'generated'
 G7='bf_g7.v bf_g7_core.v bf_g7_fp.v bf_g7_fp_lane.v bf_g7_convert.v bf_g7_lanes.v bf_g7_lsu.v bf_g7_tile.v'
 N75='bf_n75.v bf_n75_core.v bf_n75_store.v bf_n75_sink.v bf_n75_hidden.v bf_n75_array.v bf_n75_ports.v'
-XMEM='bf_xmem.v bf_xdma.v bf_axi128.v bf_banks.v bf_line_ram.v bf_fifo4.v bf_g7_ports.v '+G7+' '+N75
+XMEM='bf_xmem.v bf_rt81.v bf_xdma.v bf_axi128.v bf_banks.v bf_line_ram.v bf_fifo4.v bf_g7_ports.v '+G7+' '+N75
 SOURCES={
     'bitfox8':'bitfox8.v',
     'bitfox32':'bitfox32.v b32_math.v',

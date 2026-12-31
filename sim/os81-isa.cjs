@@ -65,3 +65,23 @@ for(let when=6;when<=66;when++){
   assert.deepEqual(Array.from(d.read(0,4).words),[12341,29*29+6*6,2,0]);
 }
 console.log('PASS system ISA, gated profile, exception checks, 16 service IDs, 28 timer wakes, 61 precise interrupts');
+
+// Q7, Q8 and the legacy Q9 packs use the high register bits as well
+// as the selected rounding window. Include both signed endpoints.
+for(const shift of [7,8,9]){
+  const unit=1<<shift,values=[-2147483648,-1,0,1,2147483647,0x40000000,65536,256];
+  for(let j=0;j<=128;j++)for(const k of [-1,0,1,unit/2])values.push(j*unit+unit/2+k);
+  const cases=Math.ceil(values.length/4),source=[];
+  for(let i=0;i<cases;i++){
+    for(let k=0;k<4;k++)source.push('LI r1,'+(values[4*i+k]||0),'VSEED r1,'+k);
+    source.push('VQ4 r1,0,'+shift,'QSW r1,zero,'+4*i);
+  }
+  execute(source.join('\n')+'\nHLT');
+  const got=new Uint8Array(d.read(0,Math.ceil(cases/4)*4).words.buffer);
+  for(const [i,x] of values.entries())
+    assert.equal(got[i],Math.min(127,Math.max(0,Math.floor(x/unit+.5))),'Q'+shift+' '+i);
+}
+for(const shift of [6,10])assert.throws(()=>B.assemble('VQ4 r1,0,'+shift));
+for(const text of ['VQ4 r1,0,7','VQ4 r1,0,8'])execute(text+'\nHLT',{device:old,fault:2});
+execute('.word 0x6e1000c0',{fault:2});
+console.log('PASS Q7, Q8, Q9 packing, 1572 boundary values and reserved encodings');
