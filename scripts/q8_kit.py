@@ -103,6 +103,7 @@ def verify(sdk):
     subprocess.run([sys.executable,'scripts/q8_page.py','--check'],cwd=sdk,check=True,stdout=subprocess.PIPE)
     subprocess.run(['node','sim/fox4-cli.cjs'],cwd=sdk,check=True)
     subprocess.run(['node','sim/q8-fit.cjs'],cwd=sdk,check=True)
+    subprocess.run(['node','sim/q8-relaunch.cjs'],cwd=sdk,check=True)
     bench=json.loads((sdk/'reports/q8-bench.json').read_bytes())
     for task,program in DEMOS.items():
         path='images/'+program+'.bfx2'

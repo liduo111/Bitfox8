@@ -4,6 +4,8 @@
 
 ## Q8 quad-core and Fox 4
 
+To isolate cross-launch state, run `node sim/q8-relaunch.cjs --stress`. It exercises all eight physical designs with six dynamic chunk sizes, variable active cores and zero-length or partial jobs. Each run checks the complete histogram, prefix scan, per-worker sums, final output, guard regions and an independent sentinel in shared memory across program replacements.
+
 [Start with the design and measurement guide](q8.md). With Python 3.11+ and Node.js 22 or 24, `python scripts/q8.py` checks bundled circuits, source, compiler, pin-level memory ordering and result digests. `python scripts/q8.py --stress --numpy --design` adds independent numerical checks, [28 fixed-image runs](../reports/q8-scale.csv), [224 scheduling trials](../reports/q8-design.csv) and 18,432 combinations of resource limits. These tests execute the specified Q8 hardware model. JavaScript drives pins and checks outputs.
 
 For a clean rebuild, install the dependencies used by the `quad` job in [verify.yml](../.github/workflows/verify.yml). Use `npm ci --ignore-scripts` and put Zig 0.14.1 on PATH. Install Icarus, Yosys, Tcl, Verilator, a C++20 compiler, NumPy, Playwright and Chrome. Windows builds use Zig C++ and need `VERILATOR_ROOT`. Set `--jobs 1` to limit peak compiler memory.
