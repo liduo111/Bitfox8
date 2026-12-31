@@ -436,7 +436,7 @@ void main() {
   }
   function language(){
     document.documentElement.lang=english?'en':'zh-CN';
-    document.title=t('Q8 四核实验台','Q8 Quad Core Lab')+' · Bitfox 8 V8.0';
+    document.title=t('Q8 四核实验台','Q8 Quad Core Lab')+' · Bitfox 8 V8.1';
     for(const [el,z,e] of localized)el.textContent=t(z,e);
     txt('locale',t('EN','中文'));
     const syntax=[
@@ -485,7 +485,7 @@ void main() {
   for(const b of all('#render button'))b.onclick=()=>{mode=b.dataset.mode;configure();draw()};
   bind('run',()=>{if(worker)stop();else {launch();if(view==='code')showView('live')}});
   bind('compare',()=>launch('compare'));
-  bind('save',()=>downloads('q8-'+task+'-'+cores+'.json',asJSON({version:'8.0.0',physical,wide,cores,task,seed,count,example,plan,desc,
+  bind('save',()=>downloads('q8-'+task+'-'+cores+'.json',asJSON({version:'8.1.0',physical,wide,cores,task,seed,count,example,plan,desc,
     source:runSource,control:lastOne,controlOrigin:oneKind,stats:r.stats,raw:r.raw,owners:r.owners,ticks:r.ticks,
     hidden:r.hidden,hiddenOwners:r.hiddenOwners,hiddenTicks:r.hiddenTicks,input:r.input})));
   bind('play',play);$('cursor').oninput=()=>{clean();cycle=+$('cursor').value;draw()};

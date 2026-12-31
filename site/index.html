@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>赤狐 8 · BITFOX 8 / V8.0</title>
+<title>赤狐 8 · BITFOX 8 / V8.1</title>
 <style>/*CSS*/</style>
 </head>
 <body>
@@ -11,8 +11,9 @@
 <i class="bolt"></i><i class="bolt"></i><i class="bolt"></i><i class="bolt"></i>
 <header>
  <div class="brand"><!--ICON--><h1>BITFOX <b>8</b></h1></div>
- <span class="version">V8.0</span><div class="slots"></div>
+ <span class="version">V8.1</span><div class="slots"></div>
  <div class="accelButtons">
+ <button class="utility" id="openSystem" aria-haspopup="dialog" title="打开 FoxOS 与异构计算实验台">OS</button>
  <button class="utility" id="openQ8" aria-haspopup="dialog" title="四核 CPU 与 Fox 4 多线程实验台">Q8</button>
  <button class="utility" id="openM76" aria-haspopup="dialog" title="打开 M76 存储与互连实验台">M76</button>
  <button class="utility" id="openN75" aria-haspopup="dialog" title="打开 N75 张量实验台">N75</button>
@@ -262,6 +263,7 @@
 <!--SOC-->
 <!--FOX2-->
 <dialog id="q8Lab" aria-label="Q8 四核实验台"><iframe title="Q8 四核实验台" id="q8View"></iframe></dialog>
+<dialog id="systemLab" aria-label="FoxOS 与异构计算"><iframe title="FoxOS 与异构计算" id="systemView"></iframe></dialog>
 <script>/*APP*/</script>
 </body>
 </html>

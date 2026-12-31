@@ -1,11 +1,11 @@
-"""Exercise the same V8.0 workbench from a local file or GitHub Pages."""
+"""Exercise the same V8.1 workbench from a local file or GitHub Pages."""
 import json
 import sys
 from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
-target = sys.argv[1] if len(sys.argv) > 1 else 'generated/Bitfox8-V8.0.html'
+target = sys.argv[1] if len(sys.argv) > 1 else 'generated/Bitfox8-V8.1.html'
 offline = not target.startswith('https://')
 url = Path(target).resolve().as_uri() if offline else target
 templates = json.loads(Path('experiments/digits/model.json').read_bytes())['examples']
@@ -20,7 +20,7 @@ with sync_playwright() as pw:
     def go(name, extra=''):
         pg.goto(url + ('&' if '?' in url else '?') + 'lab=fox2&example=' + name + extra, timeout=90000)
         wait('$("#fox2Lab").open')
-        assert pg.inner_text('.version') == 'V8.0'
+        assert pg.inner_text('.version') == 'V8.1'
 
     def loc(name):
         return pg.locator('#x' + name)

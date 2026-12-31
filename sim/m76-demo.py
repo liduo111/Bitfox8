@@ -8,7 +8,7 @@ import subprocess
 from playwright.sync_api import sync_playwright
 
 GEN = Path(__file__).resolve().parents[1] / 'generated'
-PAGE = (GEN / 'Bitfox8-V8.0.html').as_uri()+'?lab=memory'
+PAGE = (GEN / 'Bitfox8-V8.1.html').as_uri()+'?lab=memory'
 FPS = 24
 CSS = """
 #m76Lab[open]{width:100vw;height:100vh;max-width:none;max-height:none;outline:none;
@@ -67,7 +67,7 @@ def record(p, pipe):
     p.evaluate("""()=>{
       const d=document.querySelector('#m76Lab'),a=document.createElement('div');
       a.id='guide76';
-      a.innerHTML='<div id="name76">BITFOX <b>8</b> / V8.0</div><div id="idx76"></div>'+
+      a.innerHTML='<div id="name76">BITFOX <b>8</b> / V8.1</div><div id="idx76"></div>'+
         '<div id="label76"></div><div id="val76"></div><div id="unit76"></div><div id="note76"></div>'+
         '<div id="foot76">B32　G7　N75　M76<br>RTL SIMULATION<br>github.com/liduo111/Bitfox8</div><div id="pips76"></div>';
       d.prepend(a);
@@ -213,7 +213,7 @@ def main():
             ff=subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-y','-f','image2pipe',
                 '-framerate',str(FPS),'-vcodec','png','-i','pipe:0','-an','-pix_fmt','yuv420p',
                 '-c:v','libx264','-threads','3','-preset','fast','-crf','16','-movflags','+faststart',
-                str(GEN/'Bitfox8-V8.0-tour.mp4')],stdin=subprocess.PIPE)
+                str(GEN/'Bitfox8-V8.1-tour.mp4')],stdin=subprocess.PIPE)
         try:
             frames=record(p,ff.stdin if ff else None)
             assert not errors,errors

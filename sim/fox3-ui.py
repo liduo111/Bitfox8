@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 from playwright.sync_api import sync_playwright
 
-target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V8.0.html'
+target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V8.1.html'
 local=not target.startswith('https://')
 url=Path(target).resolve().as_uri() if local else target
 with sync_playwright() as pw:

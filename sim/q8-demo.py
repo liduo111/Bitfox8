@@ -11,7 +11,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT=Path(__file__).resolve().parents[1]
 GEN=ROOT/'generated'
-PAGE=(GEN/'Bitfox8-V8.0-quad.html').as_uri()
+PAGE=(GEN/'Bitfox8-V8.1-quad.html').as_uri()
 REF=json.loads((ROOT/'reports/q8-bench.json').read_bytes())
 FPS=24
 CSS="""
@@ -76,7 +76,7 @@ def slide(p,i,stage,kicker,title,value,unit,zh,en):
         box.innerHTML='<div class="eyebrow">BITFOX / Q8<span>0'+i+' / 08</span></div>'+
           '<div class="ticks"></div><div class="kicker"></div><div class="hero"></div>'+
           '<div class="big"></div><div class="unit"></div><div class="zh"></div><div class="en"></div>'+
-          '<div class="foot"><b>V8.0.0</b>　<i>RTL REPLAY</i><br>电路仿真 · 按演示节奏回放<br>github.com/liduo111/Bitfox8</div>';
+          '<div class="foot"><b>V8.1.0</b>　<i>RTL REPLAY</i><br>电路仿真 · 按演示节奏回放<br>github.com/liduo111/Bitfox8</div>';
         for(let k=1;k<=8;k++){
           const tick=document.createElement('i');tick.className=k<i?'past':k===i?'here':'';
           box.querySelector('.ticks').append(tick);
@@ -236,7 +236,7 @@ def main():
             ff=subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-y','-f','image2pipe',
                 '-framerate',str(FPS),'-vcodec','png','-i','pipe:0','-an','-pix_fmt','yuv420p',
                 '-c:v','libx264','-threads','2','-preset','fast','-crf','16','-movflags','+faststart',
-                str(GEN/'Bitfox8-V8.0-tour.mp4')],stdin=subprocess.PIPE)
+                str(GEN/'Bitfox8-V8.1-tour.mp4')],stdin=subprocess.PIPE)
         try:
             if opts.stills:stills(p)
             else:

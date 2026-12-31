@@ -1,6 +1,6 @@
-# Bitfox 8 V8.0 · N75 logic traces
+# Bitfox 8 V8.1 · N75 logic traces
 
-[浏览器对照 / View the four arrays](https://liduo111.github.io/Bitfox8/?lab=npu&tab=waves&v=8.0.0) · [Hardware guide](https://github.com/liduo111/Bitfox8/blob/v8.0.0/guides/n75.md)
+[浏览器对照 / View the four arrays](https://liduo111.github.io/Bitfox8/?lab=npu&tab=waves&v=8.1.0) · [Hardware guide](https://github.com/liduo111/Bitfox8/blob/v8.1.0/guides/n75.md)
 
 Open `generated/waves/R16.vcd` in a waveform viewer and expand `capture`. Use `generated/waves/windows.csv` for exact time ranges. Each file contains four runs. First comes a 128³ matrix multiplication, followed by the 2,000-image network. Both tasks run once with a fresh model and once with resident weights. R4, R8, R16 and R32 are separate physical elaborations of the same Verilog source. The testbench clock has a **nominal 10 ns period** only to place edges on a common axis. It makes no hardware frequency claim.
 

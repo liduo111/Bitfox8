@@ -7,13 +7,13 @@ import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
-from q8_page import ROOT, GEN, LIBS, MODELS, NAME as PAGE, make
+from q8_page import ROOT, GEN, LIBS, MODELS, PROGRAMS, NAME as PAGE, make
 
 NAME=Path(PAGE).stem
 DEMOS={'matrix':'panels','digits':'classify','latency':'latency',
        'team':'team','fractal':'fractal','signal':'signal'}
-README="""BITFOX 8    /    Q8 quad core CPU + Fox 4    /    V8.0.0
-https://liduo111.github.io/Bitfox8/q8.html?v=8.0.0
+README="""BITFOX 8    /    Q8 quad core CPU + Fox 4    /    V8.1.0
+https://liduo111.github.io/Bitfox8/q8.html?v=8.1.0
 
 Open docs/q8.html offline. Select 1 or 4 workers and run the same program.
 离线打开 docs/q8.html，切换 1 核与 4 核，查看任务分工、每拍执行和结果。
@@ -69,8 +69,9 @@ def prepare(folder):
         'sim/q8*.cjs','sim/fox4*.cjs','sim/q8_native.cpp','sim/q8_driver.hpp','sim/q8_formal.sv',
         'sim/q8-probe.tcl','sim/synth.mjs','sim/emit.py','sim/verilator.vlt',
         'site/fox.svg','site/fox4.js','site/q8.html','site/q8.css','site/q8-screen.js',
-        'site/q8-view.js','site/q8-worker.js','site/*.fox4','site/lib/*.fox2','site/matrix.fox2'
+        'site/q8-view.js','site/q8-worker.js','site/lib/*.fox2','site/matrix.fox2'
     ]
+    patterns+=['site/'+key+'.fox4' for key in PROGRAMS]
     patterns+=['site/'+lib+'.js' for lib in LIBS]
     patterns+=['generated/'+model+'.wasm' for model in MODELS]
     files={'README.txt':README.encode(),'docs/q8.html':make().encode()}

@@ -8,8 +8,9 @@ ROOT=Path(__file__).resolve().parents[1]
 SITE=ROOT/'site'
 GEN=ROOT/'generated'
 PUBLIC=ROOT/'docs/q8.html'
-NAME='Bitfox8-V8.0-quad.html'
+NAME='Bitfox8-V8.1-quad.html'
 LIBS='fox-parse b32 b32-host fox2-check fox2-regs fox2-loops fox2-link fox2 fox4 xmem fabric-runs m76-pins q8-host q8-runs q8-plan'.split()
+PROGRAMS='classify fractal handoff latency panels signal stripes team'.split()
 MODELS=['q8-0p','q8-1p','q8-2p','q8-3p','q8','q8-h1','q8-h2','q8-h3']
 
 
@@ -22,7 +23,7 @@ def b64(path):
 
 
 def make():
-    programs=sorted(SITE.glob('*.fox4'))+sorted((SITE/'lib').glob('*.fox2'))
+    programs=[SITE/(key+'.fox4') for key in PROGRAMS]+sorted((SITE/'lib').glob('*.fox2'))
     data=dict(files={p.relative_to(SITE).as_posix():read(p) for p in programs},
               models=[b64(GEN/(key+'.wasm')) for key in MODELS],
               test=b64(ROOT/'experiments/digits/test.bin'),

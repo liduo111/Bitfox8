@@ -9,7 +9,7 @@ import tempfile
 
 from playwright.sync_api import sync_playwright
 
-target = sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V8.0.html'
+target = sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V8.1.html'
 offline = not target.startswith('https://')
 url = Path(target).resolve().as_uri() if offline else target
 url += '&' if '?' in url else '?'
@@ -63,7 +63,7 @@ with sync_playwright() as pw:
     page.goto(url+'lab=memory&tab=joint',timeout=120000)
     ready(ref['concurrent'][0]['joint_window'])
     fits()
-    assert page.inner_text('.version')=='V8.0'
+    assert page.inner_text('.version')=='V8.1'
     if offline:
         page.evaluate("document.activeElement.blur()")
         page.screenshot(path='generated/m76-lab.png')
