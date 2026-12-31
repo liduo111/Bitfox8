@@ -1,0 +1,41 @@
+// Four slots per hart. Sibling tasks start at main() on fresh stacks.
+// Notifications may arrive before the wait. The ring has no poll loop.
+use threads;
+use os;
+
+u32 fold(u32 key, u32 steps) {
+    u32 ring[8];
+    for (u32 i=0; i<8; i++) ring[i] = key + i*17;
+    for (u32 j=0; j<steps; j++) {
+        u32 n = j & 7;
+        key = ((key << 7) ^ (key >> 3)) + ring[n];
+        ring[n] = key * 73 + j;
+    }
+    return key;
+}
+
+void main() {
+    u32 hart = thread_id();
+    u32 task = os_id();
+    u32 index = hart*4 + task;
+    u32 begin = cycles();
+    if (task == 0) {
+        if (!os_spawn(1) || !os_spawn(2) || !os_spawn(3)) trap();
+        if (!os_post(14,256)) trap();
+        // One SIMD owner per hart retains live state across time slices.
+        seed_acc(5,index+37);
+        signal_threads(1 << ((hart+1) % thread_count()));
+    } else {
+        if (os_wait(256,500000) != 256) trap();
+        if (task == 2) os_sleep(1500);
+        if (task == 3 && os_wait(1,500000) != 1) trap();
+    }
+    u32 result = fold(0x1200+index,96+task*31);
+    if (!task && read_acc(5) != index+37) trap();
+    if (task == 1) os_yield();
+    u32 end = cycles();
+    shared_set(index*16,result);
+    shared_set(index*16+4,begin);
+    shared_set(index*16+8,end);
+    shared_set(index*16+12,0x81000000+index);
+}
