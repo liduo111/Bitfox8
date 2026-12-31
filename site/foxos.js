@@ -32,7 +32,7 @@ const FoxOS=(()=>{
     // Labels are fixed by the trusted kernel, never looked up from user input.
     const symbols=Object.fromEntries([...linked.symbols].filter(([n])=>n.startsWith('K_')||n==='OS_USER'));
     return {language:'Fox 4.1',target:'FoxOS',words:linked.words,entry:linked.entry,quantum,base,
-      symbols,source,kernel,asm,listing,staticEnd:task.staticEnd,stackBytes:task.stackBytes,
+      symbols,source,kernel,asm,listing,runtime:task.runtime,staticEnd:task.staticEnd,stackBytes:task.stackBytes,
       functions:task.functions.map(f=>({...f,pc:f.pc+base})),stats:task.stats};
   }
   return {compile,services,isa};

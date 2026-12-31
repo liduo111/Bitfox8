@@ -1,0 +1,207 @@
+; Motion-4 temporal mixer. Run once per command or retain 96 weight
+; rows and 12 bias vectors across a stream of independently fenced tiles.
+; ARG 0..5 = input, repack, output, number of clips, W3|W4, b3|b4.
+; ARG 6 = clips per tile, ARG 7 = publication word (zero disables).
+.waves 4
+.budget 1000000
+WID s1
+NWAVE s2
+ARG s14,3
+ARG s13,6
+LI s15,0
+BNZ s13,setup
+ADD s13,s14,s0
+setup:
+; Keep all 96 filters in operand B for the rest of this dispatch.
+BNZ s1,biases
+ARG s11,4
+LI s12,96
+LDB s11,s12,s0,64
+biases:
+ARG s11,5
+VLD8 v1,s11
+ADDI s11,s11,32
+VLD8 v2,s11
+ADDI s11,s11,32
+VLD8 v3,s11
+ADDI s11,s11,32
+VLD8 v4,s11
+ADDI s11,s11,32
+VLD8 v5,s11
+ADDI s11,s11,32
+VLD8 v6,s11
+ADDI s11,s11,32
+VLD8 v7,s11
+ADDI s11,s11,32
+VLD8 v8,s11
+ADDI s11,s11,32
+VLD8 v9,s11
+ADDI s11,s11,32
+VLD8 v10,s11
+ADDI s11,s11,32
+VLD8 v11,s11
+ADDI s11,s11,32
+VLD8 v12,s11
+BAR
+
+LI s10,8
+ADDI s8,s1,4
+tile:
+SUB s12,s14,s15
+BGE s13,s12,width
+ADD s12,s13,s0
+width:
+ARG s3,0
+ARG s4,1
+ADD s5,s1,s15
+SHL s6,s5,8
+SHL s7,s5,6
+ADD s3,s3,s6
+ADD s4,s4,s7
+SHL s6,s2,8
+SHL s7,s2,6
+SUB s5,s12,s1
+VID v13
+VADDI v14,v0,16
+PLT v13,v14
+repack:
+VLD v13,s3
+VADDI v13,v13,64
+VSAR v13,v13,7
+VRELU v13,v13
+; Lanes 0..15 collect one INT8 byte per time step, oldest byte low.
+VSHX v14,v13,16
+VSHL v14,v14,8
+VOR v13,v13,v14
+VSHX v14,v13,32
+VSHL v14,v14,16
+VOR v13,v13,v14
+STP v13,s4,s0
+ADD s3,s3,s6
+ADD s4,s4,s7
+SUB s5,s5,s2
+BLT s0,s5,repack
+BAR
+ARG s3,1
+ARG s4,2
+SHL s5,s1,3
+ADD s6,s5,s15
+SHL s7,s6,5
+SHL s6,s6,6
+ADD s3,s3,s6
+ADD s4,s4,s7
+SHL s6,s2,9
+SHL s7,s2,8
+SHR s5,s12,3
+SUB s5,s5,s1
+BGE s0,s5,join
+block:
+LDA s3,s10,s1,64
+; 64 fused features per clip. A[wave+4] owns the hidden bytes.
+LI s9,0
+MM v13,s1,s9,64
+VADD v13,v13,v1
+VADDI v13,v13,64
+VSAR v13,v13,7
+VRELU v13,v13
+PACKA v13,s8,0
+LI s9,1
+MM v13,s1,s9,64
+VADD v13,v13,v2
+VADDI v13,v13,64
+VSAR v13,v13,7
+VRELU v13,v13
+PACKA v13,s8,1
+LI s9,2
+MM v13,s1,s9,64
+VADD v13,v13,v3
+VADDI v13,v13,64
+VSAR v13,v13,7
+VRELU v13,v13
+PACKA v13,s8,2
+LI s9,3
+MM v13,s1,s9,64
+VADD v13,v13,v4
+VADDI v13,v13,64
+VSAR v13,v13,7
+VRELU v13,v13
+PACKA v13,s8,3
+LI s9,4
+MM v13,s1,s9,64
+VADD v13,v13,v5
+VADDI v13,v13,64
+VSAR v13,v13,7
+VRELU v13,v13
+PACKA v13,s8,4
+LI s9,5
+MM v13,s1,s9,64
+VADD v13,v13,v6
+VADDI v13,v13,64
+VSAR v13,v13,7
+VRELU v13,v13
+PACKA v13,s8,5
+LI s9,6
+MM v13,s1,s9,64
+VADD v13,v13,v7
+VADDI v13,v13,64
+VSAR v13,v13,7
+VRELU v13,v13
+PACKA v13,s8,6
+LI s9,7
+MM v13,s1,s9,64
+VADD v13,v13,v8
+VADDI v13,v13,64
+VSAR v13,v13,7
+VRELU v13,v13
+PACKA v13,s8,7
+; Transpose the 32 output channels into eight four-byte packs. The
+; classifier weights follow the same permutation in the input image.
+LI s9,8
+MM v13,s8,s9,64
+VADD v13,v13,v9
+VADDI v13,v13,64
+VSAR v13,v13,7
+VRELU v13,v13
+VADD v14,v13,v0
+LI s9,9
+MM v13,s8,s9,64
+VADD v13,v13,v10
+VADDI v13,v13,64
+VSAR v13,v13,7
+VRELU v13,v13
+VSHL v13,v13,8
+VOR v14,v14,v13
+LI s9,10
+MM v13,s8,s9,64
+VADD v13,v13,v11
+VADDI v13,v13,64
+VSAR v13,v13,7
+VRELU v13,v13
+VSHL v13,v13,16
+VOR v14,v14,v13
+LI s9,11
+MM v13,s8,s9,64
+VADD v13,v13,v12
+VADDI v13,v13,64
+VSAR v13,v13,7
+VRELU v13,v13
+VSHL v13,v13,24
+VOR v14,v14,v13
+STV v14,s4,s0
+ADD s3,s3,s6
+ADD s4,s4,s7
+SUB s5,s5,s2
+BLT s0,s5,block
+join:
+; The barrier drains all final stores, including those from other waves.
+; Only wave zero publishes the new exclusive end. A producer failure
+; cancels a fenced consumer, even when a read is already parked.
+BAR
+ADD s15,s15,s12
+BNZ s1,next
+ARG s11,7
+BZ s11,next
+ST s15,s11
+next:
+BLT s15,s14,tile
+END

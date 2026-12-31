@@ -20,6 +20,7 @@ const Fox4=(()=>{
   // System ABI extensions are opt-in. Register 1 is the result. Services
   // take at most two integer arguments and retain every other register.
   const services={
+    pack_q7:[1,4,'VQ4',7],pack_q8:[1,4,'VQ4',8],
     os_id:[0,4,'SLOT'],os_yield:[0,0,'SVC',0],os_sleep:[1,0,'SVC',1],
     os_wait:[2,4,'SVC',2],os_spawn:[1,4,'SVC',3],os_post:[2,4,'SVC',5],
     os_status:[1,4,'MAIL',8720],os_duration:[1,4,'MAIL',8736],os_sequence:[1,4,'MAIL',8752],
@@ -97,6 +98,7 @@ const Fox4=(()=>{
     let auto=!system&&options.autoVector!==false;
     function prepareImage(tree){
       if(system){
+        tree.system=true;
         const marker=tree.imports.filter(n=>n.name==='os');
         if(marker.length!==1||marker[0].capacity!==undefined)fail(marker[0]?.t||tree.eof,'系统程序需要声明一次 use os;');
         tree.imports=tree.imports.filter(n=>n.name!=='os');
@@ -180,7 +182,7 @@ const Fox4=(()=>{
           case 'VQ4':{
             const index=field(a,63);
             if(index&3)fail(a.t,'四路打包应从四的倍数开始');
-            return result([],index);
+            return result([],id?index+', '+id:index);
           }
           case 'VBIAS':case 'VSEED':return result([expr(b)],field(a,63));
           case 'VDOT':case 'VFIRST':case 'VBASE':return result([],[field(a,63),field(b,511),field(c,511)].join(', '));
