@@ -1,0 +1,56 @@
+// Full bf_q8_soc only. Hart zero owns the G7, N75 and local DMA control
+// registers. The other harts participate in the parallel CPU workload.
+// Upload 32 KiB of signed matrices at 16384 before launch.
+use threads;
+use fabric;
+i32 input_data[256] @ 0;
+i32 output_data[256] @ 1024;
+
+void upload() {
+    gpu_begin(4, 10000);
+    gpu_emit(0x1C100000); // WID s1
+    gpu_emit(0x18210008); // SHL s2, s1, 8
+    gpu_emit(0x11320400); // ADDI s3, s2, 1024
+    gpu_emit(0x44120000); // VLD v1, s2
+    gpu_emit(0x20200000); // VID v2
+    gpu_emit(0x2B310001); // VSHL v3, v1, 1
+    gpu_emit(0x23431000); // VADD v4, v3, v1
+    gpu_emit(0x22440007); // VADDI v4, v4, 7
+    gpu_emit(0x2A542000); // VXOR v5, v4, v2
+    gpu_emit(0x26650000); // VMAX v6, v5, v0
+    gpu_emit(0x46630000); // STV v6, s3, s0
+    gpu_emit(0x00000000); // END
+}
+
+void main() {
+    single {
+        for (i32 i = 0; i < 256; i++) input_data[i] = i*17 - 1275;
+        dma_store(input_data,0,1);
+        upload();
+        npu_begin(0,100000);
+        npu_shape(128,128,0,128);
+        npu_buffers(16384,32768,0,65536);
+        if (dma_wait(0) != 1) trap();
+        npu_launch();
+        gpu_launch();
+    }
+    parallel for (u32 i = 0; i < 1024; i++) {
+        u32 value = i*17 + 3;
+        shared_set(131072+i*4,value*value);
+    }
+    single {
+        u32 gpu_time = gpu_wait();
+        u32 npu_time = npu_wait();
+        gpu_release();
+        npu_release();
+        dma_load(output_data,1024,2);
+        if (dma_wait(0) != 2) trap();
+        for (i32 k = 0; k < 256; k++) {
+            i32 x = (3*input_data[k] + 7) ^ (k & 63);
+            if (max(x,0) != output_data[k]) trap();
+        }
+        shared_set(135168,gpu_time);
+        shared_set(135172,npu_time);
+        shared_set(135176,0x51384f4b);
+    }
+}

@@ -69,7 +69,9 @@ const Fox2=(()=>{
         const v=calc(t,high?'LUI':'LI',[],high?n>>>16:n);
         // Retain only frequently reused small constants. Long initialization
         // tables otherwise keep unrelated immediates live across the function.
-        if(n>=-16&&n<=255)constants.set(n,v);
+        // Q8 displacement folding uses aligned window bases. Once a basic
+        // block has materialized a base, all unrolled fills can share it.
+        if(n>=-16&&n<=255||extension&&!(n&8191))constants.set(n,v);
         return v;
       }
       function narrow(t,r,type,from){
@@ -79,6 +81,7 @@ const Fox2=(()=>{
       }
       function known(n){
         if(n.num!==undefined)return n.num;
+        if(extension&&n.kind==='name'&&ranges.get(n.ref)?.static)return ranges.get(n.ref).lo;
         if(!optimize)return;
         const range=L.interval(n,ranges);
         if(range&&range.lo===range.hi)return range.lo;
@@ -193,6 +196,10 @@ const Fox2=(()=>{
           if((op==='&'||op==='|'||op==='^')&&k>=0&&k<=65535)
             return calc(t,op==='&'?'ANDI':op==='|'?'ORI':'XORI',[a],k);
           if(op==='*'&&k>0&&(k&(k-1))===0)return k===1?a:calc(t,'SHLI',[a],Math.log2(k));
+          if(extension&&unsigned&&k>0&&(k&(k-1))===0){
+            if(op==='/')return k===1?a:calc(t,'SHRI',[a],Math.log2(k));
+            if(op==='%'&&k<=65536)return calc(t,'ANDI',[a],k-1);
+          }
         }
         if(optimize&&(op==='<<'||op==='>>')&&k===0)return a;
         if((op==='<<'||op==='>>')&&k!==undefined)
@@ -339,6 +346,7 @@ const Fox2=(()=>{
       }
       function reduce(plan,row=rowAddress(plan),addr=null){
         const {stmt:s,n,lanes}=plan,t=s.t;
+        if(extra?.reduce(plan,row,addr))return;
         const sums=addr?Array.from({length:4},()=>move(t,temp(),0)):[locals.get(s.left.ref)];
         stats.reductions.push({line:t.line,count:n,lanes,columns:sums.length,aligned:plan.aligned});
         stats.proved+=2*n*sums.length;
@@ -390,9 +398,10 @@ const Fox2=(()=>{
         const t=s.t;
         const counted=optimize&&L.counted(s);
         if(counted){
+          if(vector&&!compact&&extra?.matrix(s,counted))return;
           const plan=L.reduction(s,ranges,vector);
           if(plan){reduce(plan);return}
-          if(!compact){
+          if(!compact&&s.body.kind==='block'&&!s.body.body.some(x=>x.schedule)){
             const tile=L.tile(s,counted,ranges,vector);
             if(tile&&simm(counted.n*tile.stride)){tileLoop(s,counted,tile);return}
           }
@@ -408,7 +417,8 @@ const Fox2=(()=>{
         // Keep the entry test for a possibly empty loop. A simple local
         // comparison can also serve as the back edge, saving a jump.
         const rotate=optimize&&!compact&&s.kind==='while'&&C.compare.has(s.test.op)&&
-          [s.test.left,s.test.right].every(x=>x.kind==='name'&&!x.ref.global&&!x.ref.io);
+          [s.test.left,s.test.right].every(x=>x.kind==='name'&&!x.ref.global&&!x.ref.io||
+                                               extension&&x.num!==undefined);
         if(s.init)walk(s.init);
         const start=code.length;
         if(counted){
@@ -424,7 +434,7 @@ const Fox2=(()=>{
         if(counted)ranges.delete(counted.v);
         if(s.step)walk(s.step);
         if(counted||rotate)jumpIf(s.test,true,body);else jump(t,test);
-        if(counted)hoist(start);
+        if(counted||extension&&rotate)hoist(start);
         depth--;mark(t,end);
       }
       function walk(n){
@@ -468,7 +478,7 @@ const Fox2=(()=>{
         clear();
       }
       const extra=extension?.lower({calc,clear,emit,expr,jump,label,li,locals,loops,mark,move,
-        ranges,stats,temp,walk,enter:()=>depth++,leave:()=>depth--});
+        ranges,stats,temp,walk,store,vector,enter:()=>depth++,leave:()=>depth--});
       if(entry)globals();
       fn.params.forEach((v,i)=>locals.set(v,move(v.t,temp(),i+1)));
       walk(fn.body);

@@ -1,0 +1,31 @@
+// A converged SPMD team. Exactly one worker owns each loop iteration.
+// The hot counter is intentionally shared to demonstrate atomic ordering.
+use threads;
+const u32 ITEMS = 31;
+
+void main() {
+    single {
+        shared_set(0,0);
+        shared_set(4,0);
+    }
+    u32 id = thread_id();
+    u32 partial = 0;
+    parallel for (u32 i = 0; i < ITEMS; i++) {
+        u32 value = (i+1)*(i+1);
+        partial += value;
+        u32 ticket = atomic_add(4,1);
+        shared_set(128+i*4,(id << 16) | ticket);
+    }
+    shared_set(16+id*16,partial);
+    atomic_add(0,partial);
+    barrier();
+    if (!id) {
+        u32 sum = 0;
+        for (u32 j=0; j<thread_count(); j++) sum += shared_get(16+j*16);
+        if (sum != shared_get(0) || shared_get(4) != ITEMS) trap();
+        signal_threads(14);
+    } else {
+        wait_signal();
+    }
+    shared_set(80+id*4,shared_get(0));
+}

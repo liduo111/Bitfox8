@@ -14,6 +14,7 @@ const Fox4=(()=>{
     shared_get:[1,4,'QLW'],shared_set:[2,0,'QSW'],
     load_x:[2,0,'VLX'],load_y:[2,0,'VLY'],load_x8:[2,0,'VLX8'],load_y8:[2,0,'VLY8'],
     dot16:[3,0,'VDOT'],first16:[3,0,'VFIRST'],seed_acc:[2,0,'VSEED'],read_acc:[1,-4,'VREAD'],
+    set_bias:[2,0,'VBIAS'],bias16:[3,0,'VBASE'],pack_q9:[1,4,'VQ4'],
     reduce_x:[0,4,'VOR'],relu_q9:[2,-4,'CLIP'],pack_byte:[2,4,'PACK']
   };
   const intrinsic=name=>Object.hasOwn(ops,name)&&ops[name];
@@ -43,7 +44,7 @@ const Fox4=(()=>{
         collective.add(f);changed=true;
       }
     }while(changed);
-    function visit(s,inside=false,unrolled=false,owner=null){
+    function visit(s,inside=false,owner=null){
       const scope=parallel(s);
       if(inside&&(scope||s.kind==='call'&&(s.name==='barrier'||collective.has(s.fn))))
         fail(s.t,'工作分片内不能嵌套全队同步');
@@ -64,14 +65,25 @@ const Fox4=(()=>{
         if(writes(s.body))fail(v.t,'不能改写分片下标');
       }
       const loop=s.kind==='for'||s.kind==='while';
-      for(const n of children(s))visit(n,inside||scope,unrolled||s.schedule==='static',
-        loop?s.schedule||null:owner);
+      for(const n of children(s))visit(n,inside||scope,loop?s.schedule||null:owner);
     }
     for(const f of tree.functions)visit(f.body);
   }
   function compile(source,options={}){
     let tag=0,expansion=0;
     const regions=[];
+    // Explicit vector slots are user-managed for the entire image. Only
+    // borrow the files when no source code observes them.
+    let auto=options.autoVector!==false;
+    function prepareImage(tree){
+      prepare(tree);
+      function inspect(n){
+        if(!n||!auto||typeof n!=='object')return;
+        if(n.kind==='call'&&intrinsic(n.name)&&ops[n.name][2].startsWith('V'))auto=false;
+        else for(const child of Object.values(n))inspect(child);
+      }
+      inspect(tree.functions);
+    }
     function lower(h){
       const {calc,clear,emit,expr,jump,label,li,locals,loops,mark,move,ranges,temp,walk}=h;
       const csr=(t,id)=>calc(t,'CSRR',[],id);
@@ -121,14 +133,23 @@ const Fox4=(()=>{
           case 'WAIT':case 'FENCE':case 'VOR':return result();
           case 'SEND':return result([expr(a)]);
           case 'VREAD':return result([],field(a,63));
-          case 'VSEED':return result([expr(b)],field(a,63));
-          case 'VDOT':case 'VFIRST':return result([],[field(a,63),field(b,511),field(c,511)].join(', '));
+          case 'VQ4':{
+            const index=field(a,63);
+            if(index&3)fail(a.t,'四路打包应从四的倍数开始');
+            return result([],index);
+          }
+          case 'VBIAS':case 'VSEED':return result([expr(b)],field(a,63));
+          case 'VDOT':case 'VFIRST':case 'VBASE':return result([],[field(a,63),field(b,511),field(c,511)].join(', '));
           case 'VLX':case 'VLY':case 'VLX8':case 'VLY8':{
             const [base,off]=address(b,8);
             return result([base],field(a,511)+', '+off);
           }
           case 'QLW':case 'QSW':{
             const [base,off]=address(a,1);
+            if(options.optimize!==false&&op==='QSW'&&b.extended&&b.name==='read_acc'&&off%4===0){
+              h.stats.fusedStores=(h.stats.fusedStores||0)+1;
+              return emit(t,'VST',0,[base],field(b.args[0],63)+', '+off,'device');
+            }
             return result(size?[base]:[expr(b),base],off);
           }
           default:return result([expr(a),expr(b)]);
@@ -149,7 +170,7 @@ const Fox4=(()=>{
         if(kind==='static'){
           const count=s.test.right.num;
           if((expansion+=count)>50000)fail(t,'展开规模过大');
-          for(let i=0;i<count;i++){ranges.set(s.init,L.exact(i));walk(s.body)}
+          for(let i=0;i<count;i++){ranges.set(s.init,{...L.exact(i),static:true});walk(s.body)}
           ranges.delete(s.init);return;
         }
         const id=csr(t,'HART'),end=label(),step=label();
@@ -158,15 +179,25 @@ const Fox4=(()=>{
         if(kind==='single'){
           emit(t,'BNE',0,[id,0],end);walk(s.body);mark(t,end);sync(t);return;
         }
-        const bound=move(t,temp(),expr(s.test.right)),ok=label();
-        emit(t,'BLTU',0,[bound,li(t,1<<24)],ok);emit(t,'TRAP');mark(t,ok);
+        const count=s.test.right.num,dynamic=kind==='dynamic';
+        if(count!==undefined&&(count<0||count>=1<<24))fail(s.t,'分片上限应为 0..16777215');
+        let bound=0;
+        if(count===undefined){
+          bound=move(t,temp(),expr(s.test.right));
+          const ok=label();
+          emit(t,'BLTU',0,[bound,li(t,1<<24)],ok);emit(t,'TRAP');mark(t,ok);
+        }else if(!dynamic)bound=li(t,count);
         const i=temp(),body=label(),again=label();
         let stride,limit=bound;
         locals.set(s.init,i);
-        if(kind==='dynamic'){
-          const addr=li(t,s.queue.num),chunk=li(t,s.grain.num),join=label();
+        if(dynamic){
+          const addr=li(t,s.queue.num),join=label();
           emit(t,'BNE',0,[id,0],join);emit(t,'QSW',0,[0,addr],0,'device');mark(t,join);sync(t);
-          mark(t,again);emit(t,'QADD',i,[addr,chunk],undefined,'device');
+          // Rematerialize these constants at the outer claim site. Keeping
+          // them live through the inner loop can cause per-iteration spills.
+          mark(t,again);
+          emit(t,'QADD',i,[li(t,s.queue.num),li(t,s.grain.num)],undefined,'device');
+          if(count!==undefined)bound=li(t,count);
           emit(t,'BGEU',0,[i,bound],end);
           limit=calc(t,'MINU',[bound,calc(t,'ADDI',[i],s.grain.num)]);
         }else{
@@ -184,15 +215,100 @@ const Fox4=(()=>{
           emit(t,'BGEU',0,[i,limit],end);
         }
         mark(t,body);h.enter();loops.push({end,step});
+        if(count>0)ranges.set(s.init,{lo:0,hi:count-1,stride:count===1?0:1});
         walk(s.body);loops.pop();mark(t,step);
+        ranges.delete(s.init);
         if(stride)emit(t,'ADD',i,[i,stride]);else emit(t,'ADDI',i,[i],1);
         emit(t,'BLTU',0,[i,limit],body);
         if(kind==='dynamic')jump(t,again);
         h.leave();mark(t,end);sync(t);
       }
-      return {call,region};
+      function vectorLoad(t,op,index,base,offset){
+        // The encoded byte displacement is a multiple of eight. The
+        // effective address has already been proved 16-byte aligned.
+        const low=offset&8184,delta=offset-low;
+        const r=delta?calc(t,'ADDI',[base],delta):base;
+        emit(t,op,0,[r],index+', '+low,'auto-vector');
+      }
+      function dot(t,index,x,y,steps){
+        for(let k=0;k<steps;k++)emit(t,k?'VDOT':'VFIRST',0,[],
+          [index,x+k,y+k].join(', '),'auto-vector');
+      }
+      const aligned=({ref,range:r})=>!(((ref.global?ref.addr:ref.offset)+r.lo)%16)&&r.stride%16===0;
+      function reductionInfo(t,n,columns,reuse){
+        h.stats.reductions.push({line:t.line,count:n,lanes:16,columns,aligned:true,reuse});
+        h.stats.proved+=2*n*columns;
+      }
+      function reduce(plan,row,addr){
+        if(!auto||!h.vector||plan.n%16||!plan.inputs.every(aligned)||addr&&plan.stride%16)return false;
+        const {stmt:s,n}=plan,t=s.t,steps=n/16,count=addr?4:1;
+        for(let k=0;k<steps;k++)vectorLoad(t,'VLX',k,row[0].base,row[0].offset+16*k);
+        for(let i=0;i<count;i++){
+          const offset=row[1].offset+(addr?i*plan.stride:0);
+          for(let k=0;k<steps;k++)vectorLoad(t,'VLY',k,row[1].base,offset+16*k);
+          dot(t,i,0,0,steps);
+        }
+        for(let i=0;i<count;i++){
+          const v=calc(t,'VREAD',[],i);
+          if(addr)h.store(t,{...addr,offset:addr.offset+4*i},v);
+          else{
+            const prior=locals.get(s.left.ref);
+            emit(t,'ADD',prior,[prior,v]);
+          }
+        }
+        reductionInfo(t,n,count,false);
+        if(addr)h.stats.tiled++;
+        return true;
+      }
+      // A small, pure row/column/K nest can keep the complete operands
+      // on-core. Require exact addresses for every specialized row and
+      // column, no side effects in the loop and distinct typed arrays.
+      function matrix(s,rows){
+        if(!auto||s.schedule)return false;
+        const body=s.body.kind==='block'?s.body.body:[s.body],col=body[0];
+        if(body.length!==1||col.kind!=='for'||col.schedule)return false;
+        const cols=L.counted(col);
+        if(!cols||col.body.kind!=='block'||col.body.body.some(n=>n.schedule))return false;
+        const scope=new Map(ranges);scope.set(rows.v,rows.range);
+        const plan=L.tile(col,cols,scope,true);
+        if(!plan||plan.n%16||!plan.inputs.every(aligned))return false;
+        const {store,inputs,n}=plan,t=plan.stmt.t,steps=n/16;
+        const total=rows.n*cols.n;
+        if(Math.max(rows.n,cols.n)*steps>512||total*(2+steps)+(rows.n+cols.n)*steps>6200||
+           !store.left.ref.global||!inputs.every(v=>v.ref.global))return false;
+        const x=[],y=[],dst=[];
+        function exact(e){
+          const r=L.interval(e,scope);
+          return r&&r.lo===r.hi?r.lo:NaN;
+        }
+        for(let i=0;i<rows.n;i++)for(let j=0;j<cols.n;j++){
+          scope.set(rows.v,L.exact(i));scope.set(cols.v,L.exact(j));
+          const [u,v]=inputs.map(({base,ref})=>ref.addr+exact(base));
+          const out=store.left.ref.addr+4*exact(store.left.index);
+          if(![u,v,out].every(Number.isInteger)||u%16||v%16||j&&x[i]!==u||i&&y[j]!==v)return false;
+          x[i]=u;y[j]=v;dst.push(out);
+        }
+        clear();
+        for(const [kind,addresses] of [['VLX',x],['VLY',y]])
+          addresses.forEach((off,i)=>{
+            const high=off&~8191,base=li(t,high);
+            for(let k=0;k<steps;k++)vectorLoad(t,kind,i*steps+k,base,off-high+16*k);
+          });
+        for(let at=0;at<total;at+=64){
+          const size=Math.min(total-at,64);
+          for(let j=0;j<size;j++){
+            const index=at+j;
+            dot(t,j,Math.floor(index/cols.n)*steps,index%cols.n*steps,steps);
+          }
+          for(let j=0;j<size;j++)h.store(store.t,{v:store.left.ref,base:0,offset:dst[at+j]},
+            calc(t,'VREAD',[],j));
+        }
+        clear();reductionInfo(t,n,total,true);h.stats.tiled+=Math.ceil(total/64);
+        return true;
+      }
+      return {call,region,reduce,matrix};
     }
-    const extension={language:'Fox 4.0',target:'Q8',prepare,validate,lower,isa,intrinsic};
+    const extension={language:'Fox 4.0',target:'Q8',prepare:prepareImage,validate,lower,isa,intrinsic};
     const program=F.compile(source,{...options,extension});
     program.threads={regions,expanded:expansion,barriers:tag};
     return program;

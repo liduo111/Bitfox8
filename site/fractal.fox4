@@ -1,0 +1,24 @@
+// Q12 Mandelbrot. The job cost varies from one branch to 48 iterations.
+// The queue lives in the final XRAM line and is reset by the team leader.
+use threads;
+const u32 PIXELS = 128 * 80;
+const u32 LIMIT = 48;
+
+void main() {
+    parallel dynamic(262128, 16) for (u32 pixel = 0; pixel < PIXELS; pixel++) {
+        i32 real = i32(pixel & 127) * 104 - 9024;
+        i32 imag = (i32(pixel >> 7) - 40) * 112;
+        i32 x = 0;
+        i32 y = 0;
+        u32 steps = 0;
+        while (steps < LIMIT) {
+            i32 xx = x*x;
+            i32 yy = y*y;
+            if (xx + yy > 67108864) break;
+            y = ((x*y) >> 11) + imag;
+            x = ((xx-yy) >> 12) + real;
+            steps++;
+        }
+        shared_set(pixel*4, steps);
+    }
+}

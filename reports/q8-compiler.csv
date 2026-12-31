@@ -1,0 +1,5 @@
+core,compiler,words,kernel,program
+B32,Fox2,123,40161,56563
+Q8,Fox2,123,29666,41974
+Q8,Fox4-compact,54,25699,38007
+Q8,Fox4,4255,4352,16660

@@ -3,15 +3,24 @@
 use threads;
 const u32 XRAM = 0x20000000;
 u32 hidden[6] @ 0;
+u32 scratch[4] @ 32;
 
 void main() {
     if (shared_get(0) != 0x39465842) trap();
     u32 count = shared_get(4);
     if (!count || count > 2000) trap();
-    // Read weights once per core. Last layer rows have an 8-byte stride
-    // within each of three segments. Unused lanes are zero in both files.
+    // Each layer-2 row has 24 bytes. Align just the odd 16-byte heads in
+    // private scratch once, then use one full and one zero-padded dot.
     static for (u32 j = 0; j < 96; j++) load_y(j, XRAM + 16 + j*16);
-    static for (u32 t = 0; t < 30; t++) load_y8(96+t, XRAM + 1552 + t*8);
+    static for (u32 t = 0; t < 5; t++) {
+        load_y(96+t*4, XRAM + 1552 + t*48);
+        load_y8(97+t*4, XRAM + 1568 + t*48);
+        static for (u32 u = 0; u < 4; u++)
+            scratch[u] = shared_get(1576 + t*48 + u*4);
+        load_y(98+t*4, 32);
+        load_y8(99+t*4, XRAM + 1592 + t*48);
+    }
+    static for (u32 j = 0; j < 34; j++) set_bias(j,shared_get(1792+j*4));
 
     parallel for (u32 image = 0; image < count; image++) {
         u32 src = XRAM + 2048 + image * 64;
@@ -28,35 +37,27 @@ void main() {
             continue;
         }
         static for (u32 i = 0; i < 24; i++) {
-            first16(i,0,i*4);
+            bias16(i,0,i*4);
             dot16(i,1,i*4+1);
             dot16(i,2,i*4+2);
             dot16(i,3,i*4+3);
         }
-        static for (u32 row = 0; row < 6; row++) {
-            u32 packed = 0;
-            static for (u32 lane = 0; lane < 4; lane++) {
-                i32 x = relu_q9(read_acc(row*4+lane), shared_get(1792+(row*4+lane)*4));
-                packed = pack_byte(packed,x);
-            }
-            hidden[row] = packed;
-        }
-        load_x8(4,0);
-        load_x8(5,8);
-        load_x8(6,16);
+        static for (u32 row = 0; row < 6; row++) hidden[row] = pack_q9(row*4);
+        load_x(4,0);
+        load_x8(5,16);
         static for (u32 k = 0; k < 10; k++) {
-            first16(k,4,96+k*3);
-            dot16(k,5,97+k*3);
-            dot16(k,6,98+k*3);
+            bias16(k+24,4,96+k*2);
+            dot16(k+24,5,97+k*2);
         }
-        i32 high = -2147483648;
+        i32 high = read_acc(24);
+        shared_set(dst,high);
         u32 best = 0;
-        static for (u32 c = 0; c < 10; c++) {
-            i32 score = read_acc(c) + i32(shared_get(1888+c*4));
-            shared_set(dst+c*4,score);
+        static for (u32 c = 0; c < 9; c++) {
+            i32 score = read_acc(c+25);
+            shared_set(dst+(c+1)*4,score);
             if (score > high) {
                 high = score;
-                best = c;
+                best = c+1;
             }
         }
         shared_set(dst+40,best);
