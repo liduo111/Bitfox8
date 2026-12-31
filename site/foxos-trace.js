@@ -12,7 +12,8 @@ const FoxTrace=(()=>{
     const harts=Array.from({length:cores},each);
     for(const h of harts)h.regs[13]=16384;
     const counts={gpu:0,npu:0,dma:0,both:0,gpuMAC:0,npuIssue:0,waitRows:0,posts:0,dualMAC:0,
-      overlap:0,allRetire:0,allUser:0,allUserRetire:0,dotBoth:0,cpuDots:0,tripleMAC:0,sixMAC:0};
+      overlap:0,allRetire:0,allUser:0,allUserRetire:0,dotBoth:0,cpuDots:0,tripleMAC:0,sixMAC:0,
+      dmaBoth:0,dmaUser:0};
     let cut=false,time=0;
     function requirePin(ok,msg,hart){
       if(!ok)throw Error('FoxOS · H'+hart+' @ '+time+' · '+msg);
@@ -112,6 +113,7 @@ const FoxTrace=(()=>{
       if(p.rt_notify){counts.posts++;add({at:time,hart:-1,tid:-1,kind:'publish',value:p.rt_published*64})}
       if(gpu&&npu){
         counts.both++;
+        if(dma){counts.dmaBoth++;if(retiring)counts.dmaUser++}
         if(p.npu_events[1]>>>31&&p.g7_mac){
           counts.dualMAC++;
           if(p.dot_issue)counts.tripleMAC++;

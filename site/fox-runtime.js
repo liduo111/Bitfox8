@@ -92,7 +92,7 @@ const FoxRuntime=(()=>{
       check(Number.isInteger(cores)&&cores>=1&&cores<=4,'1..4 workers');
       check(!snapshot||key,'DMA snapshot requires the accelerator driver');
       const program=compile('motion',quantum);
-      const {pixels,labels}=options.pixels?options:M.batch(options.count??144,{seed,first,scene});
+      const {pixels,labels}=options.pixels?options:M.batch(options.count??144,{seed,first,scene,order:options.order});
       check(['line','tile','dual'].includes(port),'transport');
       const pack=N.input(model,gpu,pixels,{...options,waves:requested,batch}),{count,physical,waves,words}=pack;
       // The resident path is explicit. It can only reuse a matching,
@@ -125,7 +125,7 @@ const FoxRuntime=(()=>{
       const clocks={load,upload,overlap,launch:stats.launch,execution,drain:stats.drain,read,total,
         cold:resident?null:total,warm:resident?total:null};
       const common={mode,cores,count,physical,batch,waves,clocks,state,stats,trace,failure,quantum,port,resident,
-        words:program.words.length,snapshot,verified:false,raw:result.words};
+        words:program.words.length,snapshot,pixels,labels,verified:false,raw:result.words};
       if(failure)return common;
       const raw=result.words,scores=new Int32Array(count*16),predictions=new Uint32Array(count);
       const owners=new Uint8Array(count),times=new Uint32Array(count),jobs=new Uint32Array(4);
@@ -178,24 +178,32 @@ const FoxRuntime=(()=>{
       }
       const accuracy=N.score(predictions,labels);
       loaded={code:program.words.slice(),data:constants.slice()};
-      return {...common,pixels,labels,accuracy,scores,predictions,
+      return {...common,accuracy,scores,predictions,
         times,owners,jobs,layers,usefulMAC:76288*count,issuedMAC:75776*paid+512*count};
     }
-    function tasks(options={}){
-      const {cores=4,quantum=512,source}=options;
+    function application(options={}){
+      const {cores=4,quantum=512,source,keys=0,input=new Uint32Array(64),
+        readback=[0,64],port='dual'}=options;
+      check(Number.isInteger(cores)&&cores>=1&&cores<=4,'1..4 workers');
+      check(Number.isInteger(keys)&&keys>=0&&keys<=0xffffffff,'keys');
+      check(['line','tile','dual'].includes(port),'transport');
+      check(input instanceof Uint32Array&&!(input.length%4)&&input.length<=65536,'XRAM image');
+      const [start,size]=readback;
+      check(Number.isInteger(start)&&start>=0&&!(start%16)&&Number.isInteger(size)&&
+        size>=0&&!(size%4)&&start+size*4<=262144,'readback range');
       const program=source?OS.compile(source,{quantum}):compile('task',quantum);
       loaded=null;
       device.reset();
-      const load=device.load(program),upload=device.upload(0,new Uint32Array(64));
-      const {stats,trace}=run(program,cores,0,options);
-      const {words:raw,ticks:read}=device.read(0,64);
+      const x=bus.submit(program,input,port),{load,upload,overlap}=x;
+      const {stats,trace}=run(program,cores,keys,options);
+      const {words:raw,ticks:read}=x.read(start,size);
       const execution=stats.clocks;
-      return {mode:'tasks',cores,quantum,stats,trace,raw,words:program.words.length,
-        clocks:{load,upload,overlap:0,launch:stats.launch,execution,drain:stats.drain,read,
-          total:load+upload+stats.launch+execution+stats.drain+read,
-          cold:load+upload+stats.launch+execution+stats.drain+read}};
+      const total=load+upload-overlap+stats.launch+execution+stats.drain+read;
+      return {mode:'tasks',port,cores,quantum,stats,trace,raw,words:program.words.length,
+        clocks:{load,upload,overlap,launch:stats.launch,execution,drain:stats.drain,read,total,cold:total}};
     }
-    return {motion,tasks,compile,gpu,device,bus};
+    const tasks=(options={})=>application({port:'line',...options});
+    return {motion,tasks,application,compile,gpu,device,bus};
   }
   return {setup,match};
 })();

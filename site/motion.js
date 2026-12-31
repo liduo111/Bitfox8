@@ -71,12 +71,24 @@ const Motion=(()=>{
     }
     return {image,truth:truth.slice(),seed,index,scene};
   }
-  function batch(count,{seed=testSeed,first=0,scene='street'}={}){
+  function batch(count,{seed=testSeed,first=0,scene='street',order='normal'}={}){
     if(!Number.isInteger(count)||count<1||count>65536)throw RangeError('Motion clip count');
+    if(!['normal','reversed','repeat-first'].includes(order))throw RangeError('Motion frame order');
     const pixels=new Uint8Array(count*1024),labels=new Uint8Array(count*4);
     for(let i=0;i<count;i++){
       const c=clip(seed,first+i,scene==='train'?['street','rain','street','shade','clear','street'][Math.floor(i/144)%6]:scene);
-      pixels.set(c.image,i*1024);labels.set(c.truth,i*4);
+      labels.set(c.truth,i*4);
+      if(order==='normal')pixels.set(c.image,i*1024);
+      else{
+        for(let t=0;t<4;t++){
+          const at=order==='reversed'?(3-t)*256:0;
+          pixels.set(c.image.subarray(at,at+256),i*1024+t*256);
+        }
+        if(order==='reversed'){
+          labels[i*4+1]=2-c.truth[1];labels[i*4+2]=2-c.truth[2];
+          labels[i*4+3]=1-c.truth[3];
+        }
+      }
     }
     return {pixels,labels,count};
   }

@@ -1,4 +1,4 @@
-// Motion-4 · a single BFX2 for 1..4 CPUs and two accelerator schedules.
+// Motion-4 · a single BFX2 for 1..4 CPUs and three accelerator schedules.
 // KEY 0 runs every layer on the CPUs. 1 serializes chunks, 2 overlaps
 // software dispatches, 3 runs one persistent, hardware-fenced pipeline.
 // Every XRAM address below is a byte offset. Slots on one hart share
@@ -19,7 +19,8 @@ const u32 FINISHED = 72;
 const u32 FAILURE = 76;
 const u32 VALID = 80;
 const u32 PUBLISHED = 0x4d344f4b;
-u32 scratch[1024] @ 0;
+// Reserve private bytes 0..8191 for packed activations.
+u32 scratch[2048] @ 0;
 
 // The weights of the last four heads stay in the private Y file.
 // Sixteen raw scores are published before the prediction and timestamp.
@@ -60,7 +61,7 @@ void heads(u32 clip) {
     shared_set(outptr+76,cycles());
 }
 
-// CPU control. Tile 16 clips in 4 KiB, reuse 32 filters across all
+// CPU control. Tile 32 clips in 8 KiB, reuse 32 filters across all
 // their frames. The two halves together cover the first 64 neurons.
 void spatial(u32 first, u32 count) {
     for(u32 half=0;half<2;half++) {
@@ -74,7 +75,7 @@ void spatial(u32 first, u32 count) {
                 bias16(c,0,c*16);
                 static for(u32 k=0;k<15;k++) dot16(c,k+1,c*16+k+1);
             }
-            static for(u32 j=0;j<8;j++) scratch[row*16+half*8+j]=pack_q8(j*4);
+            pack_local(row*64+half*32,0,8,8);
         }
     }
 }
@@ -95,7 +96,7 @@ void temporal(u32 count) {
                 static for(u32 k=0;k<3;k++) dot16(c*4+t,t*4+k+1,c*4+k+1);
             }
         }
-        static for(u32 j=0;j<16;j++) scratch[row*64+j]=pack_q7(j*4);
+        pack_local(row*256,0,16,7);
     }
 
     static for(u32 w=0;w<256;w++) load_y(w,XRAM+19776+w*16);
@@ -106,7 +107,7 @@ void temporal(u32 count) {
             bias16(c,0,c*4);
             static for(u32 k=0;k<3;k++) dot16(c,k+1,c*4+k+1);
         }
-        static for(u32 j=0;j<16;j++) scratch[row*64+j]=pack_q7(j*4);
+        pack_local(row*256,0,16,7);
     }
 
     static for(u32 w=0;w<128;w++) load_y(w,XRAM+23872+w*16);
@@ -117,7 +118,7 @@ void temporal(u32 count) {
             bias16((c%8)*4+c/8,0,c*4);
             static for(u32 k=0;k<3;k++) dot16((c%8)*4+c/8,k+1,c*4+k+1);
         }
-        static for(u32 j=0;j<8;j++) scratch[row*64+j]=pack_q7(j*4);
+        pack_local(row*256,0,8,7);
     }
 }
 
@@ -126,7 +127,7 @@ void cpu_only(u32 count) {
     u32 end=((thread_id()+1)*count)/thread_count();
     u32 jobs=end-first;
     while(first<end) {
-        u32 n=min(16,end-first);
+        u32 n=min(32,end-first);
         spatial(first,n);
         temporal(n);
         heads_open();
@@ -238,7 +239,7 @@ u32 chunks(u32 count, u32 batch, u32 padded, u32 serial) {
 // The timeline binds the real output descriptor. Even a two-cycle
 // skew between devices is safe. A single G7 program waits on data,
 // keeps its operand RAM resident and posts READY to all CPU workers.
-u32 stream(u32 batch, u32 padded) {
+void stream_submit(u32 batch, u32 padded) {
     rt_connect(READY);
     rt_npu_open(8,2,shared_get(24));
     rt_weights(2048,19456,64,16);
@@ -246,6 +247,15 @@ u32 stream(u32 batch, u32 padded) {
     rt_gpu_program(1024,shared_get(16),shared_get(20),shared_get(28));
     rt_more(19776,25920,batch,READY);
     u32 gt=time_job(0,padded);
+    // Transfer both tickets to the completion task before it is runnable.
+    // Device interrupts remain enabled throughout submission and spawn.
+    shared_set(128,nt);
+    shared_set(132,gt);
+}
+
+u32 stream_join() {
+    u32 nt=shared_get(128);
+    u32 gt=shared_get(132);
     u32 ncode=rt_join(1,nt);
     u32 gcode=rt_join(0,gt);
     shared_set(116,os_load(0xe8));
@@ -259,7 +269,7 @@ u32 stream(u32 batch, u32 padded) {
 
 void dispatch(u32 count, u32 batch, u32 padded, u32 policy) {
     u32 problem=0;
-    if(policy==3) problem=stream(batch,padded);
+    if(policy==3) problem=stream_join();
     else problem=chunks(count,batch,padded,policy==1);
     if(problem) {
         u32 all=(1<<thread_count())-1;
@@ -295,6 +305,9 @@ void main() {
         dispatch(count,batch,physical,KEY);
         return;
     }
-    if(!thread_id() && !os_spawn(1)) trap();
+    if(!thread_id()) {
+        if(KEY==3) stream_submit(batch,physical);
+        if(!os_spawn(1)) trap();
+    }
     worker(count,KEY==1);
 }

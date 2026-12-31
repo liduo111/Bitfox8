@@ -45,7 +45,7 @@ for(const options of variants){
   if(n%128)blocks.push(hash);
   assert.equal(n+1,a.clocks.execution);
   const program=rt.compile(task?'task':'motion',a.quantum);
-  const input=task?new Uint32Array(64):Net.input(model,rt.gpu,a.pixels||require('../site/motion.js').batch(a.count).pixels,
+  const input=task?new Uint32Array(64):Net.input(model,rt.gpu,a.pixels,
     {...options,waves:a.waves,batch:a.batch}).words;
   const m=Net.map;
   const results=task?[[0,a.raw]]:[[64,a.state]];

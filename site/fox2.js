@@ -478,7 +478,7 @@ const Fox2=(()=>{
         clear();
       }
       const extra=extension?.lower({calc,clear,emit,expr,jump,label,li,locals,loops,mark,move,
-        ranges,stats,temp,walk,store,vector,enter:()=>depth++,leave:()=>depth--});
+        ranges,stats,temp,walk,store,guard,vector,enter:()=>depth++,leave:()=>depth--});
       if(entry)globals();
       fn.params.forEach((v,i)=>locals.set(v,move(v.t,temp(),i+1)));
       walk(fn.body);

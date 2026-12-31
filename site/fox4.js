@@ -20,7 +20,7 @@ const Fox4=(()=>{
   // System ABI extensions are opt-in. Register 1 is the result. Services
   // take at most two integer arguments and retain every other register.
   const services={
-    pack_q7:[1,4,'VQ4',7],pack_q8:[1,4,'VQ4',8],
+    pack_q7:[1,4,'VQ4',7],pack_q8:[1,4,'VQ4',8],pack_local:[4,0,'QSTORE'],
     os_id:[0,4,'SLOT'],os_yield:[0,0,'SVC',0],os_sleep:[1,0,'SVC',1],
     os_wait:[2,4,'SVC',2],os_spawn:[1,4,'SVC',3],os_post:[2,4,'SVC',5],
     os_status:[1,4,'MAIL',8720],os_duration:[1,4,'MAIL',8736],os_sequence:[1,4,'MAIL',8752],
@@ -179,6 +179,20 @@ const Fox4=(()=>{
           case 'WAIT':case 'FENCE':case 'VOR':return result();
           case 'SEND':return result([expr(a)]);
           case 'VREAD':return result([],field(a,63));
+          case 'QSTORE':{
+            // One unsigned range check protects the complete local byte
+            // interval. SW still checks alignment before the first write.
+            const first=field(b,63),words=field(c,16),shift=field(n.args[3],9);
+            if(first%4||!words||first+4*words>64||shift<7)
+              fail(t,'pack_local 需要对齐的累加器、1..16 个完整字和 7..9 的移位');
+            const base=expr(a);
+            clear();h.guard(t,base,8193-4*words,'pack_local');
+            for(let i=0;i<words;i++){
+              const r=emit(t,'VQ4',temp(),[],(first+4*i)+', '+shift,'device');
+              emit(t,'SW',0,[r,base],4*i,'device');
+            }
+            clear();return 0;
+          }
           case 'VQ4':{
             const index=field(a,63);
             if(index&3)fail(a.t,'四路打包应从四的倍数开始');
