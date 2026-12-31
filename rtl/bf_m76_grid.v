@@ -7,7 +7,7 @@ module bf_m76_grid #(parameter integer HASH=1,CACHE_LEVEL=2)(
     input wire [3:0] c_valid,input wire [7:0] c_op,input wire [63:0] c_word,
     input wire [15:0] c_be,input wire [127:0] c_din,
     output wire [3:0] c_ready,c_accept,c_reply,output wire [127:0] c_dout,
-    output wire [3:0] l1_hit,l2_hit,
+    output wire [3:0] l1_hit,l2_hit,output wire [511:0] c_lines,
     input wire [5:0] p_rd,p_wr,input wire [11:0] p_op,
     input wire [95:0] p_word,input wire [83:0] p_line,input wire [191:0] p_arg,
     input wire [95:0] p_be,input wire [767:0] p_data,
@@ -100,6 +100,7 @@ module bf_m76_grid #(parameter integer HASH=1,CACHE_LEVEL=2)(
         assign c_reply[i]=|reply;
         assign c_ready[i]=!reset && (l1_hit[i] || c_reply[i] || (op==1 && |take));
         wire [127:0] line=l1_hit[i] ? recent : fill_data;
+        assign c_lines[128*i+:128]=line;
         wire [1:0] word_sel=c_word[16*i+:2];
         assign c_dout[32*i+:32]=word_sel==0 ? line[31:0] : word_sel==1 ? line[63:32] :
                                   word_sel==2 ? line[95:64] : line[127:96];

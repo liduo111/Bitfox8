@@ -24,7 +24,7 @@ switch -- $core {
     b32 {
         set rtl [file join $src bitfox32.v]
         set deps [list [file join $src b32_math.v]]
-        set headers [list [file join $src b32_isa.vh]]
+        set headers [list [file join $src b32_isa.vh] [file join $src q8_isa.vh]]
         set top bitfox32
     }
     default {

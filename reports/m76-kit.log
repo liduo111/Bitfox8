@@ -12,4 +12,4 @@ PASS matrix outputs, hidden activations, ordering, legacy and M76 timing
 PASS 2000 outputs, hidden activations, ordering, legacy and M76 timing
 PASS mixed clients and autonomous firmware, R16 and R32
 PASS M76 verified 10 references
-PASS Bitfox8-V7.6-memory.zip 220 files, RTL, models, firmware and benchmarks
+PASS Bitfox8-V8.0-memory.zip 228 files, RTL, models, firmware and benchmarks

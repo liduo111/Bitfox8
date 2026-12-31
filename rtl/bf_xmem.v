@@ -4,7 +4,8 @@
 `include "bf_map.vh"
 `include "bf_m76_pins.vh"
 module bf_xmem #(parameter integer NPU_LG=4,
-    M76=0,ASYNC_DDR=1,CACHE_LEVEL=2,HASH=1)(
+    M76=0,ASYNC_DDR=1,CACHE_LEVEL=2,HASH=1,Q8=0)(
+    output wire [511:0] scalar_lines,
     `BF_M76_PORTS
     output wire npu_busy,npu_irq,npu_quant,
     output wire [127:0] npu_events,output wire [255:0] npu_hidden,
@@ -57,7 +58,7 @@ module bf_xmem #(parameter integer NPU_LG=4,
     wire config_wr=cs && regs && addr[11:8]==0 && wr && lanes==15 && index==5 && payload<4;
     wire clear=reset || (config_wr && payload[1]);
     wire [15:0] scalar_be={12'b0,lanes}<<{addr[3:2],2'b00};
-    wire [127:0] scalar_data=scalar_op[1] ? 128'd1 : {4{payload}};
+    wire [127:0] scalar_data=scalar_op[1] && !Q8 ? 128'd1 : {4{payload}};
     wire [31:0] word_out=addr[3:2]==0 ? values[31:0] : addr[3:2]==1 ? values[63:32] :
                           addr[3:2]==2 ? values[95:64] : values[127:96];
     assign ready=regs || illegal || scalar_done;
@@ -168,6 +169,7 @@ module bf_xmem #(parameter integer NPU_LG=4,
     wire [3:0] dma_req={wq[1] && !wl[1],rq[1] && !rl[1],wq[0] && !wl[0],rq[0] && !rl[0]};
     wire [63:0] dma_addr={wa[1],2'd0,ra[1],2'd0,wa[0],2'd0,ra[0],2'd0};
     generate if(M76==0)begin: classic
+        assign scalar_lines=0;
         `BF_M76_IDLE
         assign flow_owner=0;
         assign flow_start=0;
@@ -257,7 +259,7 @@ module bf_xmem #(parameter integer NPU_LG=4,
             .c_valid({peer_valid,access}),.c_op({peer_op,scalar_op}),
             .c_word({peer_word,addr[17:2]}),.c_be({peer_be,lanes}),
             .c_din({peer_din,scalar_data[31:0]}),.c_accept(ca),.c_reply(cr),.c_ready(cd),
-            .c_dout(cq),.l1_hit(h1),.l2_hit(h2),
+            .c_dout(cq),.l1_hit(h1),.l2_hit(h2),.c_lines(scalar_lines),
             .p_rd(rr),.p_wr(rw),.p_op({acc_op,gpu_op,6'd0}),
             .p_word({acc_word,gpu_addr[15:0],axi_line,2'd0,ra[1],2'd0,ra[0],2'd0}),
             .p_line({acc_word[31:18],acc_word[15:2],gpu_addr[31:18],axi_put_line,wa[1],wa[0]}),

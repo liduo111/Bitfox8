@@ -1,0 +1,66 @@
+// BXF9 · 64 grayscale pixels -> 24 quantized activations -> 10 INT32 scores.
+// The 24-byte hidden layer stays private. Input images remain unchanged.
+use threads;
+const u32 XRAM = 0x20000000;
+u32 hidden[6] @ 0;
+u32 scratch[4] @ 32;
+
+void main() {
+    if (shared_get(0) != 0x39465842) trap();
+    u32 count = shared_get(4);
+    if (!count || count > 2000) trap();
+    // Each layer-2 row has 24 bytes. Align just the odd 16-byte heads in
+    // private scratch once, then use one full and one zero-padded dot.
+    static for (u32 j = 0; j < 96; j++) load_y(j, XRAM + 16 + j*16);
+    static for (u32 t = 0; t < 5; t++) {
+        load_y(96+t*4, XRAM + 1552 + t*48);
+        load_y8(97+t*4, XRAM + 1568 + t*48);
+        static for (u32 u = 0; u < 4; u++)
+            scratch[u] = shared_get(1576 + t*48 + u*4);
+        load_y(98+t*4, 32);
+        load_y8(99+t*4, XRAM + 1592 + t*48);
+    }
+    static for (u32 j = 0; j < 34; j++) set_bias(j,shared_get(1792+j*4));
+
+    parallel for (u32 image = 0; image < count; image++) {
+        u32 src = XRAM + 2048 + image * 64;
+        u32 dst = 131072 + image * 48;
+        u32 start = cycles();
+        static for (u32 p = 0; p < 4; p++) load_x(p, src + p*16);
+        u32 ink = reduce_x();
+        if (ink & 0xc0c0c0c0) trap();
+        if (!ink) {
+            static for (u32 z = 0; z < 6; z++) hidden[z] = 0;
+            static for (u32 b = 0; b < 10; b++) shared_set(dst+b*4,0);
+            shared_set(dst+40,10);
+            shared_set(dst+44,0);
+            continue;
+        }
+        static for (u32 i = 0; i < 24; i++) {
+            bias16(i,0,i*4);
+            dot16(i,1,i*4+1);
+            dot16(i,2,i*4+2);
+            dot16(i,3,i*4+3);
+        }
+        static for (u32 row = 0; row < 6; row++) hidden[row] = pack_q9(row*4);
+        load_x(4,0);
+        load_x8(5,16);
+        static for (u32 k = 0; k < 10; k++) {
+            bias16(k+24,4,96+k*2);
+            dot16(k+24,5,97+k*2);
+        }
+        i32 high = read_acc(24);
+        shared_set(dst,high);
+        u32 best = 0;
+        static for (u32 c = 0; c < 9; c++) {
+            i32 score = read_acc(c+25);
+            shared_set(dst+(c+1)*4,score);
+            if (score > high) {
+                high = score;
+                best = c+1;
+            }
+        }
+        shared_set(dst+40,best);
+        shared_set(dst+44,cycles()-start);
+    }
+}

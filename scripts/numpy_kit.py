@@ -15,7 +15,7 @@ BASE = CARDS.removesuffix("-cartridges")
 NAME = BASE + "-numpy"
 README = """# Bitfox 8 · NumPy 独立校验 / Independent checks
 
-[存储与互连 / M76](https://liduo111.github.io/Bitfox8/?lab=memory&v=7.6.0) · [神经网络 / N75](https://liduo111.github.io/Bitfox8/?lab=npu&v=7.6.0) · [Sources](https://github.com/liduo111/Bitfox8/tree/v7.6.0)
+[存储与互连 / M76](https://liduo111.github.io/Bitfox8/?lab=memory&v=8.0.0) · [神经网络 / N75](https://liduo111.github.io/Bitfox8/?lab=npu&v=8.0.0) · [Sources](https://github.com/liduo111/Bitfox8/tree/v8.0.0)
 
 解开最外层压缩包，保持两个内层 ZIP 原样。在此文件夹中运行 `python check.py`。
 需要 Python 3.10+、NumPy 和 Node.js 22 或 24。运行时可完全离线。脚本核对两份

@@ -32,7 +32,7 @@ switch -- $profile {
         set params [list M76=$async ASYNC_DDR=1 NPU_LG=$lg]
         set names {bf_b32_soc bitfox32 b32_math b32_program b32_sram bf_fabric bf_axil bf_dma
             bf_shader_regs bf_xmem bf_xdma bf_axi128 bf_banks bf_line_ram bf_fifo4}
-        set headers {bf_map.vh b32_isa.vh g7_isa.vh bf_m76_pins.vh}
+        set headers {bf_map.vh b32_isa.vh q8_isa.vh g7_isa.vh bf_m76_pins.vh}
         foreach f [lsort [glob -directory $rtl bf_g7*.v bf_n75*.v bf_m76*.v]] {
             lappend names [file rootname [file tail $f]]
         }

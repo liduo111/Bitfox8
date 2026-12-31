@@ -114,7 +114,7 @@ https://github.com/liduo111/Bitfox8
         subprocess.run(['node', 'sim/n75-bench.cjs'], cwd=sdk, check=True)
         assert (sdk / 'generated/n75.csv').read_bytes() == files['reports/n75.csv']
         subprocess.run([sys.executable, 'scripts/n75_batch.py', '--smoke'], cwd=sdk, check=True)
-        assert (sdk / 'generated/Bitfox8-V7.6-batch.html').read_bytes() == (ROOT / 'docs/n75-batch.html').read_bytes()
+        assert (sdk / 'generated/Bitfox8-V8.0-batch.html').read_bytes() == (ROOT / 'docs/n75-batch.html').read_bytes()
         archive.replace(GEN / archive.name)
         print('PASS', archive.name, len(files), 'files, CLI, B32, G7, N75, batch sweep, tensor plans, race vision and RTL')
 

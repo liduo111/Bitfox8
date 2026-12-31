@@ -1,0 +1,10 @@
+PASS Fox 4 CLI source, BFX2, assembly, map, I/O, profiles, plans, trace and failure paths
+PASS 18432 CPU resource boundaries including 4257 empty budgets, 8 builds and 3 workloads
+PASS 156 Q8 launches, 2080 inputs, 8 circuits, histogram, scan, reduction, bounds and persistent XRAM
+PASS Q8 extracted panels 1726 words, 1 and 4 workers
+PASS Q8 extracted classify 470 words, 1 and 4 workers
+PASS Q8 extracted latency 188 words, 1 and 4 workers
+PASS Q8 extracted team 60 words, 1 and 4 workers
+PASS Q8 extracted fractal 47 words, 1 and 4 workers
+PASS Q8 extracted signal 117 words, 1 and 4 workers
+PASS Bitfox8-V8.0-quad.zip 222 files, 6 BFX2 images, 8 RTL models, offline lab and CLI

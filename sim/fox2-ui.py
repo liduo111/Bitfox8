@@ -3,7 +3,7 @@ import json,sys
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
-target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V7.6.html'
+target=sys.argv[1] if len(sys.argv)>1 else 'generated/Bitfox8-V8.0.html'
 local=not target.startswith('https://')
 url=Path(target).resolve().as_uri() if local else target
 with sync_playwright() as pw:
@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     def go(args=''):
         pg.goto(url+('&' if '?' in url else '?')+'lab=fox2'+args,timeout=90000)
         wait('$("#fox2Lab").open')
-        assert pg.inner_text('.version')=='V7.6'
+        assert pg.inner_text('.version')=='V8.0'
     def touch(x):pg.locator('#x'+x).click()
     def tab(v):pg.locator('[data-x-tab='+v+']').click()
     def txt(x):return pg.text_content('#x'+x)

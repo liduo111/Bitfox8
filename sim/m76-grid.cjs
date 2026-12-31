@@ -31,7 +31,7 @@ function get(a,n,b){
 const file=vectors?fs.openSync('generated/m76-grid.bin','w'):null;
 const care=new Uint32Array(all.length);
 const frame=Buffer.alloc(all.byteLength*2);
-const dynamic=['c_dout','p_value','v_value','t_value'];
+const dynamic=['c_dout','c_lines','p_value','v_value','t_value'];
 for(const [key,[off,bits,out]] of Object.entries(fields))if(out&&!dynamic.includes(key))
   for(let j=0;j<bits;j+=32)care[off+j/32]=bits-j>=32?0xffffffff:2**(bits-j)-1;
 let samples=0;
@@ -90,6 +90,11 @@ function tick(){
     const bit=1<<i,op=p.c_op>>(2*i)&3,w=get(p.c_word,i,16);
     if(p.c_accept&bit){
       if(op!==1){
+        if(op===0)for(let j=0;j<4;j++){
+          const ref=mem[(w&~3)+j];
+          if(p.l1_hit&bit)compare('c_lines',4*i+j,ref);
+          else owed.push(['c_lines',4*i+j,ref]);
+        }
         if(p.l1_hit&bit){
           if(op||!cache)fail('illegal L1');
           fast++;compare('c_dout',i,mem[w]);

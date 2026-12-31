@@ -50,12 +50,15 @@ generated/g7-fox3-*.bfg7
 !generated/m76.wasm
 !generated/m76-r32.wasm
 !generated/m76-uncached.wasm
+!generated/q8.wasm
+!generated/q8-?p.wasm
+!generated/q8-h?.wasm
 !generated/fox2-m76.bfx2
 !generated/fox2-fields.bfx2
 !generated/m76-results.json
 !generated/b32-stats.json
 !generated/ridge32.bfx2
-!generated/Bitfox8-V7.6.html
+!generated/Bitfox8-V8.0.html
 !generated/golden.csv
 !generated/screen.bin
 !generated/gpu.bin

@@ -1,0 +1,10 @@
+PASS team-0-4 214 clocks, 1 checkpoints, 64 result words
+PASS latency-1-4 301 clocks, 2 checkpoints, 12 result words
+PASS digits-10-3 1146 clocks, 5 checkpoints, 120 result words
+PASS matrix-0-4 39235 clocks, 154 checkpoints, 16384 result words
+PASS matrix-0-1 156883 clocks, 613 checkpoints, 16384 result words
+PASS digits-2000-4 97797 clocks, 383 checkpoints, 24000 result words
+PASS digits-2000-1 389448 clocks, 1522 checkpoints, 24000 result words
+PASS fractal-0-4 505736 clocks, 1976 checkpoints, 10240 result words
+PASS signal-0-4 20768 clocks, 82 checkpoints, 4096 result words
+PASS heterogeneous SoC 8340 clocks, G7 131, N75 2168, both busy 131, four active 129, four retiring 125, local DMA busy 142, 17664 result words

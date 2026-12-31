@@ -3,7 +3,7 @@
 const Fox2=(()=>{
   const web=typeof module==='undefined';
   const P=web?FoxParse:require('./fox-parse.js');
-  const B=web?B32:require('./b32.js');
+  const base=web?B32:require('./b32.js');
   const C=web?Fox2Check:require('./fox2-check.js');
   const R=web?Fox2Regs:require('./fox2-regs.js');
   const L=web?Fox2Loops:require('./fox2-loops.js');
@@ -16,7 +16,11 @@ const Fox2=(()=>{
 
   function compile(source,options={}){
     const optimize=options.optimize!==false,vector=optimize&&options.vector!==false;
-    const tree=P.parse(source,{b32:true}),runtime=Lib.link(tree),model=C.check(tree);
+    const extension=options.extension,B=extension?.isa||base;
+    const tree=P.parse(source,{b32:true,threaded:!!extension});
+    if(extension)extension.prepare(tree);
+    const runtime=Lib.link(tree),model=C.check(tree,extension);
+    if(extension)extension.validate(tree);
     const compact=!!options.compact;
     const stats={checks:0,proved:0,unrolled:0,reused:0,tiled:0,hoisted:0,inlined:0,reductions:[]};
     const output=[],functions=[],queue=[model.main],needed=new Set(queue);
@@ -65,7 +69,9 @@ const Fox2=(()=>{
         const v=calc(t,high?'LUI':'LI',[],high?n>>>16:n);
         // Retain only frequently reused small constants. Long initialization
         // tables otherwise keep unrelated immediates live across the function.
-        if(n>=-16&&n<=255)constants.set(n,v);
+        // Q8 displacement folding uses aligned window bases. Once a basic
+        // block has materialized a base, all unrolled fills can share it.
+        if(n>=-16&&n<=255||extension&&!(n&8191))constants.set(n,v);
         return v;
       }
       function narrow(t,r,type,from){
@@ -75,6 +81,7 @@ const Fox2=(()=>{
       }
       function known(n){
         if(n.num!==undefined)return n.num;
+        if(extension&&n.kind==='name'&&ranges.get(n.ref)?.static)return ranges.get(n.ref).lo;
         if(!optimize)return;
         const range=L.interval(n,ranges);
         if(range&&range.lo===range.hi)return range.lo;
@@ -189,6 +196,10 @@ const Fox2=(()=>{
           if((op==='&'||op==='|'||op==='^')&&k>=0&&k<=65535)
             return calc(t,op==='&'?'ANDI':op==='|'?'ORI':'XORI',[a],k);
           if(op==='*'&&k>0&&(k&(k-1))===0)return k===1?a:calc(t,'SHLI',[a],Math.log2(k));
+          if(extension&&unsigned&&k>0&&(k&(k-1))===0){
+            if(op==='/')return k===1?a:calc(t,'SHRI',[a],Math.log2(k));
+            if(op==='%'&&k<=65536)return calc(t,'ANDI',[a],k-1);
+          }
         }
         if(optimize&&(op==='<<'||op==='>>')&&k===0)return a;
         if((op==='<<'||op==='>>')&&k!==undefined)
@@ -209,6 +220,7 @@ const Fox2=(()=>{
       }
       function call(n){
         const t=n.t,name=n.name;
+        if(n.extended)return extra.call(n);
         if(n.mmio){
           const address=expr(n.args[0]);
           const value=n.size?0:expr(n.args[1]);
@@ -334,6 +346,7 @@ const Fox2=(()=>{
       }
       function reduce(plan,row=rowAddress(plan),addr=null){
         const {stmt:s,n,lanes}=plan,t=s.t;
+        if(extra?.reduce(plan,row,addr))return;
         const sums=addr?Array.from({length:4},()=>move(t,temp(),0)):[locals.get(s.left.ref)];
         stats.reductions.push({line:t.line,count:n,lanes,columns:sums.length,aligned:plan.aligned});
         stats.proved+=2*n*sums.length;
@@ -385,9 +398,10 @@ const Fox2=(()=>{
         const t=s.t;
         const counted=optimize&&L.counted(s);
         if(counted){
+          if(vector&&!compact&&extra?.matrix(s,counted))return;
           const plan=L.reduction(s,ranges,vector);
           if(plan){reduce(plan);return}
-          if(!compact){
+          if(!compact&&s.body.kind==='block'&&!s.body.body.some(x=>x.schedule)){
             const tile=L.tile(s,counted,ranges,vector);
             if(tile&&simm(counted.n*tile.stride)){tileLoop(s,counted,tile);return}
           }
@@ -403,7 +417,8 @@ const Fox2=(()=>{
         // Keep the entry test for a possibly empty loop. A simple local
         // comparison can also serve as the back edge, saving a jump.
         const rotate=optimize&&!compact&&s.kind==='while'&&C.compare.has(s.test.op)&&
-          [s.test.left,s.test.right].every(x=>x.kind==='name'&&!x.ref.global&&!x.ref.io);
+          [s.test.left,s.test.right].every(x=>x.kind==='name'&&!x.ref.global&&!x.ref.io||
+                                               extension&&x.num!==undefined);
         if(s.init)walk(s.init);
         const start=code.length;
         if(counted){
@@ -419,11 +434,12 @@ const Fox2=(()=>{
         if(counted)ranges.delete(counted.v);
         if(s.step)walk(s.step);
         if(counted||rotate)jumpIf(s.test,true,body);else jump(t,test);
-        if(counted)hoist(start);
+        if(counted||extension&&rotate)hoist(start);
         depth--;mark(t,end);
       }
       function walk(n){
         const t=n.t;
+        if(n.kind==='single'||n.kind==='sections'||n.schedule)return extra.region(n);
         switch(n.kind){
           case 'block':for(const x of n.body)walk(x);break;
           case 'var':variable(n);break;
@@ -461,6 +477,8 @@ const Fox2=(()=>{
         }
         clear();
       }
+      const extra=extension?.lower({calc,clear,emit,expr,jump,label,li,locals,loops,mark,move,
+        ranges,stats,temp,walk,store,vector,enter:()=>depth++,leave:()=>depth--});
       if(entry)globals();
       fn.params.forEach((v,i)=>locals.set(v,move(v.t,temp(),i+1)));
       walk(fn.body);
@@ -501,7 +519,7 @@ const Fox2=(()=>{
     stats.forwarded=functions.reduce((sum,f)=>sum+f.forwarded,0);
     stats.spillSlots=functions.reduce((sum,f)=>sum+f.spillSlots,0);
     if(runtime)Lib.annotate(runtime,{listing,layout,definitions:queue});
-    return {language:'Fox 2.0',target:'B32',...(runtime?{runtime}:{}),optimized:optimize,vector,compact,words:program.words,entry:program.entry,
+    return {language:extension?.language||'Fox 2.0',target:extension?.target||'B32',...(runtime?{runtime}:{}),optimized:optimize,vector,compact,words:program.words,entry:program.entry,
       asm,listing,functions,layout,staticEnd,ramBytes,stackBytes:functions[0].peak,stats};
   }
   return {compile};

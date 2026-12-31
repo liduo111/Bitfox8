@@ -36,14 +36,15 @@ const Fox2Check=(()=>{
     }
     throw Error('Unknown Fox operator '+op);
   }
-  function check(tree){
+  function check(tree,extension){
     const globals=new Map(),functions=new Map(),scopes=[globals],layout=[];
     const used=new Uint8Array(16384);
     let fn,loops=0,staticEnd=0,depth=0;
     const bounded=name=>tree.imports?.length&&name==='bounded';
     const fabric=tree.imports?.some(x=>x.name==='fabric');
     const transfer=name=>fabric&&['dma_load','dma_store','dma_scatter','dma_gather'].includes(name);
-    const intrinsic=name=>transfer(name)||bounded(name)||Object.hasOwn(arities,name)||Object.hasOwn(types,name)||ports.includes(name);
+    const intrinsic=name=>transfer(name)||bounded(name)||Object.hasOwn(arities,name)||Object.hasOwn(types,name)||
+      ports.includes(name)||!!extension?.intrinsic(name);
     function bind(n){
       if(intrinsic(n.name)||functions.has(n.name)||scopes.at(-1).has(n.name))
         fail(n.t,'名称重复或已保留 '+n.name);
@@ -97,7 +98,10 @@ const Fox2Check=(()=>{
       n.args.forEach(expr);
       const {name,args}=n,[a,b]=args;
       function arity(k){if(args.length!==k)fail(n.t,name+' 需要 '+k+' 个参数')}
-      if(fn?.library==='fabric'&&(name==='__fx_mmio_read'||name==='__fx_mmio_write')){
+      if(extension?.intrinsic(name)){
+        const [count,size]=extension.intrinsic(name);
+        arity(count);n.size=size;n.extended=true;
+      }else if(fn?.library==='fabric'&&(name==='__fx_mmio_read'||name==='__fx_mmio_write')){
         n.mmio=true;
         if(name==='__fx_mmio_read'){arity(1);n.size=4}
         else{arity(2);n.size=0}
@@ -210,6 +214,8 @@ const Fox2Check=(()=>{
     }
     function walk(n){
       switch(n.kind){
+        case 'single':scoped(n.body);break;
+        case 'sections':for(const task of n.body)scoped(task);break;
         case 'block':{
           scopes.push(new Map());let exit=false;
           for(const x of n.body)exit=walk(x)||exit;
@@ -236,6 +242,7 @@ const Fox2Check=(()=>{
         }
         case 'for':case 'while':
           scopes.push(new Map());
+          if(n.queue){constant(n.queue);constant(n.grain)}
           if(n.init)walk(n.init);
           expr(n.test);if(n.step)walk(n.step);
           loops++;scoped(n.body);loops--;

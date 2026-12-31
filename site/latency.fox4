@@ -1,0 +1,59 @@
+// The same BXF9 network, split WITHIN a single image. Each worker
+// decodes only its own weights. Layer 2 consumes the six packed results.
+use threads;
+const u32 XRAM = 0x20000000;
+const u32 HID = 131136;
+const u32 OUT = 131072;
+void main() {
+    if (shared_get(0) != 0x39465842 || shared_get(4) != 1) trap();
+    u32 start = cycles();
+    static for (u32 i = 0; i < 4; i++) load_x(i, XRAM + 2048 + i*16);
+    u32 ink = reduce_x();
+    if (ink & 0xc0c0c0c0) trap();
+    if (!ink) {
+        single {
+            static for (u32 h = 0; h < 6; h++) shared_set(HID+h*4,0);
+            static for (u32 b = 0; b < 10; b++) shared_set(OUT+b*4,0);
+            shared_set(OUT+40,10);
+            shared_set(OUT+44,0);
+        }
+        return;
+    }
+    parallel for (u32 group = 0; group < 6; group++) {
+        u32 w = XRAM + 16 + group*256;
+        u32 bias = 1792 + group*16;
+        static for (u32 j = 0; j < 4; j++) set_bias(j,shared_get(bias + j*4));
+        static for (u32 lane = 0; lane < 4; lane++) {
+            static for (u32 k = 0; k < 4; k++) load_y(k,w + lane*64 + k*16);
+            bias16(lane,0,0);
+            dot16(lane,1,1);
+            dot16(lane,2,2);
+            dot16(lane,3,3);
+        }
+        shared_set(HID + group*4,pack_q9(0));
+    }
+    static for (u32 k = 0; k < 3; k++) load_x8(k,XRAM+HID+k*8);
+    parallel for (u32 c = 0; c < 10; c++) {
+        u32 base = XRAM + 1552 + c*24;
+        static for (u32 l = 0; l < 3; l++) load_y8(l,base+l*8);
+        first16(0,0,0);
+        dot16(0,1,1);
+        dot16(0,2,2);
+        u32 b = shared_get(1888 + c*4);
+        shared_set(OUT+c*4,read_acc(0)+b);
+    }
+    single {
+        u32 output = OUT;
+        i32 high = i32(shared_get(output));
+        u32 best = 0;
+        static for (u32 i = 0; i < 9; i++) {
+            i32 score = i32(shared_get(output+(i+1)*4));
+            if (score > high) {
+                high = score;
+                best = i+1;
+            }
+        }
+        shared_set(OUT+40,best);
+        shared_set(OUT+44,cycles()-start);
+    }
+}

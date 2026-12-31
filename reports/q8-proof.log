@@ -1,0 +1,15 @@
+PASS all team sizes, pairwise tag equality and stopped peers
+PASS all post, consume, pending and reset combinations
+PASS reachable mismatch
+PASS reachable posted_and_taken
+PASS loader induction, no start on incomplete image or invalid command
+PASS control transitions, image replacement, length, entry, cancel and seal
+PASS reachable valid publish and four-way launch after reset
+PASS physical 1P loader induction, reject absent processors
+PASS physical 1P full launch reachable
+PASS physical 2P loader induction, reject absent processors
+PASS physical 2P full launch reachable
+PASS physical 3P loader induction, reject absent processors
+PASS physical 3P full launch reachable
+PASS sync negative control produces a counterexample
+PASS loader negative control produces a counterexample

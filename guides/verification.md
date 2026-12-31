@@ -2,6 +2,27 @@
 
 [Home](../README.md) · [Hardware](architecture.md) · [中文说明](hardware.zh-CN.md)
 
+## Q8 quad-core and Fox 4
+
+To isolate cross-launch state, run `node sim/q8-relaunch.cjs --stress`. It exercises all eight physical designs with six dynamic chunk sizes, variable active cores and zero-length or partial jobs. Each run checks the complete histogram, prefix scan, per-worker sums, final output, guard regions and an independent sentinel in shared memory across program replacements.
+
+[Start with the design and measurement guide](q8.md). With Python 3.11+ and Node.js 22 or 24, `python scripts/q8.py` checks bundled circuits, source, compiler, pin-level memory ordering and result digests. `python scripts/q8.py --stress --numpy --design` adds independent numerical checks, [28 fixed-image runs](../reports/q8-scale.csv), [224 scheduling trials](../reports/q8-design.csv) and 18,432 combinations of resource limits. These tests execute the specified Q8 hardware model. JavaScript drives pins and checks outputs.
+
+For a clean rebuild, install the dependencies used by the `quad` job in [verify.yml](../.github/workflows/verify.yml). Use `npm ci --ignore-scripts` and put Zig 0.14.1 on PATH. Install Icarus, Yosys, Tcl, Verilator, a C++20 compiler, NumPy, Playwright and Chrome. Windows builds use Zig C++ and need `VERILATOR_ROOT`. Set `--jobs 1` to limit peak compiler memory.
+
+```sh
+tclsh sim/q8-probe.tcl
+python scripts/q8.py --all --jobs 2
+python scripts/q8_area.py --yosys yosys
+python scripts/check.py --publish-copy
+python sim/q8-ui.py
+python scripts/q8_kit.py
+```
+
+Compare [four-state pins](../reports/q8-pins.log), [selected SAT properties and negative controls](../reports/q8-proof.log), [native Verilator](../reports/q8-native.log), [Chrome](../reports/q8-ui.log) and [the extracted SDK](../reports/q8-kit.log). The native test replays full-size matrix and neural workloads with hardware accelerators idle and separately overlaps four cores with G7, N75 and DMA. It checks the entire output after each run. Keep arithmetic parity independent from label accuracy.
+
+The area script runs separately and writes `generated/q8-area.csv` and `generated/xc7-q8.txt`. Match the recorded Yosys revision for absolute comparisons. These estimates precede placement and routing. Review changed reports before rebuilding the HTML because their tables are embedded. Use `python scripts/q8_page.py --check` to check the standalone copy and `python sim/q8-ui.py --url https://liduo111.github.io/Bitfox8/` to verify both deployed launchers.
+
 ## M76 system regression
 
 [Design, measurement windows and supported tools](m76.md) · [RTL checks](../reports/m76-check.log) · [Browser](../reports/m76-ui.log) · [Native](../reports/m76-native.log) · [Formal](../reports/m76-proof.log)
@@ -111,7 +132,7 @@ The [runtime guide](runtime.md) gives commands for all four cartridges and the I
 - [Four-way race](../sim/b32-race.cjs) covers two full B8 neural baselines when passed `--baseline` or `--video`. A quick run executes both B32 programs and checks the saved numbers. Review the causes before running `node sim/b32-race.cjs --video --write` to replace the statistics and cartridge. Then refresh the browser build and compare the independent results again.
 - [Chrome](../sim/b32-ui.py) tests BFX2 imports, edits, breakpoints, device examples, the full race, manual loss, two-finger takeover, cancellation and layouts. Run `python sim/b32-ui.py` from the root for offline use, or pass the base HTTPS URL to probe a deployment.
 - [The 28-second recording](../sim/b32-demo.py) uses NumPy, Pillow, imageio-ffmpeg, Playwright, Chrome and a local Chinese font. Run `python sim/b32-demo.py`. It captures 476 actual frames at 30 updates per second, the 24 kHz motor, and four debugger views. The recording tool adds the surrounding counters, highlights and labels.
-- [Cartridge packaging](../scripts/cartridges.py) writes `generated/Bitfox8-V7.6-cartridges.zip` after testing the extracted archive. [The verifier](../sim/verify-cartridges.cjs) runs the six original games against classic ROM for 4,614 dispatches, then boots two Fox games and a dot product on the same B8 instance. A second B32 instance boots both neural drivers and four arithmetic, stack and device examples, followed by eleven Fox 2.0 programs including the G7 launch. [Results](../reports/cartridges.log).
+- [Cartridge packaging](../scripts/cartridges.py) writes `generated/Bitfox8-V8.0-cartridges.zip` after testing the extracted archive. [The verifier](../sim/verify-cartridges.cjs) runs the six original games against classic ROM for 4,614 dispatches, then boots two Fox games and a dot product on the same B8 instance. A second B32 instance boots both neural drivers and four arithmetic, stack and device examples, followed by eleven Fox 2.0 programs including the G7 launch. [Results](../reports/cartridges.log).
 
 ## V6.5 CPU, compiler and loader
 
