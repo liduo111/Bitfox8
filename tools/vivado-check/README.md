@@ -1,5 +1,26 @@
 # 赤狐 8 的 Vivado 命令行预检
 
+## Q8 四核 CPU 与整机
+
+`q8.tcl` 的参数依次为设计范围、大核数、器件名、系统周期、外存接口周期、操作和可选的物理核数。周期单位为纳秒。`core` 默认 1 核，其他范围默认 4 核。大核从 H0 开始连续排列。示例中的时钟周期只是约束输入。执行 Vivado 前应将 `YOUR_PART` 替换为实际器件名。
+
+```sh
+tclsh sim/q8-probe.tcl
+tclsh tools/vivado-check/q8.tcl memory 2 example-part 10 5 check 2
+vivado -mode batch -source tools/vivado-check/q8.tcl -tclargs cluster 2 YOUR_PART 10 5 synth 4
+vivado -mode batch -source tools/vivado-check/q8.tcl -tclargs memory 4 YOUR_PART 10 5 route
+vivado -mode batch -source tools/vivado-check/q8.tcl -tclargs soc 4 YOUR_PART 10 5 synth
+```
+
+| 范围 | 综合边界 |
+| --- | --- |
+| `core` | 单颗大核或小核，参数 1 或 0 |
+| `cluster` | 核、程序和私有 RAM、向量单元、屏障、加载器 |
+| `memory` | 集群、M76 缓存和 256 KiB 共享区 |
+| `soc` / `soc-r32` | 加入 G7、N75 R16 或 R32、DMA 和独立外存时钟域 |
+
+`check` 在 Tcl 下检查清单与参数，探针另外用 Icarus 做展开验证。`synth` 与 `route` 需要 Vivado，结果放在 `tools/vivado-check/runs/`。整机使用 M76 跨时钟约束，并导出 CDC、总线偏斜、约束覆盖、资源和时序报告。这里是模块级预检。上板还需封装时钟、复位、管脚、外存控制器与主机传输接口。[公开资源数据](../../reports/q8-area.csv)来自 Yosys。
+
 ## M76 存储与互连
 
 在仓库根目录用 Tcl 检查源文件、参数和跨时钟约束脚本。安装 Vivado 后，把 `YOUR_PART` 替换为实际器件名。最后两个数字是系统和外存用户接口的目标周期，单位为纳秒。

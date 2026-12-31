@@ -2,6 +2,15 @@
 
 [Downloads · 下载](https://github.com/liduo111/Bitfox8/releases) · [Roadmap · 计划](ROADMAP.md)
 
+## V8.0.0 · Q8 quad-core CPU and Fox 4 / 四核 CPU 与多线程编译器
+
+- [Q8](guides/q8.md) connects four independently sequenced B32 processors to M76. Two dual-port instruction copies, four private stacks and data RAMs, timers, interprocessor signals, barriers and atomic operations support a shared BFX2 image. 四核可以在同一拍执行四条不同指令，旧 B8 主机及单核 B32 保留原有启动方式。
+- [P and E implementations](rtl/bitfox32.v) share an ISA. A P core forwards results, redirects fetch on taken branches and uses a 16-lane INT8 unit. E reuses four lanes. [Eight hardware profiles and 224 trials](reports/q8-design.csv) cover physical sizes and mixed designs. 默认四大核，另可按 LC、BRAM 和 DSP 上限复测最合适的电路与程序。
+- [Fox 4](site/fox4.js) adds partitioned loops, dynamic queues, independent sections, collectives, direct vector operations, automatic vectorization and [CLI](tools/fox4.cjs) support. 32³ 矩阵原机器码从 40,161 降到 29,666 拍。用 Fox 4 重新编译同一源码，内核为 4,403 拍。
+- [Physical 1P → 4P](reports/q8-scale.csv) with fixed binaries takes 156,883 → 39,235 cycles on 128³ INT8 and 389,448 → 97,797 on 2,000 synthetic digits. Including transfers, speedups are 3.444× and 3.571×. 单张图片按神经元拆分后四核用 301 拍。模型本身的 16 个错例可逐一查看。
+- [The bilingual lab](https://liduo111.github.io/Bitfox8/q8.html?v=8.0.0) replays writes and exposes source lines, PC, instructions, waits, resource limits and exported traces. 六个程序、八套 RTL 模型、开发包和离线页面均可独立运行。[验证](guides/verification.md)包括 NumPy、Icarus、Yosys SAT、原生 Verilator、浏览器和解压后回放。
+- [Full compute SoC](reports/q8-native.log) verifies 17,664 words, including a 125-cycle overlap of four simultaneous retirements with both G7 and N75 busy. [XC7 estimates](reports/q8-area.csv) separate CPU, shared memory and complete compute hardware. 已提供 Vivado 批处理入口。尚无指定器件的布线、频率、功耗或上板结果。
+
 ## V7.6.0 · M76 memory and interconnect / 存储与片上互连
 
 - [M76](guides/m76.md) gives the B32 top eight independently arbitrated read and write banks, multicast reads, same-row exclusion, two cache levels and atomic operations. One B32 and three extra scalar ports share 256 KiB with the accelerators. 保留 B8 默认配置和 V7.5 对照，三个额外接口用请求发生器检验未来多核共享数据的行为。

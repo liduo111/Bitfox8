@@ -1,4 +1,25 @@
-# Architecture notes · V7.6
+# Architecture notes · V8.0
+
+## Q8 compute system
+
+[Q8 and Fox 4](q8.md) form the multicore target. [The cluster](../rtl/bf_q8_cluster.v) has one to four physical B32 processors. Its four-core default exposes four independent PCs to a replicated 64 KiB instruction store. Each hart has private state, a 16 KiB data SRAM, two 8 KiB vector operand files and indexed accumulators. Harts exchange words via coherent [M76](m76.md) ports, synchronize on tagged barriers and can send sticky notifications. The P and E configurations run the same ISA. They differ in scalar timing and vector width.
+
+```text
+            BFX2 loader  →  two dual-port code copies
+                             │     │     │     │
+                            H0    H1    H2    H3     private state
+                             │     │     │     │
+                             └─────┴──┬──┴─────┘
+                              M76 scalar ports
+                                      │
+16-byte host port   ←→    eight shared SRAM banks    ←→   DMA and AXI
+                                      │
+                                G7 and N75
+```
+
+The [interactive top](../rtl/bf_q8_lab.v) includes the team, caches, XRAM and host port. The [full compute top](../rtl/bf_q8_soc.v) connects G7, N75 and transfer engines. Hart 0 owns accelerator control. See the [native concurrent test](../site/handoff.fox4) and its [observed overlap](../reports/q8-native.log). The legacy video pipeline remains on the console top. Opening the quad lab starts a separate circuit model and preserves console state.
+
+## M76 profile · V7.6
 
 [The M76 guide](m76.md) covers the active B32 system profile, its two-level scalar caches, atomic operations, 8 × 32 KiB shared SRAM, independent bank reads and writes, accelerator ports and external AXI512 clock bridge. The [B32 console top](../rtl/bitfox_system.v) selects this profile by default when `B32=1`. The console still boots B8 by default. The [M76 lab](https://liduo111.github.io/Bitfox8/?lab=memory&v=7.6.0) selects the single-clock M76 variant for interactive replay. Native tests also exercise asynchronous clocks.
 
