@@ -30,12 +30,31 @@ const Q8Plan=(()=>{
   }
   function parse(csv){
     const [header,...rows]=csv.trim().split(/\r?\n/).map(line=>line.split(','));
-    return rows.map(row=>Object.fromEntries(header.map((k,i)=>[k,['task','schedule','design','core','compiler'].includes(k)?row[i]:Number(row[i])])));
+    return rows.map(row=>Object.fromEntries(header.map((k,i)=>[k,['task','schedule','workload','model','design','core','compiler'].includes(k)?row[i]:Number(row[i])])));
   }
-  function best(rows,task,wide,metric='clocks'){
+  function best(rows,task,wide,metric='clocks',physical=4){
     if(!['clocks','cold'].includes(metric))throw Error('Unknown metric');
-    return rows.filter(r=>r.task===task&&r.wide===wide).sort((a,b)=>a[metric]-b[metric])[0];
+    return rows.filter(r=>r.task===task&&r.wide===wide&&r.narrow+wide===physical).sort((a,b)=>a[metric]-b[metric])[0];
   }
-  return {methods,source,parse,best};
+  // Resource limits cover the CPU cluster including code and private
+  // memories. Never mix an inclusive whole-SoC count into the comparison.
+  function designs(rows,area,task,metric='clocks',limits={}){
+    const score=metric==='source'?'clocks':metric;
+    if(!Object.hasOwn(methods,task)||!['cold','clocks'].includes(score))throw Error('Unknown experiment');
+    const items=R.targets.map(({name,wide,physical,key})=>{
+      const id=physical===4?'cluster-'+wide+'p':'cluster-h'+physical;
+      const cost=area.find(r=>r.design===id);
+      const common=rows.find(r=>r.task===task&&r.common&&r.wide===wide&&r.narrow+wide===physical);
+      const tuned=metric==='source'?common:best(rows,task,wide,score,physical);
+      if(!cost||!common||!tuned)throw Error('Incomplete hardware table for '+id);
+      const fits=cost.estimated_lc<=(limits.lc??Infinity)&&cost.dsp48<=(limits.dsp??Infinity)&&
+        cost.ramb36<=(limits.bram??Infinity);
+      return {name,key,wide,physical,area:cost,common,tuned,fits};
+    });
+    const winner=items.filter(x=>x.fits).sort((x,y)=>x.tuned[score]-y.tuned[score]||
+      x.area.estimated_lc-y.area.estimated_lc||x.area.dsp48-y.area.dsp48)[0];
+    return {items,winner};
+  }
+  return {methods,source,parse,best,designs};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Q8Plan;

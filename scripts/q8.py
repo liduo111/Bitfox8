@@ -6,7 +6,7 @@ import sys
 from m76_grid import ROOT, GEN, model, run
 
 PY=sys.executable
-PROFILES=['q8','q8-0p','q8-1p','q8-2p','q8-3p']
+PROFILES=['q8','q8-0p','q8-1p','q8-2p','q8-3p','q8-h1','q8-h2','q8-h3']
 
 
 def reference(key,*cmd):
@@ -27,11 +27,11 @@ def reference(key,*cmd):
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     for name,help_text in [
-        ('rebuild','regenerate the five Wasm circuits from Verilog'),
+        ('rebuild','regenerate the eight Wasm circuits from Verilog'),
         ('stress','longer instruction streams, dispatches and boundary inputs'),
-        ('design','rerun the P/E and scheduling search'),
+        ('design','check physical scaling and repeat the P/E and scheduling search'),
         ('numpy','compare every output to the NumPy reference'),
-        ('pins','Icarus pre-edge traces for all five configurations'),
+        ('pins','Icarus pre-edge traces for all eight configurations'),
         ('proof','Yosys SAT for the loader, barriers and interprocessor signals'),
         ('native','independent full-SoC Verilator comparison, including GPU and NPU'),
         ('browser','exercise offline main and standalone Q8 pages in Chromium'),
@@ -53,7 +53,10 @@ def main():
         run('node','sim/'+check+'.cjs',*stress)
     run('node','sim/fox4-cli.cjs')
     if active('numpy'):run(PY,'scripts/q8_reference.py','--reuse')
-    if active('design'):run('node','sim/q8-design.cjs')
+    if active('design'):
+        run('node','sim/q8-scale.cjs')
+        run('node','sim/q8-design.cjs')
+        run('node','sim/q8-fit.cjs')
     if active('proof'):reference('proof',PY,'scripts/q8_proof.py','--yosys',args.yosys)
     if active('pins'):reference('pins',PY,'scripts/q8_pins.py')
     if active('native'):

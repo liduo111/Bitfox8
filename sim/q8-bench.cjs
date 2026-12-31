@@ -26,7 +26,7 @@ for(const [task,name,count] of [
   fs.writeFileSync(dir+name+'.bfx2',packed);
   if(f.input.length)fs.writeFileSync(dir+name+'-input.bin',bytes(f.input));
   for(let n=1;n<=4;n++){
-    const {stats:s,raw,hidden,owners,ticks}=R.execute(d,f,program,n);
+    const {stats:s,raw,hidden,owners,ticks,hiddenOwners,hiddenTicks}=R.execute(d,f,program,n);
     const r=s.rows,solo=n===1?s:report.runs[0],retired=sum(r,'retired');
     assert.equal(s.parallel.reduce((acc,v,i)=>acc+i*v,0),retired);
     assert.equal(s.code,program.words.length+2);
@@ -46,6 +46,18 @@ for(const [task,name,count] of [
     }
     if(task==='matrix')assert.equal(sum(r,'dots')*16,f.macs);
     if(task==='digits')assert.equal(sum(r,'dots'),count*116);
+    if(hidden.length){
+      assert.equal(hiddenTicks.length,6*f.count);
+      assert.equal(hiddenOwners.length,hiddenTicks.length);
+      for(let i=0;i<f.count;i++){
+        const start=i*12,firstScore=Math.min(...ticks.subarray(start,start+10));
+        for(let j=i*6;j<i*6+6;j++){
+          assert(hiddenTicks[j]>0&&hiddenTicks[j]<firstScore,'hidden group precedes all scores');
+          assert(hiddenOwners[j]>=1&&hiddenOwners[j]<=n);
+          if(task==='digits')assert.equal(hiddenOwners[j],owners[start+11]);
+        }
+      }
+    }
     if(name==='digits')assert.equal(s.correct,1984);
     const row=[name,n,report.words,s.clocks,s.code,s.input,s.launch,s.drain,s.output,s.total,retired,
       (retired/s.clocks).toFixed(5),s.macs,(s.macs/s.clocks).toFixed(5),sum(r,'dots'),s.parallel[n],

@@ -12,6 +12,8 @@ const help=[
   '  node tools/fox4.cjs compile in.fox4 [-o out.bfx2] [--asm out.b32] [--map out.json]',
   '  node tools/fox4.cjs inspect in.bfx2 [--asm decoded.b32]',
   '  node tools/fox4.cjs run in.fox4|in.fox2|in.b32|in.bfx2 [--cores 1..4] [--wide 0..4]',
+  '  --physical 1..3 uses a reduced all-P design. Default is a four-core chip.',
+  '  For matrix, digits or fractal, set --max-dsp, --max-lc or --max-bram to pick a measured CPU cluster.',
   '  Use --fixture matrix|digits|latency|fractal|team|signal with run to supply inputs and verify results.',
   '  Use --count 1..2000 for digits or --seed 0..4294967295 for matrix.',
   '  Custom run accepts --held N, --xmem-in data.bin and --xmem-out out.bin [--range offset,bytes].',
@@ -23,7 +25,7 @@ const help=[
 function main(argv=process.argv.slice(2)){
   const str={type:'string'},flag={type:'boolean'};
   const {positionals:p,values:v}=parseArgs({args:argv,allowPositionals:true,options:{
-    out:{...str,short:'o'},asm:str,map:str,cpu:str,cores:str,wide:str,budget:str,held:str,fixture:str,count:str,seed:str,
+    out:{...str,short:'o'},asm:str,map:str,cpu:str,cores:str,wide:str,physical:str,'max-lc':str,'max-bram':str,'max-dsp':str,budget:str,held:str,fixture:str,count:str,seed:str,
     'xmem-in':str,'xmem-out':str,range:str,trace:str,from:str,plan:str,
     scalar:flag,compact:flag,'unroll-matrix':flag,'no-opt':flag,profile:flag,json:flag,help:{...flag,short:'h'}
   }});
@@ -39,7 +41,7 @@ function main(argv=process.argv.slice(2)){
   function print(data,text){console.log(v.json?JSON.stringify(data):text)}
   check(p.length===2&&(running||['compile','inspect'].includes(cmd)),help);
   check(!v.cpu||v.cpu==='q8','Select --cpu q8');
-  const allowed=['cpu','json',...(running?['cores','wide','budget','held','xmem-in','xmem-out','range','trace','from',
+  const allowed=['cpu','json',...(demo?['max-lc','max-bram','max-dsp']:[]),...(running?['cores','wide','physical','budget','held','xmem-in','xmem-out','range','trace','from',
     'count','seed','profile',demo?'plan':'fixture']:cmd==='compile'?['out','asm','map']:['asm'])];
   const ext=demo?'.fox4':path.extname(file).toLowerCase();
   const fox=['.fox2','.fox4'].includes(ext),bin=ext==='.bfx2';
@@ -59,13 +61,25 @@ function main(argv=process.argv.slice(2)){
   const paths=[demo?undefined:file,v['xmem-in'],out,v.asm,v.map,v.trace].filter(x=>x!==undefined)
     .map(x=>{check(!!x,'Empty path');return path.resolve(x).toLowerCase()});
   check(new Set(paths).size===paths.length,'Use distinct input and output paths');
-  const wide=num('wide',4,0,4),cores=num('cores',4,1,4),count=num('count',2000,1,2000),seed=num('seed',13,0,0xffffffff);
-  const metric=v.plan??'source';
-  let schedule='source';
-  if(metric!=='source'){
-    check(cores===4&&count===2000&&seed===13&&Object.hasOwn(Plan.methods,task),'Tuning needs the measured four-worker fixture and default inputs');
-    const choices=Plan.parse(fs.readFileSync(root('reports/q8-design.csv'),'utf8'));
-    schedule=Plan.best(choices,task,wide,metric).schedule;
+  let physical=num('physical',4,1,4),wide=num('wide',physical,0,physical),cores=num('cores',physical,1,physical);
+  const count=num('count',2000,1,2000),seed=num('seed',13,0,0xffffffff);
+  const fitting=['max-lc','max-dsp','max-bram'].some(k=>v[k]!==undefined);
+  const metric=v.plan??(fitting?'clocks':'source');
+  let schedule='source',choice;
+  if(fitting||metric!=='source'){
+    check(cores===physical&&count===2000&&seed===13&&Object.hasOwn(Plan.methods,task),
+      'Tuning requires all physical workers and the default experiment inputs');
+    const table=k=>Plan.parse(fs.readFileSync(root('reports/q8-'+k+'.csv'),'utf8'));
+    if(fitting){
+      check(!['physical','cores','wide'].some(k=>v[k]!==undefined),'Specify resource limits or a processor configuration');
+      const limits={};
+      for(const key of ['lc','dsp','bram'])if(v['max-'+key]!==undefined)limits[key]=num('max-'+key,0,0,0x7fffffff);
+      choice=Plan.designs(table('design'),table('area'),task,metric,limits).winner;
+      check(choice,'No measured Q8 CPU cluster fits the limits');
+      wide=choice.wide;cores=physical=choice.physical;
+    }
+    R.target(physical,wide);
+    schedule=(choice?.tuned??Plan.best(table('design'),task,wide,metric,physical)).schedule;
   }
   const text=demo?Plan.source(site,task,schedule):bin?null:fs.readFileSync(file,'utf8');
   const build=bin?B.unpack(fs.readFileSync(file)):fox?F.compile(text,{
@@ -83,7 +97,7 @@ function main(argv=process.argv.slice(2)){
     if(out)fs.writeFileSync(out,packed);
     return print({...meta,out,threads:build.threads,stats:build.stats},(out?out+' · ':'')+label);
   }
-  const device=H.attach(fs.readFileSync(root('generated/'+R.profiles[wide]+'.wasm')));
+  const device=H.attach(fs.readFileSync(root('generated/'+R.target(physical,wide).name+'.wasm')));
   const options={keys:num('held',0,0,4294967295),limit:num('budget',16000000,1,50000000),
     trace:v.trace?4096:0,from:num('from',1,1,50000000)};
   let stats,frames,buf;
@@ -112,10 +126,12 @@ function main(argv=process.argv.slice(2)){
     stats={...run,code,input,output,total:code+input+run.launch+run.clocks+run.drain+output};
   }
   if(out)fs.writeFileSync(out,buf);
-  if(v.trace)fs.writeFileSync(v.trace,JSON.stringify({wide,cores,frames})+'\n');
-  const report={...meta,wide,schedule,verified:!!task,...stats};
-  let line=(task?'PASS '+task:'HLT')+' · '+wide+'P+'+(4-wide)+'E · '+cores+' active · '+
+  if(v.trace)fs.writeFileSync(v.trace,JSON.stringify({physical,wide,cores,frames})+'\n');
+  if(choice)check(stats.clocks===choice.tuned.clocks&&stats.total===choice.tuned.cold,'Tuned timing drift');
+  const report={...meta,physical,wide,schedule,verified:!!task,cluster:choice?.area,...stats};
+  let line=(task?'PASS '+task:'HLT')+' · '+wide+'P+'+(physical-wide)+'E · '+cores+' active · '+
     stats.clocks+' execution · '+stats.total+' cold clocks · '+schedule;
+  if(choice)line+='\nCPU cluster · '+choice.area.estimated_lc+' LC · '+choice.area.ramb36+' RAMB36 · '+choice.area.dsp48+' DSP';
   if(v.profile)line+='\n'+stats.rows.map((r,i)=>'H'+i+' · '+r.retired+' retired · '+r.dots+
     ' dots · '+r.memoryWait+' memory wait · '+r.barrierWait+' barrier wait').join('\n');
   print(report,line);

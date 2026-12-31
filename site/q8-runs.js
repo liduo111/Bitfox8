@@ -8,6 +8,13 @@ const Q8Runs=(()=>{
   const programs={matrix:'panels',digits:'classify',latency:'latency',fractal:'fractal',team:'team',signal:'signal'};
   function plan(count,cores){return count===1&&cores>1?'latency':'digits'}
   const profiles=['q8-0p','q8-1p','q8-2p','q8-3p','q8'];
+  const targets=[...profiles.map((name,wide)=>({name,wide,physical:4,key:String(wide)})),
+    ...[1,2,3].map(n=>({name:'q8-h'+n,wide:n,physical:n,key:'h'+n}))];
+  function target(physical,wide){
+    const q=targets.find(t=>t.physical===physical&&t.wide===wide);
+    check(q,'unsupported processor configuration');
+    return q;
+  }
   function fractal(){
     return Int32Array.from({length:10240},(_,pos)=>{
       const cx=(pos%128)*104-9024,cy=(Math.floor(pos/128)-40)*112;
@@ -90,7 +97,8 @@ const Q8Runs=(()=>{
     const build=typeof program==='string'?F.compile(program):program;
     const owners=new Uint8Array(f.size),ticks=new Uint32Array(f.size);
     const hidden=new Uint8Array(f.hidden?.length||0);
-    const split=f.task==='latency',hiddenOwners=new Uint8Array(split?6:0);
+    const split=f.task==='latency',hiddenOwners=new Uint8Array(hidden.length/4);
+    const hiddenTicks=new Uint32Array(hiddenOwners.length),localTicks=new Uint32Array(24);
     const local=new Uint32Array(24),captured=new Uint8Array(4);
     const workers=Array(cores).fill(0);
     let records=0;
@@ -101,7 +109,8 @@ const Q8Runs=(()=>{
         // The program packs hidden[6] at private byte 0. Identify ordinary
         // SW rD,zero,offset retirement; no private-memory debug backdoor.
         if((p.commit>>i&1)&&(w&0xff0f0000)===0x47000000&&offset<24){
-          local[i*6+(offset>>>2)]=p.payload[i];captured[i]|=1<<(offset>>>2);
+          local[i*6+(offset>>>2)]=p.payload[i];localTicks[i*6+(offset>>>2)]=p.elapsed;
+          captured[i]|=1<<(offset>>>2);
         }
       }
       if(!p.accepted)return;
@@ -109,7 +118,7 @@ const Q8Runs=(()=>{
         const at=(p.word_addr[i>>1]>>>(16*(i&1))&65535)-(f.offset>>>2);
         if(split&&at>=16&&at<22){
           check(!hiddenOwners[at-16],'duplicate hidden group');
-          hiddenOwners[at-16]=i+1;
+          hiddenOwners[at-16]=i+1;hiddenTicks[at-16]=p.elapsed;
           for(let j=0;j<4;j++)hidden[(at-16)*4+j]=p.payload[i]>>>(8*j);
         }
         if(at<0||at>=f.size)continue;
@@ -123,6 +132,9 @@ const Q8Runs=(()=>{
           check(captured[i]===63,'incomplete hidden vector');
           captured[i]=0;
           const image=(at/12)|0;
+          for(let j=0;j<6;j++){
+            hiddenOwners[image*6+j]=i+1;hiddenTicks[image*6+j]=localTicks[i*6+j];
+          }
           for(let j=0;j<24;j++)hidden[image*24+j]=local[6*i+(j>>2)]>>>(8*(j&3));
           records++;
         }else if(f.task==='team'&&(at<32||at>=63))continue;
@@ -150,8 +162,8 @@ const Q8Runs=(()=>{
     const {clocks,launch,drain,frames,...rest}=r;
     const total=code+launch+input+clocks+drain+output;
     const stats={task:f.task,clocks,code,launch,input,drain,output,total,workers,correct,macs:f.macs,...rest};
-    return {stats,raw,hidden,hiddenOwners,owners,ticks,frames};
+    return {stats,raw,hidden,hiddenOwners,hiddenTicks,owners,ticks,frames};
   }
-  return {execute,fixture,profiles,programs,verify,plan};
+  return {execute,fixture,profiles,programs,verify,plan,targets,target};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Q8Runs;

@@ -45,6 +45,12 @@ try{
   assert.equal(matrix.schedule,'stripe:7-2');assert.equal(matrix.clocks,62288);
   const best=command(['demo','matrix','--plan','cold']);
   assert.equal(best.total,table.matrix.runs[3].total);
+  const fit=command(['demo','matrix','--max-dsp','40']);
+  assert.equal(fit.physical,2);assert.equal(fit.cluster.dsp48,40);assert.equal(fit.clocks,77947);
+  const mixed=command(['demo','matrix','--max-dsp','56']);
+  assert.equal(mixed.wide,2);assert.equal(mixed.physical,4);assert.equal(mixed.clocks,62288);
+  const single=command(['demo','team','--physical','1']);
+  assert.equal(single.clocks,table.team.runs[0].clocks);
   const one=command(['demo','digits','--cores','3','--count','1']);
   assert.equal(one.clocks,table.one.runs[2].clocks);
   const damaged=fs.readFileSync(out);damaged[12]^=4;fs.writeFileSync(out,damaged);
@@ -53,6 +59,9 @@ try{
     ['run',src,'--cores','0'],['run',src,'--wide','5'],['run',src,'--budget','5'],
     ['run',src,'--range','0,8'],['run',src,'--xmem-in',input,'--xmem-out',input],
     ['demo','matrix','--plan','cold','--cores','2'],['demo','digits','--seed','1'],
+    ['demo','team','--physical','2','--cores','3'],['demo','team','--physical','1','--wide','0'],
+    ['demo','matrix','--max-bram','23'],['demo','matrix','--max-lc','0'],
+    ['demo','matrix','--max-dsp','40','--cores','2'],['demo','matrix','--max-dsp','-1'],
     ['demo','team','--plan','clocks'],['demo','toString'],['inspect',src]
   ])command(args,true);
   console.log('PASS Fox 4 CLI source, BFX2, assembly, map, I/O, profiles, plans, trace and failure paths');

@@ -9,7 +9,9 @@ CONFIGS = {
     'b32': ('bitfox32', SOURCES['bitfox32'], {}),
     'core-p': ('bitfox32', 'bitfox32.v b32_math.v bf_q8_vector.v', {'Q8': 1}),
     'core-e': ('bitfox32', 'bitfox32.v b32_math.v bf_q8_vector.v', {'Q8': 1, 'BIG': 0}),
+    **{f'cluster-h{n}': ('bf_q8_cluster', CLUSTER, {'HARTS': n}) for n in (1,2,3)},
     **{f'cluster-{n}p': ('bf_q8_cluster', CLUSTER, {'BIG_MASK': (1<<n)-1}) for n in range(5)},
+    **{f'memory-h{n}': ('bf_q8_lab', CLUSTER+' '+GRID+' bf_q8_lab.v', {'HARTS': n}) for n in (1,2,3)},
     'memory-4p': ('bf_q8_lab', CLUSTER+' '+GRID+' bf_q8_lab.v', {}),
     'soc-4p': ('bf_q8_soc', CLUSTER+' '+M76+' '+SOURCES['bf_xmem'].replace(' bf_line_ram.v','')+' bf_q8_soc.v', {}),
 }
