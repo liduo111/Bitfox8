@@ -1,0 +1,6 @@
+PASS matrix rendering, full readback, single-core control, PC trace, source and BFX2
+PASS hidden layer appears on each packed store before the first score
+PASS physical 1P, 2P, 3P and 4P models, worker limits and exports
+PASS five real core mixes, tuned programs, 2000 predictions, single image and sections
+PASS editing, diagnostics, stop/restart, Q12, localization, small screens and all tables
+PASS console link, query settings, focus return, old lab and header widths

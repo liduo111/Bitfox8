@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light"><title>Q8 · 四核实验台 / Quad Core Lab · Bitfox 8</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+ <div class="bar">
+  <div class="brand"><!--FOX--><b>BITFOX <i>8</i></b><span>Q8</span></div>
+  <nav aria-label="Workspace">
+   <button data-view="live" data-en="Lab">运行实验</button>
+   <button data-view="trace" data-en="Clock trace">逐拍追踪</button>
+   <button data-view="code" data-en="Fox 4 editor">Fox 4 编辑器</button>
+   <button data-view="results" data-en="Benchmarks">架构对比</button>
+  </nav>
+  <div class="tools"><button id="locale">EN</button><a href="https://github.com/liduo111/Bitfox8" target="_blank" rel="noopener">GitHub ↗</a><button id="exit" hidden data-en="Close ×">关闭 ×</button></div>
+ </div>
+</header>
+<main>
+ <section id="demo">
+  <div class="title">
+   <h1 data-en="Quad core lab">四核实验台</h1>
+   <span class="tag">B32 / Q8</span>
+   <span class="subtitle" id="chipLabel"></span>
+   <div id="state" aria-live="polite" role="status"></div>
+  </div>
+  <div class="tabs" id="tasks" role="group" aria-label="Workload"></div>
+  <div id="setup">
+   <label><span data-en="Physical design">硬件配置</span><select id="wide"></select></label>
+   <fieldset><legend data-en="Active cores">启动核数</legend><div id="team" class="switch"><button>1</button><button>2</button><button>3</button><button>4</button></div></fieldset>
+   <label id="planField"><span data-en="Program">分工方案</span><select id="plan"></select></label>
+   <label id="paramField" hidden><span id="paramLabel"></span><select id="param"></select></label>
+   <label id="seedField" hidden><span data-en="Seed">种子</span><input id="seed" type="number" value="13" min="0" max="4294967295" step="1"></label>
+   <button id="run" class="primary">▶ 运行</button>
+  </div>
+  <div id="progress" class="thin"><i></i></div>
+  <div id="notice" hidden role="alert"></div>
+  <section id="live">
+   <div class="workspace">
+    <article class="scope dark">
+     <div class="scopehead"><strong id="scopeTitle"></strong><div class="switch" id="render"><button data-mode="values" data-en="Result">数值</button><button data-mode="owners" data-en="Owner">核分工</button><button data-mode="time" data-en="Store time">写回时刻</button></div></div>
+     <div class="display">
+      <canvas id="screen" width="1120" height="680" tabindex="0" aria-label="Execution output"></canvas>
+      <aside id="probe"></aside>
+     </div>
+     <div class="playbar"><button id="play" data-en="▶ Replay">▶ 回放</button><input id="cursor" type="range" min="0" max="1" value="1" aria-label="Execution clock"><output id="clock"></output></div>
+    </article>
+    <div class="measure">
+     <div id="summary"></div>
+     <div id="cores"></div>
+     <div class="actions"><button id="compare" data-en="Run one-core control">实跑单核对照</button><button id="save" data-en="Export data ↓">导出数据 ↓</button></div>
+    </div>
+   </div>
+   <article id="method" class="paper"></article>
+   <div id="phases" class="paper"></div>
+  </section>
+  <section id="trace" class="paper" hidden>
+   <div class="line"><h2 data-en="Retirement by clock">逐拍指令提交</h2><label><span data-en="First clock">起始拍</span><input id="from" type="number" min="1" value="1"></label>
+    <button id="capture" data-en="Recapture">重新采样</button><button id="dump" data-en="JSON ↓">轨迹 JSON ↓</button></div>
+   <p data-en="Each column is one pre-edge sample. Select a column to inspect all four PCs, instructions and memory transactions.">每列是一个时钟上升沿前的信号。选中一列，查看同拍的四个 PC、当前指令和共享访存。</p>
+   <div class="dark tracegrid">
+    <canvas id="wave" tabindex="0" width="2000" height="420" aria-label="Per-cycle processor pins"></canvas>
+    <div class="playbar"><button id="prev" aria-label="Previous">◀</button><input id="at" type="range" min="0" max="1" value="0" aria-label="Trace sample"><button id="next" aria-label="Next">▶</button><output id="when"></output></div>
+   </div>
+   <div id="key"></div><div id="decode"></div>
+   <div class="actions"><button id="hot" data-en="Find divergent PCs">找不同 PC</button><button id="dot" data-en="Next SIMD dot">找点积</button><button id="wait" data-en="Next barrier">找屏障</button><button id="memory" data-en="Next access">找访存</button></div>
+   <p id="traceInfo" role="status"></p>
+  </section>
+  <section id="code" class="paper" hidden>
+   <div class="line"><h2 id="filename"></h2><button id="resetCode" data-en="Restore example">恢复示例</button><button id="openSource" data-en="Open .fox4">打开 .fox4</button>
+    <input type="file" id="upload" accept=".fox4,.fox2,.txt" hidden><button id="compile" data-en="Compile">编译</button><button id="saveFox" data-en="Source ↓">源码 ↓</button><button id="binary" data-en="BFX2 ↓">机器码 ↓</button></div>
+   <p id="editorHint"></p>
+   <div class="ide"><textarea id="source" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" aria-label="Fox 4 source"></textarea><pre id="listing" tabindex="0"></pre></div>
+   <div id="compileInfo"></div>
+   <details><summary data-en="Fox 4 · quick reference">Fox 4 语法速查</summary><div id="syntax"></div></details>
+  </section>
+ </section>
+ <section id="results" hidden>
+  <div class="title"><h1 data-en="Architecture benchmarks">架构仿真对比</h1><span class="tag">XC7 / RTL</span><span class="subtitle" data-en="Replayable simulations · independent mappings">可复现的周期仿真与独立综合估算</span></div>
+  <div class="paper">
+   <div class="line"><h2 data-en="One binary, up to four workers">同一份机器码，启动不同核数</h2><div class="switch" id="metric"><button data-metric="clocks" data-en="Execution">执行</button><button data-metric="cold" data-en="Cold run">冷启动全程</button></div><button id="benchCsv" data-en="Active ↓">启动核数 ↓</button><button id="scaleCsv" data-en="Physical ↓">实际核数 ↓</button></div>
+   <div id="scale"></div><p id="scaleFoot"></p>
+  </div>
+  <div class="paper">
+   <div class="line"><h2 data-en="Symmetric or mixed cores?">同构四核还是大小核</h2><select id="trial" aria-label="Design experiment"></select><button id="searchCsv" data-en="224 trials ↓">224 组实验 ↓</button></div>
+   <div class="line" id="budget">
+    <b data-en="CPU cluster limits">CPU 集群资源上限</b>
+    <label>LC <input type="number" id="maxLC" min="0" step="1" placeholder="∞"></label>
+    <label>BRAM36 <input type="number" id="maxBRAM" min="0" step="1" placeholder="∞"></label>
+    <label>DSP <input type="number" id="maxDSP" min="0" step="1" placeholder="∞"></label>
+    <button id="limitsOff" data-en="Clear">清除</button>
+    <div id="fit" role="status"></div>
+   </div>
+   <div id="layouts"></div><p id="layoutFoot"></p>
+  </div>
+  <div class="grid2">
+   <article class="paper"><h2 data-en="Single core and compiler">单核与编译器</h2><div id="compiler"></div></article>
+   <article class="paper"><div class="line"><h2 data-en="Hardware footprint">硬件规模</h2><button id="areaCsv">XC7 ↓</button></div><div id="area"></div></article>
+  </div>
+  <article class="paper"><h2 data-en="Cross-checks">独立验证</h2><div id="proof"></div></article>
+ </section>
+ <footer><b>BITFOX 8 <i>/</i> V8.0.0</b><span data-en="Cycle-level RTL simulation · no board frequency or power measurement">寄存器传输级周期仿真 · 尚未测量板上频率与功耗</span><a href="https://github.com/liduo111/Bitfox8/blob/main/guides/q8.md" target="_blank" rel="noopener" data-en="Design notes ↗">设计手册 ↗</a></footer>
+</main>
+<script>const DATA=/*DATA*/,files=DATA.files;</script>
+<script id="logic">/*LOGIC*/</script>
+<script id="engine" type="text/plain">/*WORKER*/</script>
+<script>/*VIEW*/</script>
+</body></html>

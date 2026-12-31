@@ -1,0 +1,28 @@
+header #openQ8{background:#e84e22;color:#fff;border-radius:7px;padding:9px 9px;box-shadow:0 2px #8f2a12}
+#q8Lab{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;overflow:hidden;border:0;border-radius:0;padding:0;margin:0;background:#f1f2ea}
+#q8Lab::backdrop{background:#102731}
+#q8View{display:block;border:0;width:100%;height:100%}
+/* On short desktop windows the console is height-limited. Keep the
+   controls on one row even when the viewport itself is very wide. */
+@media(min-width:1071px){header,.playing header{column-gap:4px}}
+@media(min-width:1071px) and (max-height:880px){
+ header .slots{display:none}header .brand{margin-right:auto}
+ header .brand h1{font-size:24px}header .brand{gap:5px}
+ header .utility svg,header .version{display:none}
+}
+@media(max-width:1390px){header,.playing header{gap:6px}header #openQ8{font-size:11px;padding-inline:6px}}
+@media(max-width:1060px){header #openQ8{font-size:10px;padding-inline:4px}header .accelButtons{gap:3px}header .utility svg{display:none}}
+@media(max-width:920px){header .utility span{display:none}header .accelButtons{gap:2px}}
+@media(min-width:736px) and (max-width:900px){header .brand svg{width:23px}header .brand h1{font-size:20px}header .brand{gap:4px}}
+@media(max-width:590px){header #openQ8{padding:7px 4px}}
+@media(max-width:465px){
+ header .brand h1{font-size:13px}header .brand svg{width:18px}header .brand{gap:2px}
+ header #bus,header #code{font-size:10px;padding-inline:1px}
+ header .accelButtons{gap:2px}
+ header #openQ8,header #openM76,header #openG7,header #openN75{padding-inline:3px;font-size:10px}
+}
+@media(max-width:390px){
+ header .accelButtons{gap:1px}
+ header #openQ8,header #openM76,header #openG7,header #openN75{padding-inline:2px}
+}
+@media(max-width:370px){header .brand svg{width:24px}}
