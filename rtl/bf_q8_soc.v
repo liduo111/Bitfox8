@@ -5,7 +5,7 @@
 `include "bf_q8_pins.vh"
 `include "bf_m76_pins.vh"
 `include "bf_map.vh"
-module bf_q8_soc #(parameter integer BIG_MASK=15,CACHE_LEVEL=2,NPU_LG=4,ASYNC_DDR=1)(
+module bf_q8_soc #(parameter integer BIG_MASK=15,CACHE_LEVEL=2,NPU_LG=4,ASYNC_DDR=1,HARTS=4)(
     `BF_Q8_PINS
     `BF_Q8_IO
     `BF_M76_TILE_PORTS
@@ -56,7 +56,7 @@ module bf_q8_soc #(parameter integer BIG_MASK=15,CACHE_LEVEL=2,NPU_LG=4,ASYNC_DD
     assign {merged,locked,writing,reading}=m76_events[31:0];
     wire idle=!(|xbusy || |m76_busy || g7_busy || npu_busy);
     wire irq=|xirq || |m76_irq || g7_irq || npu_irq;
-    bf_q8_cluster #(.BIG_MASK(BIG_MASK),.HAS_CTRL(1)) cluster(
+    bf_q8_cluster #(.HARTS(HARTS),.BIG_MASK(BIG_MASK),.HAS_CTRL(1)) cluster(
         `BF_Q8_LINK
         .ready(ready),.response(response),.lines(lines),
         .device_idle(idle),.device_irq(irq),.device_bad(bad),.device_ready(ok),

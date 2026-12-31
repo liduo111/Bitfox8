@@ -2,13 +2,13 @@
 // Keep the complete cache, arbiter and memory RTL. No accelerator models
 // are needed to simulate the CPU-to-memory critical sections.
 `include "bf_q8_pins.vh"
-module bf_q8_lab #(parameter integer BIG_MASK=15,CACHE_LEVEL=2)(
+module bf_q8_lab #(parameter integer BIG_MASK=15,CACHE_LEVEL=2,HARTS=4)(
     `BF_Q8_PINS
     `BF_Q8_IO
     output wire [3:0] returning
 );
     wire [511:0] lines;
-    bf_q8_cluster #(.BIG_MASK(BIG_MASK)) cluster(
+    bf_q8_cluster #(.HARTS(HARTS),.BIG_MASK(BIG_MASK)) cluster(
         `BF_Q8_LINK
         .ready(ready),.response(response),.lines(lines),
         .device_idle(1'b1),.device_irq(1'b0),.device_bad(1'b1),.device_ready(1'b1),

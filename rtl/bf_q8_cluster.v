@@ -3,7 +3,9 @@
 // arithmetic and vector resources are replicated once per processor.
 `include "bf_map.vh"
 `include "bf_q8_pins.vh"
-module bf_q8_cluster #(parameter integer BIG_MASK=15,HAS_CTRL=0)(
+// HARTS controls physical instantiation (1..4). The loader can still
+// start any nonempty prefix of the processors present in this build.
+module bf_q8_cluster #(parameter integer BIG_MASK=15,HAS_CTRL=0,HARTS=4)(
     `BF_Q8_PINS
     input wire [3:0] ready,input wire [127:0] response,input wire [511:0] lines,
     input wire device_idle,device_irq,device_bad,device_ready,input wire [31:0] device_result,
@@ -30,7 +32,7 @@ module bf_q8_cluster #(parameter integer BIG_MASK=15,HAS_CTRL=0)(
     assign elapsed=wall;
     assign error=status;
     assign relaunch=start || abort;
-    bf_q8_program loader(
+    bf_q8_program #(.HARTS(HARTS)) loader(
         .clk(clk),.reset(reset),.idle(!busy),
         .cfg_valid(cfg_valid && !(cfg_op==4 && !device_idle)),
         .cfg_op(cfg_op),.cfg_data(cfg_data),.cfg_error(load_error),.start(start),.abort(abort),
@@ -69,8 +71,9 @@ module bf_q8_cluster #(parameter integer BIG_MASK=15,HAS_CTRL=0)(
             default:;
         endcase
     end
+    localparam [3:0] WIDTHS=BIG_MASK & ((1<<HARTS)-1);
     genvar i;
-    generate for(i=0;i<4;i=i+1)begin: hart
+    generate for(i=0;i<HARTS;i=i+1)begin: hart
         wire [31:0] addr,din,data,sram;
         wire [3:0] be;
         wire req,wr,sram_ack,ack,err,early_word;
@@ -119,7 +122,7 @@ module bf_q8_cluster #(parameter integer BIG_MASK=15,HAS_CTRL=0)(
             .early_word(early_word),.local_line(local_line),
             .clk(clk),.reset(core_reset),.fire(state==START && team[i] && !abort),
             .clear_reg(clear && cursor<16),.clear_index(cursor[3:0]),
-            .hart(i[1:0]),.threads(count),.widths(BIG_MASK[3:0]),
+            .hart(i[1:0]),.threads(count),.widths(WIDTHS),
             .line(priv ? local_line : lines[128*i+:128]),
             .clear_vec(clear && cursor<512),.clear_slot(cursor[8:0]),
             .enabled(enable),.release_bar(satisfied),.ipi(pending[i]),
@@ -138,5 +141,16 @@ module bf_q8_cluster #(parameter integer BIG_MASK=15,HAS_CTRL=0)(
             .stalls(stalls[32*i+:32]),.redirects(redirects[32*i+:32]),.timer(),.vector_pc(),
             .epc(),.cause(),.irq_status(),.irq_take(irq_take[i]),.waiting()
         );
+    end
+    // Keep the public pin layout invariant. Absent processors never drive
+    // memory, synchronization or debug events.
+    for(i=HARTS;i<4;i=i+1)begin: unused
+        assign {access[i],fetch[i],consume[i],barrier[i],dot_issue[i],vec_load[i],vec_busy[i],
+                valid[i],halted[i],commit[i],reg_we[i],irq_take[i],show[i],scene_we[i]}=14'd0;
+        assign {action[2*i+:2],word_addr[16*i+:16],mask[4*i+:4],payload[32*i+:32]}=54'd0;
+        assign {fetch_word[14*i+:14],tags[16*i+:16],sends[4*i+:4]}=34'd0;
+        assign {fault[4*i+:4],reg_dst[4*i+:4],scene_addr[8*i+:8]}=16'd0;
+        assign {pc[32*i+:32],cycles[32*i+:32],retired[32*i+:32],stalls[32*i+:32],
+                redirects[32*i+:32],reg_data[32*i+:32],scene_data[8*i+:8]}=200'd0;
     end endgenerate
 endmodule

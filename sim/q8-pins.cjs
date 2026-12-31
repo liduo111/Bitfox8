@@ -6,7 +6,10 @@ const Pins=require('../site/m76-pins.js'),H=require('../site/q8-host.js'),R=requ
 const F=require('../site/fox4.js'),model=require('../experiments/digits/model.json');
 const read=task=>F.compile(fs.readFileSync('site/'+R.programs[task]+'.fox4','utf8'));
 const wide=Number(process.argv[2]),out='generated/q8-pins';
-const m=Pins.open(fs.readFileSync('generated/'+R.profiles[wide]+'.wasm'));
+const harts=Number(process.argv[3]||4);
+assert(Number.isInteger(harts)&&harts>=1&&harts<=4&&(harts===4||wide===harts));
+const name=harts===4?R.profiles[wide]:'q8-h'+harts;
+const m=Pins.open(fs.readFileSync('generated/'+name+'.wasm'));
 const {p,all,fields}=m,bytes=all.byteLength;
 const every='cfg_error published uploading busy done received checksum error team pending barrier dot_issue vec_load vec_busy valid halted commit reg_we irq_take show scene_we fault elapsed pc cycles retired stalls redirects access io_ready io_reply accepted l1_hit l2_hit ready reading writing locked merged rmw returning'.split(' ');
 const care=new Uint32Array(all.length),frame=Buffer.alloc(2*bytes);
@@ -56,7 +59,7 @@ const d=H.attach({...m,step,reset});
 d.reset();d.upload(0,new Uint32Array(64).fill(0xffa551df));
 d.upload(131136,new Uint32Array(8).fill(0x5a39cffe));
 for(const task of ['team','latency','digits'])
-  R.execute(d,R.fixture(task,{model,count:4}),read(task),4);
+  R.execute(d,R.fixture(task,{model,count:4}),read(task),harts);
 d.reset();d.load(F.isa.assemble(`
   LI r1, handler
   CSRW r1,VECTOR
@@ -70,10 +73,14 @@ d.reset();d.load(F.isa.assemble(`
 handler:
   CSRR r2, CAUSE
   IRET
-`));d.run(4);
+`));d.run(harts);
 d.reset();d.load(F.isa.assemble('CSRR r1, HART\nBNE r1, zero, other\nBAR 11\nHLT\nother:\nBAR 12\nHLT'));
-assert.equal(d.run(4,{allowError:true}).error,2);
+if(harts>1)assert.equal(d.run(harts,{allowError:true}).error,2);
+if(harts<4){
+  d.reset();d.load(F.isa.assemble('LI r1,1\nSEND r1\nWAIT\nHLT'));
+  d.command(4,harts+1,true);d.run(1);
+}
 fs.closeSync(fd);
 assert(interrupts&&posts&&dots);
-fs.writeFileSync(out+'.json',JSON.stringify({fields,width:bytes*8,clocks,mask:(1<<wide)-1}));
-console.log(wide+'P',clocks,'samples,',dots,'SIMD,',posts,'IPI,',interrupts,'IRQ edges');
+fs.writeFileSync(out+'.json',JSON.stringify({fields,width:bytes*8,clocks,harts,mask:(1<<wide)-1}));
+console.log(name,clocks,'samples,',dots,'SIMD,',posts,'IPI,',interrupts,'IRQ edges');

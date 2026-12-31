@@ -5,9 +5,9 @@ from m76_grid import ROOT, GEN, RTL, SOURCES, run
 from q8_area import CLUSTER
 
 
-def replay(wide):
+def replay(wide,harts=4):
     GEN.mkdir(exist_ok=True)
-    run('node','sim/q8-pins.cjs',str(wide))
+    run('node','sim/q8-pins.cjs',str(wide),str(harts))
     schema=json.loads((GEN/'q8-pins.json').read_bytes())
     wires=[]
     errors=[]
@@ -27,7 +27,7 @@ def replay(wide):
     wire [W-1:0] diff=(observed^stim)&care;
     reg clk;
     integer fd,n,count;
-    bf_q8_lab #(.BIG_MASK({schema['mask']})) dut({','.join(wires)});
+    bf_q8_lab #(.BIG_MASK({schema['mask']}),.HARTS({harts})) dut({','.join(wires)});
     initial begin
         clk=0; count=0;
         fd=$fopen("../generated/q8-pins.bin","rb");
@@ -44,7 +44,7 @@ def replay(wide):
             n=$fread(frame,fd);
         end
         if(count!={schema['clocks']} || count<7000)$fatal(1,"missing stimulus");
-        $display("PASS four-state Q8 {wide}P, %0d clocks",count);
+        $display("PASS four-state Q8 {harts}H {wide}P, %0d clocks",count);
         $finish;
     end
 endmodule
@@ -58,6 +58,11 @@ endmodule
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--wide',type=int,nargs='+',choices=range(5),default=[4,2,0,1,3])
-    for n in parser.parse_args().wide:
-        replay(n)
+    parser.add_argument('--wide',type=int,nargs='+',choices=range(5))
+    parser.add_argument('--physical',type=int,nargs='+',choices=range(1,4))
+    opts=parser.parse_args()
+    if not (opts.wide or opts.physical):
+        opts.wide=[4,2,0,1,3]
+        opts.physical=[1,2,3]
+    for n in opts.wide or ():replay(n)
+    for n in opts.physical or ():replay(n,n)

@@ -9,6 +9,9 @@ const opt=top==='bf_ride'?'opt; opt_clean -purge; dffunmap':'opt -noff';
 // and audio top level. Only the individual block JSONs feed the simulator.
 const profiles={
     'q8':['bf_q8_lab',''],
+    'q8-h1':['bf_q8_lab','-set HARTS 1'],
+    'q8-h2':['bf_q8_lab','-set HARTS 2'],
+    'q8-h3':['bf_q8_lab','-set HARTS 3'],
     'q8-2p':['bf_q8_lab','-set BIG_MASK 3'],
     'q8-1p':['bf_q8_lab','-set BIG_MASK 1'],
     'q8-0p':['bf_q8_lab','-set BIG_MASK 0'],

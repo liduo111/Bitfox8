@@ -16,7 +16,7 @@ module bf_q8_code(
     assign insn={b,a};
 endmodule
 
-module bf_q8_program(
+module bf_q8_program #(parameter integer HARTS=4)(
     input wire clk,reset,idle,cfg_valid,input wire [2:0] cfg_op,input wire [31:0] cfg_data,
     output wire cfg_error,start,abort,output reg published,uploading,
     output reg [14:0] received,output reg [15:0] checksum,
@@ -45,7 +45,7 @@ module bf_q8_program(
         1:bad=!idle || uploading || !legal;
         2:bad=!idle || !uploading || received>=words;
         3:bad=!idle || !uploading || received!=words || cfg_data!={16'hb166,checksum};
-        4:bad=!idle || !published || cfg_data<1 || cfg_data>4;
+        4:bad=!idle || !published || cfg_data<1 || cfg_data>HARTS;
         5:bad=!idle;
         6:bad=idle;
         default:bad=1;
@@ -70,7 +70,12 @@ module bf_q8_program(
         endcase
     end
     genvar j;
-    generate for(j=0;j<2;j=j+1)begin: replica
+    // A true dual-port instruction memory serves each pair. Designs
+    // with one or two physical cores therefore need only one replica.
+    generate if(HARTS<=2)begin: unused_pair
+        assign insn[127:64]=64'd0;
+    end
+    for(j=0;j<(HARTS+1)/2;j=j+1)begin: replica
         bf_q8_code rom(clk,writing,received[13:0],cfg_data,fetch[2*j+:2],
             fetch_word[28*j+:28],insn[64*j+:64]);
     end endgenerate

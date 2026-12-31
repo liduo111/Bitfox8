@@ -42,14 +42,14 @@ module q8_sync_proof(
 endmodule
 
 // Control only. ROM fetch data is checked by Icarus and Verilator.
-module q8_loader_proof(
+module q8_loader_proof #(parameter integer HARTS=4)(
     input clk,reset,idle,cfg_valid,input [2:0] op,input [31:0] data,
     output safe,transition,launchable,naive
 );
     wire error,start,abort,published,uploading;
     wire [14:0] received,words;
     wire [15:0] entry,checksum;
-    bf_q8_program dut(.clk(clk),.reset(reset),.idle(idle),.cfg_valid(cfg_valid),
+    bf_q8_program #(.HARTS(HARTS)) dut(.clk(clk),.reset(reset),.idle(idle),.cfg_valid(cfg_valid),
         .cfg_op(op),.cfg_data(data),.cfg_error(error),.start(start),.abort(abort),
         .published(published),.uploading(uploading),.received(received),.checksum(checksum),
         .entry(entry),.words(words),.fetch(4'b0),.fetch_word(56'd0),.insn());
@@ -59,7 +59,8 @@ module q8_loader_proof(
     wire store=op==2 && idle && uploading && received<words;
     wire seal=op==3 && idle && uploading && received==words &&
               data[31:16]==16'hb166 && data[15:0]==checksum;
-    wire launch=op==4 && idle && published && (data==1 || data==2 || data==3 || data==4);
+    wire launch=op==4 && idle && published && (data==1 || (data==2 && HARTS>=2) ||
+              (data==3 && HARTS>=3) || (data==4 && HARTS==4));
     wire cancel=op==5 && idle;
     wire stop=op==6 && !idle;
     wire valid=cfg_valid && !reset;
@@ -82,6 +83,6 @@ module q8_loader_proof(
                 received<=words && words<=16384 &&
                 (!(published || uploading) || (words!=0 && entry[1:0]==0 && entry[15:2]<words)) &&
                 (!published || received==words);
-    assign launchable=start && words==1 && data==4;
+    assign launchable=start && words==1 && data==HARTS;
     assign naive=!(valid && op==4 && idle && data==4) || start;
 endmodule
