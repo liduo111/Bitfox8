@@ -191,15 +191,20 @@ const FoxRuntime=(()=>{
       const [start,size]=readback;
       check(Number.isInteger(start)&&start>=0&&!(start%16)&&Number.isInteger(size)&&
         size>=0&&!(size%4)&&start+size*4<=262144,'readback range');
-      const program=source?OS.compile(source,{quantum}):compile('task',quantum);
+      check(!(options.binary&&source!==undefined),'choose one program source');
+      const program=options.binary?OS.restore(options.binary,{quantum}):
+        source===undefined?compile('task',quantum):OS.compile(source,{quantum});
       loaded=null;
       device.reset();
       const x=bus.submit(program,input,port),{load,upload,overlap}=x;
       const {stats,trace}=run(program,cores,keys,options);
-      const {words:raw,ticks:read}=x.read(start,size);
+      const mail=options.publication?x.read(64,16):null;
+      if(mail)check(mail.words[3]===0&&mail.words[4]===0x4d344f4b,'publication marker');
+      const {words:raw,ticks}=x.read(start,size);
+      const read=ticks+(mail?.ticks??0);
       const execution=stats.clocks;
       const total=load+upload-overlap+stats.launch+execution+stats.drain+read;
-      return {mode:'tasks',port,cores,quantum,stats,trace,raw,words:program.words.length,
+      return {mode:'tasks',port,cores,quantum,stats,trace,raw,state:mail?.words,words:program.words.length,
         clocks:{load,upload,overlap,launch:stats.launch,execution,drain:stats.drain,read,total,cold:total}};
     }
     const tasks=(options={})=>application({port:'line',...options});

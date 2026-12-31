@@ -35,6 +35,16 @@ const FoxOS=(()=>{
       symbols,source,kernel,asm,listing,runtime:task.runtime,staticEnd:task.staticEnd,stackBytes:task.stackBytes,
       functions:task.functions.map(f=>({...f,pc:f.pc+base})),stats:task.stats};
   }
-  return {compile,services,isa};
+  // A BFX2 archive contains no debug symbols. Recover the fixed ABI
+  // only after checking every kernel word, including the time quantum.
+  function restore(image,{quantum=1024}={}){
+    const result=isa.unpack(image),abi=compile('use os; void main() {}',{quantum});
+    const n=abi.base/4;
+    if(result.entry!==abi.entry||result.words.length<=n||
+       abi.words.subarray(0,n).some((v,i)=>v!==result.words[i]))
+      throw Error('FoxOS · kernel or quantum mismatch');
+    return {...result,base:abi.base,symbols:abi.symbols,quantum,target:'FoxOS'};
+  }
+  return {compile,restore,services,isa};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=FoxOS;
