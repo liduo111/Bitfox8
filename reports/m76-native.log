@@ -1,0 +1,6 @@
+PASS RGB888, 96 strided rows, 215 bursts, full XRAM and 1 MiB DDR image
+PASS M76 native replay, 159169 clocks, 15500355 qualified pin words, 24 resets
+PASS RGB888, 96 strided rows, 215 bursts, full XRAM and 1 MiB DDR image
+PASS M76 native replay, 87589 clocks, 8139689 qualified pin words, 20 resets
+PASS M76 B32 tiles, 2431761 cycles, 16384 verified words, 32 shows
+PASS M76 B32 batch, 9444389 cycles, 24000 verified words, 2000 shows

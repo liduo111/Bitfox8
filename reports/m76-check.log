@@ -1,0 +1,71 @@
+PASS DDR async=0 UI half=5 R=6671 W=6346 both=8020 stalled=9578 in-flight=8
+PASS DDR async=1 UI half=3 R=6671 W=6346 both=9086 stalled=12721 in-flight=8
+PASS DDR async=1 UI half=5 R=6671 W=6346 both=7617 stalled=10248 in-flight=8
+PASS DDR async=1 UI half=7 R=6671 W=6346 both=6588 stalled=9567 in-flight=8
+PASS DDR async=1 UI half=11 R=6671 W=6346 both=5150 stalled=9231 in-flight=8
+PASS all bank windows, lane permutation inverse and 10-way mux
+PASS weighted arbiter exclusivity and work conservation
+PASS progress within 4 primary opportunities
+PASS progress within 12 primary opportunities
+PASS per-bank address, same-row exclusion, multicast, writer and atomic exclusivity
+PASS atomic reservation and pending-row exclusion
+PASS a continuously requested bank read advances in at most three ticks
+PASS a continuously requested bank write advances in at most four ticks
+PASS reachable simultaneous multicast and unrelated write
+PASS same-edge snoop, refill, eviction tag and cold lookup
+PASS merged scalar responses and stale refill exclusion on L2 hit
+PASS queue induction, four credits spanning queued, active and completed work
+PASS reachable full queue with active work and unread completions
+PASS 4 KiB split, stable stalls and burst increment
+PASS 25-step CDC, independently scheduled clocks, no skipped or duplicated labels, stable backpressure
+PASS reachable CDC witness, stalled output plus eight pending labels
+PASS negative control, same-row collision disabled
+PASS negative control, snoop ignored during refill
+PASS negative control, bank bit omitted
+PASS descriptor bounds, alignment, credit accounting, ordered IRQ and invalid MMIO
+PASS 167 2D copies, fills, tails, full-capacity and reverse-base transfers
+PASS AXI128 93 bidirectional bursts, 4913 simultaneous grants, 9447 stalls
+PASS streamed error fencing, IDs, responses, last, NPU timeout, committed prefix and queue drain
+PASS arbitrary streamed GEMM, MLP, BXF9, 4 KiB splits and tail guards
+PASS B32 stream firmware, 8 independent matrices, 3080 unique tickets
+PASS atomic dual submit, masks, tagged completion, CPU program and independent destinations
+PASS RGB888, 96 strided rows, 215 bursts, full XRAM and 1 MiB DDR image
+PASS B32 + G7 + N75 + five DMA engines + AXI + tile + acc + peers, 607 joint busy clocks, 9306 window, all 262144 bytes
+PASS M76 R16 stress
+PASS descriptor bounds, alignment, credit accounting, ordered IRQ and invalid MMIO
+PASS 167 2D copies, fills, tails, full-capacity and reverse-base transfers
+PASS AXI128 93 bidirectional bursts, 4913 simultaneous grants, 9447 stalls
+PASS streamed error fencing, IDs, responses, last, NPU timeout, committed prefix and queue drain
+PASS arbitrary streamed GEMM, MLP, BXF9, 4 KiB splits and tail guards
+PASS B32 stream firmware, 8 independent matrices, 3080 unique tickets
+PASS atomic dual submit, masks, tagged completion, CPU program and independent destinations
+PASS RGB888, 96 strided rows, 215 bursts, full XRAM and 1 MiB DDR image
+PASS B32 + G7 + N75 + five DMA engines + AXI + tile + acc + peers, 608 joint busy clocks, 9347 window, all 262144 bytes
+PASS M76 R32 stress
+PASS G7 cycles {"cycles":8780,"window":9556,"cold":10150,"words":97,"issued":1496,"overlap":3917}
+PASS G7 cold {"cycles":8873,"window":9649,"cold":10003,"words":57,"issued":1568,"overlap":3941}
+PASS duplex and payload {"bytes":131072,"legacy_engine":8194,"legacy_window":8199,"narrow_engine":8194,"narrow_window":8199,"wide_engine":1027,"wide_window":1032,"copy_payload_per_engine_clock":127.626095,"engine_speedup":7.978578,"axi128_window":8288,"axi128_aggregate":31.629344,"tile_window":1025,"tile_aggregate":255.750244,"tile_full_clocks":1024}
+PASS pitches 32 faster 16 slower 0
+PASS shared and private reuse, bypass controls and concurrent stream
+PASS AXI512 system-clock target, shared / duplex, 1..768 cycles
+PASS matrix outputs, hidden activations, ordering, legacy and M76 timing
+PASS 2000 outputs, hidden activations, ordering, legacy and M76 timing
+PASS mixed clients and autonomous firmware, R16 and R32
+PASS M76 verified 10 references
+PASS R16 UI half 3 duplex 0 system 27860 UI 46433 active 17344 stalls 5022
+PASS R16 UI half 3 duplex 1 system 27860 UI 46433 active 17344 stalls 4798
+PASS R16 UI half 5 duplex 0 system 28980 UI 28980 active 17789 stalls 3601
+PASS R16 UI half 5 duplex 1 system 28980 UI 28980 active 17789 stalls 2597
+PASS R16 UI half 7 duplex 0 system 31564 UI 22546 active 19059 stalls 3328
+PASS R16 UI half 7 duplex 1 system 31564 UI 22546 active 19059 stalls 2611
+PASS R16 UI half 11 duplex 0 system 42589 UI 19358 active 21617 stalls 2673
+PASS R16 UI half 11 duplex 1 system 39745 UI 18066 active 21625 stalls 1371
+PASS R32 UI half 3 duplex 0 system 21452 UI 35753 active 10016 stalls 4391
+PASS R32 UI half 3 duplex 1 system 21452 UI 35753 active 10016 stalls 4156
+PASS R32 UI half 5 duplex 0 system 23796 UI 23796 active 10790 stalls 2253
+PASS R32 UI half 5 duplex 1 system 23148 UI 23148 active 10461 stalls 1540
+PASS R32 UI half 7 duplex 0 system 30097 UI 21498 active 12452 stalls 2371
+PASS R32 UI half 7 duplex 1 system 28621 UI 20444 active 12049 stalls 1342
+PASS R32 UI half 11 duplex 0 system 42742 UI 19428 active 15906 stalls 2443
+PASS R32 UI half 11 duplex 1 system 40339 UI 18336 active 15443 stalls 1348
+PASS 16 full-SoC async clock profiles

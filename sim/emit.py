@@ -17,8 +17,8 @@ def take(a,p,n):return a[p*n:p*n+n]
 def num(k):return int(k.replace('x','0').replace('z','0'),2)
 ops={'add':'+','sub':'-','mul':'*','and':'&','or':'|','xor':'^','div':'/','mod':'%',
      'logic_and':'&&','logic_or':'||','lt':'<','gt':'>','ge':'>=','le':'<=','eq':'==','ne':'!='}
-def emit(top,tag):
-    design=json.loads(Path('generated/'+top+'.json').read_text())['modules'][top]
+def emit(top,tag,source=None):
+    design=json.loads(Path('generated/'+(source or top)+'.json').read_text())['modules'][top]
     wires={}; defs=[]; body=[]; nexts=[]; writes=[]; comb=[]; dff=[]; mems=[]
     def reg(v,bits):
         assert len(bits)<=32
@@ -86,6 +86,10 @@ def emit(top,tag):
         if kind=='shl':
             b=arg('B')
             return f'({b}<32?((u32){a}<<{b}):0u)'
+        if kind=='shiftx':
+            # Exact, in-range bit selects such as cache-valid[index].
+            assert len(co['Y'])==1 and len(co['A'])==1<<len(co['B']) and not num(p['B_SIGNED'])
+            return f'({a}>>{val(co["B"])})'
         if kind=='shr':
             b=arg('B')
             return f'({b}<32?({a}>>{b}):0u)'
@@ -318,6 +322,36 @@ static inline int sx(u32 n,int w){return (int)(n<<(32-w))>>(32-w);}
 bridge_files=sorted(p for p in Path('sim').iterdir() if p.suffix in ('.c','.h'))
 stamp=hashlib.sha256(b''.join(p.name.encode()+b'\0'+p.read_bytes() for p in bridge_files)).hexdigest()
 header='// Bridge sources '+stamp+'\n'+header
-modules=[('bf_soc','cpu'),('bf_b32_soc','b32'),('bf_ppu','ppu'),('bf_scan','panel'),('bf_scan','second'),('bf_gpu','gpu'),('bf_tmds','link'),
-         ('bf_fragment','frag'),('bf_gpu6','v6'),('bf_ride','ride'),('bf_motor6','motor'),('bf_scan8','third')]
-Path('generated/engine.c').write_text(header+'\n'.join(emit(name,tag) for name,tag in modules)+'\n'+Path('sim/bridge.c').read_text(encoding='utf8').replace('/*SIMD*/',Path('sim/vector.c').read_text(encoding='utf8')+'\n'+Path('sim/scan_cache.c').read_text(encoding='utf8')),encoding='utf8')
+def pins(top, name, source):
+    """A standalone pin-level model. Embed the layout in the same binary."""
+    modules=json.loads(Path('generated/'+source+'.json').read_text())['modules']
+    if top not in modules:
+        # Some frontends retain the parameterized top name after flatten.
+        assert len(modules)==1 and top in next(iter(modules))
+        top=next(iter(modules))
+    ports=modules[top]['ports']
+    del modules
+    layout={}
+    offset=0
+    for key,desc in ports.items():
+        bits=len(desc['bits'])
+        layout[key]=[offset,bits,desc['direction']=='output']
+        offset+=(bits+31)//32
+    schema=json.dumps(json.dumps(layout,separators=(',',':')))
+    code=header+emit(top, name, source)+f"""
+__attribute__((visibility("default"))) const char *layout(void){{return {schema};}}
+__attribute__((visibility("default"))) void *pins(void){{return &{name};}}
+__attribute__((visibility("default"))) void step(void){{{name}_tick();}}
+"""
+    Path('generated/'+source+'.c').write_bytes(code.encode())
+
+if __name__=='__main__':
+    import sys
+    if len(sys.argv)==4:
+        pins(*sys.argv[1:])
+    elif len(sys.argv)!=1:
+        raise SystemExit("emit.py [top tag source]")
+    else:
+        modules=[('bf_soc','cpu'),('bf_b32_soc','b32'),('bf_ppu','ppu'),('bf_scan','panel'),('bf_scan','second'),('bf_gpu','gpu'),('bf_tmds','link'),
+                 ('bf_fragment','frag'),('bf_gpu6','v6'),('bf_ride','ride'),('bf_motor6','motor'),('bf_scan8','third')]
+        Path('generated/engine.c').write_text(header+'\n'.join(emit(name,tag) for name,tag in modules)+'\n'+Path('sim/bridge.c').read_text(encoding='utf8').replace('/*SIMD*/',Path('sim/vector.c').read_text(encoding='utf8')+'\n'+Path('sim/scan_cache.c').read_text(encoding='utf8')),encoding='utf8')

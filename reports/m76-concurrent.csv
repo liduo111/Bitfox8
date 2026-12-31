@@ -1,0 +1,3 @@
+rows,joint_window,joint_busy,verified,joint_full,joint_read_B,joint_write_B,joint_multicast,jobs,external_job_B,firmware_bytes,boot,window,core,stream_clocks,npu_clocks,cpu_commit_while_npu_busy,tickets
+16,9306,607,262144,152,184864,229264,219,8,786432,2364,5878,28173,28155,18872,17400,11624,3080
+32,9347,608,262144,171,186000,229264,148,8,786432,2364,5878,22269,22251,12960,10440,6984,3080
