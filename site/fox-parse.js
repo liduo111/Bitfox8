@@ -33,7 +33,7 @@ const FoxParse=(()=>{
     tokens.push({s:'<EOF>',line,col});
     return tokens;
   }
-  function parse(source,{b32=false,lineOffset=0,gpu=false}={}){
+  function parse(source,{b32=false,lineOffset=0,gpu=false,threaded=false}={}){
     const tokens=lex(source.replace(/\r\n?/g,'\n'),gpu);
     if(lineOffset)for(const token of tokens)token.line+=lineOffset;
     // Width in bytes. A negative width is signed. The default vocabulary,
@@ -49,7 +49,8 @@ const FoxParse=(()=>{
     function enter(){if(++depth>96)fail(peek(),'括号或语句嵌套过深')}
     function identifier(){
       const t=peek();
-      if(!/^[a-zA-Z_]/.test(t.s)||reserved.has(t.s)||isType(t.s))fail(t,'需要名称');
+      if(!/^[a-zA-Z_]/.test(t.s)||reserved.has(t.s)||isType(t.s)||
+         threaded&&['parallel','single','static'].includes(t.s))fail(t,'需要名称');
       return take().s;
     }
     function type(allowVoid=false){
@@ -148,6 +149,17 @@ const FoxParse=(()=>{
       const t=peek(),kind=t.s;
       let stmt;
       if(kind==='{')stmt=block();
+      else if(threaded&&eat('single'))stmt={kind,t,body:block()};
+      else if(threaded&&(eat('parallel')||eat('static'))){
+        const schedule=kind==='static'?'static':eat('dynamic')?'dynamic':eat('block')?'block':
+          eat('weighted')?'weighted':'cyclic';
+        let queue,grain;
+        if(schedule==='dynamic'){
+          need('(');queue=expression();need(',');grain=expression();need(')');
+        }
+        if(peek().s!=='for')fail(peek(),kind+' 后需要 for 循环');
+        stmt={...statement(),schedule,queue,grain};
+      }
       else if(eat('if')){
         const test=guard(),yes=statement(),no=eat('else')?statement():null;
         stmt={kind,t,test,yes,no};

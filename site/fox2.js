@@ -3,7 +3,7 @@
 const Fox2=(()=>{
   const web=typeof module==='undefined';
   const P=web?FoxParse:require('./fox-parse.js');
-  const B=web?B32:require('./b32.js');
+  const base=web?B32:require('./b32.js');
   const C=web?Fox2Check:require('./fox2-check.js');
   const R=web?Fox2Regs:require('./fox2-regs.js');
   const L=web?Fox2Loops:require('./fox2-loops.js');
@@ -16,7 +16,11 @@ const Fox2=(()=>{
 
   function compile(source,options={}){
     const optimize=options.optimize!==false,vector=optimize&&options.vector!==false;
-    const tree=P.parse(source,{b32:true}),runtime=Lib.link(tree),model=C.check(tree);
+    const extension=options.extension,B=extension?.isa||base;
+    const tree=P.parse(source,{b32:true,threaded:!!extension});
+    if(extension)extension.prepare(tree);
+    const runtime=Lib.link(tree),model=C.check(tree,extension);
+    if(extension)extension.validate(tree);
     const compact=!!options.compact;
     const stats={checks:0,proved:0,unrolled:0,reused:0,tiled:0,hoisted:0,inlined:0,reductions:[]};
     const output=[],functions=[],queue=[model.main],needed=new Set(queue);
@@ -209,6 +213,7 @@ const Fox2=(()=>{
       }
       function call(n){
         const t=n.t,name=n.name;
+        if(n.extended)return extra.call(n);
         if(n.mmio){
           const address=expr(n.args[0]);
           const value=n.size?0:expr(n.args[1]);
@@ -424,6 +429,7 @@ const Fox2=(()=>{
       }
       function walk(n){
         const t=n.t;
+        if(n.kind==='single'||n.schedule)return extra.region(n);
         switch(n.kind){
           case 'block':for(const x of n.body)walk(x);break;
           case 'var':variable(n);break;
@@ -461,6 +467,8 @@ const Fox2=(()=>{
         }
         clear();
       }
+      const extra=extension?.lower({calc,clear,emit,expr,jump,label,li,locals,loops,mark,move,
+        ranges,stats,temp,walk,enter:()=>depth++,leave:()=>depth--});
       if(entry)globals();
       fn.params.forEach((v,i)=>locals.set(v,move(v.t,temp(),i+1)));
       walk(fn.body);
@@ -501,7 +509,7 @@ const Fox2=(()=>{
     stats.forwarded=functions.reduce((sum,f)=>sum+f.forwarded,0);
     stats.spillSlots=functions.reduce((sum,f)=>sum+f.spillSlots,0);
     if(runtime)Lib.annotate(runtime,{listing,layout,definitions:queue});
-    return {language:'Fox 2.0',target:'B32',...(runtime?{runtime}:{}),optimized:optimize,vector,compact,words:program.words,entry:program.entry,
+    return {language:extension?.language||'Fox 2.0',target:extension?.target||'B32',...(runtime?{runtime}:{}),optimized:optimize,vector,compact,words:program.words,entry:program.entry,
       asm,listing,functions,layout,staticEnd,ramBytes,stackBytes:functions[0].peak,stats};
   }
   return {compile};

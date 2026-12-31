@@ -1,0 +1,36 @@
+// Signed INT8 A * B, INT32 row-major C. Same XRAM bytes as tiles.fox2.
+// H*W <= 64. Reuse ROWS complete rows of A across all column panels.
+use threads;
+const u32 ROWS = 32;
+const u32 H = 8;
+const u32 W = 8;
+const u32 AX = 0x20000000;
+const u32 BT = 0x20004000;
+const u32 C = 32768;
+
+void main() {
+    parallel for (u32 panel = 0; panel < 128/ROWS; panel++) {
+        u32 a = AX + panel * (ROWS * 128);
+        u32 dst = C + panel * (ROWS * 512);
+        static for (u32 i = 0; i < ROWS*8; i++) load_x(i, a + i*16);
+        for (u32 col = 0; col < 128; col += W) {
+            u32 b = BT + col * 128;
+            u32 dst_col = dst + col * 4;
+            static for (u32 j = 0; j < W*8; j++) load_y(j, b + j*16);
+            static for (u32 group = 0; group < ROWS/H; group++) {
+                static for (u32 row = 0; row < H; row++) {
+                    static for (u32 x = 0; x < W; x++) {
+                        first16(row*W+x, (group*H+row)*8, x*8);
+                        static for (u32 k = 0; k < 7; k++)
+                            dot16(row*W+x, (group*H+row)*8+k+1, x*8+k+1);
+                    }
+                }
+                static for (u32 r = 0; r < H; r++) {
+                    static for (u32 c = 0; c < W; c++) {
+                        shared_set(dst_col + ((group*H+r)*512+c*4), read_acc(r*W+c));
+                    }
+                }
+            }
+        }
+    }
+}
