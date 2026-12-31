@@ -17,7 +17,7 @@ const help=[
   '  Custom run accepts --held N, --xmem-in data.bin and --xmem-out out.bin [--range offset,bytes].',
   '  Supply little-endian words. Offset must be aligned to 16. Default readback is 256 KiB.',
   '  A fixture exports its result region with --xmem-out. --trace file.json [--from clock] captures up to 4096 cycles.',
-  '  Source flags --scalar, --compact, --no-opt. Execution flags --budget 1..50000000, --profile.',
+  '  Source flags --scalar, --compact, --unroll-matrix, --no-opt. Execution flags --budget 1..50000000, --profile.',
   '  All commands accept --json. --wide sets the physical P count, --cores starts the lowest N harts.'
 ].join('\n');
 function main(argv=process.argv.slice(2)){
@@ -25,7 +25,7 @@ function main(argv=process.argv.slice(2)){
   const {positionals:p,values:v}=parseArgs({args:argv,allowPositionals:true,options:{
     out:{...str,short:'o'},asm:str,map:str,cpu:str,cores:str,wide:str,budget:str,held:str,fixture:str,count:str,seed:str,
     'xmem-in':str,'xmem-out':str,range:str,trace:str,from:str,plan:str,
-    scalar:flag,compact:flag,'no-opt':flag,profile:flag,json:flag,help:{...flag,short:'h'}
+    scalar:flag,compact:flag,'unroll-matrix':flag,'no-opt':flag,profile:flag,json:flag,help:{...flag,short:'h'}
   }});
   if(!p.length||v.help)return console.log(help);
   const [cmd,file]=p,demo=cmd==='demo',running=demo||cmd==='run';
@@ -43,7 +43,8 @@ function main(argv=process.argv.slice(2)){
     'count','seed','profile',demo?'plan':'fixture']:cmd==='compile'?['out','asm','map']:['asm'])];
   const ext=demo?'.fox4':path.extname(file).toLowerCase();
   const fox=['.fox2','.fox4'].includes(ext),bin=ext==='.bfx2';
-  if(fox&&!demo)allowed.push('scalar','compact','no-opt');
+  if(fox&&!demo)allowed.push('scalar','compact','no-opt','unroll-matrix');
+  if(v['unroll-matrix'])check(!v.scalar&&!v.compact&&!v['no-opt'],'--unroll-matrix requires vector optimization');
   for(const k of Object.keys(v))check(allowed.includes(k),'Unexpected --'+k+' for '+cmd+' '+ext);
   check(fox||bin||ext==='.b32','Use .fox4, .fox2, .b32 or .bfx2');
   check(cmd!=='compile'||!bin,'Image is already compiled');
@@ -68,7 +69,7 @@ function main(argv=process.argv.slice(2)){
   }
   const text=demo?Plan.source(site,task,schedule):bin?null:fs.readFileSync(file,'utf8');
   const build=bin?B.unpack(fs.readFileSync(file)):fox?F.compile(text,{
-    vector:!v.scalar,compact:!!v.compact,optimize:!v['no-opt']
+    vector:!v.scalar,unrollMatrix:!!v['unroll-matrix'],compact:!!v.compact,optimize:!v['no-opt']
   }):B.assemble(text);
   const image=B.image(build),{entry,crc,words}=image,packed=B.pack(image);
   const meta={format:'BFX2',target:'Q8',entry,crc,words:words.length,bytes:packed.length};

@@ -37,6 +37,10 @@ try{
   assert(!raw.verified);assert.equal(raw.input,1);
   const data=fs.readFileSync(dump);assert.equal(data.length,12);
   for(let j=0;j<3;j++)assert.equal(data.readUInt32LE(j*4),15+j);
+  const folded=command(['compile','site/matrix.fox2','-o',output('folded.bfx2')]);
+  const unrolled=command(['compile','site/matrix.fox2','--unroll-matrix','-o',output('full.bfx2')]);
+  assert.equal(folded.words,361);assert.equal(unrolled.words,4255);
+  command(['compile','site/matrix.fox2','--unroll-matrix','--compact','-o',output('bad.bfx2')],true);
   const matrix=command(['demo','matrix','--wide','2','--plan','clocks']);
   assert.equal(matrix.schedule,'stripe:7-2');assert.equal(matrix.clocks,62288);
   const best=command(['demo','matrix','--plan','cold']);

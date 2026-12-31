@@ -49,7 +49,7 @@ def main():
     if active('rebuild'):
         for name in PROFILES:
             model('bf_q8_lab','quad',name)
-    for check in ['q8-check','fox4-check','q8-bench']:
+    for check in ['q8-check','q8-order','fox4-check','q8-bench']:
         run('node','sim/'+check+'.cjs',*stress)
     run('node','sim/fox4-cli.cjs')
     if active('numpy'):run(PY,'scripts/q8_reference.py','--reuse')

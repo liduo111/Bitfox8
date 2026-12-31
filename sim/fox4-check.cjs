@@ -114,7 +114,7 @@ function matrix(){
   assert.equal(r.rc,2);assert.equal(classic.peek(6144),40161);
   for(let i=0;i<1024;i++)assert.equal(classic.peek(i*4)|0,expected[i]);
   const table=['core,compiler,words,kernel,program','B32,Fox2,'+old.words.length+',40161,'+r.cycles];
-  for(const [mode,p] of [['Fox2',old],['Fox4-compact',program(text,{compact:true})],['Fox4',program(text)]]){
+  for(const [mode,p] of [['Fox2',old],['Fox4-compact',program(text,{compact:true})],['Fox4-unrolled',program(text,{unrollMatrix:true})],['Fox4',program(text)]]){
     const seen=new Uint8Array(1024);
     let kernel=0;
     const result=execute(d,p,1,{sample(pin){
@@ -132,6 +132,39 @@ function matrix(){
   console.log('PASS unchanged matrix.fox2, 1024 values per run, kernel clocks',table.slice(1).map(x=>x.split(',')[3]).join('/'));
 }
 matrix();
+// The repeated kernel handles odd row counts, non-square arrays, padding,
+// and multiple accumulator windows. A constant A row cannot drive its loop.
+const shapes=[[9,16,16,0],[8,20,32,16],[4,40,16,0],[2,68,16,16],
+  [16,8,32,0],[5,32,32,16],[8,16,16,-1],[4,32,32,0]];
+for(const [m,n,k,pad] of shapes){
+  const stride=pad<0?0:k+pad,cols=n+3,xsize=m*Math.max(stride,k);
+  const text=`i32 c[${m*cols}] @ 0;
+    i8 a[${xsize}] @ 4096;
+    i8 bt[${n*k}] @ 12288;
+    void main(){
+      for(u32 i=0;i<${xsize};i++)a[i]=i8(i*17-92);
+      for(u32 i=0;i<${n*k};i++)bt[i]=i8(i*19+11);
+      for(u32 r=0;r<${m};r++){
+        for(u32 j=0;j<${n};j++){
+          i32 sum=0;
+          for(u32 z=0;z<${k};z++)sum+=a[r*${stride}+z]*bt[j*${k}+z];
+          c[r*${cols}+j]=sum;
+        }
+      }
+      for(u32 i=0;i<${m*cols};i++)shared_set(i*4,c[i]);
+    }`;
+  const expected=new Int32Array(m*cols);
+  for(let i=0;i<m;i++)for(let j=0;j<n;j++)for(let z=0;z<k;z++)
+    expected[i*cols+j]+=(((i*stride+z)*17-92)<<24>>24)*(((j*k+z)*19+11)<<24>>24);
+  for(const unrollMatrix of [true,false]){
+    const generated=program(text,{unrollMatrix});
+    assert.equal(generated.stats.reductions.some(x=>!!x.rowsPerGroup),!unrollMatrix&&stride!==0);
+    execute(d,generated,1);
+    const out=d.read(0,Math.ceil(expected.length/4)*4).words;
+    assert.deepEqual(new Int32Array(out.buffer,0,expected.length),expected);
+  }
+}
+console.log('PASS row-kernel reuse vs full expansion on eight layouts, strides, padding and tails');
 for(const length of [3,15,16,17,24,32,48,64,128])for(const offset of [0,1,4,16,8192]){
   const text=`i8 a[128] @ ${offset}; i8 b[128] @ 12288;
   void main(){

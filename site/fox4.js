@@ -313,22 +313,54 @@ const Fox4=(()=>{
           if(![u,v,out].every(Number.isInteger)||u%16||v%16||j&&x[i]!==u||i&&y[j]!==v)return false;
           x[i]=u;y[j]=v;dst.push(out);
         }
-        clear();
-        for(const [kind,addresses] of [['VLX',x],['VLY',y]])
+        // Reuse a row kernel when A and C advance at fixed strides.
+        // This leaves B resident, reloads each A byte exactly once and
+        // bounds the loop overhead at three instructions per group.
+        const dx=x[1]-x[0],dc=dst[cols.n]-dst[0];
+        const regular=dx>0&&dc>0&&x.every((off,i)=>off===x[0]+i*dx)&&
+          dst.every((off,i)=>off===dst[0]+Math.floor(i/cols.n)*dc+4*(i%cols.n));
+        let group=rows.n;
+        if(!options.unrollMatrix&&regular&&total>=128){
+          group=Math.max(1,Math.floor(64/cols.n));
+          while(rows.n%group||group*dx>32767||group*dc>32767||(group-1)*dx+n>8192)group--;
+        }
+        const folded=group<rows.n;
+        function fill(kind,addresses){
           addresses.forEach((off,i)=>{
             const high=off&~8191,base=li(t,high);
             for(let k=0;k<steps;k++)vectorLoad(t,kind,i*steps+k,base,off-high+16*k);
           });
-        for(let at=0;at<total;at+=64){
-          const size=Math.min(total-at,64);
+        }
+        clear();
+        let from=0,out=0,stop,again;
+        if(folded){
+          fill('VLY',y);
+          from=move(t,temp(),li(t,x[0]));
+          out=move(t,temp(),li(t,dst[0]));
+          stop=li(t,x[0]+rows.n*dx);
+          again=label();mark(t,again);h.enter();
+          for(let i=0;i<group;i++)for(let k=0;k<steps;k++)
+            vectorLoad(t,'VLX',i*steps+k,from,i*dx+16*k);
+        }else{
+          fill('VLX',x);fill('VLY',y);
+        }
+        const tile=group*cols.n;
+        for(let at=0;at<tile;at+=64){
+          const size=Math.min(tile-at,64);
           for(let j=0;j<size;j++){
             const index=at+j;
             dot(t,j,Math.floor(index/cols.n)*steps,index%cols.n*steps,steps);
           }
-          for(let j=0;j<size;j++)h.store(store.t,{v:store.left.ref,base:0,offset:dst[at+j]},
-            calc(t,'VREAD',[],j));
+          for(let j=0;j<size;j++)h.store(store.t,{v:store.left.ref,base:out,
+            offset:dst[at+j]-(folded?dst[0]:0)},calc(t,'VREAD',[],j));
         }
-        clear();reductionInfo(t,n,total,true);h.stats.tiled+=Math.ceil(total/64);
+        if(folded){
+          emit(t,'ADDI',from,[from],group*dx);
+          emit(t,'ADDI',out,[out],group*dc);
+          emit(t,'BNE',0,[from,stop],again);h.leave();
+        }
+        clear();reductionInfo(t,n,total,true);h.stats.tiled+=Math.ceil(tile/64)*(rows.n/group);
+        if(folded)h.stats.reductions.at(-1).rowsPerGroup=group;
         return true;
       }
       return {call,region,reduce,matrix};
