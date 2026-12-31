@@ -6,7 +6,7 @@
 
 Bitfox 8 is an experimental computer built from Verilog, its own instruction sets, compilers and a small operating system kernel. Run video inference across four CPUs, a programmable GPU and a neural processor in your browser. Inspect the instructions at any clock, or take the original 8-bit console for a 3D race.
 
-[**Open the heterogeneous lab**](https://liduo111.github.io/Bitfox8/os81.html?v=8.1.0&lang=en&task=motion) · [**简体中文**](README.zh-CN.md) · [72-second tour](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1-tour.mp4) · [Offline lab](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1-system.html) · [FoxOS SDK](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1-system.zip) · [Full console](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1.html) · [All downloads](https://github.com/liduo111/Bitfox8/releases/tag/v8.1.0)
+[**Open the heterogeneous lab**](https://liduo111.github.io/Bitfox8/os81.html?v=8.1.0&lang=en&task=motion) · [**简体中文**](README.zh-CN.md) · [80-second tour](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1-tour.mp4) · [Offline lab](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1-system.html) · [FoxOS SDK](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1-system.zip) · [Full console](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1.html) · [All downloads](https://github.com/liduo111/Bitfox8/releases/tag/v8.1.0)
 
 [![Verify](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml/badge.svg)](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml)
 [![V8.1](https://img.shields.io/badge/V8.1-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v8.1.0)
@@ -67,6 +67,14 @@ python scripts/os81.py
 [Write a task](guides/foxos.md) · [Edit code](https://liduo111.github.io/Bitfox8/os81.html?v=8.1.0&lang=en&task=tasks&tab=code) · [Native replay](reports/os81-native.log) · [Formal checks](reports/os81-proof.log) · [Mapping estimates](reports/os81-area.csv) · [Offline Q8](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1-quad.html) · [Fox 4 SDK](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1-quad.zip)
 
 Paired XC7 mappings estimate 3.26% more logic cells for the four-core cluster and 0.30% more for the complete compute SoC with the asynchronous memory bridge. DSP and block RAM counts are unchanged. The browser uses on-chip shared memory. Board frequency, power and external DRAM performance remain unmeasured.
+
+### Can the same machine handle a second job?
+
+[Duet](https://liduo111.github.io/Bitfox8/os81.html?task=duet&lang=en&v=8.1.0) combines the video batch with an independent 320-point sensor filter. Launch one [4,375-word program](site/duet.fox4) with four different placements. At a 2,048-clock quantum, splitting the filter over the second slots on H1–H3 moves video completion from clock 12,076 to 12,096. The full workload finishes **7,093 clocks sooner**, at 12,191 instead of 19,284. Follow a sample to its CPU in the waveform. Click a completion time to see its instructions.
+
+[![Three sensor tasks share cores with Motion-4. The input and filtered signal sit above their completion intervals.](docs/images/os81-duet-en.png)](https://liduo111.github.io/Bitfox8/os81.html?task=duet&lang=en&v=8.1.0)
+
+[Try a 64-clock slice](https://liduo111.github.io/Bitfox8/os81.html?task=duet&duetSlice=64&lang=en&v=8.1.0). The ranking flips. Reserving H3 now takes 12,927 clocks, against 17,673 for the split filter. [All 68 runs](reports/os81-duet.csv) check the video results and every filter output.
 
 ## V8.0 · How do four CPUs execute one program?
 

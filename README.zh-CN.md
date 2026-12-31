@@ -6,7 +6,7 @@
 
 赤狐 8 是一台从 Verilog 电路、指令集、编译器一直做到操作系统内核的实验计算机。你可以打开浏览器，看四核 CPU、可编程 GPU 和神经网络处理器协作推理，逐拍检查任意一条指令，也可以回到最初的 8 位主机，玩一局 3D 赛车。
 
-[**打开异构计算实验台**](https://liduo111.github.io/Bitfox8/os81.html?v=8.1.0&task=motion) · [**English**](README.md) · [72 秒双语演示](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1-tour.mp4) · [离线实验台](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1-system.html) · [FoxOS SDK](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1-system.zip) · [完整主机](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1.html) · [全部下载](https://github.com/liduo111/Bitfox8/releases/tag/v8.1.0)
+[**打开异构计算实验台**](https://liduo111.github.io/Bitfox8/os81.html?v=8.1.0&task=motion) · [**English**](README.md) · [80 秒双语演示](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1-tour.mp4) · [离线实验台](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1-system.html) · [FoxOS SDK](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1-system.zip) · [完整主机](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1.html) · [全部下载](https://github.com/liduo111/Bitfox8/releases/tag/v8.1.0)
 
 [![Verify](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml/badge.svg)](https://github.com/liduo111/Bitfox8/actions/workflows/verify.yml)
 [![V8.1](https://img.shields.io/badge/V8.1-RTL_simulation-17735b)](https://github.com/liduo111/Bitfox8/releases/tag/v8.1.0)
@@ -67,6 +67,14 @@ python scripts/os81.py
 [编写第一个系统任务](guides/foxos.md) · [编辑源码](https://liduo111.github.io/Bitfox8/os81.html?v=8.1.0&task=tasks&tab=code) · [独立 RTL 复核](reports/os81-native.log) · [形式验证](reports/os81-proof.log) · [综合估算](reports/os81-area.csv) · [离线四核实验台](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1-quad.html) · [Fox 4 SDK](https://github.com/liduo111/Bitfox8/releases/download/v8.1.0/Bitfox8-V8.1-quad.zip)
 
 同一版 RTL 的 XC7 综合估算显示，系统扩展让四核簇的逻辑单元增加约 3.26%，含异步外存桥的完整计算系统增加约 0.30%，DSP 与块 RAM 数量不变。浏览器使用片上共享内存。实板频率、能耗和外部 DRAM 性能仍待测量。
+
+### 推理过程中再来一项工作怎么办？
+
+[Duet](https://liduo111.github.io/Bitfox8/os81.html?task=duet&v=8.1.0) 让 144 段视频和一组独立的 320 点传感器滤波任务同时到达。用[同一份 4,375 字的程序](site/duet.fox4)比较四种安排。时间片为 2,048 拍时，把滤波分摊给 H1 到 H3 的第二个任务槽，视频完成时间只从第 12,076 拍移到第 12,096 拍。两项工作合计从 19,284 拍降到 12,191 拍，**提前 7,093 拍完成**。拖动波形查看每个采样点归哪个核，点击完成时间查看那一拍的指令。
+
+[![三条传感器任务和视频推理共享四核，上图展示原始信号、滤波结果和各项工作的时间区间](docs/images/os81-duet.png)](https://liduo111.github.io/Bitfox8/os81.html?task=duet&v=8.1.0)
+
+[把时间片缩短到 64 拍](https://liduo111.github.io/Bitfox8/os81.html?task=duet&duetSlice=64&v=8.1.0)再试一次，策略排名会翻转。此时分摊给三个核需要 17,673 拍，给滤波单留一个核只要 12,927 拍。[完整的 68 组对照](reports/os81-duet.csv)逐项检查了视频结果和所有滤波输出。
 
 ## V8.0 · 四颗 CPU 怎样一起执行一份程序？
 
