@@ -1,0 +1,200 @@
+XC7 ABC9 estimates, without placement, routing, I/O or clock buffers. Each row is inclusive.
+
+q8-b32
+read_verilog -sv bitfox32.v b32_math.v; synth_xilinx -family xc7 -top bitfox32 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 1612
+  CARRY4        206
+  DSP48E1       8
+  FDRE          436
+  INV           187
+  LUT2          626
+  LUT3          275
+  LUT4          354
+  LUT5          650
+  LUT6          333
+  MUXF7         2
+  RAM32M        16
+
+q8-core-p
+read_verilog -sv bitfox32.v b32_math.v bf_q8_vector.v; chparam -set Q8 1 bitfox32; synth_xilinx -family xc7 -top bitfox32 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 2709
+  CARRY4        276
+  DSP48E1       20
+  FDRE          632
+  INV           188
+  LUT2          921
+  LUT3          542
+  LUT4          709
+  LUT5          926
+  LUT6          532
+  MUXF7         12
+  MUXF8         3
+  RAM32M        64
+  RAM64M        11
+  RAMB36E1      4
+  SRL16E        2
+
+q8-core-e
+read_verilog -sv bitfox32.v b32_math.v bf_q8_vector.v; chparam -set Q8 1 -set BIG 0 bitfox32; synth_xilinx -family xc7 -top bitfox32 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 2273
+  CARRY4        232
+  DSP48E1       8
+  FDRE          537
+  INV           187
+  LUT2          877
+  LUT3          346
+  LUT4          566
+  LUT5          882
+  LUT6          479
+  MUXF7         1
+  RAM32M        64
+  RAM64M        11
+  RAMB36E1      4
+  SRL16E        2
+
+q8-cluster-0p
+read_verilog -sv bitfox32.v b32_math.v b32_sram.v bf_line_ram.v bf_q8_vector.v bf_q8_sync.v bf_q8_program.v bf_q8_cluster.v; chparam -set BIG_MASK 0 bf_q8_cluster; synth_xilinx -family xc7 -top bf_q8_cluster -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 11106
+  CARRY4        958
+  DSP48E1       32
+  FDRE          2340
+  INV           751
+  LUT2          3639
+  LUT3          2039
+  LUT4          3022
+  LUT5          3856
+  LUT6          2189
+  MUXF7         25
+  MUXF8         9
+  RAM32M        256
+  RAM64M        44
+  RAMB36E1      64
+  SRL16E        8
+
+q8-cluster-1p
+read_verilog -sv bitfox32.v b32_math.v b32_sram.v bf_line_ram.v bf_q8_vector.v bf_q8_sync.v bf_q8_program.v bf_q8_cluster.v; chparam -set BIG_MASK 1 bf_q8_cluster; synth_xilinx -family xc7 -top bf_q8_cluster -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 11612
+  CARRY4        1002
+  DSP48E1       44
+  FDRE          2435
+  INV           752
+  LUT2          3655
+  LUT3          2292
+  LUT4          3202
+  LUT5          3880
+  LUT6          2238
+  MUXF7         30
+  MUXF8         10
+  RAM32M        256
+  RAM64M        44
+  RAMB36E1      64
+  SRL16E        8
+
+q8-cluster-2p
+read_verilog -sv bitfox32.v b32_math.v b32_sram.v bf_line_ram.v bf_q8_vector.v bf_q8_sync.v bf_q8_program.v bf_q8_cluster.v; chparam -set BIG_MASK 3 bf_q8_cluster; synth_xilinx -family xc7 -top bf_q8_cluster -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 12118
+  CARRY4        1046
+  DSP48E1       56
+  FDRE          2530
+  INV           753
+  LUT2          3671
+  LUT3          2545
+  LUT4          3382
+  LUT5          3904
+  LUT6          2287
+  MUXF7         35
+  MUXF8         11
+  RAM32M        256
+  RAM64M        44
+  RAMB36E1      64
+  SRL16E        8
+
+q8-cluster-3p
+read_verilog -sv bitfox32.v b32_math.v b32_sram.v bf_line_ram.v bf_q8_vector.v bf_q8_sync.v bf_q8_program.v bf_q8_cluster.v; chparam -set BIG_MASK 7 bf_q8_cluster; synth_xilinx -family xc7 -top bf_q8_cluster -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 12624
+  CARRY4        1090
+  DSP48E1       68
+  FDRE          2625
+  INV           754
+  LUT2          3687
+  LUT3          2798
+  LUT4          3562
+  LUT5          3928
+  LUT6          2336
+  MUXF7         40
+  MUXF8         12
+  RAM32M        256
+  RAM64M        44
+  RAMB36E1      64
+  SRL16E        8
+
+q8-cluster-4p
+read_verilog -sv bitfox32.v b32_math.v b32_sram.v bf_line_ram.v bf_q8_vector.v bf_q8_sync.v bf_q8_program.v bf_q8_cluster.v; chparam -set BIG_MASK 15 bf_q8_cluster; synth_xilinx -family xc7 -top bf_q8_cluster -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 12894
+  CARRY4        1134
+  DSP48E1       80
+  FDRE          2720
+  INV           755
+  LUT2          3743
+  LUT3          2983
+  LUT4          3598
+  LUT5          3756
+  LUT6          2557
+  MUXF7         49
+  MUXF8         13
+  RAM32M        256
+  RAM64M        44
+  RAMB36E1      64
+  SRL16E        8
+
+q8-memory-4p
+read_verilog -sv bitfox32.v b32_math.v b32_sram.v bf_line_ram.v bf_q8_vector.v bf_q8_sync.v bf_q8_program.v bf_q8_cluster.v bf_m76_grid.v bf_m76_bank.v bf_m76_cache.v bf_m76_switch.v bf_q8_lab.v; synth_xilinx -family xc7 -top bf_q8_lab -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 40895
+  CARRY4        1286
+  DSP48E1       80
+  FDRE          5895
+  FDSE          224
+  INV           1067
+  LUT2          6594
+  LUT3          10727
+  LUT4          5534
+  LUT5          7262
+  LUT6          17372
+  MUXF7         53
+  MUXF8         13
+  RAM32M        520
+  RAM64M        44
+  RAMB36E1      128
+  SRL16E        8
+
+q8-soc-4p
+read_verilog -sv bitfox32.v b32_math.v b32_sram.v bf_line_ram.v bf_q8_vector.v bf_q8_sync.v bf_q8_program.v bf_q8_cluster.v bf_m76_bank.v bf_m76_cache.v bf_m76_cdc.v bf_m76_channel.v bf_m76_copy.v bf_m76_dma.v bf_m76_flow.v bf_m76_grid.v bf_m76_perf.v bf_m76_queue.v bf_m76_switch.v bf_m76_walk.v bf_xmem.v bf_xdma.v bf_axi128.v bf_banks.v bf_fifo4.v bf_g7_ports.v bf_g7.v bf_g7_core.v bf_g7_fp.v bf_g7_fp_lane.v bf_g7_convert.v bf_g7_lanes.v bf_g7_lsu.v bf_g7_tile.v bf_n75.v bf_n75_core.v bf_n75_store.v bf_n75_sink.v bf_n75_hidden.v bf_n75_array.v bf_n75_ports.v bf_q8_soc.v; synth_xilinx -family xc7 -top bf_q8_soc -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 177427
+  CARRY4        13911
+  DSP48E1       952
+  FDPE          3
+  FDRE          73866
+  FDSE          392
+  INV           2637
+  LUT1          10
+  LUT2          54217
+  LUT3          54420
+  LUT4          23387
+  LUT5          47937
+  LUT6          51683
+  MUXF7         3399
+  MUXF8         1678
+  RAM32M        2903
+  RAM64M        2564
+  RAMB36E1      168
+  SRL16E        547

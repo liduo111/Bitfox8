@@ -50,6 +50,8 @@ generated/g7-fox3-*.bfg7
 !generated/m76.wasm
 !generated/m76-r32.wasm
 !generated/m76-uncached.wasm
+!generated/q8.wasm
+!generated/q8-?p.wasm
 !generated/fox2-m76.bfx2
 !generated/fox2-fields.bfx2
 !generated/m76-results.json

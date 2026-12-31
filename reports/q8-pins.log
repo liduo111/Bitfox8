@@ -1,0 +1,5 @@
+PASS four-state Q8 4P, 7337 clocks
+PASS four-state Q8 2P, 7709 clocks
+PASS four-state Q8 0P, 7831 clocks
+PASS four-state Q8 1P, 7806 clocks
+PASS four-state Q8 3P, 7704 clocks
