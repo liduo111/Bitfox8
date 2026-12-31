@@ -26,6 +26,15 @@ function timelineUI(u){
       if((f&0x4000)!==0)marks.push(k);
       if((type&&(f&type)===type&&(f&240))||(!type&&(f>>>30)===3&&((f&15)||a.cores<=2)))hits.push(k);
     }
+    if(a.mode==='relay'&&a.peak>=2){
+      hits=[];
+      const e=a.commands.flatMap(x=>[[x.begin,1],[x.end,-1]]).sort(([a,x],[b,y])=>a-b||x-y);
+      let active=0;
+      for(const [tick,change] of e){
+        active+=change;
+        if(change===1&&active===a.peak)hits.push(tick);
+      }
+    }
     if(!hits.length)hits=events.filter(e=>e.kind==='timer'||e.kind==='device').map(e=>e.at);
     if(!hits.length)hits=events.filter(e=>e.kind==='resume').map(e=>e.at);
     at=hits.length?hits[Math.floor(hits.length*.43)]:Math.ceil(stop/2);
@@ -37,11 +46,11 @@ function timelineUI(u){
     const a=u.data.result,c=a.trace.counts,tasks=u.data.task==='tasks';
     $('traceTitle').textContent=t('芯片时间轴','Chip timeline');
     $('together').textContent=c.sixMAC?t('六单元同拍','All six issue')+' × '+num(c.sixMAC):c.tripleMAC?t('三类处理器同拍','Triple issue'):
-      c.both?t('设备重叠','Find overlap'):t('下一次中断','Next interrupt');
+      c.both||a.peak>=2?t('设备重叠','Find overlap'):t('下一次中断','Next interrupt');
     $('together').hidden=!hits.length;
     $('drill').textContent=u.page==='trace'?t('返回控制台','Console'):t('逐拍查看 ↗','Inspect ↗');
     $('key').innerHTML=legend([
-      ...taskColor.slice(0,tasks?4:2).map((v,i)=>[v,t('任务 ','Task ')+i]),
+      ...taskColor.slice(0,tasks||a.mode==='relay'?4:2).map((v,i)=>[v,t('任务 ','Task ')+i]),
       [colors.kernel,t('内核','Kernel')],[colors.sleep,t('休眠','Sleep')],
       ...(!tasks?[[colors.gpu,'G7'],[colors.npu,'N75'],[colors.dma,'DMA']]:[]),
       ...(marks.length?[['#e85330',t('进度通知','Notify')]]:[])]);

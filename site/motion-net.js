@@ -24,7 +24,7 @@ const MotionNet=(()=>{
   }
   function input(m,program,pixels,options={}){
     const count=pixels.length/1024,physical=Math.ceil(count/8)*8;
-    const {batch=32,waves=4,npuBudget=1000000,gpuBudget=1000000,
+    const {batch=16,waves=2,npuBudget=1000000,gpuBudget=1000000,
       snapshot=false,reuse=true}=options;
     check(pixels instanceof Uint8Array&&valid(count,1,limit)&&pixels.every(v=>v<=127),'4×16×16, unsigned values 0..127');
     check(valid(batch,8,limit)&&batch%8===0,'batch must be a multiple of 8');

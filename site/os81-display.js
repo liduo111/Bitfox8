@@ -19,6 +19,9 @@ function dashboardUI(u){
       [t('创建任务','Spawns'),sum('fresh')],[t('时钟中断','Timers'),sum('timers')],
       [t('任务切换','Switches'),sum('switches')],[t('恢复核对','Restores'),sum('restored')],
       [t('系统调用','Syscalls'),sum('syscalls')],[t('核间中断','IPIs'),sum('ipi')]
+    ]:task==='relay'?[
+      ['GPU',c.gpu],['NPU',c.npu],['DMA',c.dma],
+      [t('并发峰值','Peak'),a.peak],[t('三设备同忙','All busy'),c.dmaBoth],[t('重试','Retries'),+a.retry]
     ]:a.mode==='cpu'?[
       ['DOT16',c.cpuDots],['MAC',a.usefulMAC],
       [t('应用核拍','Task ticks'),sum('work')],[t('内核核拍','Kernel ticks'),sum('kernel')],
@@ -31,6 +34,7 @@ function dashboardUI(u){
     ];
     const footer=task==='motion'&&a.jobs?
       t('各核完成段数','Clips per core')+'　'+Array.from(a.jobs.slice(0,a.cores),(v,i)=>'H'+i+' · '+v).join('　'):
+      task==='relay'?t('队列容量','Queue depth')+'　3 × 16　·　'+num(a.commands.length)+t(' 个请求',' requests'):
       task==='pulse'?t('DMA 快照','Snapshot')+' 48 KiB　·　'+num(c.dma)+' '+t('拍','clocks'):
       t('内核','Kernel')+' '+num(sum('kernel'))+'　·　WFI '+num(sum('sleep'))+' '+t('核拍','core ticks');
     $('metrics').innerHTML=`<div class="hd"><h2>${t('本次运行','This run')}</h2><b class="chip">RTL · ${a.cores}P</b></div>
@@ -199,6 +203,59 @@ function dashboardUI(u){
     }
     on('sensorSwitch','click',()=>{raw=!raw;matrix()});matrix();
   }
+  function relay(){
+    const {commands,cores,placement,rounds}=u.data.result;
+    const devices=['GPU','NPU','DMA'];
+    const names={shared:t('共享 H0','Shared H0'),split:t('H0 专用 · 交错分配','H0 dedicated · mixed'),
+      grouped:t('H0 专用 · 设备分组','H0 dedicated · grouped')};
+    const colors=['#82e7c3','#ffb673','#a3b8ff','#ebadf4'];
+    const count=commands.length;
+    $('workTitle').innerHTML=`Relay <span>${cores*3} × ${rounds}</span>`;
+    $('workStatus').innerHTML=`<span>${t('客户端','Clients')}</span>${cores*3}`;
+    const header=legend(colors.slice(0,cores).map((color,h)=>[color,'H'+h]));
+    const groups=devices.map((device,d)=>{
+      const queue=commands.filter(r=>r.device===d).sort((a,b)=>a.order-b.order);
+      const cols=Math.min(24,queue.length);
+      return `<div class="pipe"><div><b>${device}</b><span>×${queue.length}</span></div>
+        <div class="tickets" style="--n:${cols}">${queue.map(r=>`<button data-ticket="${r.ticket}"
+          aria-label="${device} ${r.order+1} H${r.hart} T${r.client}" title="${device} #${r.order+1} · H${r.hart} T${r.client}"
+          class="${r.failed?'failed':''}" style="--tone:${r.failed?'#ff715f':colors[r.hart]}"></button>`).join('')}</div></div>`;
+    }).join('');
+    $('visual').innerHTML=`<div class="queueLabel">${names[placement]}${header}</div>
+      <div id="pipes">${groups}</div>
+      <small>${t('每格是一条请求，按入队顺序排列。颜色表示发出请求的 CPU 核。','One cell per request in FIFO order. Colors identify the sending CPU.')}
+        ${count>cores*3*rounds?t('红色表示超时。','Red marks the timeout.'):''}</small>
+      <div id="receipt"></div>`;
+    function show(ticket){
+      const r=commands.find(x=>x.ticket===ticket);
+      for(const b of $('pipes').querySelectorAll('button')){
+        b.classList.toggle('chosen',Number(b.dataset.ticket)===ticket);
+        b.setAttribute('aria-pressed',String(Number(b.dataset.ticket)===ticket));
+      }
+      const fields=[[t('提交','Posted'),r.posted],[t('取出','Dequeue'),r.dispatch],
+        [t('开始','Start'),r.begin],[t('中断处理后','Reported'),r.complete]];
+      $('receipt').innerHTML=`<div class="row"><strong>${devices[r.device]} #${r.order+1}　H${r.hart} · T${r.client}</strong>
+        <button id="relayJump">${r.failed?t('超时','Timeout'):'CLK '+num(r.begin)} ↗</button></div>
+        <div class="timestamps">${fields.map(([k,v])=>`<div><small>${k}</small><b>${num(v)}</b></div>`).join('')}</div>`;
+      $('relayJump').onclick=()=>u.jump(r.begin);
+    }
+    on('pipes','click',e=>{
+      const b=e.target.closest('button');
+      if(b)show(+b.dataset.ticket);
+    });
+    show((commands.find(r=>r.failed)||commands[Math.floor(count/2)]).ticket);
+    $('layers').hidden=u.page!=='lab';
+    const col=[t('设备','Device'),t('序号','Order'),t('提交者','Client'),t('轮次','Round'),t('排队拍数','Queued'),
+      t('设备忙拍数','Device busy'),t('提交到回执','To receipt'),t('结果','Result')];
+    $('layers').innerHTML=`<div class="hd"><h2>${t('请求回执','Request receipts')}</h2><span class="chip">${count} / ${count}</span></div>
+      <p>${t('在同一镜像中改变并发上限和任务分配，观察排队和执行各占多少时间。回执按设备开始时刻排序。','Change placement and the in-flight limit in the same image to separate queueing from device work. Receipts are ordered by device start.')}</p>
+      <div class="scroll relayLog"><table><thead><tr>${col.map(n=>`<th>${n}</th>`).join('')}</tr></thead>
+      <tbody>${commands.map(r=>`<tr><td>${devices[r.device]}</td><td>#${r.order+1}</td>
+        <td>H${r.hart} · T${r.client}</td><td>${r.round+1}</td><td>${num(r.dispatch-r.posted)}</td>
+        <td>${num(r.end-r.begin)}</td><td>${num(r.complete-r.posted)}</td>
+        <td><button data-target="${r.begin}">${r.failed?'0x08':'OK'} ↗</button></td></tr>`).join('')}</tbody></table></div>`;
+    $('layers').querySelectorAll('[data-target]').forEach(b=>b.onclick=()=>u.jump(+b.dataset.target));
+  }
   function tasks(){
     const {result:a,modified}=u.data;
     const rows=a.trace.rows,k=rows.reduce((n,r)=>n+r.fresh,0);
@@ -245,10 +302,11 @@ function dashboardUI(u){
       $('retry').onclick=()=>u.retry();
     }else if(task==='motion')motion();
     else if(task==='pulse')sensors();
+    else if(task==='relay')relay();
     else tasks();
   }
   function empty(){
-    $('workTitle').textContent=u.task==='motion'?'Motion-4':u.task==='pulse'?'Pulse':'FoxOS';
+    $('workTitle').textContent=u.task==='motion'?'Motion-4':u.task==='pulse'?'Pulse':u.task==='relay'?'Relay':'FoxOS';
     $('workStatus').textContent='';
     $('visual').innerHTML=`<div class="empty"><b>Q8 × G7 × N75</b><small>${t('等待整机执行结果','Waiting for the SoC')}</small></div>`;
     $('metrics').innerHTML=`<div class="empty"><b>—</b><span>${t('完成后展示本次拍数','Counts appear after the run')}</span></div>`;

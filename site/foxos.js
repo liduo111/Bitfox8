@@ -8,7 +8,7 @@ const FoxOS=(()=>{
     return require('node:fs').readFileSync(__dirname+'/'+name,'utf8');
   }
   const services=['yield','sleep','wait','spawn','exit','post'];
-  function compile(source,{quantum=1024,optimize=true}={}){
+  function compile(source,{quantum=512,optimize=true}={}){
     if(!Number.isInteger(quantum)||quantum<64||quantum>524287)throw RangeError('FoxOS quantum 64..524287');
     const task=compiler.compile(source,{system:true,optimize});
     if(task.staticEnd>8192)throw Error('FoxOS · globals must end at or before 8192');
@@ -37,7 +37,7 @@ const FoxOS=(()=>{
   }
   // A BFX2 archive contains no debug symbols. Recover the fixed ABI
   // only after checking every kernel word, including the time quantum.
-  function restore(image,{quantum=1024}={}){
+  function restore(image,{quantum=512}={}){
     const result=isa.unpack(image),abi=compile('use os; void main() {}',{quantum});
     const n=abi.base/4;
     if(result.entry!==abi.entry||result.words.length<=n||

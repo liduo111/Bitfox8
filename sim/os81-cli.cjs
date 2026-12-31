@@ -47,7 +47,7 @@ try{
   cli(false,'run','site/switch.fox4','--range','15,128');
   cli(false,'compile','site/switch.fox4','-o','site/switch.fox4');
   cli(false,'run','site/switch.fox4','--limit','250');
-  console.log('PASS FoxOS CLI, source, BFX2, three boot packages, raw video, watchdog and rejected inputs');
+  console.log('PASS FoxOS CLI, source, BFX2, four boot packages, raw video, watchdog and rejected inputs');
 }finally{
   if(path.dirname(tmp)===path.resolve('generated')&&path.basename(tmp).startsWith('foxos-cli-'))
     fs.rmSync(tmp,{recursive:true,force:true});

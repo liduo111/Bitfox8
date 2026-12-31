@@ -8,7 +8,7 @@
   const embed=window.parent!==window;
   let english=query.get('lang')==='en',worker=null,running=false,dirty=false;
   let error='',counter=0,warming=false,codeFile='',exporting=false,leaveEditor=false;
-  const tabNames=['lab','trace','bench','code'],tasks=['motion','pulse','tasks'];
+  const tabNames=['lab','trace','bench','code'],tasks=['motion','pulse','relay','tasks'];
   const t=(a,b)=>english?b:a;
   const num=n=>Number(n).toLocaleString('en-US'),hex=(n,w=8)=>(n>>>0).toString(16).padStart(w,'0').toUpperCase();
   const esc=x=>String(x).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
@@ -18,13 +18,13 @@
     task:choose(tasks,query.get('task'),'motion'),page:choose(tabNames,query.get('tab'),'lab'),
     data:null,cores:4,errorClip:false,clip:0};
   const original=assets.files,sources={...original};
-  const files=()=>({motion:['motion.fox4','temporal.g7'],pulse:['pulse.fox4','pulse.fox3'],tasks:['switch.fox4']})[u.task];
-  const extras=['foxos.b32','lib/hetero.fox4','bf_rt81.v'];
+  const files=()=>({motion:['motion.fox4','temporal.g7'],pulse:['pulse.fox4','pulse.fox3'],relay:['relay.fox4','pulse.fox3'],tasks:['switch.fox4']})[u.task];
+  const extras=['foxos.b32','lib/hetero.fox4','lib/queues.fox4','bf_rt81.v'];
   const trace=timelineUI(u),display=dashboardUI(u),comparison=comparisonUI(u);
   const url=URL.createObjectURL(new Blob([$('circuit').textContent],{type:'text/javascript'}));
   $('batch').innerHTML=Array.from({length:18},(_,i)=>`<option>${(i+1)*8}</option>`).join('');
   const config={policy:'stream',scene:'street',order:'normal',count:144,seed:813,first:0,port:'dual',
-    batch:16,waves:2,slice:512,fault:'',sensorSeed:81,snapshot:false,resident:false};
+    placement:'auto',width:3,rounds:5,recover:false,batch:16,waves:2,slice:512,fault:'',sensorSeed:81,snapshot:false,resident:false};
   function setForm(params={}){
     for(const [k,value] of Object.entries(config)){
       const input=$(k),next=params[k]??value;
@@ -82,6 +82,9 @@
     $('policyBox').hidden=!motion;
     $('sliceBox').hidden=motion;
     $('sensorBox').hidden=u.task!=='pulse';
+    for(const el of all('[data-relay]'))el.hidden=u.task!=='relay';
+    for(const option of all('#placement option:nth-child(n+3)'))option.disabled=u.cores!==4;
+    if(u.cores!==4&&$('placement').selectedIndex>1)$('placement').value='auto';
     for(const el of all('[data-motion]'))el.hidden=!motion;
     for(const el of all('[data-accel]'))el.hidden=!accelerated;
     for(const el of all('[data-page],[data-core],[data-task]')){
@@ -185,6 +188,8 @@
     }else{
       o.quantum=int('slice');
       if(u.task==='pulse')o.seed=int('sensorSeed');
+      if(u.task==='relay')Object.assign(o,{width:int('width'),rounds:int('rounds'),
+        placement:u.cores===4?$('placement').value:'shared',retry:$('recover').checked});
     }
     return o;
   }
@@ -271,7 +276,7 @@
     }catch{window.prompt(t('复制链接','Copy link'),out.href)}
   });
   setForm(Object.fromEntries(query));sourcesForTask();
-  expose(['seed','first','waves','batch','fault','snapshot','resident','port'].some(k=>query.has(k)));
+  expose(['seed','first','waves','batch','fault','snapshot','resident','port','recover'].some(k=>query.has(k)));
   if(u.page!=='bench')run();
   else render();
 })();

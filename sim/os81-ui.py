@@ -197,6 +197,36 @@ with sync_playwright() as pw:
     package('pulse', 7761)
     geometry()
 
+    click('[data-task=relay]')
+    check(page, 34417)
+    assert L('#pipes .pipe').count() == 3 and L('#pipes [data-ticket]').count() == 60
+    assert L('.relayLog tbody tr').count() == 60
+    assert '4,356' in L('#metrics').inner_text()
+    package('relay', 34417)
+    geometry()
+    click('#together')
+    assert 'DMA busy' in L('#cursorStatus').inner_text()
+    click('#relayJump')
+    assert L('#inspect').is_visible()
+    tab('lab')
+    L('#placement').select_option('shared')
+    click('#run')
+    check(page, 49658)
+    L('#placement').select_option('split')
+    L('#width').select_option('1')
+    click('#run')
+    check(page, 63928)
+    L('#width').select_option('3')
+    if not L('#details').is_visible():
+        click('#advanced')
+    L('#recover').check()
+    click('#run')
+    check(page, 36013)
+    assert L('#pipes .failed').count() == 1 and L('#pipes .failed.chosen').count() == 1
+    assert L('.relayLog tbody tr').count() == 61 and '0x08' in L('.relayLog').inner_text()
+    click('#defaults')
+    print('PASS Relay job receipts, three-device overlap, shared and dedicated dispatch, NPU retry', flush=True)
+
     click('[data-task=tasks]')
     check(page, 18275)
     assert L('.taskmap button').count() == 16

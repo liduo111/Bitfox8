@@ -54,14 +54,14 @@ function execute(job){
   const resources={...assets};
   if(task==='motion'){resources.source=source;resources.kernel=gpu}
   if(task==='tasks')resources.task=source;
-  if(task==='pulse'){resources.pulse=source;resources.filter=gpu}
+  if(task==='pulse'||task==='relay'){resources[task]=source;resources.filter=gpu}
   const key=[task,source,gpu].join('\0');
   if(!rt||cacheKey!==key){
     rt=FoxRuntime.setup(resources);cacheKey=key;
   }
   const track=recorder();
   const opts={...options,limit:2500000,sample:track.sample,progress:n=>postMessage({kind:'progress',n})};
-  const program=task==='pulse'?FoxOS.compile(source,{quantum:opts.quantum}):
+  const program=task==='pulse'||task==='relay'?FoxOS.compile(source,{quantum:opts.quantum}):
     rt.compile(task==='motion'?'motion':'task',opts.quantum);
   let result;
   if(task==='motion'){
@@ -71,6 +71,7 @@ function execute(job){
     }
     result=rt.motion(opts);
   }else if(task==='pulse')result=Pulse.run(rt,{...opts,source,kernel:gpu});
+  else if(task==='relay')result=Relay.run(rt,{...opts,source,kernel:gpu});
   else result=rt.tasks(opts);
   const pins=track.done(result.clocks.execution);
   const listing=program.listing.map(i=>[i.text,i.fn,i.line]);
@@ -87,7 +88,7 @@ self.onmessage=({data})=>{
       files=d.files;model=d.model;
       const circuit=new WebAssembly.Instance(new WebAssembly.Module(Uint8Array.from(atob(d.circuit),c=>c.charCodeAt(0))));
       assets={model,circuit,source:files['motion.fox4'],kernel:files['temporal.g7'],task:files['switch.fox4'],
-        pulse:files['pulse.fox4'],filter:files['pulse.fox3']};
+        relay:files['relay.fox4'],pulse:files['pulse.fox4'],filter:files['pulse.fox3']};
       postMessage({kind:'ready'});
     }else if(data.kind==='run')execute(data);
     else if(data.kind==='export'){

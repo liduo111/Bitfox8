@@ -13,9 +13,9 @@ PUBLIC = ROOT/'docs/os81.html'
 NAME = 'Bitfox8-V8.1-system.html'
 LIBS = ('fox-parse b32 fox2-check fox2-regs fox2-loops fox2-link fox2 fox4 '
         'g7 fox3-ir fox3 m76-pins q8-host foxos foxos-trace motion motion-net '
-        'fox-transport fox-runtime pulse fox-bundle').split()
-SOURCES = ('motion.fox4 temporal.g7 switch.fox4 pulse.fox4 pulse.fox3 foxos.b32 '
-           'lib/hetero.fox4 lib/tasks.fox2 lib/math.fox2 lib/memory.fox2 lib/tensor.fox2 lib/fabric.fox2').split()
+        'fox-transport fox-runtime pulse relay fox-bundle').split()
+SOURCES = ('motion.fox4 temporal.g7 switch.fox4 relay.fox4 pulse.fox4 pulse.fox3 foxos.b32 '
+           'lib/hetero.fox4 lib/queues.fox4 lib/tasks.fox2 lib/math.fox2 lib/memory.fox2 lib/tensor.fox2 lib/fabric.fox2').split()
 
 
 def read(path):

@@ -66,7 +66,8 @@ const FoxRuntime=(()=>{
     const device=H.attach(circuit),gpu=G.assemble(kernel),cache=new Map();
     const bus=Transport.attach(device);
     let loaded=null;
-    function compile(kind,quantum){
+    function compile(kind,quantum=kind==='motion'?2048:512){
+      check(kind==='motion'||kind==='task','compile target');
       const key=kind+'-'+quantum;
       if(!cache.has(key))cache.set(key,OS.compile(kind==='motion'?source:task,{quantum}));
       return cache.get(key);

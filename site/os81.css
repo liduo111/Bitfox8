@@ -353,3 +353,36 @@ footer a{white-space:nowrap}
  nav button{font-size:12px}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* Relay FIFO receipts. One column per command, never a simulated activity light. */
+.ico.queue{background:repeating-linear-gradient(currentColor 0 3px,transparent 3px 6px);height:15px;border-radius:3px}
+.queueLabel,.pipe{display:flex;align-items:center;justify-content:space-between;gap:14px}
+.queueLabel{margin:16px 0 4px;font-size:13px;color:#ccdddf;flex-wrap:wrap;gap:6px}
+#visual .queueLabel .legend{margin:0}
+#pipes{display:grid;gap:11px;margin:13px 0 12px}
+.pipe>div:first-child{width:60px;display:flex;align-items:center;justify-content:space-between;font:13px var(--mono)}
+.pipe>div:first-child span{color:#92b3b4;font-size:12px}
+.tickets{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));flex:1;gap:5px}
+.tickets button{min-width:0;width:100%;height:22px;padding:0;border:none;border-radius:4px;background:var(--tone)}
+.tickets button:hover,.tickets button.chosen{outline:2px solid white;outline-offset:2px;background:var(--tone)}
+.tickets button.failed{background:repeating-linear-gradient(-45deg,var(--tone) 0 5px,#982f28 5px 8px)}
+#receipt{margin-top:15px;border-top:1px solid #355059;padding-top:12px}
+#receipt strong{font:600 14px var(--mono)}
+#receipt button{padding:5px 9px;font:600 12px var(--mono);color:var(--cool)}
+.timestamps{display:grid;grid-template-columns:repeat(4,1fr);margin-top:7px;gap:6px}
+.timestamps b{font:600 17px var(--mono);display:block;margin-top:3px}
+.relayLog{max-height:430px}
+.relayLog th{position:sticky;top:0;background:var(--paper)}
+.relayLog button{font:600 12px var(--mono);color:var(--teal);padding:3px}
+@media(max-width:800px){
+ #jobs button{padding-inline:7px;font-size:13px}
+ #jobs .ico{display:none}
+}
+@media(max-width:590px){
+ .tickets{gap:3px}.pipe{gap:6px}.pipe>div:first-child{width:45px;display:grid}
+ .tickets button{height:24px;border-radius:2px}
+ .tickets button:hover,.tickets button.chosen{outline-width:1px;outline-offset:1px}
+ .timestamps b{font-size:14px}.timestamps small{font-size:11px}
+ #jobs button{padding-inline:3px;font-size:12px}
+}
+@media(max-width:380px){.timestamps{grid-template-columns:repeat(2,1fr)}}

@@ -29,6 +29,7 @@
   <div class="tabs" id="jobs" role="group" aria-label="Workload">
    <button data-task="motion"><i class="ico frames"></i>Motion-4</button>
    <button data-task="pulse"><i class="ico pulse"></i>Pulse</button>
+   <button data-task="relay"><i class="ico queue"></i>Relay</button>
    <button data-task="tasks"><i class="ico grid"></i><span data-en="16 tasks">16 任务</span></button>
   </div>
  </div>
@@ -56,6 +57,15 @@
     <select id="slice"><option>64</option><option>128</option><option>256</option>
      <option selected>512</option><option>1024</option><option>2048</option><option>4096</option><option>8192</option></select>
    </label>
+   <label data-relay><span data-en="CPU roles">任务分配</span><select id="placement">
+    <option value="auto" data-en="Auto">自动</option><option value="shared" data-en="Shared H0">共享调度核</option>
+    <option value="split" data-en="Dedicated H0">专用调度核</option>
+    <option value="grouped" data-en="H0 + by device">专核加设备分组</option>
+   </select></label>
+   <label data-relay><span data-en="In-flight limit">并发上限</span><select id="width">
+    <option>1</option><option>2</option><option selected>3</option>
+   </select></label>
+   <label data-relay><span data-en="Rounds">每客户端轮数</span><input id="rounds" type="number" value="5" min="1" max="16"></label>
    <label id="sensorBox"><span data-en="Input seed">采样种子</span><input id="sensorSeed" type="number" value="81" min="0" max="4294967295"></label>
    <button id="advanced" class="plain" aria-expanded="false" aria-controls="details"><span data-en="Options">更多设置</span><i>⌄</i></button>
    <button id="run" class="primary"></button>
@@ -74,6 +84,7 @@
    </label>
    <label data-accel class="tick"><input id="snapshot" type="checkbox"><span data-en="DMA snapshot">DMA 快照</span></label>
    <label data-motion class="tick"><input id="resident" type="checkbox"><span data-en="Warm restart">复用装载</span></label>
+   <label data-relay class="tick"><input id="recover" type="checkbox"><span data-en="Force NPU retry">触发一次 NPU 重试</span></label>
    <button id="defaults" class="plain" data-en="Restore defaults">恢复默认</button>
   </div>
  </section>
