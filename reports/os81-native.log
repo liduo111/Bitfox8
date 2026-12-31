@@ -14,3 +14,7 @@ PASS tasks-2-12 15728 clocks, 123 checkpoints, 64 words, status 0
 PASS pulse-4-13 7761 clocks, 61 checkpoints, 36928 words, status 0
 PASS relay-4-14 36013 clocks, 282 checkpoints, 49152 words, status 0
 PASS relay-4-15 38115 clocks, 298 checkpoints, 49152 words, status 0
+PASS duet-4-16 12191 clocks, 96 checkpoints, 3232 words, status 0
+PASS duet-4-17 19284 clocks, 151 checkpoints, 3232 words, status 0
+PASS duet-4-18 12658 clocks, 99 checkpoints, 2976 words, status 0
+PASS duet-4-19 12692 clocks, 100 checkpoints, 3344 words, status 0

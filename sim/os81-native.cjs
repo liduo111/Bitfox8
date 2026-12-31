@@ -5,6 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const {create,model,OS,Net,stress}=require('./os81-fixture.cjs');
 const root=process.argv[2],rt=create(),jobs=[];
 const Relay=require('../site/relay.js'),Pulse=require('../site/pulse.js');
+const Duet=require('../site/duet.js');
 const text=name=>fs.readFileSync('site/'+name,'utf8');
 const u32=a=>Buffer.from(Uint32Array.from(a).buffer);
 const bytes=a=>Buffer.from(a.buffer,a.byteOffset,a.byteLength);
@@ -21,12 +22,16 @@ const variants=[
     {mode:'tasks',cores:2,quantum:2048}
   ]:[]),
   {mode:'pulse'}, {mode:'relay',width:3,rounds:5,retry:true},
-  ...(stress?[{mode:'relay',width:1,rounds:2,placement:'shared',quantum:128}]:[])
+  ...(stress?[{mode:'relay',width:1,rounds:2,placement:'shared',quantum:128}]:[]),
+  {mode:'duet'},
+  ...(stress?[{mode:'duet',placement:'serial'},{mode:'duet',placement:'shared',samples:64,quantum:128},
+    {mode:'duet',placement:'split',samples:432}]:[])
 ];
 for(const options of variants){
-  const {mode,cores=4}=options,task=mode==='tasks';
+  const {mode,cores=4}=options,task=mode==='tasks',duet=mode==='duet';
   const engine=mode==='relay'?Relay:mode==='pulse'?Pulse:null;
-  const source=engine&&text(mode+'.fox4'),kernel=engine&&text('pulse.fox3');
+  const source=duet?Duet.link(text('motion.fox4'),text('duet.fox4')):engine&&text(mode+'.fox4');
+  const kernel=engine&&text('pulse.fox3');
   const name=mode+'-'+cores+'-'+jobs.length;
   const blocks=[];
   let hash=0x811c9dc5,n=0;
@@ -47,18 +52,22 @@ for(const options of variants){
     if(p.device_write){add(p.reg_offset);add(p.reg_value)}
     if(!(++n%128))blocks.push(hash);
   }
-  const a=engine?engine.run(rt,{...options,source,kernel,sample}):
+  const a=duet?Duet.run(rt,{...options,model,source,sample}):
+    engine?engine.run(rt,{...options,source,kernel,sample}):
     rt[task?'tasks':'motion']({...options,guard:false,sample});
-  const key=task||engine?a.keys||0:Net.modes.indexOf(mode);
+  const key=task||engine||duet?a.keys||0:Net.modes.indexOf(mode);
   if(n%128)blocks.push(hash);
   assert.equal(n+1,a.clocks.execution);
-  const program=engine?OS.compile(source,{quantum:a.quantum}):rt.compile(task?'task':'motion',a.quantum);
-  const input=engine?engine.prepare(kernel,mode==='pulse'?81:options).input:
+  const program=engine||duet?OS.compile(source,{quantum:a.quantum}):rt.compile(task?'task':'motion',a.quantum);
+  const input=duet?Duet.prepare(model,rt.gpu,options).input:
+    engine?engine.prepare(kernel,mode==='pulse'?81:options).input:
     task?new Uint32Array(64):Net.input(model,rt.gpu,a.pixels,
     {...options,waves:a.waves,batch:a.batch}).words;
   const m=Net.map;
   const results=task||engine?[[0,a.raw]]:[[64,a.state]];
-  if(engine){
+  if(duet){
+    results.push([m.out,a.raw]);
+  }else if(engine){
     for(const offset of mode==='relay'?[81920,131072,180224]:[65536,131072,196608]){
       const size=mode==='relay'&&offset===180224?20480:12288;
       results.push([offset,rt.bus.read(offset,size).words]);

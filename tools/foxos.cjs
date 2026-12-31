@@ -4,10 +4,11 @@
 const fs=require('node:fs'),path=require('node:path'),{parseArgs}=require('node:util');
 const OS=require('../site/foxos.js'),Runtime=require('../site/fox-runtime.js');
 const Relay=require('../site/relay.js'),Pulse=require('../site/pulse.js'),Bundle=require('../site/fox-bundle.js');
+const Duet=require('../site/duet.js');
 const read=name=>fs.readFileSync(path.join(__dirname,'..',name));
 const text=name=>read('site/'+name).toString();
 const help=`FoxOS · FoxRT · Bitfox 8 V8.1
-  node tools/foxos.cjs demo motion|tasks|pulse|relay [--cores 1..4] [--quantum N]
+  node tools/foxos.cjs demo motion|tasks|pulse|relay|duet [--cores 1..4] [--quantum N]
   node tools/foxos.cjs compile source.fox4 [-o program.bfx2] [--asm linked.b32]
   node tools/foxos.cjs run source.fox4|program.bfx2 [--keys N] [--xmem-in data.bin]
   node tools/foxos.cjs replay package-directory
@@ -16,6 +17,9 @@ const help=`FoxOS · FoxRT · Bitfox 8 V8.1
   --dir new-directory exports a cold source run or demo as a bootable package.
   --port dual|tile|line selects the external transport. --json prints the report.
   --limit N sets a host simulation limit. --quantum 64..524287 sets the kernel time slice.
+Duet
+  --placement serial|shared|split|stripe   Video and a 5-tap filter. Four CPUs required.
+  --samples 16..432 step 16   --seed 0..4095   The default distributes 320 samples over H1..H3.
 Relay
   --placement auto|shared|split|grouped   Split and grouped dedicate H0 and require four CPUs.
   --rounds 1..16   --width 1..3   --seed N   --retry tests one NPU timeout before recovery.
@@ -34,14 +38,14 @@ function aligned(file){
 function main(){
   const options={output:{type:'string',short:'o'},help:{type:'boolean',short:'h'}};
   for(const name of ['cores','quantum','limit','count','waves','batch','seed','first','mode','scene','port',
-    'order','trace','asm','xmem-in','xmem-out','pixels','dir','keys','range','fault','rounds','width','placement'])options[name]={type:'string'};
+    'order','trace','asm','xmem-in','xmem-out','pixels','dir','keys','range','fault','rounds','width','placement','samples'])options[name]={type:'string'};
   for(const name of ['json','snapshot','resident','retry'])options[name]={type:'boolean'};
   const {positionals,values:v}=parseArgs({options,allowPositionals:true});
   const [cmd,arg]=positionals;
   if(!cmd||v.help||cmd==='help'){console.log(help);return}
   check(['demo','compile','run','replay'].includes(cmd)&&arg&&positionals.length===2,help);
-  const isDemo=cmd==='demo',motion=isDemo&&arg==='motion',pulse=isDemo&&arg==='pulse',relay=isDemo&&arg==='relay';
-  if(isDemo)check(motion||pulse||relay||arg==='tasks',help);
+  const isDemo=cmd==='demo',motion=isDemo&&arg==='motion',pulse=isDemo&&arg==='pulse',relay=isDemo&&arg==='relay',duet=isDemo&&arg==='duet';
+  if(isDemo)check(motion||pulse||relay||duet||arg==='tasks',help);
   const num=(key,f,hi=0xffffffff,lo=0)=>{
     const x=v[key]===undefined?f:Number(v[key]);
     check(Number.isSafeInteger(x)&&x>=lo&&x<=hi&&v[key]!=='','invalid --'+key);
@@ -51,13 +55,14 @@ function main(){
   if(cmd==='run')allowed.push('xmem-in','keys','range');
   if(isDemo||cmd==='run')allowed.push('cores','port','quantum','dir');
   if(motion)allowed.push('count','waves','batch','first','scene','mode','order','snapshot','resident','pixels','fault');
-  if(motion||pulse||relay)allowed.push('seed');
+  if(motion||pulse||relay||duet)allowed.push('seed');
+  if(duet)allowed.push('placement','samples');
   if(relay)allowed.push('rounds','width','retry','placement');
   for(const k of Object.keys(v))check(allowed.includes(k),'unsupported option for '+cmd+' '+arg+' --'+k);
   const outputs=[v.output,v.asm,v.trace,v['xmem-out']].filter(Boolean).map(x=>path.resolve(x));
   const inputs=[cmd==='compile'||cmd==='run'?arg:null,v['xmem-in'],v.pixels].filter(Boolean).map(x=>path.resolve(x));
   check(new Set(outputs).size===outputs.length&&outputs.every(x=>!inputs.includes(x)),'use distinct output paths');
-  const quantum=num('quantum',motion?2048:512,524287,64);
+  const quantum=num('quantum',motion||duet?2048:512,524287,64);
   if(cmd==='compile'){
     const out=v.output||arg.replace(/\.fox4$/i,'')+'.bfx2';
     check(path.resolve(out)!==path.resolve(arg)&&(!v.asm||path.resolve(out)!==path.resolve(v.asm)),'use distinct outputs');
@@ -89,6 +94,10 @@ function main(){
     }
     if(v.resident)rt.motion({...opts,record:false});
     result=rt.motion({...opts,resident:!!v.resident});
+  }else if(duet){
+    res.duet=Duet.link(res.source,text('duet.fox4'));
+    result=Duet.run(rt,{...opts,source:res.duet,model:res.model,seed:num('seed',813,4095),
+      placement:v.placement||'stripe',samples:num('samples',320,432,16)});
   }else if(relay){
     result=Relay.run(rt,{...opts,source:res.relay,kernel:res.filter,seed:num('seed',81),
       placement:v.placement||'auto',rounds:num('rounds',5,16,1),width:num('width',3,3,1),retry:!!v.retry});
@@ -130,6 +139,8 @@ function main(){
   const c=result.trace.counts,t=result.clocks;
   console.log('FoxOS',result.mode,result.cores+'P',result.words,'words, execution',t.execution,
     result.resident?'resident':'cold',t.total,'clocks');
+  if(result.mode==='duet')console.log(result.placement,'video',result.videoEnd,'sensor',result.sensorEnd,
+    'samples',result.samples,'jobs',result.jobs.join('/'));
   if(result.commands)console.log(result.commands.length,'requests,',result.peak,'concurrent,',result.retry?1:0,'retried');
   if(result.failure)console.log('Watchdog 0x'+result.failure.toString(16)+', output withheld');
   if(result.accuracy)console.log('Joint',result.accuracy.joint+'/'+result.count);

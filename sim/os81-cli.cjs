@@ -15,7 +15,7 @@ function cli(ok,...args){
 function run(...args){return JSON.parse(cli(true,...args,'--json'))}
 try{
   for(const [demo,...args] of [['motion','--count','13','--scene','rain','--snapshot'],
-    ['relay','--retry','--rounds','1','--width','2'],['pulse','--cores','3'],['tasks','--quantum','128']]){
+    ['duet','--samples','128','--placement','shared'],['relay','--retry','--rounds','1','--width','2'],['pulse','--cores','3'],['tasks','--quantum','128']]){
     const dir=file(demo),s=run('demo',demo,...args,'--dir',dir);
     const a=run('replay',dir);
     assert.equal(s.clocks.execution,a.clocks.execution);
@@ -47,7 +47,9 @@ try{
   cli(false,'run','site/switch.fox4','--range','15,128');
   cli(false,'compile','site/switch.fox4','-o','site/switch.fox4');
   cli(false,'run','site/switch.fox4','--limit','250');
-  console.log('PASS FoxOS CLI, source, BFX2, four boot packages, raw video, watchdog and rejected inputs');
+  cli(false,'demo','duet','--samples','17');
+  cli(false,'demo','duet','--cores','2');
+  console.log('PASS FoxOS CLI, source, BFX2, five boot packages, raw video, watchdog and rejected inputs');
 }finally{
   if(path.dirname(tmp)===path.resolve('generated')&&path.basename(tmp).startsWith('foxos-cli-'))
     fs.rmSync(tmp,{recursive:true,force:true});

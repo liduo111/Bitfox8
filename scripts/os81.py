@@ -45,7 +45,7 @@ def main():
     if active('rebuild'):
         model('bf_q8_soc', 'sys81', 'os81')
     run('node', 'sim/os81-isa.cjs')
-    for check in ('kernel', 'check', 'queues', 'bench'):
+    for check in ('kernel', 'check', 'queues', 'duet', 'bench'):
         command = ['node', 'sim/os81-'+check+'.cjs']
         if active('stress'):
             reference(check, *command, '--stress')
