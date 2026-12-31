@@ -8,7 +8,7 @@ import struct
 import sys
 from playwright.sync_api import sync_playwright
 
-target = sys.argv[1] if len(sys.argv) > 1 else 'generated/Bitfox8-V7.6.html'
+target = sys.argv[1] if len(sys.argv) > 1 else 'generated/Bitfox8-V8.0.html'
 local = not target.startswith('https://')
 url = Path(target).resolve().as_uri() if local else target
 ref = json.loads(Path('generated/n75.json').read_text(encoding='utf8'))

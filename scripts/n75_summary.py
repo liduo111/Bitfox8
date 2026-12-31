@@ -8,7 +8,7 @@ ROOT = Path(__file__).resolve().parents[1]
 GEN, REPORTS = ROOT / 'generated', ROOT / 'reports'
 DATA = json.loads((GEN / 'n75.json').read_text(encoding='utf8'))
 # Keep the recorded baseline independent of the bundled release.
-V = '7.6.0'
+V = '8.0.0'
 LAB = 'https://liduo111.github.io/Bitfox8/?lab=npu&amp;v=' + V
 REPO = 'https://github.com/liduo111/Bitfox8/blob/v' + V + '/'
 

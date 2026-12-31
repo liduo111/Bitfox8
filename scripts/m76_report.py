@@ -48,7 +48,7 @@ def build(publish=False):
     if template.count('@@MEASUREMENTS@@') != 1:
         raise ValueError('Expected one data slot')
     buf = template.replace('@@MEASUREMENTS@@', payload.replace('<', r'\u003c')).encode()
-    out = ROOT / 'generated/Bitfox8-V7.6-memory.html'
+    out = ROOT / 'generated/Bitfox8-V8.0-memory.html'
     out.parent.mkdir(exist_ok=True)
     out.write_bytes(buf)
     public = ROOT / 'docs/m76.html'

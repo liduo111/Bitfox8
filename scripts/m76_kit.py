@@ -13,8 +13,8 @@ from cartridges import NAME as CARDS
 ROOT = Path(__file__).resolve().parents[1]
 GEN = ROOT / 'generated'
 NAME = CARDS.removesuffix('-cartridges') + '-memory'
-README = """BITFOX 8    /    M76 memory & interconnect    /    V7.6
-https://liduo111.github.io/Bitfox8/?lab=memory&v=7.6.0
+README = """BITFOX 8    /    M76 memory & interconnect    /    V8.0
+https://liduo111.github.io/Bitfox8/?lab=memory&v=8.0.0
 
 Unzip and run from this folder with Node.js 22 or 24.
 在解压后的目录运行。便携电路模型、参考输入和校验器均在包内。

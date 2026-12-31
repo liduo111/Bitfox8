@@ -5,7 +5,7 @@ const fs=require('node:fs'),path=require('node:path'),assert=require('node:asser
 const E=require('../site/m76-experiment.js');
 const root=path.resolve(__dirname,'..');
 const read=(name,enc)=>fs.readFileSync(path.join(root,name),enc);
-const version='7.6.0';
+const version='8.0.0';
 const choices={
   rows:[16,32],task:['matrix','2000'],route:['flow','ddr','tile','axi'],latency:[1,24,96,128,256,512,768],
   stalls:[0,10,25,40],duplex:[true,false],path:['wide','narrow','tile','axi'],

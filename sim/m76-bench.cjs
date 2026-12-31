@@ -17,7 +17,7 @@ const legacy=A.attach(old),x=attach('m76'),r32=attach('m76-r32'),raw=attach('m76
 const files=new Map();
 const put=(path,content)=>files.set(path,Buffer.from(content));
 const round=n=>+n.toFixed(6);
-const report={version:'7.6.0'};
+const report={version:'8.0.0'};
 function table(key,rows,fields=Object.keys(rows[0])){
   report[key]=rows;
   const lines=rows.map(r=>fields.map(k=>r[k]??'').join(','));

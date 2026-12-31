@@ -1,4 +1,4 @@
-"""Rebuild and test Bitfox V7.6. See README.md for the command-line prerequisites."""
+"""Rebuild and test Bitfox V8.0. See README.md for the command-line prerequisites."""
 import argparse,os,subprocess,sys,shutil
 from pathlib import Path
 root=Path(__file__).resolve().parent
@@ -221,4 +221,4 @@ if args.browser:
     run(sys.executable,'sim/runtime-ui.py',log='runtime-ui.log')
     run(sys.executable,'sim/soc-ui.py',log='soc-ui.log')
     run(sys.executable,'sim/g7-ui.py',log='g7-ui.log')
-print('PASS  generated/Bitfox8-V7.6.html')
+print('PASS  generated/Bitfox8-V8.0.html')
