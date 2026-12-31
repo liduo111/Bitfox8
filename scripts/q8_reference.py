@@ -78,6 +78,32 @@ def escape():
     print('PASS NumPy Q12, 4 x 10240 escape counts including negative rounding')
 
 
+def channels():
+    src=read('signal-input').astype('i8')
+    x=src[2:-2]
+    np.testing.assert_array_equal(src,np.pad(x,2,mode='wrap'))
+    if len(x)!=1024 or np.abs(x).max()>2047:
+        raise ValueError('Invalid digitizer input')
+    smooth=(np.convolve(src,[1,4,6,4,1],mode='valid')+8)//16
+    slope=np.convolve(src,[1,2,0,-2,-1],mode='valid')//4
+    env=0
+    level=-1024
+    next_edge=0
+    envelope=[]
+    trigger=[]
+    for i,sample in enumerate(x):
+        change=abs(sample)-env
+        env+=change//(4 if change>0 else 32)
+        envelope.append(env)
+        if i>=next_edge and sample*level< -384*1024:
+            next_edge=i+8
+            level=-level
+        trigger.append(level)
+    for n in range(1,5):
+        np.testing.assert_array_equal(read(f'signal-{n}').reshape(4,-1),[smooth,slope,envelope,trigger])
+    print('PASS NumPy four independent signal paths, 4 x 4096 outputs')
+
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--reuse',action='store_true',help='use existing q8-bench readbacks')
@@ -86,3 +112,4 @@ if __name__=='__main__':
     matrix()
     network()
     escape()
+    channels()

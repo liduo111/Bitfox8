@@ -17,7 +17,7 @@ const columns='workload,cores,words,execution,program_load,input,launch,status,r
 const csv=[columns],sum=(rows,key)=>rows.reduce((a,b)=>a+b[key],0);
 for(const [task,name,count] of [
   ['matrix','matrix'],['digits','digits',2000],['digits','one',1],['latency','latency',1],
-  ['fractal','fractal'],['team','team']
+  ['fractal','fractal'],['team','team'],['signal','signal']
 ]){
   const f=R.fixture(task,{model,test,count}),compiled=build(task);
   const packed=F.isa.pack(compiled),program=F.isa.unpack(packed);
@@ -32,7 +32,8 @@ for(const [task,name,count] of [
     assert.equal(s.code,program.words.length+2);
     assert.equal(s.launch,1026);assert.equal(s.drain,2);
     assert.equal(s.total,s.code+s.launch+s.clocks+s.input+s.output+s.drain);
-    assert.equal(s.workers.reduce((a,b)=>a+b),{matrix:16384,digits:2000,one:1,latency:10,fractal:10240,team:31}[name]);
+    assert.equal(s.workers.reduce((a,b)=>a+b),{matrix:16384,digits:2000,one:1,latency:10,fractal:10240,team:31,signal:4096}[name]);
+    if(name==='signal')assert(owners.every((id,i)=>id===1+((i>>>10)%n)));
     if(name!=='team'){
       assert(owners.every(x=>x>=1&&x<=n));assert(ticks.every(x=>x>0&&x<=s.clocks));
       fs.writeFileSync(dir+name+'-'+n+'.bin',bytes(raw));
@@ -77,4 +78,4 @@ for(const [name,text] of [['q8-bench.csv',csv.join('\n')+'\n'],['q8-bench.json',
   fs.writeFileSync('generated/'+name,text);
   if(!measure)assert.equal(digest(text),digest(file('reports/'+name)),name+' drift');
 }
-console.log('PASS 24 runs, equal result digests across all worker counts, launch and concurrency accounting');
+console.log('PASS 28 runs, equal result digests across all worker counts, launch and concurrency accounting');

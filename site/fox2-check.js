@@ -215,6 +215,7 @@ const Fox2Check=(()=>{
     function walk(n){
       switch(n.kind){
         case 'single':scoped(n.body);break;
+        case 'sections':for(const task of n.body)scoped(task);break;
         case 'block':{
           scopes.push(new Map());let exit=false;
           for(const x of n.body)exit=walk(x)||exit;

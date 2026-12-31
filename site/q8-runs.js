@@ -5,7 +5,7 @@ const Q8Runs=(()=>{
   const web=typeof module==='undefined';
   const F=web?Fox4:require('./fox4.js'),R=web?FabricRuns:require('./fabric-runs.js');
   const H=web?Q8Host:require('./q8-host.js'),{check}=H;
-  const programs={matrix:'panels',digits:'classify',latency:'latency',fractal:'fractal',team:'team'};
+  const programs={matrix:'panels',digits:'classify',latency:'latency',fractal:'fractal',team:'team',signal:'signal'};
   function plan(count,cores){return count===1&&cores>1?'latency':'digits'}
   const profiles=['q8-0p','q8-1p','q8-2p','q8-3p','q8'];
   function fractal(){
@@ -19,7 +19,27 @@ const Q8Runs=(()=>{
       return i;
     });
   }
+  function signal(){
+    const noise=R.pattern(1024,81),tri=t=>Math.abs((t&127)-64)-32;
+    const samples=Int32Array.from(noise,(v,i)=>tri(i)*(i<512?36:22)+tri(i*6)*9+(v>>>24)-128);
+    const input=Uint32Array.from({length:1028},(_,i)=>samples[(i-2)&1023]);
+    const expected=new Int32Array(4096);
+    let env=0,level=-1024,hold=0;
+    for(let i=0;i<1024;i++){
+      const at=k=>samples[(i+k)&1023];
+      expected[i]=Math.floor(([1,4,6,4,1].reduce((s,w,k)=>s+w*at(k-2),8))/16);
+      expected[1024+i]=Math.floor((at(2)-at(-2)+2*(at(1)-at(-1)))/4);
+      const diff=Math.abs(at(0))-env;
+      env+=Math.floor(diff/(diff>0?4:32));
+      expected[2048+i]=env;
+      if(hold)hold--;
+      else if(at(0)>384&&level<0||at(0)<-384&&level>0){level=-level;hold=7}
+      expected[3072+i]=level;
+    }
+    return {task:'signal',input,offset:8192,size:4096,macs:0,expected};
+  }
   function fixture(task,opts={}){
+    if(task==='signal')return signal();
     const {seed=13,model,test}=opts;
     const count=task==='latency'?1:opts.count??2000;
     const none=new Uint32Array();

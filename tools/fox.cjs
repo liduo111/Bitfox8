@@ -5,6 +5,8 @@ const fs=require('node:fs'),path=require('node:path'),{parseArgs}=require('node:
 const {compile}=require('../site/fox.js');
 const M=require('../site/machine.js'),P=require('../site/program.js');
 const help=[
+  'Fox 4.0 · .fox4 or --cpu q8 · independent 1–4 hart execution',
+  '  node tools/fox.cjs --cpu q8 --help',
   'Fox 2.0 · .fox2 or --cpu b32 · compile/run .fox2 and inspect/run .bfx2',
   '  node tools/fox.cjs --cpu b32 --help',
   'Fox · Bitfox 8 ISA 6.5 · Node 20+',
@@ -19,10 +21,15 @@ function main(){
     out:{short:'o',type:'string'},asm:{type:'string'},map:{type:'string'},frames:{type:'string'},
     budget:{type:'string'},target:{type:'string'},entry:{type:'string'},held:{type:'string'},cpu:{type:'string'},
     profile:{type:'boolean'},compact:{type:'boolean'},scalar:{type:'boolean'},keys:{type:'string'},
+    cores:{type:'string'},wide:{type:'string'},fixture:{type:'string'},count:{type:'string'},
+    seed:{type:'string'},trace:{type:'string'},from:{type:'string'},plan:{type:'string'},
     'xmem-in':{type:'string'},'xmem-out':{type:'string'},range:{type:'string'},
     'no-opt':{type:'boolean'},json:{type:'boolean'},help:{short:'h',type:'boolean'}
   }});
-  if(v.cpu!==undefined&&!['b32','b8'].includes(v.cpu))throw Error('--cpu expects b8 or b32');
+  if(v.cpu==='q8'||v.cpu===undefined&&/\.fox4$/i.test(p[1]||''))return require('./fox4.cjs')();
+  if(v.cpu!==undefined&&!['b32','b8'].includes(v.cpu))throw Error('--cpu expects b8 or b32, or q8 for a quad program');
+  if(['cores','wide','fixture','count','seed','trace','from','plan'].some(k=>v[k]!==undefined))
+    throw Error('Use --cpu q8 for Q8 controls');
   if(v.cpu==='b32'||v.cpu===undefined&&/\.(?:fox2|bfx2)$/i.test(p[1]||''))return require('./fox2.cjs')();
   if(v.help||!p.length)return console.log(help);
   if(v.profile||v.compact||v.scalar||v.keys!==undefined||['xmem-in','xmem-out','range'].some(k=>v[k]!==undefined))

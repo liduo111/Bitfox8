@@ -1,0 +1,54 @@
+// Work per column is nearly uniform. Give each active core an aligned
+// stripe in proportion to its sustained dot rate, keeping X resident.
+// The shared BFX2 image also works if fewer cores start.
+use threads;
+const u32 ROWS = 64;
+const u32 H = 64;
+const u32 W = 1;
+const u32 AX = 0x20000000;
+const u32 BT = 0x20004000;
+const u32 C = 32768;
+
+void main() {
+    u32 before = 0;
+    u32 through = 0;
+    u32 total = 0;
+    u32 me = thread_id();
+    u32 active = thread_count();
+    u32 wide = wide_mask();
+    for (u32 i = 0; i < active; i++) {
+        u32 weight = 2;
+        if (wide & (1 << i)) weight = 7;
+        if (i < me) before += weight;
+        if (i <= me) through += weight;
+        total += weight;
+    }
+    u32 first = ((before * (128/W) + total/2) / total) * W;
+    u32 last = ((through * (128/W) + total/2) / total) * W;
+    barrier();
+    for (u32 block_index = 0; block_index < 128/ROWS; block_index++) {
+        u32 a = AX + block_index * (ROWS * 128);
+        u32 dst = C + block_index * (ROWS * 512);
+        static for (u32 i = 0; i < ROWS*8; i++) load_x(i, a + i*16);
+        for (u32 col = first; col < last; col += W) {
+            u32 b = BT + col * 128;
+            u32 dst_col = dst + col * 4;
+            static for (u32 j = 0; j < W*8; j++) load_y(j, b + j*16);
+            static for (u32 group = 0; group < ROWS/H; group++) {
+                static for (u32 row = 0; row < H; row++) {
+                    static for (u32 x = 0; x < W; x++) {
+                        first16(row*W+x, (group*H+row)*8, x*8);
+                        static for (u32 k = 0; k < 7; k++)
+                            dot16(row*W+x, (group*H+row)*8+k+1, x*8+k+1);
+                    }
+                }
+                static for (u32 r = 0; r < H; r++) {
+                    static for (u32 c = 0; c < W; c++) {
+                        shared_set(dst_col + ((group*H+r)*512+c*4), read_acc(r*W+c));
+                    }
+                }
+            }
+        }
+    }
+    barrier();
+}

@@ -5,25 +5,12 @@ const fs=require('node:fs'),assert=require('node:assert/strict');
 const F=require('../site/fox4.js'),R=require('../site/q8-runs.js'),H=require('../site/q8-host.js');
 const model=require('../experiments/digits/model.json'),test=fs.readFileSync('experiments/digits/test.bin');
 const src=t=>fs.readFileSync('site/'+R.programs[t]+'.fox4','utf8');
-const methods={
-  matrix:['cyclic:64x2','cyclic:64x4','cyclic:64x8','cyclic:64x16','cyclic:32x8','cyclic:16x8',
-          'cyclic:8x8','weighted:8x8','dynamic1:16x8','dynamic1:8x8','dynamic1:4x8'],
-  digits:['cyclic','block','weighted','dynamic1','dynamic4','dynamic16','dynamic32'],
-  fractal:['dynamic16','block','weighted','cyclic','dynamic4','dynamic32','dynamic64']
-};
+const {methods,source,parse,best}=require('../site/q8-plan.js');
 function build(task,desc){
-  const [mode,rows]=desc.split(':');
-  const strategy=mode==='cyclic'?'':mode.startsWith('dynamic')?'dynamic(262128, '+mode.slice(7)+') ':mode+' ';
-  let source=src(task).replace(/parallel (?:dynamic\([^)]+\) |block |weighted )?for/,'parallel '+strategy+'for');
-  if(rows){
-    const [height,width]=rows.split('x').map(Number);
-    source=source.replace('ROWS = 64;', 'ROWS = '+height+';')
-      .replace('H = 32;', 'H = '+Math.min(64/width,height)+';')
-      .replace('W = 2;', 'W = '+width+';');
-  }
-  const out=F.compile(source);
-  assert.equal(out.threads.regions[0].schedule,mode.replace(/\d+$/,''));
-  return out;
+  const program=F.compile(source(file=>fs.readFileSync('site/'+file,'utf8'),task,desc));
+  if(desc.startsWith('stripe:'))assert.equal(program.threads.barriers,2);
+  else assert.equal(program.threads.regions[0].schedule,desc.split(':')[0].replace(/\d+$/,''));
+  return program;
 }
 function main(){
   const csv=['task,wide,narrow,schedule,common,words,clocks,cold,retired,barrier_wait,memory_wait,atomic_ops,work0,work1,work2,work3'];
@@ -45,6 +32,12 @@ function main(){
     }
   }
   const text=csv.join('\n')+'\n';
+  const rows=parse(text);
+  for(const task of Object.keys(methods))for(let wide=0;wide<=4;wide++)for(const metric of ['cold','clocks']){
+    const choice=best(rows,task,wide,metric);
+    assert.equal(choice[metric],Math.min(...rows.filter(r=>r.task===task&&r.wide===wide).map(r=>r[metric])));
+    assert.equal(choice.words,build(task,choice.schedule).words.length);
+  }
   fs.writeFileSync('generated/q8-design.csv',text);
   if(!process.argv.includes('--measure'))assert.equal(text,fs.readFileSync('reports/q8-design.csv','utf8').replace(/\r/g,''));
   console.log('PASS',csv.length-1,'verified four-core runs, 5 P/E configurations, 3 workloads');

@@ -18,14 +18,14 @@ const Fox4=(()=>{
     reduce_x:[0,4,'VOR'],relu_q9:[2,-4,'CLIP'],pack_byte:[2,4,'PACK']
   };
   const intrinsic=name=>Object.hasOwn(ops,name)&&ops[name];
-  const parallel=s=>s.kind==='single'||s.schedule&&s.schedule!=='static';
+  const parallel=s=>s.kind==='single'||s.kind==='sections'||s.schedule&&s.schedule!=='static';
   function prepare(tree){
     const marker=tree.imports.filter(n=>n.name==='threads');
     if(marker.length>1||marker[0]?.capacity!==undefined)fail(marker.at(-1).t,'请只声明一次 use threads;');
     tree.imports=tree.imports.filter(n=>n.name!=='threads');
   }
   function children(n){
-    if(n.kind==='block')return n.body;
+    if(n.kind==='block'||n.kind==='sections')return n.body;
     if(n.kind==='if')return [n.yes,n.no].filter(Boolean);
     if(['for','while','single'].includes(n.kind))return [n.body];
     return [];
@@ -33,7 +33,7 @@ const Fox4=(()=>{
   function validate(tree){
     const collective=new Set();
     function inspect(n){
-      if(parallel(n)||n.kind==='call'&&n.name==='barrier')return true;
+      if(parallel(n)||n.kind==='call'&&(n.name==='barrier'||n.name==='halt'))return true;
       return children(n).some(inspect);
     }
     for(const f of tree.functions)if(inspect(f.body))collective.add(f);
@@ -44,13 +44,24 @@ const Fox4=(()=>{
         collective.add(f);changed=true;
       }
     }while(changed);
+    // Calls in an initializer, return value, index, guard or argument can
+    // reach a team join just as a standalone call can. Skip symbol links.
+    function effect(n){
+      if(!n||typeof n!=='object')return;
+      if(Array.isArray(n)){for(const x of n)effect(x);return}
+      if(n.kind==='call'&&(n.name==='barrier'||n.name==='halt'||collective.has(n.fn)))
+        fail(n.t,'工作分片不能调用有全队同步或停机操作的函数');
+      for(const k of ['value','args','index','test','init','step','left','right'])effect(n[k]);
+      if(n.kind==='select'){effect(n.yes);effect(n.no)}
+    }
     function visit(s,inside=false,owner=null){
       const scope=parallel(s);
+      if(inside)effect(s);
       if(inside&&(scope||s.kind==='call'&&(s.name==='barrier'||collective.has(s.fn))))
         fail(s.t,'工作分片内不能嵌套全队同步');
       if(inside&&(s.kind==='return'||s.kind==='call'&&s.name==='halt'))
         fail(s.t,'工作分片不能提前退出线程组');
-      if(owner&&(s.kind==='break'||owner==='static'&&s.kind==='continue'))
+      if(owner&&(s.kind==='break'||['static','single','sections'].includes(owner)&&s.kind==='continue'))
         fail(s.t,'不能跳出并行或展开循环');
       if(s.schedule){
         const v=s.init,k=s.step,test=s.test;
@@ -65,7 +76,7 @@ const Fox4=(()=>{
         if(writes(s.body))fail(v.t,'不能改写分片下标');
       }
       const loop=s.kind==='for'||s.kind==='while';
-      for(const n of children(s))visit(n,inside||scope,loop?s.schedule||null:owner);
+      for(const n of children(s))visit(n,inside||scope,loop?s.schedule||null:scope?s.kind:owner);
     }
     for(const f of tree.functions)visit(f.body);
   }
@@ -166,7 +177,7 @@ const Fox4=(()=>{
         return op('ADD',end,op('ADD',pop,calc(t,'SHLI',[pop],1)));
       }
       function region(s){
-        const t=s.t,kind=s.schedule||'single';
+        const t=s.t,kind=s.schedule||s.kind;
         if(kind==='static'){
           const count=s.test.right.num;
           if((expansion+=count)>50000)fail(t,'展开规模过大');
@@ -178,6 +189,20 @@ const Fox4=(()=>{
         sync(t);
         if(kind==='single'){
           emit(t,'BNE',0,[id,0],end);walk(s.body);mark(t,end);sync(t);return;
+        }
+        if(kind==='sections'){
+          // A private cursor always points to this worker's next task.
+          // No queue, division or idle worker is required for a short team.
+          regions.at(-1).tasks=s.body.length;
+          const next=move(t,temp(),id),stride=csr(t,'THREADS');
+          for(const [index,task] of s.body.entries()){
+            const skip=label();
+            emit(task.t,'BNE',0,[next,li(task.t,index)],skip);
+            walk(task);
+            if(index+1<s.body.length)emit(task.t,'ADD',next,[next,stride]);
+            mark(task.t,skip);
+          }
+          sync(t);return;
         }
         const count=s.test.right.num,dynamic=kind==='dynamic';
         if(count!==undefined&&(count<0||count>=1<<24))fail(s.t,'分片上限应为 0..16777215');

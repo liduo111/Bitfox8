@@ -150,6 +150,16 @@ const FoxParse=(()=>{
       let stmt;
       if(kind==='{')stmt=block();
       else if(threaded&&eat('single'))stmt={kind,t,body:block()};
+      else if(threaded&&kind==='parallel'&&tokens[i+1]?.s==='sections'){
+        take();take();need('{');
+        const body=[];
+        while(!eat('}')){
+          need('section');body.push(block());
+          if(body.length>64)fail(t,'并行任务段最多 64 个');
+        }
+        if(!body.length)fail(t,'并行区至少需要一个 section');
+        stmt={kind:'sections',t,body};
+      }
       else if(threaded&&(eat('parallel')||eat('static'))){
         const schedule=kind==='static'?'static':eat('dynamic')?'dynamic':eat('block')?'block':
           eat('weighted')?'weighted':'cyclic';

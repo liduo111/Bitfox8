@@ -28,14 +28,43 @@ for(const x of [
 ])assert.throws(()=>F.compile(wrap(x)),SyntaxError,x);
 assert.throws(()=>F.compile('void meet(){barrier();} void main(){parallel '+body+'{meet();}}'),SyntaxError);
 assert.throws(()=>F.compile('use threads; use threads; void main(){}'),SyntaxError);
+for(const bad of [
+  'parallel sections {}','parallel sections {section {return;}}',
+  'parallel sections {section {single{}}}', 'parallel sections {section {barrier();}}',
+  'single {while(1){parallel sections {section {continue;}}}}',
+  'while(1){single {continue;}}','parallel sections {'+'section {}'.repeat(65)+'}'
+])assert.throws(()=>F.compile(wrap(bad)),SyntaxError);
+for(const expr of ['u32 x=meet();','shared_set(0,meet());','if(meet()){}',
+  'for(u32 k=0;k<meet();k++){}','u32 x=KEY?0:meet();']){
+  assert.throws(()=>F.compile('u32 meet(){barrier();return 1;} void main(){parallel sections {section {'+expr+'}}}'),SyntaxError);
+}
 assert.throws(()=>F2.compile(wrap('barrier();')),SyntaxError);
 assert.throws(()=>F2.compile('void main(){parallel '+body+'{}}'),SyntaxError);
-for(const file of ['team','panels','classify','latency','fractal','handoff']){
+for(const file of ['team','panels','classify','latency','fractal','handoff','signal']){
   const s=program(src(file+'.fox4'));
   assert(s.threads.regions.length&&s.threads.barriers>=2);
   if(file==='panels')assert(s.stats.fusedStores>0);
 }
 console.log('PASS Fox 4 typed regions, intrinsic diagnostics and BFX2 listing round trips');
+for(const length of [1,2,3,4,5,11,32,64]){
+  const text=wrap('parallel sections {'+Array.from({length},(_,i)=>
+    'section {shared_set('+i*4+',thread_id()+1);}').join('')+'}');
+  const plan=program(text);assert.equal(plan.threads.regions[0].tasks,length);
+  for(let n=1;n<=4;n++){
+    hybrid.reset();hybrid.load(plan);hybrid.upload(0,new Uint32Array(64));
+    hybrid.run(n);
+    assert(hybrid.read(0,64).words.every((x,i)=>x===(i<length?1+i%n:0)));
+  }
+}
+for(const k of [1,2,4,16,65536,2147483648]){
+  const plan=program(wrap('u32 x=shared_get(0);shared_set(4,x/'+k+');shared_set(8,x%'+k+');'));
+  for(const x of [0,1,0x80000001,0xffffffff]){
+    d.reset();d.load(plan);d.upload(0,Uint32Array.of(x,0,0,0));d.run(1);
+    const r=d.read(0,4).words;
+    assert.equal(r[1],Math.floor(x/k));assert.equal(r[2],x%k);
+  }
+}
+console.log('PASS 32 sections partitions, nested collective diagnostics and unsigned constant division');
 let runs=0;
 for(const strategy of ['','block','weighted','dynamic(512,1)','dynamic(512,7)','dynamic(512,4096)']){
   const text=`use threads;

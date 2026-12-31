@@ -439,7 +439,7 @@ const Fox2=(()=>{
       }
       function walk(n){
         const t=n.t;
-        if(n.kind==='single'||n.schedule)return extra.region(n);
+        if(n.kind==='single'||n.kind==='sections'||n.schedule)return extra.region(n);
         switch(n.kind){
           case 'block':for(const x of n.body)walk(x);break;
           case 'var':variable(n);break;

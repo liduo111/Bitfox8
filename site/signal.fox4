@@ -1,0 +1,56 @@
+// Four genuinely different instruction streams share a 1,024-sample
+// 12-bit input. Two circular guard samples on each side are provided.
+// The four output channels are INT32 arrays starting at byte 8192.
+use threads;
+const u32 N = 1024;
+
+void smooth() {
+    i32 a = i32(shared_get(0));
+    i32 b = i32(shared_get(4));
+    i32 c = i32(shared_get(8));
+    i32 d = i32(shared_get(12));
+    for (u32 i=0; i<N; i++) {
+        i32 e = i32(shared_get(16+i*4));
+        i32 y = (a+e+((b+d)<<2)+c*6+8)>>4;
+        shared_set(8192+i*4,y);
+        a=b; b=c; c=d; d=e;
+    }
+}
+void slope() {
+    for (u32 i=0; i<N; i++) {
+        i32 lo = i32(shared_get(i*4));
+        i32 hi = i32(shared_get(i*4+16));
+        i32 s = i32(shared_get(i*4+12))-i32(shared_get(i*4+4));
+        shared_set(12288+i*4,(s*2+hi-lo)>>2);
+    }
+}
+void envelope() {
+    i32 env = 0;
+    for (u32 i=0; i<N; i++) {
+        i32 x = i32(shared_get(8+i*4));
+        if (x<0) x = -x;
+        i32 diff = x-env;
+        if (diff>0) env += diff>>2;
+        else env += diff>>5;
+        shared_set(16384+i*4,env);
+    }
+}
+void trigger() {
+    i32 level = -1024;
+    u32 hold = 0;
+    for (u32 i=0; i<N; i++) {
+        i32 x = i32(shared_get(8+i*4));
+        if (hold) hold--;
+        else if (x>384 && level<0) {level=1024;hold=7;}
+        else if (x< -384 && level>0) {level=-1024;hold=7;}
+        shared_set(20480+i*4,level);
+    }
+}
+void main() {
+    parallel sections {
+        section { smooth(); }
+        section { slope(); }
+        section { envelope(); }
+        section { trigger(); }
+    }
+}
