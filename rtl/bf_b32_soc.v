@@ -1,6 +1,9 @@
 // B32 with the legacy control plane, shared data plane G7 and N75.
 `include "bf_map.vh"
-module bf_b32_soc #(parameter integer NPU_LG=4)(
+`include "bf_m76_pins.vh"
+module bf_b32_soc #(parameter integer NPU_LG=4,
+    M76=0,ASYNC_DDR=1,CACHE_LEVEL=2,HASH=1)(
+    `BF_M76_PORTS
     output wire npu_busy,npu_irq,npu_quant,
     output wire [127:0] npu_events,output wire [255:0] npu_hidden,
     output wire g7_busy,g7_irq,g7_mac,g7_vwrite,g7_pack,
@@ -64,7 +67,7 @@ module bf_b32_soc #(parameter integer NPU_LG=4)(
     wire [7:0] sine_index;
     initial $readmemh("sin.mem",sine);
     // Wait until every consumer is idle before a host takes ownership.
-    wire idle=!running && !clearing && !fire && !reset && !(|xbusy) && !g7_busy && !npu_busy &&
+    wire idle=!running && !clearing && !fire && !reset && !(|xbusy) && !(|m76_busy) && !g7_busy && !npu_busy &&
         !video_status[8] && !video_status[1] && !video_status[0];
     assign ready=armed && !clearing && !reset;
     always @(posedge clk)begin
@@ -99,9 +102,10 @@ module bf_b32_soc #(parameter integer NPU_LG=4)(
     wire [9:0] local_row;
     wire [15:0] local_be;
     wire [127:0] local_din,local_dout;
-    assign dma_busy=legacy_busy || |xbusy;
-    assign dma_irq=legacy_irq || |xirq;
-    bf_xmem #(.NPU_LG(NPU_LG)) fabric128(
+    assign dma_busy=legacy_busy || |xbusy || |m76_busy;
+    assign dma_irq=legacy_irq || |xirq || |m76_irq;
+    bf_xmem #(.NPU_LG(NPU_LG),.M76(M76),.ASYNC_DDR(ASYNC_DDR),.CACHE_LEVEL(CACHE_LEVEL),.HASH(HASH)) fabric128(
+        `BF_M76_LINK
         .npu_busy(npu_busy),.npu_irq(npu_irq),.npu_quant(npu_quant),
         .npu_events(npu_events),.npu_hidden(npu_hidden),
         .g7_busy(g7_busy),.g7_irq(g7_irq),.g7_mac(g7_mac),.g7_vwrite(g7_vwrite),.g7_pack(g7_pack),

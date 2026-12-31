@@ -1,8 +1,9 @@
 // 128-bit AXI4 data target profile. One open INCR burst in each
-// direction. Beat arbitration shares one native port. Registered FIFOs
+// direction. DUPLEX separates read and write grants. Registered FIFOs
 // isolate all AXI input/output paths, even under independent stalls.
 `include "bf_map.vh"
-module bf_axi128(
+module bf_axi128 #(parameter integer DUPLEX=0)(
+    output wire put,output wire [13:0] put_line,input wire put_grant,
     input wire clk,reset,
     input wire [3:0] awid, input wire [31:0] awaddr, input wire [7:0] awlen, input wire [2:0] awsize,
     input wire [1:0] awburst, input wire awlock, input wire awvalid, output wire awready,
@@ -62,11 +63,13 @@ module bf_axi128(
     wire framing=last!=(wleft==0);
     wire do_r=want_r && read_error==0;
     wire do_w=want_w && write_error==0 && !framing;
-    assign req=!reset && (do_r || do_w);
-    assign wr=do_w && (!do_r || prefer_write);
+    assign put=DUPLEX!=0 && !reset && do_w;
+    assign put_line=wa;
+    assign req=!reset && (do_r || (DUPLEX==0 && do_w));
+    assign wr=DUPLEX==0 && do_w && (!do_r || prefer_write);
     assign line=wr ? wa : ra;
     wire send_r=want_r && (read_error!=0 || (grant && !wr));
-    assign pop_w=want_w && (write_error!=0 || framing || (grant && wr));
+    assign pop_w=want_w && (write_error!=0 || framing || (DUPLEX==0 ? (grant && wr) : put_grant));
     always @(posedge clk)begin
         if(reset)begin
             reading<=0;issue<=0;writing<=0;respond<=0;returning<=0;prefer_write<=0;

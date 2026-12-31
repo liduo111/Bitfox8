@@ -161,7 +161,10 @@ module bf_fabric #(
             age<=0; transactions<=transactions+1'b1;
             if(status!=0)begin errors<=errors+1'b1; last_bad<=tx_addr; end
         end else if(valid)begin
-            age<=age+1'b1; waits<=waits+1'b1;
+            // Shared memory can wait beyond the peripheral timeout.
+            // Keep the narrow trace field saturated, never wrap to zero.
+            if(age!=31)age<=age+1'b1;
+            waits<=waits+1'b1;
         end
     end
 

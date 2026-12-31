@@ -1,0 +1,19 @@
+PASS all bank windows, lane permutation inverse and 10-way mux
+PASS weighted arbiter exclusivity and work conservation
+PASS progress within 4 primary opportunities
+PASS progress within 12 primary opportunities
+PASS per-bank address, same-row exclusion, multicast, writer and atomic exclusivity
+PASS atomic reservation and pending-row exclusion
+PASS a continuously requested bank read advances in at most three ticks
+PASS a continuously requested bank write advances in at most four ticks
+PASS reachable simultaneous multicast and unrelated write
+PASS same-edge snoop, refill, eviction tag and cold lookup
+PASS merged scalar responses and stale refill exclusion on L2 hit
+PASS queue induction, four credits spanning queued, active and completed work
+PASS reachable full queue with active work and unread completions
+PASS 4 KiB split, stable stalls and burst increment
+PASS 25-step CDC, independently scheduled clocks, no skipped or duplicated labels, stable backpressure
+PASS reachable CDC witness, stalled output plus eight pending labels
+PASS negative control, same-row collision disabled
+PASS negative control, snoop ignored during refill
+PASS negative control, bank bit omitted

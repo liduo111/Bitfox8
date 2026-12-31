@@ -30,6 +30,8 @@ module n75 #(parameter integer LG=4);
         .clk(clk),.reset(reset),.relaunch(1'b0),.cs(cs),.wr(wr),.host(1'b1),
         .regno(regno),.payload(payload),.lanes(4'hf),.result(result),.bad(bad),
         .busy(busy),.irq(irq),.request(request),.store(store),.row(row),
+        .stream_ok(),.stream_commit(),.stream_error(),.input_bytes(),.output_bytes(),.output_row(),.first_panel(),.weight_row(),
+        .put(),.put_row(),.put_grant(4'd0),
         .wdata(wdata),.grant(grant),.values(values),.events(events),.quant(quant),.hidden(hidden)
     );
     always #5 clk=!clk;
