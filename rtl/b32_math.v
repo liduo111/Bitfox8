@@ -1,10 +1,10 @@
 // Single-issue, in-order arithmetic unit. Results stay valid until the
 // core consumes them on the next edge. The B32 baseline retains 32 steps.
-module b32_math #(parameter integer FAST=0)(
+module b32_math #(parameter integer FAST=0,SCALAR_DOT=1)(
     input wire clk,reset,issue,
     input wire [7:0] op,
     input wire [31:0] a,b,acc,
-    output wire done,output wire [31:0] result
+    output wire done,output wire [31:0] result,low_product
 );
     `include "b32_isa.vh"
     // Four signed lanes, reduced in a balanced tree. Accumulate modulo 2^32.
@@ -35,11 +35,12 @@ module b32_math #(parameter integer FAST=0)(
     wire [31:0] high_signed=hi-(a[31]?b:32'd0)-(b[31]?a:32'd0);
     wire [31:0] q=(signed_div && (a[31]^b[31]))?-quotient:quotient;
     wire [31:0] r=(signed_div && a[31])?-remainder:remainder;
-    assign result=op==B_DOT8 ? acc+lanes :
+    assign result=SCALAR_DOT && op==B_DOT8 ? acc+lanes :
                   op==B_MAC ? acc+lo : op==B_MUL ? lo :
                   op==B_MULH ? high_signed : op==B_MULHU ? hi :
                   (op==B_DIV || op==B_DIVU) ? q : r;
     assign done=ready;
+    assign low_product=lo;
     always @(posedge clk)begin
         if(reset)begin
             left<=0;ready<=0;
@@ -63,7 +64,7 @@ module b32_math #(parameter integer FAST=0)(
                     end
                 end else begin
                     lo<=product[31:0];hi<=product[63:32];lanes<=ab+cd;
-                    ready<=1;
+                    ready<=!(FAST && (op==B_MUL || op==B_MAC));
                 end
             end else if(left!=0)begin
                 quotient<=FAST ? {quotient[29:0],fits,fits2} : {quotient[30:0],fits};

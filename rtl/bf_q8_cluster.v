@@ -3,7 +3,7 @@
 // arithmetic and vector resources are replicated once per processor.
 `include "bf_map.vh"
 `include "bf_q8_pins.vh"
-module bf_q8_cluster #(parameter integer BIG_MASK=15)(
+module bf_q8_cluster #(parameter integer BIG_MASK=15,HAS_CTRL=0)(
     `BF_Q8_PINS
     input wire [3:0] ready,input wire [127:0] response,input wire [511:0] lines,
     input wire device_idle,device_irq,device_bad,device_ready,input wire [31:0] device_result,
@@ -73,7 +73,7 @@ module bf_q8_cluster #(parameter integer BIG_MASK=15)(
     generate for(i=0;i<4;i=i+1)begin: hart
         wire [31:0] addr,din,data,sram;
         wire [3:0] be;
-        wire req,wr,sram_ack,ack,err;
+        wire req,wr,sram_ack,ack,err,early_word;
         wire [127:0] local_line;
         wire [7:0] sin_addr;
         reg [7:0] sine[0:255];
@@ -84,14 +84,17 @@ module bf_q8_cluster #(parameter integer BIG_MASK=15)(
         wire xram=(addr & `BF_XMASK)==`BF_XRAM;
         wire shared=xram || ((add || swap) && !wr && be==15);
         wire device=i==0 && (addr & 32'hfffff000)==`BF_XCTRL && be==15;
+        // The original Fox fabric library probes the read-only capability
+        // word before dispatch. Advertise only the installed compute bits.
+        wire caps=HAS_CTRL && i==0 && addr==32'h40002008 && !wr && be==15;
         assign access[i]=req && shared;
         assign action[2*i+:2]=add ? 2'd2 : swap ? 2'd3 : {1'b0,wr};
         assign word_addr[16*i+:16]=addr[17:2];
         assign mask[4*i+:4]=be;
         assign payload[32*i+:32]=din;
         assign ack=priv ? sram_ack : shared ? ready[i] : device ? device_ready : 1'b1;
-        assign err=!(priv || shared || device) || (device && device_bad);
-        assign data=priv ? sram : shared ? response[32*i+:32] : device_result;
+        assign err=!(priv || shared || device || caps) || (device && device_bad);
+        assign data=priv ? sram : shared ? response[32*i+:32] : caps ? 32'hc0 : device_result;
         wire grant;
         if(i==0)begin: control
             assign device_cs=req && device;
@@ -103,6 +106,7 @@ module bf_q8_cluster #(parameter integer BIG_MASK=15)(
             assign local_dout=local_line;
         end
         b32_sram #(.CLEAR_LINE(1)) ram(
+            .early_word(early_word),
             .clk(clk),.reset(reset),.clear(clear),.clear_pos({cursor,2'd0}),
             .req(req && priv),.wr(wr),.address(addr[13:2]),.lanes(be),.wdata(din),
             .ack(sram_ack),.rdata(sram),.dma_req(i==0 && local_req),
@@ -112,6 +116,7 @@ module bf_q8_cluster #(parameter integer BIG_MASK=15)(
         wire [31:0] instruction=insn[32*i+:32];
         assign tags[16*i+:16]=instruction[15:0];
         bitfox32 #(.Q8(1),.BIG((BIG_MASK>>i)&1)) cpu(
+            .early_word(early_word),.local_line(local_line),
             .clk(clk),.reset(core_reset),.fire(state==START && team[i] && !abort),
             .clear_reg(clear && cursor<16),.clear_index(cursor[3:0]),
             .hart(i[1:0]),.threads(count),.widths(BIG_MASK[3:0]),

@@ -15,7 +15,7 @@ const B32=(()=>{
   for(const [base,group] of entries)group.split(' ').forEach((name,i)=>{ops[name]=base+i;names[base+i]=name});
   const csr=['CYCLES','RETIRED','STALLS','REDIRECTS','TIMER','STATUS','VECTOR','EPC','CAUSE','LIMIT'];
   if(q8){
-    'BAR SEND WAIT FENCE QADD QSWAP QLW QSW VLX VLY VLX8 VLY8 VDOT VFIRST VSEED VREAD VOR CLIP PACK'
+    'BAR SEND WAIT FENCE QADD QSWAP QLW QSW VLX VLY VLX8 VLY8 VDOT VFIRST VSEED VREAD VOR CLIP PACK VST VBIAS VBASE VQ4'
       .split(' ').forEach((name,i)=>{ops[name]=0x58+i;names[0x58+i]=name});
     csr.push('HART','THREADS','WIDTHS','IPI');
   }
@@ -104,9 +104,19 @@ const B32=(()=>{
       const rr=()=>base|(reg(x)<<20)|(reg(y)<<16);
       if(q8&&k>=0x58){
         if(k===ops.BAR){need(1);return base|unsigned(x,65535)}
+        if(k===ops.VQ4){
+          need(2);const slot=unsigned(y,63);
+          if(slot&3)fail('VQ4 应从四的倍数开始');
+          return base|(reg(x)<<20)|slot;
+        }
+        if(k===ops.VST){
+          need(3);const slot=unsigned(y,63),disp=val(z);
+          if(disp%4)fail('VST 字节偏移应按 4 字节对齐');
+          return base|((slot>>>2)<<20)|(reg(x)<<16)|((slot&3)<<14)|signed(String(disp/4),14);
+        }
         if(k===ops.WAIT||k===ops.FENCE){need(0);return base}
         if(k===ops.SEND||k===ops.VOR){need(1);return base|(reg(x)<<20)}
-        if(k===ops.VREAD||k===ops.VSEED){need(2);return base|(reg(x)<<20)|unsigned(y,63)}
+        if(k===ops.VREAD||k===ops.VSEED||k===ops.VBIAS){need(2);return base|(reg(x)<<20)|unsigned(y,63)}
         need(3);
         if(k===ops.QLW||k===ops.QSW)return rr()|signed(z,16);
         if(k>=ops.VLX&&k<=ops.VLY8){
@@ -114,7 +124,7 @@ const B32=(()=>{
           if(offset%8)fail('向量偏移应按 8 字节对齐');
           return base|((slot>>>5)<<20)|(reg(x)<<16)|((slot&31)<<11)|signed(String(offset/8),11);
         }
-        if(k===ops.VDOT||k===ops.VFIRST)return base|(unsigned(x,63)<<18)|(unsigned(y,511)<<9)|unsigned(z,511);
+        if(k===ops.VDOT||k===ops.VFIRST||k===ops.VBASE)return base|(unsigned(x,63)<<18)|(unsigned(y,511)<<9)|unsigned(z,511);
         return rr()|(reg(z)<<12);
       }
       if([ops.IN,ops.OUT,ops.CSRR,ops.CSRW].includes(k)){
@@ -159,12 +169,14 @@ const B32=(()=>{
     const pair=op+' '+x+', '+y;
     if(q8&&k>=0x58){
       if(k===ops.BAR)return word&0xff0000?raw:op+' '+h;
+      if(k===ops.VQ4)return word&0xfffc3?raw:op+' '+x+', '+h;
+      if(k===ops.VST)return op+' '+y+', '+((rd<<2)|(h>>>14))+', '+(word<<18>>16);
       if(k===ops.WAIT||k===ops.FENCE)return word&0xffffff?raw:op;
       if(k===ops.SEND||k===ops.VOR)return word&0xfffff?raw:op+' '+x;
-      if(k===ops.VREAD||k===ops.VSEED)return word&0xfffc0?raw:op+' '+x+', '+h;
+      if(k===ops.VREAD||k===ops.VSEED||k===ops.VBIAS)return word&0xfffc0?raw:op+' '+x+', '+h;
       if(k===ops.QLW||k===ops.QSW)return pair+', '+s;
       if(k>=ops.VLX&&k<=ops.VLY8)return op+' '+y+', '+((rd<<5)|(h>>>11))+', '+(word<<21>>18);
-      if(k===ops.VDOT||k===ops.VFIRST)return op+' '+(word>>>18&63)+', '+(word>>>9&511)+', '+(word&511);
+      if(k===ops.VDOT||k===ops.VFIRST||k===ops.VBASE)return op+' '+(word>>>18&63)+', '+(word>>>9&511)+', '+(word&511);
       return word&4095?raw:pair+', '+z;
     }
     if([ops.CLZ,ops.SIN,ops.SEXTB,ops.SEXTH].includes(k))return h?raw:pair;

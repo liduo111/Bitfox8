@@ -90,6 +90,11 @@ function tick(){
     const bit=1<<i,op=p.c_op>>(2*i)&3,w=get(p.c_word,i,16);
     if(p.c_accept&bit){
       if(op!==1){
+        if(op===0)for(let j=0;j<4;j++){
+          const ref=mem[(w&~3)+j];
+          if(p.l1_hit&bit)compare('c_lines',4*i+j,ref);
+          else owed.push(['c_lines',4*i+j,ref]);
+        }
         if(p.l1_hit&bit){
           if(op||!cache)fail('illegal L1');
           fast++;compare('c_dout',i,mem[w]);

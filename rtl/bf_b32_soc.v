@@ -134,6 +134,7 @@ module bf_b32_soc #(parameter integer NPU_LG=4,
     assign ack=private_ram?sram_done:cpu_done;
     assign rdata=private_ram?sram_data:cpu_result;
     b32_sram ram(
+        .early_word(1'b0),
         .dma_req(local_req),.dma_wr(local_wr),.dma_row(local_row),.dma_be(local_be),
         .dma_din(local_din),.dma_grant(local_grant),.dma_dout(local_dout),
         .clk(clk),.reset(reset),.clear(clearing),.clear_pos(clear_pos),
@@ -141,6 +142,7 @@ module bf_b32_soc #(parameter integer NPU_LG=4,
         .wdata(wdata),.ack(sram_done),.rdata(sram_data)
     );
     bitfox32 core(
+        .early_word(),.local_line(128'd0),
         .hart(2'd0),.threads(3'd1),.widths(4'd0),.line(128'd0),
         .clear_vec(1'b0),.clear_slot(9'd0),.enabled(1'b1),.release_bar(1'b0),.ipi(1'b0),
         .barrier(),.consume(),.send(),.dot_issue(),.vec_load(),.vec_busy(),

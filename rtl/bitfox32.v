@@ -1,6 +1,5 @@
-// Bitfox B32. Two stages (synchronous instruction fetch, execute/retire).
-// A taken transfer invalidates the speculative fetch. A long instruction
-// freezes both stages, including all three register sources, until response.
+// Bitfox B32. Synchronous fetch, execute and optional forwarded writeback.
+// A blocking request freezes the instruction and all three logical sources.
 // No store or destination update is allowed on a faulting instruction.
 module bitfox32 #(parameter integer Q8=0,BIG=1)(
     input wire clk,reset,fire,clear_reg,
@@ -20,7 +19,8 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
     output wire [3:0] irq_status,output wire irq_take,output wire waiting,
     // Optional Q8 team port. Classic B32 never samples these signals.
     input wire [1:0] hart,input wire [2:0] threads,input wire [3:0] widths,
-    input wire [127:0] line,input wire clear_vec,input wire [8:0] clear_slot,
+    input wire [127:0] line,local_line,output wire early_word,
+    input wire clear_vec,input wire [8:0] clear_slot,
     input wire enabled,release_bar,ipi,output wire barrier,consume,output wire [3:0] send,
     output wire dot_issue,vec_load,vec_busy
 );
@@ -35,9 +35,19 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
     wire [31:0] limit={15'd0,words,2'b00};
     wire [31:0] fall=pc+4;
     (* ram_style="distributed" *) reg [31:0] regs[0:15];
-    wire [31:0] a=ra==0?0:regs[ra];
-    wire [31:0] b=rb==0?0:regs[rb];
-    wire [31:0] d=rd==0?0:regs[rd];
+    localparam integer PIPE=Q8 && BIG ? 1 : 0;
+    wire [31:0] a,b,d;
+    // Keep the combinational retire path entirely out of the E core's
+    // operand muxes, even before constant folding in the synthesis tool.
+    generate if(PIPE)begin: bypass_wb
+        assign a=ra==0 ? 0 : reg_we && ra==reg_dst ? reg_data : regs[ra];
+        assign b=rb==0 ? 0 : reg_we && rb==reg_dst ? reg_data : regs[rb];
+        assign d=rd==0 ? 0 : reg_we && rd==reg_dst ? reg_data : regs[rd];
+    end else begin: direct_read
+        assign a=ra==0 ? 0 : regs[ra];
+        assign b=rb==0 ? 0 : regs[rb];
+        assign d=rd==0 ? 0 : regs[rd];
+    end endgenerate
     wire [4:0] shift=op[5]?imm[4:0]:b[4:0];
     wire [4:0] complement=5'd0-shift;
     wire lt=(a^32'h80000000)<(b^32'h80000000);
@@ -56,26 +66,31 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
         end
     endfunction
 
-    wire math=op>=B_MUL && op<=B_REMU;
+    wire scalar_dot=Q8 && op==B_DOT8;
+    wire math=op>=B_MUL && op<=B_REMU && !scalar_dot;
+    wire [31:0] accumulator,summary,packed_bytes,scalar_result;
+    wire scalar_done;
     wire vload=Q8 && op>=Q_LX && op<=Q_LY8;
-    wire vdot=Q8 && (op==Q_DOT || op==Q_FIRST);
+    wire vdot=Q8 && (op==Q_DOT || op==Q_FIRST || op==Q_BASE);
+    wire vstore=Q8 && op==Q_ST;
     wire atomic=Q8 && (op==Q_ADD || op==Q_SWAP);
-    wire shared=Q8 && (op==Q_LW || op==Q_SW);
+    wire shared=Q8 && (op==Q_LW || op==Q_SW || op==Q_ST);
     wire load=op>=B_LB && op<=B_LW;
     wire store=op>=B_SB && op<=B_SW;
     wire mem=load || store || (!Q8 && op==B_SHOW) || vload || shared || atomic;
     wire word_op=op==B_LW || op==B_SW || op==B_SHOW || vload || shared || atomic;
     wire half_op=op==B_LH || op==B_LHU || op==B_SH;
-    wire [31:0] displacement=vload ? {{18{imm[10]}},imm[10:0],3'b000} : simm;
+    wire [31:0] displacement=vload ? {{18{imm[10]}},imm[10:0],3'b000} :
+                             vstore ? {{16{imm[13]}},imm[13:0],2'b00} : simm;
     wire [31:0] ea=a+displacement;
     assign address=op==B_SHOW ? 32'h40000020 :
         atomic ? {(op==Q_ADD ? 14'h840 : 14'h880),a[17:0]} :
         shared ? {14'h800,ea[17:0]} : ea;
     assign lanes=word_op ? 4'hf : half_op ? (ea[1]?4'hc:4'h3) : (4'h1<<ea[1:0]);
-    assign wdata=op==B_SHOW ? 32'd1 : atomic ? b :
+    assign wdata=op==B_SHOW ? 32'd1 : atomic ? b : vstore ? accumulator :
                  Q8 && load ? 32'd1 : word_op ? d :
                  half_op ? {2{d[15:0]}} : {4{d[7:0]}};
-    assign wr=store || op==B_SHOW || (Q8 && op==Q_SW);
+    assign wr=store || op==B_SHOW || (Q8 && op==Q_SW) || vstore;
     wire [31:0] shifted=rdata>>{ea[1:0],3'b000};
     assign scene_addr=insn[7:0];
     assign scene_data=d[7:0];
@@ -91,10 +106,11 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
     wire message=Q8 && ipi;
     assign irq_take=execute && !pending && ie && !handler && (alarm || message || dma_irq) && pc<limit;
     wire vready,hazard;
-    wire [31:0] accumulator,summary;
     wire [31:0] rounded=a+b+32'd256;
     wire [31:0] clipped=rounded[31] ? 0 : |rounded[30:16] ? 32'd127 : {25'd0,rounded[15:9]};
-    wire [31:0] product;
+    wire [31:0] product,low_product;
+    wire piped_mul=PIPE && (op==B_MUL || op==B_MAC);
+    assign early_word=PIPE && op==B_LW && address<16384;
     wire math_done;
     reg [31:0] value;
     reg [3:0] exception;
@@ -168,7 +184,7 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
             B_SEXTB:value={{24{a[7]}},a[7:0]};
             B_SEXTH:value={{16{a[15]}},a[15:0]};
             B_MUL,B_MULH,B_MULHU,B_MAC,B_DOT8,B_DIV,B_DIVU,B_REM,B_REMU:begin
-                value=product;
+                value=scalar_dot ? scalar_result : product;
                 if(op>=B_DIV && b==0)exception=5;
             end
             B_LB:value={{24{shifted[7]}},shifted[7:0]};
@@ -202,7 +218,7 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
                 if(insn[11:0]!=0)exception=2;
                 else if(|a[31:18])exception=8;
             end
-            Q_LW,Q_SW:begin
+            Q_LW,Q_SW,Q_ST:begin
                 value=rdata;writeback=op==Q_LW;
                 if(|ea[31:18])exception=8;
             end
@@ -211,10 +227,11 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
                 if((|ea[2:0]) || (!op[1] && ea[3]))exception=4;
                 else if(ea>=16384 && ea[31:18]!=14'h800)exception=8;
             end
-            Q_DOT,Q_FIRST:writeback=0;
-            Q_SEED,Q_READ:begin
-                writeback=op==Q_READ;value=accumulator;
-                if(insn[19:6]!=0)exception=2;
+            Q_DOT,Q_FIRST,Q_BASE:writeback=0;
+            Q_SEED,Q_READ,Q_BIAS,Q_QUAD:begin
+                writeback=op==Q_READ || op==Q_QUAD;
+                value=op==Q_QUAD ? packed_bytes : accumulator;
+                if(insn[19:6]!=0 || (op==Q_QUAD && imm[1:0]!=0))exception=2;
             end
             Q_REDUCE:begin value=summary;if(insn[19:0]!=0)exception=2;end
             Q_CLIP,Q_PACK:begin
@@ -224,7 +241,7 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
             default:exception=2;
         endcase
         if(!Q8 && op>=Q_BAR)exception=2;
-        if(((op>=B_ADD && op<=B_CLZ) || math) && insn[11:0]!=0)exception=2;
+        if(((op>=B_ADD && op<=B_CLZ) || math || scalar_dot) && insn[11:0]!=0)exception=2;
         if((op==B_CLZ || op==B_SIN || op==B_SEXTB || op==B_SEXTH) && imm!=0)exception=2;
         if(op>=B_SHLI && op<=B_RORI && imm[15:5]!=0)exception=2;
         if((word_op && address[1:0]!=0) || (half_op && ea[0]))exception=4;
@@ -232,18 +249,20 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
         if(pc>=limit || pc[1:0]!=0)exception=1;
     end
     wire active=execute && !irq_take && exception==0;
-    assign req=active && mem;
-    b32_math #(.FAST(Q8 && BIG ? 1 : 0)) unit(.clk(clk),.reset(reset),.issue(active && math && !pending),
-        .op(op),.a(a),.b(b),.acc(d),.done(math_done),.result(product));
+    assign req=active && mem && !(vstore && hazard);
+    b32_math #(.FAST(Q8 && BIG ? 1 : 0),.SCALAR_DOT(Q8 ? 0 : 1)) unit(
+        .clk(clk),.reset(reset),.issue(active && math && !pending),
+        .op(op),.a(a),.b(b),.acc(d),.done(math_done),.result(product),.low_product(low_product));
     wire bus_bad=req && ack && error;
     wire fail=execute && !irq_take && (exception!=0 || bus_bad);
     assign barrier=Q8 && active && op==Q_BAR && !vec_busy;
     assign send=Q8 && commit && op==Q_SEND ? d[3:0] : 4'd0;
     assign consume=Q8 && ((commit && op==Q_WAIT) || (irq_take && !alarm && message));
     wire hold=Q8 && ((op==Q_BAR && !(barrier && release_bar)) || (op==Q_WAIT && !message) ||
-        (vdot && !vready) || (op==Q_READ && hazard) ||
-        ((op==Q_SEED || op==Q_FENCE || op==B_HLT || op==B_SHOW) && vec_busy));
-    assign commit=active && !hold && (!math || math_done) && (!mem || (ack && !error));
+        (vdot && !vready) || (scalar_dot && !scalar_done) ||
+        ((op==Q_READ || op==Q_QUAD || vstore) && hazard) ||
+        ((op==Q_SEED || op==Q_BIAS || op==Q_FENCE || op==B_HLT || op==B_SHOW) && vec_busy));
+    assign commit=active && !hold && (!math || piped_mul || math_done) && (!mem || (ack && !error));
     assign dot_issue=vdot && commit;
     assign vec_load=vload && commit;
     generate if(Q8)begin: simd
@@ -253,17 +272,46 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
             .load(vec_load),.bank(op[0]),.slot({rd,imm[15:11]}),
             .line(op[1] ? {64'd0,half_line} : line),
             .issue(dot_issue),.first(op==Q_FIRST),.seed(commit && op==Q_SEED),
+            .with_base(op==Q_BASE),.set_base(commit && op==Q_BIAS),
+            .scalar_req(active && scalar_dot),.a(a),.b(b),
+            .scalar_done(scalar_done),.scalar_result(scalar_result),
             .dst(insn[23:18]),.left(insn[17:9]),.right(insn[8:0]),.scalar(d),
-            .sel(imm[5:0]),.value(accumulator),.summary(summary),
+            .sel(vstore ? {rd,imm[15:14]} : imm[5:0]),.quad(op==Q_QUAD),
+            .value(accumulator),.summary(summary),.packed_bytes(packed_bytes),
             .ready(vready),.busy(vec_busy),.hazard(hazard)
         );
     end else begin: scalar_only
         assign vready=0;assign vec_busy=0;assign hazard=0;
-        assign accumulator=0;assign summary=0;
+        assign accumulator=0;assign summary=0;assign packed_bytes=0;
+        assign scalar_done=0;assign scalar_result=0;
     end endgenerate
-    assign reg_we=commit && writeback && rd!=0;
-    assign reg_dst=rd;
-    assign reg_data=value;
+    wire install=commit && writeback && rd!=0;
+    // Single, in-order architectural write port. A committed multiply or
+    // local LW cannot subsequently fault. Its result is available at the
+    // following edge, including for a dependent store, branch or MAC.
+    generate if(PIPE)begin: writeback_stage
+        reg enable,multiply,from_ram;
+        reg [1:0] lane;
+        reg [3:0] dest;
+        reg [31:0] operand;
+        always @(posedge clk)begin
+            enable<=install;
+            if(install)begin
+                multiply<=piped_mul;from_ram<=early_word;
+                dest<=rd;lane<=address[3:2];
+                operand<=piped_mul ? (op==B_MAC ? d : 32'd0) : value;
+            end
+        end
+        wire [31:0] loaded=lane==0 ? local_line[31:0] : lane==1 ? local_line[63:32] :
+                           lane==2 ? local_line[95:64] : local_line[127:96];
+        assign reg_we=enable && !reset;
+        assign reg_dst=dest;
+        assign reg_data=from_ram ? loaded : multiply ? low_product+operand : operand;
+    end else begin: direct_writeback
+        assign reg_we=install;
+        assign reg_dst=rd;
+        assign reg_data=value;
+    end endgenerate
     assign scene_we=commit && op==B_OUT;
     assign show=commit && op==B_SHOW;
     wire stop=commit && op==B_HLT;
@@ -273,8 +321,8 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
     wire pause=show && !Q8;
     assign fetch=running && clocked && !reset && (!valid || (commit && (!redirect || bypass) && !pause && !stop));
     assign fetch_word=!valid ? pc[15:2] : bypass && redirect ? target[15:2] : fall[15:2];
-    wire [3:0] wa=clear_reg?clear_index:rd;
-    wire [31:0] wd=clear_reg?(clear_index==13?32'h4000:32'd0):value;
+    wire [3:0] wa=clear_reg?clear_index:reg_dst;
+    wire [31:0] wd=clear_reg?(clear_index==13?32'h4000:32'd0):reg_data;
     always @(posedge clk)if(clear_reg || reg_we)regs[wa]<=wd;
 
     always @(posedge clk)begin
