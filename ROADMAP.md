@@ -1,6 +1,6 @@
 # Roadmap · 路线图
 
-[V8.0 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v8.0.0) · [What shipped · 已发布](CHANGELOG.md)
+[V8.1 baseline · 当前基线](https://github.com/liduo111/Bitfox8/releases/tag/v8.1.0) · [What shipped · 已发布](CHANGELOG.md)
 
 Completed work links to verification. Open items are proposals without a fixed schedule or board. 已完成的任务附验证记录，其余为候选实验。
 
@@ -112,4 +112,7 @@ Each comparison includes launch, synchronization and collection. 未完成的版
 - [ ] Place and route a board-sized configuration. 选板后验证最高频率、拥塞、功耗和外部接口，保留每种配置的时序报告。
 - [x] V8.0 · [Four B32 cores and Fox 4](guides/q8.md). 真实四核接入 M76，支持私有栈、独立中断、核间通知、原子操作、屏障与多线程编译。[物理单到四核](reports/q8-scale.csv)、[大小核和调度](reports/q8-design.csv)、[CPU、GPU 与 NPU 并发](reports/q8-native.log)均有复现记录。
 - [ ] Measure frequency and power at the same constraints for 2P, 2P + 2E and 4P. 同一器件实测三种配置的频率、板上功耗与每次任务能耗，再确定面向实物的默认方案。
-- [ ] Isolate concurrent programs. 研究按核装载独立程序、内存保护、故障隔离、上下文切换和抢占。Q8 当前以线程组为单位启动与中止。
+- [x] V8.1 · [FoxOS and FoxRT](guides/foxos.md). 四核抢占式调度、16 个任务、睡眠与唤醒、[多客户端队列](reports/os81-queues.csv)、[五层时序网络](reports/os81-bench.csv)和[逐拍验证](reports/os81-pins.log)已完成。系统以可信任务共享一份程序和地址空间。
+- [ ] Protect independent programs. 设计权限切换、可检查的内存访问范围、独立装载和设备权限，验证出错任务无法改写内核或其他程序的缓冲区。
+- [ ] Test simultaneous streams under a latency budget. 让视频和传感器程序长期同时运行，对比优先级、尾延迟、背压与吞吐，并测试突发数据到来时的服务公平性。
+- [ ] Scale the network beyond shared RAM. 使用外存桥按层流式加载权重，研究卷积、稀疏性和片上复用，用独立采集的数据检查泛化。

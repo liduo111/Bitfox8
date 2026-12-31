@@ -2,6 +2,17 @@
 
 [Home](../README.md) · [Hardware](architecture.md) · [中文说明](hardware.zh-CN.md)
 
+## FoxOS and FoxRT
+
+Compare the [task lanes](../docs/images/os81-tasks.png), [instruction trace](../docs/images/os81-trace.png) and [schedule search](../docs/images/os81-bench.png) in the captured lab. `python sim/os81-demo.py --stills` records these views with Playwright. Run without `--stills` to build the bilingual tour with FFmpeg.
+
+Start with `python scripts/os81.py` for the checked-in model. [The guide](foxos.md) lists the toolchain, standalone SDK and separate training commands. In a full checkout after `npm ci --ignore-scripts`, run `python scripts/os81.py --all --jobs 2`, `tclsh sim/q8-probe.tcl` and `python scripts/os81_area.py`. The last command is a separate XC7 resource experiment. Supply `--yosys PATH` to select a native binary. For the offline lab, `python scripts/os81_page.py --publish-copy` refreshes the standalone copy and `python scripts/check.py --publish-copy` builds and checks the integrated console.
+
+- The [kernel suite](../sim/os81-kernel.cjs) reconstructs the saved registers and return PC, tests preemption and event ordering, and compares 32 time-slice configurations. [Relay](../sim/os81-queues.cjs) stresses independent FIFO queues, contention, wraparound, invalid submissions and a device retry.
+- [Hardware tests](../sim/os81-check.cjs) cover early and late watchdog faults, publication ordering, retry, cold and resident timing. A local [formal proof](../sim/os81_formal.sv) also checks that the intentionally incorrect inclusive-bound variant fails.
+- [The search](../sim/os81-search.cjs) uses development inputs. Keep the held-out set, original CPU image, common geometry and tuned controls separate. Check every score, device readback and timing field before changing [benchmarks](../reports/os81-bench.csv). The [numerical reference](../scripts/os81_reference.py) reports arithmetic equality and label accuracy independently.
+- [Icarus](../reports/os81-pins.log) compares four-state pins. [Verilator](../reports/os81-native.log) replays 16 jobs from host transactions. [Playwright](../sim/os81-ui.py) verifies cursor and editor behavior, error paths, raw pixels, mobile layouts and downloads. Each exported example is replayed through the command line. Run `python scripts/os81_kit.py` after changes to packaged inputs.
+
 ## Q8 quad-core and Fox 4
 
 To isolate cross-launch state, run `node sim/q8-relaunch.cjs --stress`. It exercises all eight physical designs with six dynamic chunk sizes, variable active cores and zero-length or partial jobs. Each run checks the complete histogram, prefix scan, per-worker sums, final output, guard regions and an independent sentinel in shared memory across program replacements.
@@ -132,7 +143,7 @@ The [runtime guide](runtime.md) gives commands for all four cartridges and the I
 - [Four-way race](../sim/b32-race.cjs) covers two full B8 neural baselines when passed `--baseline` or `--video`. A quick run executes both B32 programs and checks the saved numbers. Review the causes before running `node sim/b32-race.cjs --video --write` to replace the statistics and cartridge. Then refresh the browser build and compare the independent results again.
 - [Chrome](../sim/b32-ui.py) tests BFX2 imports, edits, breakpoints, device examples, the full race, manual loss, two-finger takeover, cancellation and layouts. Run `python sim/b32-ui.py` from the root for offline use, or pass the base HTTPS URL to probe a deployment.
 - [The 28-second recording](../sim/b32-demo.py) uses NumPy, Pillow, imageio-ffmpeg, Playwright, Chrome and a local Chinese font. Run `python sim/b32-demo.py`. It captures 476 actual frames at 30 updates per second, the 24 kHz motor, and four debugger views. The recording tool adds the surrounding counters, highlights and labels.
-- [Cartridge packaging](../scripts/cartridges.py) writes `generated/Bitfox8-V8.0-cartridges.zip` after testing the extracted archive. [The verifier](../sim/verify-cartridges.cjs) runs the six original games against classic ROM for 4,614 dispatches, then boots two Fox games and a dot product on the same B8 instance. A second B32 instance boots both neural drivers and four arithmetic, stack and device examples, followed by eleven Fox 2.0 programs including the G7 launch. [Results](../reports/cartridges.log).
+- [Cartridge packaging](../scripts/cartridges.py) writes `generated/Bitfox8-V8.1-cartridges.zip` after testing the extracted archive. [The verifier](../sim/verify-cartridges.cjs) runs the six original games against classic ROM for 4,614 dispatches, then boots two Fox games and a dot product on the same B8 instance. A second B32 instance boots both neural drivers and four arithmetic, stack and device examples, followed by eleven Fox 2.0 programs including the G7 launch. [Results](../reports/cartridges.log).
 
 ## V6.5 CPU, compiler and loader
 
