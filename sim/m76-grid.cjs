@@ -31,7 +31,7 @@ function get(a,n,b){
 const file=vectors?fs.openSync('generated/m76-grid.bin','w'):null;
 const care=new Uint32Array(all.length);
 const frame=Buffer.alloc(all.byteLength*2);
-const dynamic=['c_dout','p_value','v_value','t_value'];
+const dynamic=['c_dout','c_lines','p_value','v_value','t_value'];
 for(const [key,[off,bits,out]] of Object.entries(fields))if(out&&!dynamic.includes(key))
   for(let j=0;j<bits;j+=32)care[off+j/32]=bits-j>=32?0xffffffff:2**(bits-j)-1;
 let samples=0;

@@ -1,7 +1,7 @@
 // 16 KiB private store. One 128-bit synchronous port, shared only with
 // CPU-authorized channel 0. CPU word reads keep their one-cycle latency.
 // A returning read leaves the memory port free for the next DMA beat.
-module b32_sram(
+module b32_sram #(parameter integer CLEAR_LINE=0)(
     input wire clk,reset,clear,input wire [11:0] clear_pos,
     input wire req,wr,input wire [11:0] address,input wire [3:0] lanes,
     input wire [31:0] wdata,output wire ack,output wire [31:0] rdata,
@@ -13,7 +13,8 @@ module b32_sram(
     assign dma_grant=dma_req && !clear && !reset && (!cpu || dma_turn);
     wire serve=cpu && !dma_grant;
     wire [11:0] a=clear ? clear_pos : address;
-    wire [15:0] mask={12'd0,clear ? 4'hf : lanes}<<{a[1:0],2'b00};
+    wire [15:0] mask=(CLEAR_LINE && clear) ? 16'hffff :
+                      {12'd0,clear ? 4'hf : lanes}<<{a[1:0],2'b00};
     wire [15:0] writes=dma_grant ? (dma_wr ? dma_be : 16'd0) :
                        (clear || (serve && wr)) ? mask : 16'd0;
     bf_line_ram #(.ABITS(10)) store(

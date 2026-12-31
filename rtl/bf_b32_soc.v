@@ -105,6 +105,7 @@ module bf_b32_soc #(parameter integer NPU_LG=4,
     assign dma_busy=legacy_busy || |xbusy || |m76_busy;
     assign dma_irq=legacy_irq || |xirq || |m76_irq;
     bf_xmem #(.NPU_LG(NPU_LG),.M76(M76),.ASYNC_DDR(ASYNC_DDR),.CACHE_LEVEL(CACHE_LEVEL),.HASH(HASH)) fabric128(
+        .scalar_lines(),
         `BF_M76_LINK
         .npu_busy(npu_busy),.npu_irq(npu_irq),.npu_quant(npu_quant),
         .npu_events(npu_events),.npu_hidden(npu_hidden),
@@ -140,6 +141,9 @@ module bf_b32_soc #(parameter integer NPU_LG=4,
         .wdata(wdata),.ack(sram_done),.rdata(sram_data)
     );
     bitfox32 core(
+        .hart(2'd0),.threads(3'd1),.widths(4'd0),.line(128'd0),
+        .clear_vec(1'b0),.clear_slot(9'd0),.enabled(1'b1),.release_bar(1'b0),.ipi(1'b0),
+        .barrier(),.consume(),.send(),.dot_issue(),.vec_load(),.vec_busy(),
         .clk(clk),.reset(reset || clearing || !armed),.fire(fire && ready),
         .clear_reg(clearing && clear_pos<16),.clear_index(clear_pos[3:0]),
         .entry(entry),.words(words),.fetch(fetch),.fetch_word(fetch_word),
