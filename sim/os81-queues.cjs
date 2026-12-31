@@ -87,3 +87,74 @@ assert.throws(()=>OS.compile('use os; use queues; use queues; void main(){}'));
 for(const o of [{cores:3,placement:'split'},{rounds:0},{rounds:17},{width:4},{placement:'free'}])
   assert.throws(()=>Relay.run(rt,{source,kernel,...o}));
 console.log('PASS 15 simultaneous DMA clients, 60 FIFO tickets per run, invalid pages, tickets and retirement');
+
+// Concurrent ownership of three slots per sender. Submit G7, then N75,
+// then DMA, and wait for the copy first. One NPU job deliberately times
+// out. Retry it before collecting the original GPU ticket. A coalesced
+// IPI must not lose another receipt in the same mailbox.
+const fanout=`
+use os; use threads; use queues;
+const u32 Q=4096;
+void main(){
+    u32 h=thread_id();
+    if (!h && !os_id()) {
+        rt_gpu_program(1024,shared_get(0),4,100000);
+        rt_npu_open(0,0,100000);
+        rt_weights(8192,0,0,16);
+        if (!os_spawn(1)) trap();
+        rq_serve(Q,thread_count(),KEY);
+        rt_release();
+        shared_set(16,os_sequence(0));
+        shared_set(20,os_sequence(1));
+        shared_set(24,os_sequence(2));
+        return;
+    }
+    if (!rq_prepare(Q,0,65536,131072+h*12288)) trap();
+    u32 g=rq_post(Q,0,12288,512+h*16);
+    if (!rq_prepare(Q,1,16384,81920+h*12288)) trap();
+    u32 n=rq_post(Q,1,(256<<16)|192,h?100000:1);
+    if (!rq_prepare(Q,2,16384+h*128,180224+h*20480)) trap();
+    u32 d=rq_post(Q,2,20480,h+1);
+    if (rq_prepare(Q,0,0,0) || rq_prepare(Q,1,0,0) || rq_prepare(Q,2,0,0)) trap();
+    if (rq_wait(Q,d)) trap();
+    u32 failure=rq_wait(Q,n);
+    if (!h) {
+        if (failure!=8 || !rq_prepare(Q,1,16384,81920)) trap();
+        u32 more=rq_post(Q,1,(256<<16)|192,100000);
+        if (more<=n || rq_wait(Q,more)) trap();
+    } else if (failure) trap();
+    if (rq_wait(Q,g)) trap();
+    shared_set(64+16*h,g);
+    shared_set(68+16*h,n);
+    shared_set(72+16*h,d);
+    shared_set(76+16*h,failure);
+    rq_done(Q);
+}`;
+for(const [cores,keys,quantum] of full?[[1,1,64],[4,1,243],[3,2,2048],[4,3,512],[4,3,8192]]:[[4,3,512]]){
+  const {input,a,w,filter}=Relay.prepare(kernel,{seed:keys+quantum});
+  const {raw}=rt.application({source:fanout,input,cores,keys,quantum,readback:[0,2048]});
+  assert.deepEqual([...raw.slice(4,7)],[cores,cores+1,cores]);
+  assert.equal(raw[1888],cores);
+  for(let dev=0;dev<3;dev++){
+    const seen=new Set();
+    for(let h=0;h<cores;h++){
+      const ticket=raw[16+h*4+dev];
+      assert.equal(ticket&3,dev+1);
+      assert((ticket>>>2)<cores+(dev===1));
+      seen.add(ticket);
+    }
+    assert.equal(seen.size,cores);
+  }
+  const expected=new Int32Array(3072);
+  for(let i=0;i<192;i++)for(let j=0;j<16;j++)for(let k=0;k<256;k++)
+    expected[i*16+j]+=a[i*256+k]*w[j*256+k];
+  for(let h=0;h<cores;h++){
+    assert.equal(raw[19+h*4],h===0?8:0);
+    assert.equal(raw[128+h*4],12288);
+    const out=(addr,n)=>rt.bus.read(addr,n).words;
+    assert.deepEqual(out(81920+h*12288,3072),new Uint32Array(expected.buffer));
+    assert.deepEqual(out(131072+h*12288,3072),Uint32Array.from(filter,v=>Math.min(127,Math.max(0,(v+64)>>7))));
+    assert.deepEqual(out(180224+h*20480,5120),input.slice(4096+h*32,9216+h*32));
+  }
+}
+console.log('PASS three outstanding tickets per client, reverse joins, NPU retry and independent output buffers');
