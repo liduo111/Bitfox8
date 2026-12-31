@@ -1,0 +1,6 @@
+PASS bounded local packing, ownership, resource limits and invalid submissions
+PASS partial stripes, simultaneous upload, cold and resident clock accounting, hidden labels
+PASS identical CPU, serialized, software pipelined and streamed scores, DMA and simultaneous issue
+PASS 8 early and late device failures, unpublished outputs, retries without reset
+PASS independent Fox 3 + 4.1 sensor job, 12288 projections and activations, 48 KiB snapshot
+PASS 48 accelerator tail cases and four CPU partitions including empty ranks

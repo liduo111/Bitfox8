@@ -1,0 +1,165 @@
+XC7 ABC9 estimates. Each row is inclusive. No placement, routing, I/O or clock buffers.
+
+os81-timeline
+read_verilog -sv bf_rt81.v; synth_xilinx -family xc7 -top bf_rt81 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 146
+  CARRY4        33
+  FDRE          120
+  INV           5
+  LUT2          28
+  LUT3          1
+  LUT4          26
+  LUT5          72
+  LUT6          46
+
+os81-core-base
+read_verilog -sv bitfox32.v b32_math.v bf_q8_vector.v; chparam -set Q8 1 -set SYSTEM 0 bitfox32; synth_xilinx -family xc7 -top bitfox32 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 2775
+  CARRY4        276
+  DSP48E1       20
+  FDRE          632
+  INV           187
+  LUT2          922
+  LUT3          530
+  LUT4          718
+  LUT5          924
+  LUT6          603
+  MUXF7         9
+  MUXF8         3
+  RAM32M        64
+  RAM64M        11
+  RAMB36E1      4
+  SRL16E        2
+
+os81-core-os
+read_verilog -sv bitfox32.v b32_math.v bf_q8_vector.v; chparam -set Q8 1 -set SYSTEM 1 bitfox32; synth_xilinx -family xc7 -top bitfox32 -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 2861
+  CARRY4        278
+  DSP48E1       20
+  FDRE          640
+  FDSE          1
+  INV           187
+  LUT2          913
+  LUT3          503
+  LUT4          737
+  LUT5          1001
+  LUT6          620
+  MUXF7         4
+  MUXF8         2
+  RAM32M        64
+  RAM64M        11
+  RAMB36E1      4
+  SRL16E        2
+
+os81-cluster-base
+read_verilog -sv bitfox32.v b32_math.v b32_sram.v bf_line_ram.v bf_q8_vector.v bf_q8_sync.v bf_q8_program.v bf_q8_cluster.v; chparam -set BIG_MASK 15 -set SYSTEM 0 bf_q8_cluster; synth_xilinx -family xc7 -top bf_q8_cluster -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 13114
+  CARRY4        1134
+  DSP48E1       80
+  FDRE          2720
+  INV           751
+  LUT2          3819
+  LUT3          2774
+  LUT4          3632
+  LUT5          4023
+  LUT6          2685
+  MUXF7         57
+  MUXF8         21
+  RAM32M        256
+  RAM64M        44
+  RAMB36E1      64
+  SRL16E        8
+
+os81-cluster-os
+read_verilog -sv bitfox32.v b32_math.v b32_sram.v bf_line_ram.v bf_q8_vector.v bf_q8_sync.v bf_q8_program.v bf_q8_cluster.v; chparam -set BIG_MASK 15 -set SYSTEM 1 bf_q8_cluster; synth_xilinx -family xc7 -top bf_q8_cluster -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 13541
+  CARRY4        1130
+  DSP48E1       80
+  FDRE          2752
+  FDSE          4
+  INV           751
+  LUT1          4
+  LUT2          3727
+  LUT3          2748
+  LUT4          3805
+  LUT5          4240
+  LUT6          2748
+  MUXF7         58
+  MUXF8         20
+  RAM32M        256
+  RAM64M        44
+  RAMB36E1      64
+  SRL16E        8
+
+os81-soc-base
+read_verilog -sv bitfox32.v b32_math.v b32_sram.v bf_line_ram.v bf_q8_vector.v bf_q8_sync.v bf_q8_program.v bf_q8_cluster.v bf_m76_bank.v bf_m76_cache.v bf_m76_cdc.v bf_m76_channel.v bf_m76_copy.v bf_m76_dma.v bf_m76_flow.v bf_m76_grid.v bf_m76_perf.v bf_m76_queue.v bf_m76_switch.v bf_m76_walk.v bf_xmem.v bf_rt81.v bf_xdma.v bf_axi128.v bf_banks.v bf_fifo4.v bf_g7_ports.v bf_g7.v bf_g7_core.v bf_g7_fp.v bf_g7_fp_lane.v bf_g7_convert.v bf_g7_lanes.v bf_g7_lsu.v bf_g7_tile.v bf_n75.v bf_n75_core.v bf_n75_store.v bf_n75_sink.v bf_n75_hidden.v bf_n75_array.v bf_n75_ports.v bf_q8_soc.v; chparam -set SYSTEM 0 bf_q8_soc; synth_xilinx -family xc7 -top bf_q8_soc -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 177745
+  CARRY4        13923
+  DSP48E1       952
+  FDPE          3
+  FDRE          73866
+  FDSE          392
+  INV           2637
+  LUT1          16
+  LUT2          54245
+  LUT3          54389
+  LUT4          23429
+  LUT5          48019
+  LUT6          51908
+  MUXF7         3407
+  MUXF8         1676
+  RAM32M        2903
+  RAM64M        2564
+  RAMB36E1      168
+  SRL16E        547
+
+os81-soc-os
+read_verilog -sv bitfox32.v b32_math.v b32_sram.v bf_line_ram.v bf_q8_vector.v bf_q8_sync.v bf_q8_program.v bf_q8_cluster.v bf_m76_bank.v bf_m76_cache.v bf_m76_cdc.v bf_m76_channel.v bf_m76_copy.v bf_m76_dma.v bf_m76_flow.v bf_m76_grid.v bf_m76_perf.v bf_m76_queue.v bf_m76_switch.v bf_m76_walk.v bf_xmem.v bf_rt81.v bf_xdma.v bf_axi128.v bf_banks.v bf_fifo4.v bf_g7_ports.v bf_g7.v bf_g7_core.v bf_g7_fp.v bf_g7_fp_lane.v bf_g7_convert.v bf_g7_lanes.v bf_g7_lsu.v bf_g7_tile.v bf_n75.v bf_n75_core.v bf_n75_store.v bf_n75_sink.v bf_n75_hidden.v bf_n75_array.v bf_n75_ports.v bf_q8_soc.v; chparam -set SYSTEM 1 bf_q8_soc; synth_xilinx -family xc7 -top bf_q8_soc -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 178275
+  CARRY4        13952
+  DSP48E1       952
+  FDPE          3
+  FDRE          74018
+  FDSE          396
+  INV           2642
+  LUT1          9
+  LUT2          54278
+  LUT3          54214
+  LUT4          23666
+  LUT5          48781
+  LUT6          51614
+  MUXF7         3393
+  MUXF8         1671
+  RAM32M        2903
+  RAM64M        2564
+  RAMB36E1      168
+  SRL16E        547
+
+os81-soc-lab
+read_verilog -sv bitfox32.v b32_math.v b32_sram.v bf_line_ram.v bf_q8_vector.v bf_q8_sync.v bf_q8_program.v bf_q8_cluster.v bf_m76_bank.v bf_m76_cache.v bf_m76_cdc.v bf_m76_channel.v bf_m76_copy.v bf_m76_dma.v bf_m76_flow.v bf_m76_grid.v bf_m76_perf.v bf_m76_queue.v bf_m76_switch.v bf_m76_walk.v bf_xmem.v bf_rt81.v bf_xdma.v bf_axi128.v bf_banks.v bf_fifo4.v bf_g7_ports.v bf_g7.v bf_g7_core.v bf_g7_fp.v bf_g7_fp_lane.v bf_g7_convert.v bf_g7_lanes.v bf_g7_lsu.v bf_g7_tile.v bf_n75.v bf_n75_core.v bf_n75_store.v bf_n75_sink.v bf_n75_hidden.v bf_n75_array.v bf_n75_ports.v bf_q8_soc.v; chparam -set SYSTEM 1 -set ASYNC_DDR 0 bf_q8_soc; synth_xilinx -family xc7 -top bf_q8_soc -noiopad -noclkbuf; check -assert; stat -tech xilinx
+Yosys 0.72+141 / af1f8ac0d
+Estimated logic cells 178207
+  CARRY4        13948
+  DSP48E1       952
+  FDRE          73866
+  FDSE          396
+  INV           2642
+  LUT1          9
+  LUT2          54267
+  LUT3          54226
+  LUT4          23660
+  LUT5          48772
+  LUT6          51549
+  MUXF7         3390
+  MUXF8         1670
+  RAM32M        2903
+  RAM64M        2564
+  RAMB36E1      168
+  SRL16E        547

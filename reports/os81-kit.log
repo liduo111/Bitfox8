@@ -1,0 +1,8 @@
+PASS system ISA, gated profile, exception checks, 16 service IDs, 28 timer wakes, 61 precise interrupts
+PASS Q7, Q8, Q9 packing, 1572 boundary values and reserved encodings
+PASS FoxOS CLI, source, BFX2, four boot packages, raw video, watchdog and rejected inputs
+PASS rebuilt and replayed motion 12101 clocks
+PASS rebuilt and replayed tasks 18275 clocks
+PASS rebuilt and replayed pulse 7761 clocks
+PASS rebuilt and replayed relay 34417 clocks
+PASS Bitfox8-V8.1-system.zip 270 files, 4 boot packages, compiler, model, RTL and offline UI

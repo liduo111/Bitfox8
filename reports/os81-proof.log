@@ -1,0 +1,3 @@
+PASS FoxRT induction, configuration, cursor, poison, exclusive bounds and notification
+PASS reachable stall, later same-row read and notification
+PASS negative control, inclusive read would accept a missing row

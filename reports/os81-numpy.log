@@ -1,0 +1,15 @@
+PASS clear normal 1152/1152
+PASS clear reversed 1152/1152
+PASS clear repeat-first 58/1152
+PASS street normal 1152/1152
+PASS street reversed 1152/1152
+PASS street repeat-first 59/1152
+PASS rain normal 1142/1152
+PASS rain reversed 1143/1152
+PASS rain repeat-first 51/1152
+PASS shade normal 1143/1152
+PASS shade reversed 1142/1152
+PASS shade repeat-first 55/1152
+PASS 6912000 exact activations, scores and decisions in 13824 evaluations
+PASS 4589/4608 joint on normal clips, four renders of 1152 held-out trajectories
+PASS CPU and both software schedules, 19 unpadded logical outputs each
