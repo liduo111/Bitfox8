@@ -1,0 +1,315 @@
+; FoxOS 0.1, B32 system profile. All addresses below refer to *private*
+; SRAM. The linker supplies SYS_QUANTUM and the OS_USER entry. On reset
+; the cluster clears SRAM and the 15 writable integer registers.
+;
+; 0000..1fff  Fox global data, shared by related tasks on the same hart
+; 2000..21ff  four 128-byte control blocks. The prefix is EPC, r1..r15
+; 2200..23ff  per-hart kernel state and device completion mailboxes
+; 2400..27ff  reserved
+; 2800..3fff  4 downward stacks of 1536 bytes. The kernel uses no stack.
+.equ K_TASKS,8192
+.equ K_CURRENT,8704
+.equ K_TEMP,8708
+.equ K_STATUS,8720
+.equ K_DURATION,8736
+.equ K_SEQUENCE,8752
+.equ K_STATE,64
+.equ K_MASK,68
+.equ K_DEADLINE,72
+.equ K_TIMED,76
+.equ K_PENDING,80
+.equ K_DISPATCHES,84
+.entry K_BOOT
+K_BOOT:
+    MOVI r14,K_TASKS
+    SW r14,zero,K_CURRENT
+    MOVI r1,1
+    SW r1,r14,K_STATE
+    MOVI sp,11776
+    LI r1,K_VECTOR
+    CSRW r1,VECTOR
+    BAR 0
+    EI
+    J OS_USER
+
+; Save even the link and frame registers. A zero current pointer means
+; the idle loop was interrupted, in which case no user state is live.
+K_VECTOR:
+    CSRW zero,TIMER
+    SW r14,zero,K_TEMP
+    LW r14,zero,K_CURRENT
+    BEQ r14,zero,K_CAUSE
+    SW r1,r14,4
+    SW r2,r14,8
+    SW r3,r14,12
+    SW r4,r14,16
+    SW r5,r14,20
+    SW r6,r14,24
+    SW r7,r14,28
+    SW r8,r14,32
+    SW r9,r14,36
+    SW r10,r14,40
+    SW r11,r14,44
+    SW r12,r14,48
+    SW r13,r14,52
+    SW r15,r14,60
+    LW r3,zero,K_TEMP
+    SW r3,r14,56
+    CSRR r3,EPC
+    SW r3,r14,0
+K_CAUSE:
+    MOVI r4,0
+    MOVI r5,15
+    CSRR r3,CAUSE
+K_DECODE:
+    BEQ r3,zero,K_SERVICE
+    MOVI r6,1
+    BEQ r3,r6,K_PICK
+    MOVI r6,2
+    BEQ r3,r6,K_DEVICES
+    MOVI r4,1
+    J K_PICK
+
+; Synchronous services preserve all registers except the r1 result.
+K_SERVICE:
+    CSRR r3,SVCID
+    BEQ r3,zero,K_PICK
+    SW zero,r14,4
+    MOVI r6,1
+    BEQ r3,r6,K_SLEEP
+    MOVI r6,2
+    BEQ r3,r6,K_WAIT
+    MOVI r6,3
+    BEQ r3,r6,K_SPAWN
+    MOVI r6,4
+    BEQ r3,r6,K_EXIT
+    MOVI r6,5
+    BEQ r3,r6,K_POST
+    TRAP
+K_SLEEP:
+    MOV r2,r1
+    MOVI r1,0
+    BEQ r2,zero,K_PICK
+K_WAIT:
+    ; Mask = 0 and timeout = 0 would block forever with no wake source.
+    BLT r2,zero,K_PICK
+    OR r3,r1,r2
+    BEQ r3,zero,K_PICK
+    MOVI r3,2
+    SW r3,r14,K_STATE
+    SW r1,r14,K_MASK
+    SW r2,r14,K_TIMED
+    CSRR r6,CYCLES
+    ADD r6,r6,r2
+    SW r6,r14,K_DEADLINE
+    J K_PICK
+K_SPAWN:
+    ; Spawn an inactive secondary slot at the same entry with a fresh
+    ; register image. Stack memory is reused. Slot zero owns SIMD.
+    BEQ r1,zero,K_PICK
+    SLTIU r3,r1,4
+    BEQ r3,zero,K_PICK
+    SHLI r6,r1,7
+    ADDI r6,r6,K_TASKS
+    LW r3,r6,K_STATE
+    BNE r3,zero,K_PICK
+    ADDI r7,r6,4
+    ADDI r8,r6,88
+K_ZERO:
+    SW zero,r7,0
+    ADDI r7,r7,4
+    BLTU r7,r8,K_ZERO
+    LI r7,OS_USER
+    SW r7,r6,0
+    MOVI r7,1536
+    MUL r7,r7,r1
+    ADDI r7,r7,11776
+    SW r7,r6,52
+    MOVI r7,1
+    SW r7,r6,K_STATE
+    SW r7,r14,4
+    J K_PICK
+K_EXIT:
+    SW zero,r14,K_STATE
+    J K_PICK
+K_POST:
+    ; Bits 0..7 belong to hardware. The event remains sticky until a
+    ; matching wait consumes it. Each selected task owns its own latch.
+    ANDI r6,r2,255
+    BNE r6,zero,K_PICK
+    BEQ r2,zero,K_PICK
+    BEQ r1,zero,K_PICK
+    SLTIU r6,r1,16
+    BEQ r6,zero,K_PICK
+    SW r6,r14,4
+    MOV r4,r2
+    MOV r5,r1
+    J K_PICK
+
+; G7, N75 and M76 local copy use level interrupts. Capture the completion
+; before acknowledging the owner. Multiple sources can complete together.
+; Device index 0, 1 and 2. Each driver can compare a wrapping sequence
+; number so a coalesced or early notification cannot finish another job.
+K_DEVICES:
+    CSRR r3,HART
+    BNE r3,zero,K_EXTERNAL
+    LUI r6,0x4000
+    ORI r6,r6,0x6800
+    LW r7,r6,16
+    ANDI r8,r7,4
+    BEQ r8,zero,K_NPU
+    SW r7,zero,K_STATUS
+    LW r7,r6,48
+    SW r7,zero,K_DURATION
+    LW r7,zero,K_SEQUENCE
+    ADDI r7,r7,1
+    SW r7,zero,K_SEQUENCE
+    MOVI r7,2
+    SW r7,r6,12
+    ORI r4,r4,2
+K_NPU:
+    ADDI r6,r6,-1024
+    LW r7,r6,16
+    ANDI r8,r7,4
+    BEQ r8,zero,K_COPY
+    SW r7,zero,8724
+    LW r7,r6,64
+    SW r7,zero,8740
+    LW r7,zero,8756
+    ADDI r7,r7,1
+    SW r7,zero,8756
+    MOVI r7,2
+    SW r7,r6,12
+    ORI r4,r4,4
+K_COPY:
+    ADDI r6,r6,512
+    LW r7,r6,32
+    ANDI r8,r7,8
+    BEQ r8,zero,K_EXTERNAL
+    LW r7,r6,36
+    SW r7,zero,8728
+    LW r7,r6,44
+    SW r7,zero,8744
+    LW r7,zero,8760
+    ADDI r7,r7,1
+    SW r7,zero,8760
+    MOVI r7,1
+    SW r7,r6,56
+    ORI r4,r4,8
+K_EXTERNAL:
+    BNE r4,zero,K_PICK
+    MOVI r4,16
+
+; One bounded cyclic scan. Compute the next runnable context, event
+; wakeups and the earliest deadline together. Only arm a slice timer
+; when there are two or more runnable tasks. Deadlines use signed
+; modulo-32 deltas, relative waits are restricted to 0..2^31-1.
+K_PICK:
+    CSRR r6,CYCLES
+    MOVI r7,4
+    MOVI r8,0
+    MOVI r9,0
+    MOVI r10,0
+    MOVI r13,-1
+    SHRI r11,r14,7
+K_SCAN:
+    ADDI r11,r11,1
+    ANDI r11,r11,3
+    SHLI r12,r11,7
+    ADDI r12,r12,K_TASKS
+    LW r1,r12,K_STATE
+    BEQ r1,zero,K_NEXT
+    ADDI r9,r9,1
+    LW r2,r12,K_PENDING
+    BEQ r4,zero,K_CHECK
+    SHR r3,r5,r11
+    ANDI r3,r3,1
+    BEQ r3,zero,K_CHECK
+    OR r2,r2,r4
+    SW r2,r12,K_PENDING
+K_CHECK:
+    MOVI r3,1
+    BEQ r1,r3,K_READY
+    LW r1,r12,K_MASK
+    AND r1,r1,r2
+    BEQ r1,zero,K_EXPIRY
+    XOR r2,r2,r1
+    SW r2,r12,K_PENDING
+    SW r1,r12,4
+    J K_WAKE
+K_EXPIRY:
+    LW r1,r12,K_TIMED
+    BEQ r1,zero,K_NEXT
+    LW r1,r12,K_DEADLINE
+    SUB r1,r1,r6
+    BGE zero,r1,K_WAKE
+    MINU r13,r13,r1
+    J K_NEXT
+K_WAKE:
+    SW r3,r12,K_STATE
+K_READY:
+    ADDI r8,r8,1
+    BNE r10,zero,K_NEXT
+    MOV r10,r12
+K_NEXT:
+    ADDI r7,r7,-1
+    BNE r7,zero,K_SCAN
+    BEQ r9,zero,K_STOP
+    ; Convert the remaining timer to a delay at the programming edge.
+    ; Expiry during the scan must cause a prompt rescan, never a wrap.
+    MOVI r1,-1
+    BEQ r13,r1,K_SLICE
+    CSRR r1,CYCLES
+    SUB r1,r1,r6
+    SUB r13,r13,r1
+    ADDI r13,r13,-8
+    MOVI r1,1
+    MAX r13,r13,r1
+K_SLICE:
+    SLTIU r1,r8,2
+    BNE r1,zero,K_ARM
+    MOVI r1,SYS_QUANTUM
+    MINU r13,r13,r1
+K_ARM:
+    ADDI r1,r13,1
+    BEQ r1,zero,K_SWITCH
+    CSRW r13,TIMER
+K_SWITCH:
+    SW r10,zero,K_CURRENT
+    BEQ r10,zero,K_PARK
+    MOV r14,r10
+    MOVI r1,K_TASKS
+    XOR r1,r1,r14
+    SLTIU r1,r1,1
+    CSRW r1,VACCESS
+    LW r1,r14,K_DISPATCHES
+    ADDI r1,r1,1
+    SW r1,r14,K_DISPATCHES
+    LW r1,r14,0
+    CSRW r1,EPC
+    LW r1,r14,4
+    LW r2,r14,8
+    LW r3,r14,12
+    LW r4,r14,16
+    LW r5,r14,20
+    LW r6,r14,24
+    LW r7,r14,28
+    LW r8,r14,32
+    LW r9,r14,36
+    LW r10,r14,40
+    LW r11,r14,44
+    LW r12,r14,48
+    LW r13,r14,52
+    LW r15,r14,60
+    LW r14,r14,56
+K_RESUME:
+    IRET
+K_PARK:
+    LI r1,K_IDLE
+    CSRW r1,EPC
+    IRET
+K_IDLE:
+    WFI
+    J K_IDLE
+K_STOP:
+    HLT

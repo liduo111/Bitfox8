@@ -121,7 +121,7 @@ def verify(rows,table,sample):
 
 
 def package():
-    name='Bitfox8-V8.0-waves'
+    name='Bitfox8-V8.1-waves'
     info=Path('scripts/n75-waves.md').read_bytes()
     files={'README.md':info}
     paths=['sim/n75.sv','sim/n75_scope.sv','scripts/n75_report.py','scripts/n75_waves.py',

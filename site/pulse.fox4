@@ -1,0 +1,64 @@
+// FoxRT example. A 384×128 signed sensor window and a 32-filter
+// projection. Preserve the raw bytes while both accelerators run.
+use os;
+use threads;
+use hetero;
+const u32 INPUT=8192;
+const u32 WEIGHTS=4096;
+const u32 LINEAR=65536;
+const u32 SCORES=131072;
+const u32 ARCHIVE=196608;
+const u32 COUNT=49152;
+const u32 POST=128;
+
+void main() {
+    u32 h=thread_id();
+    u32 group=thread_count();
+    u32 n=0;
+    u32 g=0;
+    u32 d=0;
+    if (!h) {
+        rt_gpu_program(1024,shared_get(0),4,100000);
+        rt_args(LINEAR,SCORES,COUNT,POST);
+        rt_npu_open(0,0,100000);
+        rt_weights(WEIGHTS,0,0,32);
+        rt_connect(POST);
+        n=rt_npu_start(INPUT,LINEAR,(128<<16)|384,0);
+        g=rt_gpu_start();
+        d=rt_copy(INPUT,ARCHIVE,COUNT,91);
+    }
+
+    // CPU diagnostics independent of the matrix product. Compute XOR
+    // of the first four readings from each assigned sensor row.
+    u32 summary=0;
+    for (u32 row=h;row<384;row+=group) summary^=shared_get(INPUT+row*128);
+    shared_set(32+h*4,summary);
+
+    // Join in a different order. Completed tickets remain consumable.
+    if (!h) {
+        if (rt_join(2,d) || (os_status(2)>>16)!=91) trap();
+        if (rt_join(0,g) || rt_join(1,n)) trap();
+        if (os_load(0xf0)!=3 || os_load(0xec)!=1) trap();
+        shared_set(4,os_duration(0));
+        shared_set(8,os_duration(1));
+        shared_set(12,os_duration(2));
+        shared_set(16,os_load(0xe8));
+        shared_set(20,os_load(0xe4));
+        rt_disconnect();
+        rt_release();
+    }
+    while (!shared_get(POST)) if (!os_wait(RT_IPI,100000)) trap();
+    // Each i32 activation is in 0..127. Only its low byte is nonzero.
+    // Sum 64 values per block with signed INT8 dot products against ones.
+    load_y(0,0x20000300);
+    seed_acc(0,0);
+    for (u32 i=h*256;i<COUNT;i+=256*group) {
+        u32 address=0x20000000+SCORES+i;
+        static for(u32 j=0;j<16;j++) load_x(j,address+16*j);
+        static for(u32 k=0;k<16;k++) dot16(0,k,0);
+    }
+    u32 sum=read_acc(0);
+    shared_set(48+h*4,sum);
+    atomic_add(24,sum);
+    if (atomic_add(28,1)==group-1) shared_set(64,0x50554c53);
+}

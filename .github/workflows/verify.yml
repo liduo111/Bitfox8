@@ -28,6 +28,38 @@ jobs:
           set -o pipefail
           python3 -u scripts/cartridges.py | tee generated/cartridges.log
           diff -u reports/cartridges.log generated/cartridges.log
+  system:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - name: Install the FoxOS Verilog, numerical and browser tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends iverilog verilator yosys tcl
+          python3 -m venv "$RUNNER_TEMP/foxos"
+          "$RUNNER_TEMP/foxos/bin/pip" install 'ziglang==0.14.1' 'numpy==2.1.3' 'playwright==1.58.0'
+          "$RUNNER_TEMP/foxos/bin/python" -c 'import ziglang, pathlib; print(pathlib.Path(ziglang.__file__).parent)' >> "$GITHUB_PATH"
+          npm ci --ignore-scripts
+      - name: Rebuild the four-core SoC and replay FoxOS, FoxRT, time slices, faults and all 216 schedules
+        run: |
+          zig version
+          "$RUNNER_TEMP/foxos/bin/python" -u scripts/os81.py --rebuild --stress --search --numpy --proof --pins --native --jobs 3
+      - name: Test offline launches, trace navigation, boot exports and the extracted SDK
+        run: |
+          set -o pipefail
+          python3 scripts/os81_page.py
+          python3 build.py
+          "$RUNNER_TEMP/foxos/bin/python" -u sim/os81-ui.py | tee generated/os81-ui.log
+          diff -u reports/os81-ui.log generated/os81-ui.log
+          python3 -u scripts/os81_kit.py | tee generated/os81-kit.log
+          diff -u reports/os81-kit.log generated/os81-kit.log
   quad:
     runs-on: ubuntu-24.04
     timeout-minutes: 50

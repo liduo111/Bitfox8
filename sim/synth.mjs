@@ -8,6 +8,7 @@ const opt=top==='bf_ride'?'opt; opt_clean -purge; dffunmap':'opt -noff';
 // Check both build-time CPU configurations through the complete display
 // and audio top level. Only the individual block JSONs feed the simulator.
 const profiles={
+    'os81':['bf_q8_soc','-set SYSTEM 1 -set ASYNC_DDR 0'],
     'q8':['bf_q8_lab',''],
     'q8-h1':['bf_q8_lab','-set HARTS 1'],
     'q8-h2':['bf_q8_lab','-set HARTS 2'],

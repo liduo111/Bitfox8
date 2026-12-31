@@ -10,10 +10,10 @@ GEN=ROOT/'generated'
 REF=json.loads((ROOT/'reports/q8-bench.json').read_bytes())
 parser=argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--url',help='optional public site root, ending in /')
-parser.add_argument('--release',default='8.0.0')
+parser.add_argument('--release',default='8.1.0')
 opts=parser.parse_args()
-lab=(opts.url+'q8.html' if opts.url else (GEN/'Bitfox8-V8.0-quad.html').as_uri())+'?v='+opts.release+'&'
-home=(opts.url if opts.url else (GEN/'Bitfox8-V8.0.html').as_uri())+'?v='+opts.release+'&'
+lab=(opts.url+'q8.html' if opts.url else (GEN/'Bitfox8-V8.1-quad.html').as_uri())+'?v='+opts.release+'&'
+home=(opts.url if opts.url else (GEN/'Bitfox8-V8.1.html').as_uri())+'?v='+opts.release+'&'
 errors=[]
 
 

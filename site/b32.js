@@ -1,7 +1,7 @@
 // Bitfox B32 v1. Absolute byte addresses at the assembler boundary.
 // No eval or host code execution. The RTL opcodes are checked in sim/b32-check.cjs.
 const B32=(()=>{
-  function create(q8){
+  function create(q8,system=false){
   const entries=[
     [0x00,'NOP HLT SHOW TRAP EI DI IRET'],
     [0x08,'IN OUT SIN CSRR CSRW'],
@@ -19,6 +19,11 @@ const B32=(()=>{
       .split(' ').forEach((name,i)=>{ops[name]=0x58+i;names[0x58+i]=name});
     csr.push('HART','THREADS','WIDTHS','IPI');
   }
+  if(system){
+    for(const name of ['SVC','WFI']){ops[name]=names.length;names.push(name)}
+    csr.push('SVCID','VACCESS');
+  }
+  const writable=id=>id===4||id===6||system&&(id===7||id===15);
   const ports=['KEY','EVENT','FRAME','HELD'];
   const alias={ZERO:0,SP:13,FP:14,LR:15};
   const hex=(n,d=8)=>'0x'+(n>>>0).toString(16).toUpperCase().padStart(d,'0');
@@ -103,11 +108,14 @@ const B32=(()=>{
       if(k<=6){need(0);return base}
       const rr=()=>base|(reg(x)<<20)|(reg(y)<<16);
       if(q8&&k>=0x58){
+        if(k===ops.SVC){need(1);return base|unsigned(x,255)}
+        if(k===ops.WFI){need(0);return base}
         if(k===ops.BAR){need(1);return base|unsigned(x,65535)}
         if(k===ops.VQ4){
-          need(2);const slot=unsigned(y,63);
+          const scale=system&&a.length===3?9-check(val(z),7,9,'VQ4 右移量应为 7..9'):0;
+          need(system&&z!==undefined?3:2);const slot=unsigned(y,63);
           if(slot&3)fail('VQ4 应从四的倍数开始');
-          return base|(reg(x)<<20)|slot;
+          return base|(reg(x)<<20)|(scale<<6)|slot;
         }
         if(k===ops.VST){
           need(3);const slot=unsigned(y,63),disp=val(z);
@@ -131,7 +139,7 @@ const B32=(()=>{
         need(2);
         const options=k===ops.IN?ports:k===ops.OUT?[]:csr;
         const id=options.includes(y)?options.indexOf(y):unsigned(y,k===ops.OUT?255:options.length-1);
-        if(k===ops.CSRW&&id!==4&&id!==6)fail('只有 TIMER 和 VECTOR 可写');
+        if(k===ops.CSRW&&!writable(id))fail(system?'只可写 TIMER、VECTOR、EPC 和 VACCESS':'只有 TIMER 和 VECTOR 可写');
         return base|(reg(x)<<20)|id;
       }
       if([ops.CLZ,ops.SIN,ops.SEXTB,ops.SEXTH].includes(k)){need(2);return rr()}
@@ -158,7 +166,7 @@ const B32=(()=>{
     if(k===ops.IN)return (word&0xfffff)>3?raw:op+' '+x+', '+ports[h];
     if(k===ops.OUT)return (word&0xfffff)>255?raw:op+' '+x+', '+h;
     if(k===ops.CSRR||k===ops.CSRW){
-      if((word&0xfffff)>=csr.length||k===ops.CSRW&&h!==4&&h!==6)return raw;
+      if((word&0xfffff)>=csr.length||k===ops.CSRW&&!writable(h))return raw;
       return op+' '+x+', '+csr[h];
     }
     if(k===ops.MOVI)return op+' '+x+', '+t;
@@ -168,8 +176,14 @@ const B32=(()=>{
     }
     const pair=op+' '+x+', '+y;
     if(q8&&k>=0x58){
+      if(k===ops.SVC)return word&0xffff00?raw:op+' '+h;
+      if(k===ops.WFI)return word&0xffffff?raw:op;
       if(k===ops.BAR)return word&0xff0000?raw:op+' '+h;
-      if(k===ops.VQ4)return word&0xfffc3?raw:op+' '+x+', '+h;
+      if(k===ops.VQ4){
+        const scale=(word>>>6)&3;
+        if((word&0xfff03)||scale===3||(!system&&scale))return raw;
+        return op+' '+x+', '+(h&63)+(scale?', '+(9-scale):'');
+      }
       if(k===ops.VST)return op+' '+y+', '+((rd<<2)|(h>>>14))+', '+(word<<18>>16);
       if(k===ops.WAIT||k===ops.FENCE)return word&0xffffff?raw:op;
       if(k===ops.SEND||k===ops.VOR)return word&0xfffff?raw:op+' '+x;
@@ -230,6 +244,6 @@ const B32=(()=>{
   }
   return {assemble,disassemble,listing,ops,names,hex,image,pack,unpack,BASE,MAGIC};
   }
-  return {...create(false),quad:create(true)};
+  return {...create(false),quad:create(true),system:create(true,true)};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=B32;

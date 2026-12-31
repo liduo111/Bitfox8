@@ -3,7 +3,7 @@
 const Fox4=(()=>{
   const web=typeof module==='undefined',F=web?Fox2:require('./fox2.js');
   const {fail}=web?FoxParse:require('./fox-parse.js');
-  const isa=(web?B32:require('./b32.js')).quad;
+  const assemblers=web?B32:require('./b32.js'),isa=assemblers.quad;
   const C=web?Fox2Check:require('./fox2-check.js');
   const L=web?Fox2Loops:require('./fox2-loops.js');
   // Arity, result type (signed width in bytes), instruction or CSR.
@@ -17,7 +17,15 @@ const Fox4=(()=>{
     set_bias:[2,0,'VBIAS'],bias16:[3,0,'VBASE'],pack_q9:[1,4,'VQ4'],
     reduce_x:[0,4,'VOR'],relu_q9:[2,-4,'CLIP'],pack_byte:[2,4,'PACK']
   };
-  const intrinsic=name=>Object.hasOwn(ops,name)&&ops[name];
+  // System ABI extensions are opt-in. Register 1 is the result. Services
+  // take at most two integer arguments and retain every other register.
+  const services={
+    pack_q7:[1,4,'VQ4',7],pack_q8:[1,4,'VQ4',8],pack_local:[4,0,'QSTORE'],
+    os_id:[0,4,'SLOT'],os_yield:[0,0,'SVC',0],os_sleep:[1,0,'SVC',1],
+    os_wait:[2,4,'SVC',2],os_spawn:[1,4,'SVC',3],os_post:[2,4,'SVC',5],
+    os_status:[1,4,'MAIL',8720],os_duration:[1,4,'MAIL',8736],os_sequence:[1,4,'MAIL',8752],
+    os_load:[1,4,'PORT'],os_store:[2,0,'PORT']
+  };
   const parallel=s=>s.kind==='single'||s.kind==='sections'||s.schedule&&s.schedule!=='static';
   function prepare(tree){
     const marker=tree.imports.filter(n=>n.name==='threads');
@@ -82,15 +90,24 @@ const Fox4=(()=>{
   }
   function compile(source,options={}){
     let tag=0,expansion=0;
+    const system=!!options.system,table=system?{...ops,...services}:ops;
+    const intrinsic=name=>Object.hasOwn(table,name)&&table[name];
     const regions=[];
     // Explicit vector slots are user-managed for the entire image. Only
     // borrow the files when no source code observes them.
-    let auto=options.autoVector!==false;
+    let auto=!system&&options.autoVector!==false;
     function prepareImage(tree){
+      if(system){
+        tree.system=true;
+        const marker=tree.imports.filter(n=>n.name==='os');
+        if(marker.length!==1||marker[0].capacity!==undefined)fail(marker[0]?.t||tree.eof,'系统程序需要声明一次 use os;');
+        tree.imports=tree.imports.filter(n=>n.name!=='os');
+        for(const v of tree.vars)if(v.value&&!v.constant)fail(v.t,'任务共享的私有 RAM 已清零，请在创建任务前初始化');
+      }
       prepare(tree);
       function inspect(n){
         if(!n||!auto||typeof n!=='object')return;
-        if(n.kind==='call'&&intrinsic(n.name)&&ops[n.name][2].startsWith('V'))auto=false;
+        if(n.kind==='call'&&intrinsic(n.name)&&table[n.name][2].startsWith('V'))auto=false;
         else for(const child of Object.values(n))inspect(child);
       }
       inspect(tree.functions);
@@ -136,18 +153,50 @@ const Fox4=(()=>{
         return [expr(x),k];
       }
       function call(n){
-        const {t,args:[a,b,c]}=n,[,size,op]=ops[n.name];
+        const {t,args:[a,b,c]}=n,[,size,op,id]=table[n.name];
+        if(system&&(op==='BAR'||op==='WAIT'))fail(t,'可抢占任务请用 os_wait 和事件同步');
         const result=(r=[],k)=>emit(t,op,size?temp():0,r,k,'device');
         switch(op){
+          case 'SVC':{
+            const args=n.args.map(expr),regs=args.map((v,i)=>move(t,i+1,v));
+            clear();emit(t,'SVC',0,regs,id,'device');clear();
+            return size?move(t,temp(),1):0;
+          }
+          case 'SLOT':{
+            const current=emit(t,'LW',temp(),[0],8704,'device');
+            return calc(t,'ANDI',[calc(t,'SHRI',[current],7)],3);
+          }
+          case 'MAIL':return emit(t,'LW',temp(),[0],id+4*field(a,2),'device');
+          case 'PORT':{
+            const off=field(a,4092);
+            if(off%4)fail(t,'设备寄存器需要 4 字节对齐');
+            const base=li(t,0x40006000);
+            return size?emit(t,'LW',temp(),[base],off,'device'):
+              emit(t,'SW',0,[expr(b),base],off,'device');
+          }
           case 'HART':case 'THREADS':case 'WIDTHS':case 'IPI':return csr(t,op);
           case 'BAR':sync(t);return 0;
           case 'WAIT':case 'FENCE':case 'VOR':return result();
           case 'SEND':return result([expr(a)]);
           case 'VREAD':return result([],field(a,63));
+          case 'QSTORE':{
+            // One unsigned range check protects the complete local byte
+            // interval. SW still checks alignment before the first write.
+            const first=field(b,63),words=field(c,16),shift=field(n.args[3],9);
+            if(first%4||!words||first+4*words>64||shift<7)
+              fail(t,'pack_local 需要对齐的累加器、1..16 个完整字和 7..9 的移位');
+            const base=expr(a);
+            clear();h.guard(t,base,8193-4*words,'pack_local');
+            for(let i=0;i<words;i++){
+              const r=emit(t,'VQ4',temp(),[],(first+4*i)+', '+shift,'device');
+              emit(t,'SW',0,[r,base],4*i,'device');
+            }
+            clear();return 0;
+          }
           case 'VQ4':{
             const index=field(a,63);
             if(index&3)fail(a.t,'四路打包应从四的倍数开始');
-            return result([],index);
+            return result([],id?index+', '+id:index);
           }
           case 'VBIAS':case 'VSEED':return result([expr(b)],field(a,63));
           case 'VDOT':case 'VFIRST':case 'VBASE':return result([],[field(a,63),field(b,511),field(c,511)].join(', '));
@@ -178,6 +227,7 @@ const Fox4=(()=>{
       }
       function region(s){
         const t=s.t,kind=s.schedule||s.kind;
+        if(system&&kind!=='static')fail(t,'系统任务不可使用全队分片，请用 thread_id 或原子队列');
         if(kind==='static'){
           const count=s.test.right.num;
           if((expansion+=count)>50000)fail(t,'展开规模过大');
@@ -365,11 +415,12 @@ const Fox4=(()=>{
       }
       return {call,region,reduce,matrix};
     }
-    const extension={language:'Fox 4.0',target:'Q8',prepare:prepareImage,validate,lower,isa,intrinsic};
+    const extension={language:system?'Fox 4.1':'Fox 4.0',target:system?'FoxOS':'Q8',prepare:prepareImage,
+      validate,lower,isa:system?assemblers.system:isa,intrinsic};
     const program=F.compile(source,{...options,extension});
     program.threads={regions,expanded:expansion,barriers:tag};
     return program;
   }
-  return {compile,isa,ops};
+  return {compile,isa,ops,services};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=Fox4;

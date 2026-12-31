@@ -1,0 +1,11 @@
+// 32 sensor filters per row. G7 reads pairs of complete N75 rows.
+// The read fence needs no special instruction or global memory polling.
+kernel void normalize(i32 source, i32 dest, i32 bytes, i32 completion) @ 4, 100000 {
+    for (i32 i=wave_id()*256; i<bytes; i+=wave_count()*256) {
+        v32 x=load64(source+i);
+        v32 y=min(127,max(0,(x+64)>>7));
+        store64(dest+i,y);
+    }
+    barrier();
+    if (!wave_id()) store(completion,bytes);
+}

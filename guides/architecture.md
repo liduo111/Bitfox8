@@ -1,4 +1,23 @@
-# Architecture notes · V8.0
+# Architecture notes · V8.1
+
+## FoxOS system profile
+
+The [FoxOS workbench](foxos.md) boots one linked BFX2 image on four P cores. The existing Q8 circuit defaults to `SYSTEM=0`. Enabling `SYSTEM=1` adds supervisor calls, interruptible wait, task return state and vector ownership. The browser variant has local M76 RAM with `ASYNC_DDR=0`. The Vivado system profile also exposes the memory bridge.
+
+~~~text
+   Q8 H0                 H1                H2                H3
+ kernel + clients    local scheduler   local scheduler   local scheduler
+    │  tickets           │                 │                 │
+    └──────────────── M76 shared RAM + atomics ──────────────┘
+                         │                 │                 │
+                     N75 R16          G7 compute        DMA engine
+                         └─ ready rows ────┘
+                                     notification → Q8
+~~~
+
+The kernel runs on each hart. Timer and software interrupts can switch the current slot. Device interrupts are acknowledged by H0 after it records the result. [FoxRT](../site/lib/hetero.fox4) issues direct calls from H0, or a [broker](../site/lib/queues.fox4) serves up to 15 clients. The Motion-4 fast path sets up a single pair of persistent accelerator commands. [The transfer guard](../rtl/bf_rt81.v) delays unfinished reads at 64-byte granularity. G7 publishes completed groups to waiting CPU workers. The host accepts the output only once the application marks the entire batch valid.
+
+See the [memory map and ordering rules](foxos.md), [context checks](../reports/os81-kernel.log) and [paired area estimates](../reports/os81-area.csv). The ABI assumes trusted tasks sharing one program and memory space.
 
 ## Q8 compute system
 

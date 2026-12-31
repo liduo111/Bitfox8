@@ -1,5 +1,6 @@
 """Measure separate blocks with native Yosys and ABC9. No board or pin model."""
 import argparse
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -8,7 +9,7 @@ ROOT=Path(__file__).resolve().parents[1]
 GEN=ROOT/'generated'
 G7='bf_g7.v bf_g7_core.v bf_g7_fp.v bf_g7_fp_lane.v bf_g7_convert.v bf_g7_lanes.v bf_g7_lsu.v bf_g7_tile.v'
 N75='bf_n75.v bf_n75_core.v bf_n75_store.v bf_n75_sink.v bf_n75_hidden.v bf_n75_array.v bf_n75_ports.v'
-XMEM='bf_xmem.v bf_xdma.v bf_axi128.v bf_banks.v bf_line_ram.v bf_fifo4.v bf_g7_ports.v '+G7+' '+N75
+XMEM='bf_xmem.v bf_rt81.v bf_xdma.v bf_axi128.v bf_banks.v bf_line_ram.v bf_fifo4.v bf_g7_ports.v '+G7+' '+N75
 SOURCES={
     'bitfox8':'bitfox8.v',
     'bitfox32':'bitfox32.v b32_math.v',
@@ -39,8 +40,16 @@ def measure(top, source, tool, reuse, lg=None, *, label=None, params=None):
             'check -assert; stat -tech xilinx')
     if not reuse:
         print('Mapping',label,flush=True)
+        # Match the Windows proof drivers. An explicit Yosys installation
+        # must resolve its own DLLs, even when Icarus is first on PATH.
+        # Keep the caller's PATH unchanged for subsequent Icarus checks.
+        env=os.environ.copy()
+        binary=Path(tool)
+        libraries=binary.parent.parent/'lib'
+        if os.name=='nt' and binary.is_absolute() and libraries.is_dir():
+            env['PATH']=os.pathsep.join([str(libraries),str(binary.parent),env.get('PATH','')])
         with log.open('wb') as out:
-            subprocess.run([tool,'-p',script],check=True,cwd=ROOT/'rtl',stdout=out,stderr=subprocess.STDOUT)
+            subprocess.run([tool,'-p',script],check=True,cwd=ROOT/'rtl',env=env,stdout=out,stderr=subprocess.STDOUT)
     doc=log.read_text(encoding='utf8',errors='replace')
     if 'Found and reported 0 problems.' not in doc or 'End of script.' not in doc:
         raise RuntimeError('Incomplete area log for '+top)

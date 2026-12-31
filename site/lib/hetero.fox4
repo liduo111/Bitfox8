@@ -1,0 +1,134 @@
+// FoxRT. One control task on H0 owns the submission side. Completion
+// counters, timestamps and raw status live in FoxOS private mailboxes.
+// The other harts can consume published ranges without taking the lock.
+const u32 RT_IPI = 1;
+const u32 RT_GPU = 2;
+const u32 RT_NPU = 4;
+const u32 RT_COPY = 8;
+const u32 RT_WATCHDOG = 4000000;
+
+void rt_check(u32 budget) {
+    if (thread_id() || !budget || budget > 16777215) trap();
+}
+
+void rt_gpu_program(u32 offset, u32 words, u32 waves, u32 budget) {
+    rt_check(budget);
+    if (!waves || waves > 4 || !words || words > 256) trap();
+    if (offset & 3 || offset > 262144-4*words) trap();
+    if (os_load(0x800)!=0x47373031 || (os_load(0x810)&31)) trap();
+    os_store(0x80c,8);
+    os_store(0x81c,256|waves);
+    os_store(0x820,budget);
+    u32 end = offset+4*words;
+    // Four adjacent words share one cache line. A partial tail is legal.
+    while (offset+16<=end) {
+        static for (u32 i=0; i<4; i++) os_store(0x818,shared_get(offset+i*4));
+        offset+=16;
+    }
+    while (offset<end) {
+        os_store(0x818,shared_get(offset));
+        offset+=4;
+    }
+}
+
+void rt_args(u32 a, u32 b, u32 c, u32 d) {
+    os_store(0x880,a);
+    os_store(0x884,b);
+    os_store(0x888,c);
+    os_store(0x88c,d);
+}
+
+void rt_more(u32 e, u32 f, u32 g, u32 h) {
+    os_store(0x890,e);
+    os_store(0x894,f);
+    os_store(0x898,g);
+    os_store(0x89c,h);
+}
+
+u32 rt_gpu_start() {
+    if ((os_load(0x810)&31)!=16) trap();
+    u32 goal = os_sequence(0)+1;
+    os_store(0x80c,1);
+    return goal;
+}
+
+void rt_npu_open(u32 shift, u32 flags, u32 budget) {
+    rt_check(budget);
+    if (shift>30 || flags&0xfffffff9) trap();
+    if (os_load(0x400)!=0x4e373501 || (os_load(0x410)&31)) trap();
+    os_store(0x40c,8);
+    os_store(0x418,(shift<<8)|flags|8);
+    os_store(0x434,budget);
+}
+
+void rt_weights(u32 weights, u32 bias, u32 hidden, u32 outputs) {
+    if ((weights|bias)&0xfffc003f) trap();
+    if (hidden>64 || !outputs || outputs>128 || ((hidden+7)&0xfffffff8)+outputs>128) trap();
+    os_store(0x420,(hidden<<16)|outputs);
+    os_store(0x428,weights);
+    os_store(0x42c,bias);
+}
+
+// A REUSE submission is legal only for the same weights/layout as a
+// successful prior job. Check the resident bit after posting the shape.
+u32 rt_npu_start(u32 input, u32 output, u32 shape, u32 reuse) {
+    if ((input|output)&0xfffc003f || !(shape>>16) || (shape>>16)>256) trap();
+    if (!(shape&65535) || (shape&65535)>4096 || (os_load(0x410)&31)!=16) trap();
+    os_store(0x41c,shape);
+    os_store(0x424,input);
+    os_store(0x430,output);
+    if (reuse && !(os_load(0x410)&32)) trap();
+    u32 goal = os_sequence(1)+1;
+    os_store(0x40c,reuse?32:1);
+    return goal;
+}
+
+u32 rt_copy(u32 source, u32 target, u32 bytes, u32 tag) {
+    if ((source|target)&0xfffc007f || !bytes || bytes>262144 || tag>65535) trap();
+    if (source>262144-bytes || target>262144-bytes) trap();
+    if (source+bytes>target && target+bytes>source) trap();
+    if (os_load(0x620)&0x2077) trap();
+    os_store(0x600,0x20000000|source);
+    os_store(0x604,0x20000000|target);
+    os_store(0x608,bytes);
+    os_store(0x60c,1);
+    u32 goal = os_sequence(2)+1;
+    os_store(0x61c,(tag<<16)|1);
+    return goal;
+}
+
+// Notifications are hints. Compare the full sequence number at every
+// wake, including when the interrupt arrived before entering the wait.
+u32 rt_join(u32 device, u32 ticket) {
+    if (thread_id() || device>2) trap();
+    if (!device) {
+        while (os_sequence(0)!=ticket) if (!os_wait(RT_GPU,RT_WATCHDOG)) trap();
+        return (os_status(0)>>8)&15;
+    }
+    if (device==1) {
+        while (os_sequence(1)!=ticket) if (!os_wait(RT_NPU,RT_WATCHDOG)) trap();
+        return (os_status(1)>>8)&15;
+    }
+    while (os_sequence(2)!=ticket) if (!os_wait(RT_COPY,RT_WATCHDOG)) trap();
+    return (os_status(2)>>4)&15;
+}
+
+void rt_release() {
+    if ((os_load(0x810)&31)!=16 || (os_load(0x410)&31)!=16) trap();
+    os_store(0x80c,16);
+    os_store(0x40c,16);
+}
+
+// Bind the next N75 producer to a G7 consumer. Its reads may issue as
+// soon as a complete row is visible. The scalar store at 'word' posts
+// a team notification after the GPU's preceding BAR. No polling DMA.
+void rt_connect(u32 word) {
+    if (thread_id() || (word&0xfffc000f) || !word) trap();
+    if (os_load(0xe0)!=0x544c8101 || os_load(0xf0)) trap();
+    os_store(0xe0,word|1);
+}
+
+void rt_disconnect() {
+    if (thread_id() || !(os_load(0xf0)&1)) trap();
+    os_store(0xe0,0);
+}

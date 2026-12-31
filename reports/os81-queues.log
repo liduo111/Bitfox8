@@ -1,0 +1,3 @@
+PASS Relay 23 runs, three receipt queues, issue limits, wrap, duplicate rejection and retry
+PASS 15 simultaneous DMA clients, 60 FIFO tickets per run, invalid pages, tickets and retirement
+PASS three outstanding tickets per client, reverse joins, NPU retry and independent output buffers

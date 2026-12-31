@@ -1,6 +1,7 @@
 from pathlib import Path
 from scripts.n75_report import combined
 from scripts.q8_page import build as quad_page
+from scripts.os81_page import build as system_page
 import os,json,base64
 os.chdir(Path(__file__).resolve().parent)
 def read(f):return Path(f).read_text(encoding='utf8')
@@ -17,7 +18,7 @@ for path in sorted(Path('site').glob('*.fox4')):files[path.name]=read(path)
 for name in ['fox4','q8-host','q8-plan','q8-runs']:files[name+'.js']=read('site/'+name+'.js')
 for f in ['ridge65.vh','ridge65.mem']:files[f]=read('rtl/'+f)
 for f in ['ridge.fox','dot.fox','machine.js','program.js','fox-parse.js','fox-check.js','fox.js']:files[f]=read('site/'+f)
-for name in ['bitfox32.v','b32_math.v','b32_isa.vh','bf_b32_soc.v','b32_program.v','b32_sram.v','bf_line_ram.v','bf_banks.v','bf_xmem.v','bf_axi128.v','bf_xdma.v','bf_fifo4.v']:
+for name in ['bitfox32.v','b32_math.v','b32_isa.vh','bf_b32_soc.v','b32_program.v','b32_sram.v','bf_line_ram.v','bf_banks.v','bf_xmem.v','bf_rt81.v','bf_axi128.v','bf_xdma.v','bf_fifo4.v']:
     files[name]=read('rtl/'+name)
 for name in ['ridge.b32','packed.b32','stack.b32','copy.b32','interrupt.b32','b32.js','b32-host.js']:
     files[name]=read('site/'+name)
@@ -64,6 +65,6 @@ files['driver.js']=read('site/driver.js')
 files['train.py']=read('experiments/driver/train.py')
 files['draw.cjs']=read('site/draw.cjs')
 wasm=base64.b64encode(Path('generated/bitfox.wasm').read_bytes()).decode()
-app='const Q8_PAGE='+pack(quad_page())+',M76_BINS='+pack(models)+',DIGIT_TEST='+pack(digits)+',B64='+pack(wasm)+',ASM='+pack(json.loads(read('generated/asm.json')))+',MESHES='+pack(json.loads(read('generated/meshes.json')))+',INT8_MODEL='+read('experiments/driver/driver.json').strip()+',B32_STATS='+read('generated/b32-stats.json').strip()+',FOX_STATS='+read('generated/fox-stats.json').strip()+',FOX2_STATS='+read('generated/fox2-stats.json').strip()+',files='+pack(files)+';\n'+read('site/app.js').replace('/*DUAL*/','\n'.join(read('site/'+s+'.js') for s in ['machine','program','fox-parse','fox-check','fox','controller','shader','driver','ridge','dual','bus','studio','obj','mesh','bench','b32','b32-host','b32-lab']+fox2+['xmem','fabric-runs','soc-lab','g7','g7-host','g7-runs','g7-lab']+fc+['fox-scope','fox3-lab','n75-lab','m76-experiment','m76-lab','q8-embed']))
+app='const SYSTEM_PAGE='+pack(system_page())+',Q8_PAGE='+pack(quad_page())+',M76_BINS='+pack(models)+',DIGIT_TEST='+pack(digits)+',B64='+pack(wasm)+',ASM='+pack(json.loads(read('generated/asm.json')))+',MESHES='+pack(json.loads(read('generated/meshes.json')))+',INT8_MODEL='+read('experiments/driver/driver.json').strip()+',B32_STATS='+read('generated/b32-stats.json').strip()+',FOX_STATS='+read('generated/fox-stats.json').strip()+',FOX2_STATS='+read('generated/fox2-stats.json').strip()+',files='+pack(files)+';\n'+read('site/app.js').replace('/*DUAL*/','\n'.join(read('site/'+s+'.js') for s in ['machine','program','fox-parse','fox-check','fox','controller','shader','driver','ridge','dual','bus','studio','obj','mesh','bench','b32','b32-host','b32-lab']+fox2+['xmem','fabric-runs','soc-lab','g7','g7-host','g7-runs','g7-lab']+fc+['fox-scope','fox3-lab','n75-lab','m76-experiment','m76-lab','q8-embed','os81-embed']))
 out=read('site/index.html').replace('/*CSS*/',read('site/style.css')+read('site/dual.css')+read('site/bus.css')+read('site/studio.css')+read('site/ridge.css')+read('site/bench.css')+read('site/b32-lab.css')+read('site/fox2-lab.css')+read('site/fox2-runtime.css')+read('site/soc-lab.css')+read('site/g7-lab.css')+read('site/fox3-lab.css')+read('site/n75-lab.css')+read('site/m76-lab.css')+read('site/q8-embed.css')).replace('<!--G7-->',read('site/g7-lab.html')+read('site/fox3-lab.html')+read('site/n75-lab.html')+read('site/m76-lab.html')).replace('<!--SOC-->',read('site/soc-lab.html')).replace('<!--FOX2-->',read('site/fox2-lab.html').replace('<!--RUNTIME-->',read('site/fox2-runtime.html'))).replace('<!--B32-->',read('site/b32-lab.html')).replace('<!--FOX-->',read('site/bench.html')).replace('<!--ICON-->',read('site/fox.svg')).replace('/*APP*/',app)
-Path('generated/Bitfox8-V8.0.html').write_bytes(out.encode())
+Path('generated/Bitfox8-V8.1.html').write_bytes(out.encode())

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REPORT = ROOT / 'reports/n75-batch.csv'
 GEN = ROOT / 'generated'
 TRACE = GEN / 'n75-batch.csv'
-PAGE = GEN / 'Bitfox8-V8.0-batch.html'
+PAGE = GEN / 'Bitfox8-V8.1-batch.html'
 HEADER = ('count,macs,b32,g7,n75,warm,b32_io,g7_io,n75_io,warm_io,stream_io,'
           'warm_stream_io,early_bytes,issues,g7_waves,wave1,wave2,wave3,wave4,stream_core,warm_stream_core')
 

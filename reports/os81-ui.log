@@ -1,0 +1,7 @@
+PASS FoxOS offline UI, real clips and errors, hidden layers, pin cursor, events and downloads
+PASS unlabeled pixel round trip, one-clip tail, rejected files and selected clock
+PASS schedule search, independent tunings, warm boot, timeout suppression and retry, DMA and CPU
+PASS Duet dual workload, FIR waveform, completion cursor, fixed image and placement crossover
+PASS Relay job receipts, three-device overlap, shared and dedicated dispatch, NPU retry
+PASS Pulse waveform, 16 tasks, quantum, diagnostics, source edits, raw memory, stop and restart
+PASS lab deep links, offline console, focus, mobile layouts and Q8 launcher

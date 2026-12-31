@@ -8,7 +8,7 @@ module bf_q8_vector #(parameter integer BIG=1)(
     input wire issue,first,seed,set_base,with_base,input wire [5:0] dst,
     input wire [8:0] left,right,input wire [31:0] scalar,
     input wire scalar_req,input wire [31:0] a,b,output reg scalar_done,output wire [31:0] scalar_result,
-    input wire [5:0] sel,input wire quad,output wire [31:0] value,summary,packed_bytes,
+    input wire [5:0] sel,input wire quad,input wire [1:0] scale,output wire [31:0] value,summary,packed_bytes,
     output wire ready,busy,hazard
 );
     localparam integer W=BIG ? 16 : 4;
@@ -128,8 +128,12 @@ module bf_q8_vector #(parameter integer BIG=1)(
         assign previous[32*j+:32]=accum[z[5:2]];
         wire [31:0] item=accum[sel[5:2]];
         assign selected[32*j+:32]=item;
-        wire [7:0] rounded={1'b0,item[15:9]}+item[8];
+        // 0,1,2 choose shifts 9,8,7. Select the rounding bit and seven
+        // output bits together, retaining every old overflow bit.
+        wire [7:0] slice=scale==2 ? item[13:6] : scale==1 ? item[14:7] : item[15:8];
+        wire large_value=|item[30:16] || (scale!=0 && item[15]) || (scale==2 && item[14]);
+        wire [7:0] rounded={1'b0,slice[7:1]}+slice[0];
         assign packed_bytes[8*j+:8]=item[31] ? 8'd0 :
-            (|item[30:16]) || rounded[7] ? 8'd127 : rounded;
+            large_value || rounded[7] ? 8'd127 : rounded;
     end endgenerate
 endmodule

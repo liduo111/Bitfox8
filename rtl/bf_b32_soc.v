@@ -105,6 +105,7 @@ module bf_b32_soc #(parameter integer NPU_LG=4,
     assign dma_busy=legacy_busy || |xbusy || |m76_busy;
     assign dma_irq=legacy_irq || |xirq || |m76_irq;
     bf_xmem #(.NPU_LG(NPU_LG),.M76(M76),.ASYNC_DDR(ASYNC_DDR),.CACHE_LEVEL(CACHE_LEVEL),.HASH(HASH)) fabric128(
+        .rt_notify(),.rt_hold(),.rt_poison(),.rt_published(),
         .scalar_lines(),
         `BF_M76_LINK
         .npu_busy(npu_busy),.npu_irq(npu_irq),.npu_quant(npu_quant),

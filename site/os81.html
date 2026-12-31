@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Bitfox 8 · FoxOS / FoxRT</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<header>
+ <div class="shell bar">
+  <div class="brand"><!--FOX--><strong>BITFOX <i>8</i></strong><b>V8.1</b></div>
+  <nav aria-label="Workspace">
+   <button data-page="lab" data-en="Console">控制台</button>
+   <button data-page="trace" data-en="Cycle trace">逐拍追踪</button>
+   <button data-page="bench" data-en="Benchmarks">性能对比</button>
+   <button data-page="code" data-en="Editor">源码实验</button>
+  </nav>
+  <div class="tools">
+   <a href="https://github.com/liduo111/Bitfox8/blob/v8.1.0/guides/foxos.md" target="_blank" rel="noopener" data-en="Guide ↗">指南 ↗</a>
+   <button id="locale">EN</button><button id="exit" hidden data-en="Close ×">关闭 ×</button>
+  </div>
+ </div>
+</header>
+<main class="shell">
+ <div class="intro">
+  <div><small class="eyebrow"><span></span> FOXOS &nbsp;/&nbsp; FOXRT</small><h1 id="title"></h1></div>
+  <div class="tabs" id="jobs" role="group" aria-label="Workload">
+   <button data-task="motion"><i class="ico frames"></i>Motion-4</button>
+   <button data-task="duet"><i class="ico pair"></i>Duet</button>
+   <button data-task="pulse"><i class="ico pulse"></i>Pulse</button>
+   <button data-task="relay"><i class="ico queue"></i>Relay</button>
+   <button data-task="tasks"><i class="ico grid"></i><span data-en="16 tasks">16 任务</span></button>
+  </div>
+ </div>
+ <section id="controls" class="panel">
+  <div class="form">
+   <label id="policyBox"><span data-en="Scheduler">调度策略</span><select id="policy">
+    <option value="stream" data-en="Hardware stream">硬件流水线</option>
+    <option value="pipeline" data-en="Software pipeline">软件流水线</option>
+    <option value="serial" data-en="Serial devices">异构串行</option>
+    <option value="cpu" data-en="CPU only">纯 CPU</option>
+   </select></label>
+   <div class="field"><span data-en="Active cores">活动核心</span><div class="tabs" id="cores" role="group" aria-label="Cores">
+    <button data-core="1">1</button><button data-core="2">2</button><button data-core="3">3</button><button data-core="4">4</button>
+   </div></div>
+   <label data-motion><span data-en="Clips">视频段数</span><input id="count" type="number" min="1" max="144" value="144"></label>
+   <label data-motion><span data-en="Scene">场景</span><select id="scene">
+    <option value="street" data-en="Street">街景</option><option value="clear" data-en="Clear">清晰</option>
+    <option value="rain" data-en="Rain">雨幕</option><option value="shade" data-en="Shade">遮挡</option>
+   </select></label>
+   <label data-motion><span data-en="Frame order">帧顺序</span><select id="order">
+    <option value="normal" data-en="Normal">正常</option><option value="reversed" data-en="Reverse">倒放</option>
+    <option value="repeat-first" data-en="Freeze first">重复首帧</option>
+   </select></label>
+   <label id="sliceBox"><span data-en="Quantum · clocks">时间片 · 拍</span>
+    <select id="slice"><option>64</option><option>128</option><option>256</option>
+     <option selected>512</option><option>1024</option><option>2048</option><option>4096</option><option>8192</option></select>
+   </label>
+   <label data-duet><span data-en="Video + filter · 4 cores">视频与滤波 · 四核</span><select id="duetPolicy">
+    <option value="serial" data-en="Video first">先视频后滤波</option>
+    <option value="shared" data-en="Share H3">共享 H3</option>
+    <option value="split" data-en="Reserve H3">滤波独占 H3</option>
+    <option value="stripe" data-en="Share H1–H3">分摊给 H1–H3</option>
+   </select></label>
+   <label data-duet><span data-en="Samples · step 16">采样数 · 步长 16</span>
+    <input type="number" id="samples" min="16" max="432" step="16" value="320"></label>
+   <label data-duet><span data-en="Quantum · clocks">时间片 · 拍</span><select id="duetSlice"></select></label>
+   <label data-relay><span data-en="CPU roles">任务分配</span><select id="placement">
+    <option value="auto" data-en="Auto">自动</option><option value="shared" data-en="Shared H0">共享调度核</option>
+    <option value="split" data-en="Dedicated H0">专用调度核</option>
+    <option value="grouped" data-en="H0 + by device">专核加设备分组</option>
+   </select></label>
+   <label data-relay><span data-en="In-flight limit">并发上限</span><select id="width">
+    <option>1</option><option>2</option><option selected>3</option>
+   </select></label>
+   <label data-relay><span data-en="Rounds">每客户端轮数</span><input id="rounds" type="number" value="5" min="1" max="16"></label>
+   <label id="sensorBox"><span data-en="Input seed">采样种子</span><input id="sensorSeed" type="number" value="81" min="0" max="4294967295"></label>
+   <button id="advanced" class="plain" aria-expanded="false" aria-controls="details"><span data-en="Options">更多设置</span><i>⌄</i></button>
+   <button id="run" class="primary"></button>
+  </div>
+  <div class="form extra" id="details" hidden>
+   <label><span data-en="Host transport">外部传输</span><select id="port">
+    <option value="dual" data-en="Dual port">双端口并发</option>
+    <option value="tile" data-en="128 B tile">128 B 分条</option><option value="line" data-en="16 B line">16 B 整行</option>
+   </select></label>
+   <label data-motion><span data-en="Seed">种子</span><input type="number" id="seed" value="813" min="0" max="4095"></label>
+   <label data-motion><span data-en="First index">起始编号</span><input type="number" id="first" value="0" min="0" max="1048575"></label>
+   <label data-accel><span data-en="Clips per tile">每块段数</span><select id="batch"></select></label>
+   <label data-accel><span data-en="GPU waves">GPU 波组</span><select id="waves"><option>1</option><option selected>2</option><option>3</option><option>4</option></select></label>
+   <label data-accel><span data-en="Inject timeout">超时测试</span>
+    <select id="fault"><option value="" data-en="Off">关闭</option><option value="gpu">GPU</option><option value="npu">NPU</option></select>
+   </label>
+   <label data-accel class="tick"><input id="snapshot" type="checkbox"><span data-en="DMA snapshot">DMA 快照</span></label>
+   <label data-motion class="tick"><input id="resident" type="checkbox"><span data-en="Warm restart">复用装载</span></label>
+   <label data-relay class="tick"><input id="recover" type="checkbox"><span data-en="Force NPU retry">触发一次 NPU 重试</span></label>
+   <button id="defaults" class="plain" data-en="Restore defaults">恢复默认</button>
+   <div id="pixelsBox" data-motion>
+    <input type="file" id="pixelsFile" accept=".bin,application/octet-stream" hidden>
+    <button class="plain" id="readPixels" data-en="Open pixels…">读取像素文件…</button>
+    <button class="plain" id="savePixels" data-en="Save pixels ↓">导出当前像素 ↓</button>
+    <button class="plain" id="clearPixels" data-en="Use generator" hidden>换回生成器</button>
+    <span data-en="Local .bin · 1–144 clips · 4 × 16 × 16 bytes per clip · values 0–127, no labels">本地 .bin · 1–144 段 · 每段 4 × 16 × 16 字节 · 数值 0–127，不带标签</span>
+    <span id="pixelError" role="alert" hidden></span>
+   </div>
+  </div>
+ </section>
+ <div class="strip" id="strip">
+  <div id="state" role="status" aria-live="polite"><i></i><span id="status"></span></div>
+  <div class="actions"><button id="link" data-en="Copy link">复制链接</button><button id="export" data-en="Boot package ↓">导出启动包 ↓</button></div>
+ </div>
+ <div id="error" role="alert" hidden></div>
+ <div id="workspace">
+  <section id="lab">
+   <div class="cards">
+    <article id="screen" class="dark panel">
+     <div class="hd"><h2 id="workTitle"></h2><div id="workStatus"></div></div>
+     <div id="visual"></div>
+    </article>
+    <article id="metrics" class="panel"></article>
+   </div>
+  </section>
+  <section id="chronicle" class="panel">
+   <div class="hd"><h2 id="traceTitle"></h2>
+    <div class="buttons"><button id="together"></button><button id="drill" class="plain"></button></div>
+   </div>
+   <div id="key"></div>
+   <div id="scope"><canvas id="timeline" role="img" aria-label="CPU, GPU, NPU and DMA trace"></canvas></div>
+   <div class="seek">
+    <button id="back" aria-label="Previous clock">−</button>
+    <input id="clock" aria-label="Clock" type="range" min="1" max="2" value="1">
+    <button id="next" aria-label="Next clock">+</button>
+    <span><input id="at" aria-label="Go to clock" type="number" min="1" value="1"><b id="end"></b></span>
+    <select id="zoom" aria-label="Time window"><option value="0" data-en="Full trace">全程</option><option value="2048">2,048</option><option value="256">256</option><option value="64">64</option></select>
+   </div>
+   <div id="cursorStatus"></div>
+  </section>
+  <section id="trace" hidden>
+   <div id="inspect" class="panel"></div>
+   <div class="panel" id="log">
+    <div class="hd"><h2 data-en="Events and device writes">系统事件与设备写入</h2>
+     <div class="buttons"><select id="filter" aria-label="Event source">
+      <option value="all" data-en="All events">全部事件</option><option value="task" data-en="Task switches">任务切换</option>
+      <option value="irq" data-en="Interrupts">中断</option><option value="publish" data-en="Published ranges">进度通知</option>
+      <option value="mmio" data-en="Device writes">寄存器写入</option></select>
+      <button id="traceSave" data-en="Save JSON ↓">保存 JSON ↓</button></div>
+    </div>
+    <div id="eventRows" class="scroll"></div>
+   </div>
+  </section>
+  <section id="bench" hidden>
+   <div class="panel" id="compare">
+    <div class="hd"><h2 data-en="Same 144 clips, one program">同一份程序 · 144 段街景视频</h2>
+     <div class="buttons">
+      <select id="measure" aria-label="Metric"><option value="execution" data-en="Execution">执行拍数</option><option value="total" data-en="Cold total">冷启动总拍数</option></select>
+      <select id="tune" aria-label="Schedule"><option value="dev-pick" data-en="Tuned per mode">各自调优</option><option value="common" data-en="Fixed 16 / 2">统一参数 16 / 2</option></select>
+     </div>
+    </div>
+    <div id="bars"></div>
+   </div>
+   <div class="cards"><article class="panel" id="map"></article><article class="panel" id="accuracy"></article></div>
+  </section>
+  <section id="code" class="panel" hidden>
+   <div class="hd"><h2 data-en="On-device programs">芯片端程序</h2>
+    <div class="buttons"><select id="source" aria-label="Source file"></select>
+     <button id="restore" data-en="Reset file">还原文件</button><button id="binary" data-en="BFX2 ↓">BFX2 ↓</button>
+    </div>
+   </div>
+   <p id="editorHint"></p>
+   <textarea id="editor" spellcheck="false" autocapitalize="off" aria-label="Fox source"></textarea>
+   <div class="under"><span id="editorNote"></span><button id="compile" class="primary" data-en="Compile and run">编译运行</button></div>
+  </section>
+  <section id="layers" class="panel" hidden></section>
+ </div>
+ <footer><span data-en="Circuit simulation · Clock counts exclude browser time and host checks.">电路仿真 · 拍数不含浏览器耗时与主机校验。</span><a href="https://github.com/liduo111/Bitfox8" rel="noopener" target="_blank">Bitfox 8 on GitHub ↗</a></footer>
+</main>
+<script id="payload" type="application/json">/*DATA*/</script>
+<script id="circuit" type="text/plain">/*LOGIC*/</script>
+<script>/*VIEW*/</script>
+</body>
+</html>

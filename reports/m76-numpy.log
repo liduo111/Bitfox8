@@ -18,5 +18,5 @@ N75 conv2d 2x32x32x64 3 jobs, 19864 core clocks, 43722 summed device windows, 13
 N75 conv2d 1x12x17x17 1 jobs, 540 core clocks, 1778 summed device windows, 3468 logical words
 N75 conv2d 2x11x7x9 1 jobs, 269 core clocks, 957 summed device windows, 1386 logical words
 PASS NumPy NHWC convolution, multiple images, stride, padding, dilation and bias, 138782 words
-PASS Bitfox8-V8.0 NumPy verification
-PASS Bitfox8-V8.0-numpy.zip 8 files
+PASS Bitfox8-V8.1 NumPy verification
+PASS Bitfox8-V8.1-numpy.zip 8 files

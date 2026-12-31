@@ -7,4 +7,4 @@ PASS Q8 extracted latency 188 words, 1 and 4 workers
 PASS Q8 extracted team 60 words, 1 and 4 workers
 PASS Q8 extracted fractal 47 words, 1 and 4 workers
 PASS Q8 extracted signal 117 words, 1 and 4 workers
-PASS Bitfox8-V8.0-quad.zip 222 files, 6 BFX2 images, 8 RTL models, offline lab and CLI
+PASS Bitfox8-V8.1-quad.zip 225 files, 6 BFX2 images, 8 RTL models, offline lab and CLI

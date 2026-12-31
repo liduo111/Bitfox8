@@ -9,6 +9,12 @@ def replay(wide,harts=4):
     GEN.mkdir(exist_ok=True)
     run('node','sim/q8-pins.cjs',str(wide),str(harts))
     schema=json.loads((GEN/'q8-pins.json').read_bytes())
+    replay_pins(schema,'q8',f'Q8 {harts}H {wide}P',
+                f"bf_q8_lab #(.BIG_MASK({schema['mask']}),.HARTS({harts}))",
+                CLUSTER.split()+SOURCES+['bf_q8_lab.v'])
+
+
+def replay_pins(schema,prefix,label,dut,sources):
     wires=[]
     errors=[]
     for key,(offset,bits,out) in schema['fields'].items():
@@ -27,10 +33,10 @@ def replay(wide,harts=4):
     wire [W-1:0] diff=(observed^stim)&care;
     reg clk;
     integer fd,n,count;
-    bf_q8_lab #(.BIG_MASK({schema['mask']}),.HARTS({harts})) dut({','.join(wires)});
+    {dut} dut({','.join(wires)});
     initial begin
         clk=0; count=0;
-        fd=$fopen("../generated/q8-pins.bin","rb");
+        fd=$fopen("../generated/{prefix}-pins.bin","rb");
         if(!fd)$fatal(1,"missing Q8 samples");
         n=$fread(frame,fd);
         while(n>0)begin
@@ -38,22 +44,21 @@ def replay(wide,harts=4):
             #2;
             if(diff!==0)begin
                 {chr(10).join(errors)}
-                $fatal(1,"Q8 {wide}P pre-edge mismatch at clock %0d",count);
+                $fatal(1,"{label} pre-edge mismatch at clock %0d",count);
             end
             clk=1; #2; clk=0; count=count+1;
             n=$fread(frame,fd);
         end
         if(count!={schema['clocks']} || count<7000)$fatal(1,"missing stimulus");
-        $display("PASS four-state Q8 {harts}H {wide}P, %0d clocks",count);
+        $display("PASS four-state {label}, %0d clocks",count);
         $finish;
     end
 endmodule
 """
-    path=GEN/'q8-replay.sv'
+    path=GEN/(prefix+'-replay.sv')
     path.write_bytes(body.encode())
-    run('iverilog','-g2012','-s','q8_replay','-o',GEN/'q8.vvp',*CLUSTER.split(),
-        *SOURCES,'bf_q8_lab.v',path,cwd=RTL)
-    run('vvp',GEN/'q8.vvp',cwd=RTL)
+    run('iverilog','-g2012','-s','q8_replay','-o',GEN/(prefix+'.vvp'),*sources,path,cwd=RTL)
+    run('vvp',GEN/(prefix+'.vvp'),cwd=RTL)
 
 
 if __name__=='__main__':

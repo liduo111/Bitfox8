@@ -1,0 +1,313 @@
+// Motion-4 · a single BFX2 for 1..4 CPUs and three accelerator schedules.
+// KEY 0 runs every layer on the CPUs. 1 serializes chunks, 2 overlaps
+// software dispatches, 3 runs one persistent, hardware-fenced pipeline.
+// Every XRAM address below is a byte offset. Slots on one hart share
+// local arrays. Only slot zero touches the vector files and scratch.
+use os;
+use threads;
+use hetero;
+const u32 XRAM = 0x20000000;
+const u32 PIXELS = 28672;
+const u32 EMBED = 176128;
+const u32 PACKED = 212992;
+const u32 H4 = 222208;
+const u32 RESULT = 229376;
+const u32 COPY = 245760;
+const u32 READY = 64;
+const u32 CLAIM = 68;
+const u32 FINISHED = 72;
+const u32 FAILURE = 76;
+const u32 VALID = 80;
+const u32 PUBLISHED = 0x4d344f4b;
+// Reserve private bytes 0..8191 for packed activations.
+u32 scratch[2048] @ 0;
+
+// The weights of the last four heads stay in the private Y file.
+// Sixteen raw scores are published before the prediction and timestamp.
+void heads_open() {
+    static for(u32 i=0;i<32;i++) load_y(i,XRAM+26304+i*16);
+    static for(u32 b=0;b<16;b++) set_bias(b,shared_get(26816+b*4));
+}
+
+void heads(u32 clip) {
+    u32 outptr=RESULT+clip*80;
+    static for(u32 j=0;j<16;j++) {
+        bias16(j,0,j*2);
+        dot16(j,1,j*2+1);
+    }
+    static for(u32 k=0;k<16;k++) shared_set(outptr+k*4,read_acc(k));
+    u32 icon=0;
+    i32 best=read_acc(0);
+    static for(u32 a=0;a<7;a++) {
+        i32 score=read_acc(a+1);
+        if(score>best) { best=score; icon=a+1; }
+    }
+    u32 horizontal=0;
+    best=read_acc(8);
+    static for(u32 x=0;x<2;x++) {
+        i32 score=read_acc(x+9);
+        if(score>best) { best=score; horizontal=x+1; }
+    }
+    u32 vertical=0;
+    best=read_acc(11);
+    static for(u32 y=0;y<2;y++) {
+        i32 score=read_acc(y+12);
+        if(score>best) { best=score; vertical=y+1; }
+    }
+    u32 zoom=read_acc(15)>read_acc(14);
+    shared_set(outptr+64,icon|(horizontal<<8)|(vertical<<16)|(zoom<<24));
+    shared_set(outptr+68,thread_id());
+    shared_set(outptr+72,clip);
+    shared_set(outptr+76,cycles());
+}
+
+// CPU control. Tile 32 clips in 8 KiB, reuse 32 filters across all
+// their frames. The two halves together cover the first 64 neurons.
+void spatial(u32 first, u32 count) {
+    for(u32 half=0;half<2;half++) {
+        u32 kernel=XRAM+2048+half*8192;
+        static for(u32 w=0;w<512;w++) load_y(w,kernel+w*16);
+        static for(u32 b=0;b<32;b++) set_bias(b,shared_get(19456+half*128+b*4));
+        for(u32 row=0;row<count*4;row++) {
+            u32 src=XRAM+PIXELS+first*1024+row*256;
+            static for(u32 p=0;p<16;p++) load_x(p,src+p*16);
+            static for(u32 c=0;c<32;c++) {
+                bias16(c,0,c*16);
+                static for(u32 k=0;k<15;k++) dot16(c,k+1,c*16+k+1);
+            }
+            pack_local(row*64+half*32,0,8,8);
+        }
+    }
+}
+
+// Interleave the four time steps directly in adjacent accumulators.
+// Store layer 4 in the same permutation as the G7 byte packs.
+void temporal(u32 count) {
+    static for(u32 w=0;w<64;w++) load_y(w,XRAM+18432+w*16);
+    static for(u32 b=0;b<16;b++) {
+        u32 bias=shared_get(19712+b*4);
+        static for(u32 t=0;t<4;t++) set_bias(b*4+t,bias);
+    }
+    for(u32 row=0;row<count;row++) {
+        static for(u32 i=0;i<16;i++) load_x(i,row*256+i*16);
+        static for(u32 c=0;c<16;c++) {
+            static for(u32 t=0;t<4;t++) {
+                bias16(c*4+t,t*4,c*4);
+                static for(u32 k=0;k<3;k++) dot16(c*4+t,t*4+k+1,c*4+k+1);
+            }
+        }
+        pack_local(row*256,0,16,7);
+    }
+
+    static for(u32 w=0;w<256;w++) load_y(w,XRAM+19776+w*16);
+    static for(u32 b=0;b<64;b++) set_bias(b,shared_get(25920+b*4));
+    for(u32 row=0;row<count;row++) {
+        static for(u32 i=0;i<4;i++) load_x(i,row*256+i*16);
+        static for(u32 c=0;c<64;c++) {
+            bias16(c,0,c*4);
+            static for(u32 k=0;k<3;k++) dot16(c,k+1,c*4+k+1);
+        }
+        pack_local(row*256,0,16,7);
+    }
+
+    static for(u32 w=0;w<128;w++) load_y(w,XRAM+23872+w*16);
+    static for(u32 b=0;b<32;b++) set_bias((b%8)*4+b/8,shared_get(26176+b*4));
+    for(u32 row=0;row<count;row++) {
+        static for(u32 i=0;i<4;i++) load_x(i,row*256+i*16);
+        static for(u32 c=0;c<32;c++) {
+            bias16((c%8)*4+c/8,0,c*4);
+            static for(u32 k=0;k<3;k++) dot16((c%8)*4+c/8,k+1,c*4+k+1);
+        }
+        pack_local(row*256,0,8,7);
+    }
+}
+
+void cpu_only(u32 count) {
+    u32 first=(thread_id()*count)/thread_count();
+    u32 end=((thread_id()+1)*count)/thread_count();
+    u32 jobs=end-first;
+    while(first<end) {
+        u32 n=min(32,end-first);
+        spatial(first,n);
+        temporal(n);
+        heads_open();
+        for(u32 row=0;row<n;row++) {
+            load_x(0,row*256);
+            load_x(1,row*256+16);
+            heads(first+row);
+        }
+        first+=n;
+    }
+    shared_set(96+4*thread_id(),jobs);
+    if(atomic_add(FINISHED,jobs)+jobs==count) shared_set(VALID,PUBLISHED);
+}
+
+// Device workers publish monotonic prefixes. A ticket can be claimed
+// before the GPU finishes, but no byte of its row is read before READY.
+void worker(u32 count, u32 serial) {
+    heads_open();
+    u32 completed=0;
+    u32 limit=0;
+    while(1) {
+        u32 clip=atomic_add(CLAIM,1);
+        if(clip>=count) break;
+        while(clip>=limit) {
+            limit=shared_get(READY);
+            if(limit==0xffffffff) return;
+            if(clip>=limit && !os_wait(RT_IPI,RT_WATCHDOG)) trap();
+        }
+        u32 src=XRAM+H4+clip*32;
+        load_x(0,src);
+        load_x(1,src+16);
+        heads(clip);
+        completed++;
+        u32 finished=atomic_add(FINISHED,1)+1;
+        if(finished==count || (serial && finished==limit)) signal_threads(1);
+    }
+    shared_set(96+4*thread_id(),completed);
+}
+
+u32 frame_job(u32 first, u32 end, u32 reuse) {
+    return rt_npu_start(PIXELS+first*1024,EMBED+first*256,
+                        (256<<16)+4*(end-first),reuse);
+}
+
+u32 time_job(u32 first, u32 end) {
+    rt_args(EMBED+first*256,PACKED+first*64,H4+first*32,end-first);
+    return rt_gpu_start();
+}
+
+// Exactly one task posts to each accelerator. Each completion token
+// guards a contiguous range of clips. Publish only successful ranges.
+// The CPU can run the four heads on batch i while the GPU mixes i+1
+// and the NPU encodes i+2. An optional DMA snapshot follows the join.
+u32 chunks(u32 count, u32 batch, u32 padded, u32 serial) {
+    u32 all=(1<<thread_count())-1;
+    u32 reuse=shared_get(36);
+    rt_npu_open(8,2,shared_get(24));
+    rt_weights(2048,19456,64,16);
+    u32 nr=0;
+    u32 ne=min(batch,padded);
+    u32 nt=frame_job(0,ne,0);
+    rt_gpu_program(1024,shared_get(16),shared_get(20),shared_get(28));
+    rt_more(19776,25920,0,0);
+    u32 gr=0;
+    u32 ge=0;
+    u32 gt=0;
+    u32 problem=0;
+    while(gr<padded) {
+        u32 publish=0;
+        if(nr!=ne && os_sequence(1)==nt) {
+            nr=ne;
+            u32 code=(os_status(1)>>8)&15;
+            if(code) { problem=0x200|code; break; }
+        }
+        if(gr!=ge && os_sequence(0)==gt) {
+            gr=ge;
+            u32 code=(os_status(0)>>8)&15;
+            if(code) { problem=0x100|code; break; }
+            publish=min(gr,count);
+        }
+        if(gr==ge && ge<nr) {
+            ge=min(gr+batch,nr);
+            gt=time_job(gr,ge);
+        }
+        if(nr==ne && ne<padded && (!serial || (gr==ne && shared_get(FINISHED)>=gr))) {
+            ne=min(nr+batch,padded);
+            nt=frame_job(nr,ne,reuse);
+        }
+        // Ring the worker doorbells last. Waking our own sibling before
+        // submitting the successor would serialize CPU and device work.
+        if(publish) {
+            shared_set(READY,publish);
+            signal_threads(all);
+        }
+        if(gr<padded) {
+            u32 mask=(nr!=ne?RT_NPU:0)|(gr!=ge?RT_GPU:0);
+            if(!mask) mask=RT_IPI;
+            if(!os_wait(mask,RT_WATCHDOG)) trap();
+        }
+    }
+    if(problem) {
+        // Drain a concurrently running peer before releasing its ownership.
+        if(ne!=nr) rt_join(1,nt);
+        if(ge!=gr) rt_join(0,gt);
+    }
+    return problem;
+}
+
+// The timeline binds the real output descriptor. Even a two-cycle
+// skew between devices is safe. A single G7 program waits on data,
+// keeps its operand RAM resident and posts READY to all CPU workers.
+void stream_submit(u32 batch, u32 padded) {
+    rt_connect(READY);
+    rt_npu_open(8,2,shared_get(24));
+    rt_weights(2048,19456,64,16);
+    u32 nt=frame_job(0,padded,0);
+    rt_gpu_program(1024,shared_get(16),shared_get(20),shared_get(28));
+    rt_more(19776,25920,batch,READY);
+    u32 gt=time_job(0,padded);
+    // Transfer both tickets to the completion task before it is runnable.
+    // Device interrupts remain enabled throughout submission and spawn.
+    shared_set(128,nt);
+    shared_set(132,gt);
+}
+
+u32 stream_join() {
+    u32 nt=shared_get(128);
+    u32 gt=shared_get(132);
+    u32 ncode=rt_join(1,nt);
+    u32 gcode=rt_join(0,gt);
+    shared_set(116,os_load(0xe8));
+    shared_set(120,os_load(0xec));
+    shared_set(124,os_load(0xe4));
+    rt_disconnect();
+    if(ncode) return 0x200|ncode;
+    if(gcode) return 0x100|gcode;
+    return 0;
+}
+
+void dispatch(u32 count, u32 batch, u32 padded, u32 policy) {
+    u32 problem=0;
+    if(policy==3) problem=stream_join();
+    else problem=chunks(count,batch,padded,policy==1);
+    if(problem) {
+        u32 all=(1<<thread_count())-1;
+        shared_set(FAILURE,problem);
+        shared_set(READY,0xffffffff);
+        signal_threads(all);
+    }
+    rt_release();
+    shared_set(88,os_sequence(0));
+    shared_set(92,os_sequence(1));
+    if(problem) return;
+    while(shared_get(FINISHED)!=count) if(!os_wait(RT_IPI,RT_WATCHDOG)) trap();
+    if(shared_get(32)) {
+        u32 token=rt_copy(RESULT,COPY,count*80,81);
+        if(rt_join(2,token) || (os_status(2)>>16)!=81) trap();
+        shared_set(112,os_duration(2));
+    }
+    shared_set(VALID,PUBLISHED);
+}
+
+void main() {
+    u32 count=shared_get(4);
+    u32 batch=shared_get(8);
+    u32 physical=shared_get(12);
+    if(shared_get(0)!=0x31384d42 || !count || count>144) trap();
+    if(!batch || batch>144 || batch&7 || physical!=((count+7)&0xfffffff8)) trap();
+    if(!KEY) {
+        cpu_only(count);
+        return;
+    }
+    if(KEY>3) trap();
+    if(os_id()) {
+        dispatch(count,batch,physical,KEY);
+        return;
+    }
+    if(!thread_id()) {
+        if(KEY==3) stream_submit(batch,physical);
+        if(!os_spawn(1)) trap();
+    }
+    worker(count,KEY==1);
+}

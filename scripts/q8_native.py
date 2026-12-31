@@ -22,7 +22,9 @@ def main():
     p.add_argument('--reuse',action='store_true')
     p.add_argument('--prepare',action='store_true')
     p.add_argument('--stress',action='store_true')
+    p.add_argument('--system',action='store_true',help='V8.1 FoxOS hardware and workloads')
     opts=p.parse_args()
+    profile='os81' if opts.system else 'q8'
     if opts.jobs<1:p.error('positive job count required')
     inc=Path(os.environ.get('VERILATOR_ROOT','/usr/share/verilator'))/'include'
     ver=shutil.which('verilator_bin') or shutil.which('verilator')
@@ -30,13 +32,14 @@ def main():
     cxx=['zig','c++'] if os.name=='nt' else [os.environ.get('CXX','c++')]
     flags=['-std=c++20','-O2','-DNDEBUG','-I'+str(inc),'-I'+str(inc/'vltstd')]
     config=['--cc','--top-module',TOP,'-Wno-WIDTH']
+    if opts.system:config.extend(['-GSYSTEM=1','-GASYNC_DDR=0'])
     src=sorted(f for f in RTL.iterdir() if f.suffix in ('.v','.vh','.mem'))
     key=sha256(str(cxx+flags+config).encode())
     for file in src+[SIM/'verilator.vlt']:
         key.update(file.name.encode()+file.read_bytes())
     for args in ([ver,'--version'],[*cxx,'--version']):
         key.update(subprocess.check_output(args))
-    base=GEN/'q8-native'
+    base=GEN/(profile+'-native')
     obj=base/key.hexdigest()[:16]
     obj.mkdir(parents=True,exist_ok=True)
     flags.append('-I'+str(obj))
@@ -60,8 +63,8 @@ def main():
         marker.write_text(''.join(f.name+'\n' for f in units))
     if opts.prepare:return
     exe=base/('native.exe' if os.name=='nt' else 'native')
-    run('node','sim/q8-native.cjs',base,*(['--stress'] if opts.stress else []))
-    run(*cxx,*flags,SIM/'q8_native.cpp',*units,'-o',exe,*(['-pthread'] if os.name!='nt' else []))
+    run('node','sim/'+profile+'-native.cjs',base,*(['--stress'] if opts.stress else []))
+    run(*cxx,*flags,SIM/(profile+'_native.cpp'),*units,'-o',exe,*(['-pthread'] if os.name!='nt' else []))
     run(exe,base,cwd=RTL)
 
 if __name__=='__main__':

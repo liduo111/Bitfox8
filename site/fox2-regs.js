@@ -10,7 +10,7 @@ const Fox2Regs=(()=>{
   const branch=op=>Object.hasOwn(inverse,op);
   const accum=op=>op==='MAC'||op==='DOT8';
   const uses=x=>accum(x.op)?[x.d,...x.r]:x.r;
-  const defs=x=>x.op==='CALL'?caller:x.d?[x.d]:[];
+  const defs=x=>x.op==='CALL'?caller:x.op==='SVC'?[1]:x.d?[x.d]:[];
   const terminal=op=>['J','RET','TRAP','HLT'].includes(op);
   // Forward an earlier fixed-address store only within one basic block.
   // A register write invalidates its old value. Dynamic stores and calls
@@ -221,6 +221,7 @@ const Fox2Regs=(()=>{
       if(x.op===':'){line(x.k+':');continue}
       if(x.op==='RET'){restore();line(main?'HLT':'RET');continue}
       if(x.op==='CALL'){line('CALL '+x.k);continue}
+      if(x.op==='SVC'){line('SVC '+x.k,'device');continue}
       if(x.op==='HLT'){if(main)restore();line('HLT');continue}
       // A spilled operation has at most three distinct operands, including
       // the old destination of an accumulating operation. r6..r8 were

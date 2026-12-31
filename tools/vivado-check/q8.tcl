@@ -33,19 +33,20 @@ if {$profile eq "core"} {
             set top bf_q8_lab
             lappend names bf_m76_grid bf_m76_bank bf_m76_cache bf_m76_switch bf_q8_lab
         }
-        soc - soc-r32 {
+        soc - soc-r32 - system {
             set top bf_q8_soc
             set async 1
             source [file join $base m76_cdc.tcl]
             lappend params ASYNC_DDR=1 NPU_LG=[expr {$profile eq "soc-r32" ? 5 : 4}]
             lappend required bf_m76_pins.vh g7_isa.vh
-            lappend names bf_xmem bf_xdma bf_axi128 bf_banks bf_fifo4
+            if {$profile eq "system"} {lappend params SYSTEM=1}
+            lappend names bf_xmem bf_rt81 bf_xdma bf_axi128 bf_banks bf_fifo4
             foreach f [lsort [glob -directory $rtl bf_g7*.v bf_n75*.v bf_m76*.v]] {
                 lappend names [file rootname [file tail $f]]
             }
             lappend names bf_q8_soc
         }
-        default {error "Profile must be core, cluster, memory, soc or soc-r32"}
+        default {error "Profile must be core, cluster, memory, soc, soc-r32 or system"}
     }
 }
 set files [list]

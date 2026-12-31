@@ -1,0 +1,3 @@
+PASS FoxOS time slices, 32 runs, 240 spawns, 6274 audited returns
+PASS early and timed events, sleeping all harts, 24 slot restarts, optimized and plain ABI
+PASS reserved resources, stack and global bounds, SIMD ownership and syscall rejection

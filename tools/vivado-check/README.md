@@ -10,6 +10,7 @@ tclsh tools/vivado-check/q8.tcl memory 2 example-part 10 5 check 2
 vivado -mode batch -source tools/vivado-check/q8.tcl -tclargs cluster 2 YOUR_PART 10 5 synth 4
 vivado -mode batch -source tools/vivado-check/q8.tcl -tclargs memory 4 YOUR_PART 10 5 route
 vivado -mode batch -source tools/vivado-check/q8.tcl -tclargs soc 4 YOUR_PART 10 5 synth
+vivado -mode batch -source tools/vivado-check/q8.tcl -tclargs system 4 YOUR_PART 10 5 synth
 ```
 
 | 范围 | 综合边界 |
@@ -18,6 +19,7 @@ vivado -mode batch -source tools/vivado-check/q8.tcl -tclargs soc 4 YOUR_PART 10
 | `cluster` | 核、程序和私有 RAM、向量单元、屏障、加载器 |
 | `memory` | 集群、M76 缓存和 256 KiB 共享区 |
 | `soc` / `soc-r32` | 加入 G7、N75 R16 或 R32、DMA 和独立外存时钟域 |
+| `system` | 在 R16 系统上启用 [FoxOS 与 FoxRT](../../guides/foxos.md)，保留异步外存桥，参见[同版资源对照](../../reports/os81-area.csv) |
 
 `check` 在 Tcl 下检查清单与参数，探针另外用 Icarus 做展开验证。`synth` 与 `route` 需要 Vivado，结果放在 `tools/vivado-check/runs/`。整机使用 M76 跨时钟约束，并导出 CDC、总线偏斜、约束覆盖、资源和时序报告。这里是模块级预检。上板还需封装时钟、复位、管脚、外存控制器与主机传输接口。[公开资源数据](../../reports/q8-area.csv)来自 Yosys。
 

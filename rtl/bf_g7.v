@@ -3,8 +3,8 @@
 // explicit START, sticky DONE and a level interrupt. All timing is sampled
 // from the same clock as P6/P7. The graphics processor is independent.
 `include "g7_isa.vh"
-module bf_g7(
-    input wire clk,reset,relaunch,cs,wr,host,
+module bf_g7 #(parameter integer STREAM=0)(
+    input wire clk,reset,relaunch,cs,wr,host,stream_fault,
     input wire [8:0] regno,input wire [31:0] payload,input wire [3:0] lanes,
     output reg [31:0] result,output reg bad,
     output reg busy,output wire irq,
@@ -46,8 +46,9 @@ module bf_g7(
     wire begin_load=control && payload==BEGIN_LOAD;
     wire release_code=control && payload==RELEASE;
     wire expired=clocks>={8'd0,budget};
-    wire live=busy && !reset && !cancel && !expired;
-    wire [3:0] cause=cancel ? 4'd9 : expired ? 4'd8 : exception;
+    wire poisoned=STREAM && stream_fault;
+    wire live=busy && !reset && !cancel && !expired && !poisoned;
+    wire [3:0] cause=poisoned ? 4'd10 : cancel ? 4'd9 : expired ? 4'd8 : exception;
     assign irq=done && irq_enabled;
     always @* begin
         result=0;bad=0;
