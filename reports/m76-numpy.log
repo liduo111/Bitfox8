@@ -1,0 +1,22 @@
+PASS N75 + B32 128 128 0 128 2141 core clocks, 8356 with transfers, 16384 checked words, 0 hidden bytes
+PASS matrix measured counters match the first-load and stream rows of n75.csv
+PASS independent NumPy signed matrix, input generator and 16384 INT32 results
+PASS N75 + B32 2000 64 24 10 3836 core clocks, 18104 with transfers, 24000 checked words, 48000 hidden bytes
+PASS digits measured counters match the first-load and stream rows of n75.csv
+PASS independent NumPy inference, 48000 hidden activations, 20000 logits, 2000 classifications, 1984 correct
+PASS NumPy M76 R16/R32, 24 runs on six paths, output words, hidden activations and 72 timing fields
+PASS NumPy M76 B32 field interleave, 15264 pixels at both latencies
+N75 linear 32x128 1 jobs, 1204 core clocks, 4466 summed device windows, 4096 logical words
+N75 linear 111x127 2 jobs, 5059 core clocks, 10344 summed device windows, 14097 logical words
+N75 linear 545x133 6 jobs, 22235 core clocks, 37311 summed device windows, 72485 logical words
+N75 linear 1281x158 9 jobs, 77144 core clocks, 109711 summed device windows, 202398 logical words
+N75 linear 17x17 1 jobs, 134 core clocks, 581 summed device windows, 289 logical words
+N75 linear 3x3 1 jobs, 43 core clocks, 152 summed device windows, 9 logical words
+PASS NumPy linear, signed wrap, saturation, rounding, awkward tails and tiling across XMEM, 293374 words
+N75 conv2d 1x17x21x8 1 jobs, 430 core clocks, 1432 summed device windows, 2856 logical words
+N75 conv2d 2x32x32x64 3 jobs, 19864 core clocks, 43722 summed device windows, 131072 logical words
+N75 conv2d 1x12x17x17 1 jobs, 540 core clocks, 1778 summed device windows, 3468 logical words
+N75 conv2d 2x11x7x9 1 jobs, 269 core clocks, 957 summed device windows, 1386 logical words
+PASS NumPy NHWC convolution, multiple images, stride, padding, dilation and bias, 138782 words
+PASS Bitfox8-V7.6 NumPy verification
+PASS Bitfox8-V7.6-numpy.zip 8 files

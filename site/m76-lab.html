@@ -1,0 +1,111 @@
+<dialog id="m76Lab" aria-labelledby="m76Title">
+ <div class="m76shell">
+  <div class="m76top">
+   <svg viewBox="0 0 42 42" width="42" height="42" aria-hidden="true">
+    <rect x="1" y="1" width="40" height="40" rx="11" fill="#223038"/>
+    <path d="M9 13h22l-5-5M9 19h13" fill="none" stroke="#55e4d7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M33 29H11l5 5M33 23H20" fill="none" stroke="#ffb169" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+   </svg>
+   <div><small>BITFOX 8　/　V7.6</small><h2 id="m76Title">M76 存储与互连</h2></div>
+   <div class="m76hint">256 KiB 共享 SRAM <i></i> 8 个分区 <i></i> 双向独立仲裁</div>
+   <button id="m76Close" aria-label="关闭存储实验台" title="关闭">×</button>
+  </div>
+  <nav class="m76nav" aria-label="存储实验">
+   <button data-mpage="joint">整机并发</button>
+   <button data-mpage="copy">带宽与复制</button>
+   <button data-mpage="stride">行距与冲突</button>
+   <button data-mpage="cache">多核接口与缓存</button>
+   <button data-mpage="ddr">外存 DMA</button>
+   <button data-mpage="flow">NPU 流水</button>
+   <button data-mpage="gpu">G7 调度</button>
+   <button data-mpage="boot">B32 固件</button>
+   <button data-mpage="bench">性能与资源</button>
+  </nav>
+  <div id="m76Live">
+   <div class="m76controls">
+    <div id="m76Options"></div>
+    <button id="m76Run" class="m76prime">运行电路</button>
+   </div>
+   <div class="m76message">
+    <div id="m76State" role="status"></div>
+    <span id="m76Setup"></span>
+   </div>
+   <div id="m76Stats" class="m76stats"></div>
+   <section id="m76Picture" hidden aria-label="交错扫描行复原">
+    <div class="m76section">
+     <h3>奇偶场合帧</h3><span>点击任一像素，追踪这一行的外存地址</span>
+    </div>
+    <div class="m76pair">
+     <div>
+      <div class="m76image">
+       <canvas id="m76Input" width="159" height="96" aria-label="输入图像，前半部分为偶数行，后半部分为奇数行"></canvas>
+       <i id="m76InLine"></i>
+      </div>
+      <div class="m76label">原始输入 · 分场存放 <output id="m76From"></output></div>
+     </div>
+     <div>
+      <div class="m76image">
+       <canvas id="m76Output" width="159" height="96" aria-label="从外存读回的逐行 RGB 图像"></canvas>
+       <i id="m76OutLine"></i>
+      </div>
+      <div class="m76label">外存写回 · 逐行排列 <output id="m76To"></output></div>
+     </div>
+    </div>
+    <div class="m76rowpick">
+     <label for="m76Line">输出行</label>
+     <input type="range" id="m76Line" min="0" max="95" value="33">
+     <output id="m76Row"></output>
+    </div>
+   </section>
+   <div class="m76instruments">
+    <section class="m76scope">
+     <div class="m76section">
+      <h3>分区访问时间轴</h3>
+      <div class="m76legend"><span>读取</span><span>写入</span><span>执行中</span></div>
+      <select id="m76Zoom" aria-label="时间轴缩放">
+       <option value="1">全程</option><option value="4">4 ×</option>
+       <option value="16">16 ×</option><option value="0">逐拍</option>
+      </select>
+     </div>
+     <div class="m76plot" id="m76Plot">
+      <canvas id="m76Trace" aria-label="八个存储分区的读写记录及设备执行区间，拖动下方滑块逐拍查看"></canvas>
+      <div id="m76Cursor"><b></b></div>
+      <div id="m76Empty" hidden>计算中…</div>
+     </div>
+     <div class="m76player">
+      <button id="m76Play" title="播放或暂停">播放</button>
+      <button id="m76Prev" aria-label="上一拍">‹</button>
+      <input type="range" id="m76Seek" min="0" max="0" value="0" aria-label="回放时钟位置">
+      <button id="m76Next" aria-label="下一拍">›</button>
+      <button id="m76Peak">看峰值</button>
+     </div>
+    </section>
+    <section class="m76probe">
+     <div class="m76section"><h3>单拍探针</h3><output id="m76Tick"></output></div>
+     <div id="m76Meter"></div>
+     <div class="m76banks" id="m76Banks"></div>
+     <div id="m76Tags"></div>
+     <div id="m76Signals"></div>
+    </section>
+   </div>
+   <div class="m76bottom">
+    <section id="m76Story"></section>
+    <section id="m76Compare"></section>
+   </div>
+   <div class="m76tools">
+    <span>读取综合后电路的公开引脚与计数器。运行摘要可用 node tools/m76.cjs 文件名.json 复现。</span>
+    <button id="m76Csv">逐拍 CSV</button>
+    <button id="m76Json">运行摘要</button>
+    <button id="m76Source">源代码</button>
+   </div>
+   <div id="m76Code" hidden>
+    <label>查看文件 <select id="m76File"></select></label>
+    <button id="m76Save">下载此文件</button>
+    <pre tabindex="0" id="m76Text"></pre>
+   </div>
+  </div>
+  <div id="m76Bench" hidden>
+   <div id="m76Tables"></div>
+  </div>
+ </div>
+</dialog>

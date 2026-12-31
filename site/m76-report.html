@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>M76 · Bitfox 8</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f3f1e9;--ink:#142c33;--line:#c8cfc8;--mute:#496068;--card:#fffef9;--mint:#78e3ba;--amber:#ffb167;--teal:#087565;--orange:#a64b12;--mono:ui-monospace,Consolas,"Liberation Mono",monospace}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.58 system-ui,"Microsoft YaHei UI",sans-serif;font-variant-numeric:tabular-nums}
+a{color:var(--teal);text-decoration-thickness:1px;text-underline-offset:4px}
+button,select{font:inherit;color:inherit;cursor:pointer;border:1px solid var(--line);border-radius:7px;padding:7px 14px;background:var(--card)}
+button:hover,select:hover{border-color:currentColor}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #cd6d1d;outline-offset:3px}
+header,main,footer{width:min(1160px,92%);margin:auto}
+header,footer,.row,.tabs,.legend,.wordmark{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding:21px 0;border-bottom:1px solid var(--line);font-size:14px}
+.wordmark{font:800 19px/1 var(--mono);letter-spacing:1px}
+.wordmark svg{width:36px;height:36px}
+.wordmark small{font-size:13px;color:var(--mute);font-weight:600}
+header a{color:inherit;font-weight:600;text-decoration:none}
+header a:hover{text-decoration:underline}
+small,.note{color:var(--mute);font-size:14px}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(32px,4.8vw,58px);line-height:1.16;letter-spacing:-.042em;max-width:1060px;text-wrap:balance}
+h2{font-size:clamp(23px,2.5vw,32px);line-height:1.25;letter-spacing:-.025em;text-wrap:balance}
+h3{font-size:20px;line-height:1.3}
+.intro{padding:36px 0 26px}
+.intro p{margin-top:15px;max-width:935px;color:var(--mute);font-size:17px;text-wrap:pretty}
+.kicker{font:700 13px/1.2 var(--mono);letter-spacing:1.1px;color:var(--teal);margin-bottom:12px}
+.tabs{justify-content:flex-start;gap:6px;font-size:14px}
+.tabs button{font-weight:600}
+.tabs button[aria-pressed=true]{background:var(--ink);color:white;border-color:var(--ink)}
+.feature{background:var(--ink);color:#f9fcf4;padding:27px 30px 24px;border-radius:16px;box-shadow:0 8px 18px #112f3211}
+.feature .note,.feature small{color:#b9cdd0}
+.feature .tabs button{background:transparent;border-color:#526970;color:#dce8e6}
+.feature .tabs button[aria-pressed=true]{background:var(--mint);color:#112e31;border-color:var(--mint)}
+.feature .note{margin-top:15px}
+.feature .tabs button:hover{border-color:var(--mint)}
+.charts{display:grid;grid-template-columns:minmax(0,1.82fr) minmax(270px,1fr);gap:26px;margin-top:21px}
+.figure{min-width:0}
+.legend{justify-content:flex-start;font:600 13px var(--mono);gap:16px}
+.legend span:before{content:'';display:inline-block;width:10px;height:10px;background:var(--mint);margin-right:7px;border-radius:50%}
+.legend span+span:before{background:var(--amber);border-radius:1px}
+.legend small{font:13px system-ui;margin-left:auto}
+#curve{width:100%;height:214px;margin-top:5px;display:block}
+#ratios{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-left:39px}
+#ratios button{min-width:0;padding:6px 0;border-radius:6px;background:#213e45;color:#d0dedb;border-color:#386069;font:600 15px var(--mono)}
+#ratios button[aria-pressed=true]{color:#132a30;background:#fffdf5}
+#ratios button:hover{border-color:white}
+.readout{border-left:1px solid #416067;padding-left:25px;display:flex;flex-direction:column;gap:10px;justify-content:center}
+.readout strong{display:block;font-size:clamp(25px,2.7vw,34px);line-height:1.1;letter-spacing:-.04em}
+.readout p{font-size:15px}
+.readout .twins{border-block:1px solid #476168;margin:6px 0;display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:11px 0}
+.twins b{font:700 24px/1.2 var(--mono);display:block}
+.teal{color:var(--mint)}
+.gold{color:var(--amber)}
+section.block{border-top:1px solid var(--line);padding:28px 0;margin-top:18px}
+section.block p{max-width:970px;margin-top:12px;color:var(--mute)}
+section.block:first-of-type{margin-top:27px}
+.tiles{display:grid;gap:16px;margin-top:20px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.card{padding:21px 23px;border:1px solid var(--line);border-radius:13px;background:var(--card)}
+.card .row{align-items:baseline}
+.card .sub{font-size:14px;color:var(--mute);margin-top:7px}
+.card b.gain{font:700 25px var(--mono);color:var(--teal)}
+.bar{margin-top:15px}
+.bar span{font-size:14px}
+.bar b{font:700 16px var(--mono)}
+.track{height:10px;border-radius:3px;background:#e9ede5;margin-top:5px}
+.track div{height:100%;border-radius:inherit;background:var(--teal)}
+.bar.base .track div{background:#85969c}
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:20px 0 14px;gap:20px}
+.metrics div{border-left:3px solid var(--teal);padding:0 12px}
+.metrics b{font:700 clamp(23px,3vw,32px)/1.35 var(--mono);display:block}
+.metrics small{display:block}
+.metrics div:last-child{border-color:var(--orange)}
+table{width:100%;border-collapse:collapse;margin-top:17px;font-size:15px}
+th,td{text-align:right;padding:10px 8px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+thead{color:var(--mute);font-size:14px}
+td{font-family:var(--mono)}
+td:first-child{font-family:inherit;font-weight:600}
+tbody tr:nth-child(2){background:#deeee5}
+#exports{display:flex;gap:7px;flex-wrap:wrap;margin-top:14px}
+#exports button{font:14px var(--mono);padding:7px 12px}
+footer{border-top:1px solid var(--line);padding:20px 0 30px;font-size:14px;color:var(--mute)}
+@media(max-width:840px){
+ .charts{grid-template-columns:minmax(0,1fr);gap:20px}
+ .readout{border-left:0;border-top:1px solid #476168;padding:18px 0 0;gap:6px}
+ .tiles{grid-template-columns:minmax(0,1fr)}
+ .feature{padding:21px}
+}
+@media(max-width:590px){
+ header{padding:14px 0}
+ .wordmark small,header a{display:none}
+ .intro{padding:25px 0 20px}
+ .intro p,body{font-size:15px}
+ .card,.feature{padding:15px}
+ .metrics{grid-template-columns:1fr;gap:16px}
+ .metrics div{display:grid;grid-template-columns:1fr auto;column-gap:6px;align-items:center}
+ .metrics small{grid-row:2;grid-column:1/-1}
+ .row{gap:9px}
+ .tabs{font-size:13px}
+ button,select{padding:7px 10px}
+ #curve{height:192px}
+ .legend small{margin-left:0}
+ .legend{gap:9px}
+ th,td{font-size:12px;padding:9px 3px;overflow-wrap:anywhere}
+ table{table-layout:fixed}
+ th:first-child{width:25%}
+ .bar .row{gap:4px}
+ section.block{padding:21px 0;margin-top:12px}
+}
+@media print{
+ body{background:white}
+ header button,#exports,footer{display:none}
+ section,.feature,.card{break-inside:avoid}
+ *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+}
+</style>
+<header>
+  <div class="wordmark"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="9" fill="#142c33"/><path d="M6 10H25L21 6M30 18H11L15 14M6 26H25L21 22" fill="none" stroke="#78e3ba" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 26H25L21 22" fill="none" stroke="#ffb167" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>BITFOX 8 <small>/ M76 &nbsp; V7.6</small></div>
+  <div class="row"><a id="lab" href="https://liduo111.github.io/Bitfox8/?lab=memory&amp;v=7.6.0"></a><button id="lang"></button></div>
+</header>
+<main>
+ <div class="intro">
+  <div class="kicker">M76 &nbsp; / &nbsp; RTL SIMULATION &nbsp; + &nbsp; XC7</div>
+  <h1 id="title"></h1><p id="deck"></p>
+ </div>
+ <section class="feature">
+  <div class="row"><h2 id="scale"></h2><div class="tabs" id="bus"></div></div>
+  <div class="charts">
+   <div class="figure">
+    <div class="legend"><span>R16</span><span>R32</span><small id="axis"></small></div>
+    <svg id="curve" role="img"></svg>
+    <div id="ratios"></div>
+   </div>
+   <div class="readout" aria-live="polite">
+    <small id="freq"></small><strong id="winner"></strong>
+    <div class="twins"><div><small>R16</small><b id="small" class="teal"></b></div><div><small>R32</small><b id="big" class="gold"></b></div></div>
+    <p id="cost"></p><small id="density"></small>
+   </div>
+  </div>
+  <div class="note" id="clock"></div>
+ </section>
+ <section class="block">
+  <div class="kicker">01 &nbsp; / &nbsp; N75</div>
+  <div class="row"><h2 id="work"></h2><div class="tabs" id="size"></div></div>
+  <p id="worknote"></p>
+  <div id="jobs" class="tiles" aria-live="polite"></div>
+  <p id="workfoot" class="note"></p>
+ </section>
+ <section class="block">
+  <div class="kicker">02 &nbsp; / &nbsp; SRAM</div>
+  <div class="row"><h2 id="port"></h2><select id="bytes"></select></div>
+  <div class="metrics" id="copy" aria-live="polite"></div>
+  <p id="copyfoot"></p>
+ </section>
+ <section class="block">
+  <div class="kicker">03 &nbsp; / &nbsp; L1 + L2</div>
+  <div class="row"><h2 id="cache"></h2><div class="tabs" id="lines"></div></div>
+  <p id="cachenote"></p>
+  <div class="tiles" id="reuse" aria-live="polite"></div>
+  <p id="cachefoot" class="note"></p>
+ </section>
+ <section class="block">
+  <div class="kicker">04 &nbsp; / &nbsp; XC7</div>
+  <h2 id="resources"></h2>
+  <table id="area"></table>
+  <p id="areanote"></p>
+ </section>
+ <section class="block">
+  <div class="kicker">05 &nbsp; / &nbsp; CSV</div>
+  <h2 id="review"></h2>
+  <p id="scope"></p><div id="exports"></div>
+ </section>
+</main>
+<footer>
+ <a id="guide" href="https://github.com/liduo111/Bitfox8/blob/v7.6.0/guides/m76.md"></a>
+ <a id="kit" href="https://github.com/liduo111/Bitfox8/releases/download/v7.6.0/Bitfox8-V7.6-memory.zip"></a>
+ <a id="source" href="https://github.com/liduo111/Bitfox8/tree/v7.6.0"></a>
+</footer>
+<script>
+'use strict';
+const data=@@MEASUREMENTS@@;
+const $=id=>document.getElementById(id), rows=data.rows;
+const fmt=(n,k=0)=>Number(n).toLocaleString('en-US',{minimumFractionDigits:k,maximumFractionDigits:k});
+const text=(id,s)=>$(id).textContent=s;
+const sizes=[3,5,7,11], area=rows.area.filter(d=>d.design.startsWith('soc'));
+let english=new URL(location.href).searchParams.get('lang')==='en',dual=0,half=11,active=16,lines=128;
+const t=(zh,en)=>english?en:zh, clocks=v=>fmt(v)+t(' 拍',' clocks');
+function choices(id,label,options,selected,change){
+ const box=$(id);
+ box.replaceChildren();
+ box.setAttribute('role','group');
+ box.setAttribute('aria-label',label);
+ for(const [k,name] of options){
+  const b=document.createElement('button');
+  b.textContent=name;
+  b.setAttribute('aria-pressed',String(selected===k));
+  b.onclick=()=>{
+   for(const e of box.children)e.setAttribute('aria-pressed',String(e===b));
+   change(k);
+  };
+  box.append(b);
+ }
+}
+function sample(n,h=half){
+ return +rows.async.find(r=>+r.rows===n&&+r.ui_half===h&&+r.duplex===dual).system_clocks;
+}
+const ratio=h=>h===5?'1':('5/'+h);
+function chart(){
+ const el=$('curve'),w=el.clientWidth,h=el.clientHeight;
+ if(w<100)return;
+ const y=n=>10+(45000-n)*(h-34)/25000;
+ const x=i=>39+(w-39+7)*(i+.5)/4-3.5;
+ const k=sizes.indexOf(half), gap=(w-39+7)/4;
+ const a=['<rect x="'+(x(k)-gap*.46)+'" y="0" rx="6" width="'+(gap*.92)+'" height="'+(h-4)+'" fill="#27494f"/>'];
+ for(let n=20000;n<=45000;n+=5000){
+  a.push('<path d="M39 '+y(n)+'H'+w+'" stroke="#47646a" stroke-dasharray="3 3"/>',
+   '<text x="0" y="'+(y(n)+4)+'" font-family="monospace" fill="#c4d5d6" font-size="12">'+n/1000+'k</text>');
+ }
+ const alt=[];
+ for(const n of [16,32]){
+  const c=n===16?'#78e3ba':'#ffb167';
+  const pts=sizes.map((p,i)=>[x(i),y(sample(n,p))]);
+  a.push('<polyline points="'+pts.join(' ')+'" stroke="'+c+'" stroke-width="2.7" fill="none"/>');
+  pts.forEach(([u,v],i)=>{
+   const r=i===k?6:4;
+   a.push(n===16?'<circle cx="'+u+'" cy="'+v+'" r="'+r+'" fill="'+c+'"/>':
+    '<rect x="'+(u-r)+'" y="'+(v-r)+'" width="'+r*2+'" height="'+r*2+'" stroke="'+c+'" stroke-width="2.4" fill="none"/>');
+  });
+  alt.push('R'+n+' '+sizes.map(p=>ratio(p)+'× '+clocks(sample(n,p))).join(', '));
+ }
+ el.setAttribute('aria-label',alt.join(' / '));
+ el.innerHTML=a.join('');
+}
+function scale(){
+ const a=sample(16),b=sample(32),gain=Math.abs(a-b),winner=a<=b?'R16':'R32';
+ const display=ratio(half)+'×';
+ text('freq',t('外存用户时钟 / 系统时钟  ·  ','Memory clock / system clock  ·  ')+display);
+ text('small',fmt(a));text('big',fmt(b));
+ text('winner',winner+t(' 早 '+clocks(gain)+'完成',' leads by '+clocks(gain)));
+ $('winner').className=a<=b?'teal':'gold';
+ const per=(n,idx)=>fmt(8e9/n/area[idx].estimated_lc,2);
+ const pct=100*(a/b-1);
+ text('cost',t('R32 多用 512 个 DSP48，任务吞吐'+(pct>=0?'提高 ':'降低 ')+fmt(Math.abs(pct),2)+'%。',
+  'R32 uses 512 more DSP48s. Throughput '+(pct>=0?'rises ':'falls ')+fmt(Math.abs(pct),2)+'%.'));
+ text('density',t('每百万拍、每千估算逻辑单元完成的矩阵数','Matrices per million clocks per 1,000 estimated logic cells')+
+  '  ·  R16 '+per(a,1)+'  /  R32 '+per(b,2));
+ chart();
+}
+function bar(label,n,max,base=false,unit='',precision=0){
+ return '<div class="bar'+(base?' base':'')+'"><div class="row"><span>'+label+'</span><b>'+fmt(n,precision)+unit+
+  '</b></div><div class="track"><div style="width:'+(n/max*100)+'%"></div></div></div>';
+}
+function card(title,tag,caption,content){
+ return '<article class="card"><div class="row"><h3>'+title+'</h3><b class="gain">'+tag+
+  '</b></div><div class="sub">'+caption+'</div>'+content+'</article>';
+}
+function work(){
+ $('jobs').innerHTML=['matrix','2000'].map(task=>{
+  const row=route=>rows.workloads.find(r=>r.engine==='N75-R'+active&&r.task===task&&r.route===route);
+  const a=row('ddr'),b=row('flow'),limit=+a.window;
+  return card(task==='matrix'?t('128³ 矩阵','128³ matrix'):t('2,000 张图','2,000 images'),
+   fmt(a.window/b.window,2)+'×',fmt(a.bytes)+' B · '+t('节省 ','Saved ')+clocks(a.window-b.window),
+   bar(t('顺序传输','Sequential'),a.window,limit,true)+bar(t('流水传输','Overlapped'),b.window,limit)+
+   '<div class="sub">'+t('核心耗时','N75 core')+'  '+fmt(a.core)+' → '+clocks(b.core)+'</div>');
+ }).join('');
+}
+function copy(){
+ const r=rows.transfer.find(v=>v.bytes===$('bytes').value);
+ const metric=(s,v,label)=>'<div>'+s+'<b>'+v+'</b><small>'+label+'</small></div>';
+ $('copy').innerHTML=metric(t('单向复制加速','Copy speedup'),fmt(r.engine_speedup,2)+'×',fmt(r.legacy_engine)+' → '+clocks(r.wide_engine))+
+ metric(t('复制净载荷','Payload'),fmt(r.copy_payload_per_engine_clock,2),t('字节/拍 · 每字节计一次','B/clock · count payload once'))+
+ metric(t('片上双向合计','Two-way traffic'),fmt(r.tile_aggregate,2),t('字节/拍 · ','B/clock · ')+clocks(r.tile_window));
+ text('copyfoot',t('复制时间只计引擎。算上提交和等待，一共用时 '+clocks(r.wide_window)+'。独立双向测试同时读、写各 '+fmt(r.bytes)+' 字节，八区同时读写 '+clocks(r.tile_full_clocks)+'。整机并发任务的平均分区授权带宽为 44.50 字节/拍。',
+ 'Copy time counts engine clocks. Including submission and polling it takes '+clocks(r.wide_window)+'. The separate duplex test reads and writes '+fmt(r.bytes)+' bytes each, with all banks active both ways for '+clocks(r.tile_full_clocks)+'. The mixed system test averages 44.50 B/clock in bank grants.'));
+}
+function cache(){
+ const row=(l,mode)=>rows.cache.find(r=>+r.levels===l&&+r.lines===lines&&+r.traffic===mode);
+ const a=row(0,1),b=row(2,1);
+ const base=t('旁路','Bypass'),enabled=t('两级缓存','L1 + L2');
+ $('reuse').innerHTML=card(t('标量访问 SRAM','Scalar SRAM reads'),fmt(b.sram_reads),t('3,072 次请求中直接访问存储分区的次数','Bank reads out of 3,072 requests'),
+  bar(base,a.sram_reads,3072,true)+bar(enabled,b.sram_reads,3072))+
+  card(t('并发宽口读带宽','Concurrent tile reads'),fmt(b.tile_B_per_clock/a.tile_B_per_clock,2)+'×',
+  t('字节/拍 · 同时运行标量负载','Bytes/clock · competing with scalar loads'),
+  bar(base,a.tile_B_per_clock,128,true,'',2)+bar(enabled,b.tile_B_per_clock,128,false,'',2));
+ const hit='L1 '+fmt(b.l1)+'  /  L2 '+fmt(b.l2);
+ text('cachefoot',t('命中次数 ','Cache hits ')+hit+t('。关掉宽口流量，三个请求源的总用时为 ','. Without tile traffic, total time across three clients is ')+
+  fmt(row(0,0).window)+' → '+clocks(row(2,0).window)+t('。','.'));
+}
+function render(){
+ document.documentElement.lang=english?'en':'zh-CN';
+ text('title',t('NPU 阵列翻倍，整机能快多少？','When do twice as many NPU rows pay off?'));
+ document.title=$('title').textContent+' · Bitfox 8 V7.6';
+ text('lang',t('English','简体中文'));
+ text('lab',t('运行 M76 电路 ↗','Run M76 ↗'));
+ text('deck',t('同一颗 B32 连续提交八个矩阵任务。改变外存时钟和读写方式，比较 16 行与 32 行 NPU 的完成时间，再看带宽、缓存和逻辑资源各花在哪里。',
+ 'One B32 runs eight matrix jobs. Change the memory clock and bus mode to compare 16 and 32 NPU rows, then examine the cost of data movement, caching and logic.'));
+ text('scale',t('整机用时随外存时钟变化','System time vs memory clock'));
+ text('axis',t('系统拍数 · 越低越快','System clocks · lower is faster'));
+ text('clock',t('横轴为外存与系统的时钟频率比。选择图下方任一比值查看实测点。共享模式每个外存时钟传 64 字节，双向模式读写各 64 字节。数据来自 Verilator 双时钟仿真，包含固件执行、数据搬运和原子操作。',
+ 'Select a memory/system clock ratio below the plot. Shared mode allows 64 bytes per memory clock in total. Duplex permits 64 in each direction. Dual-clock Verilator runs include firmware execution, data movement and atomics.'));
+ choices('ratios',t('时钟频率比','Clock ratio'),sizes.map(s=>[s,ratio(s)+'×']),half,v=>{half=v;scale()});
+ choices('bus',t('传输方式','Bus mode'),[[0,t('读写共享','Shared')],[1,t('独立双向','Duplex')]],dual,v=>{dual=v;scale()});
+ text('work',t('把装入、计算与写回重叠起来','Overlap input, compute and writeback'));
+ text('worknote',t('下面改用单时钟控制实验。固定外存延迟 24 拍、读写共享 64 字节/拍。计时从准备完毕开始，直到输出全部写回。两种调度传输完全相同的字节数。',
+ 'This separate single-clock test fixes latency at 24 clocks and shares 64 B/clock across reads and writes. The window starts after setup and ends after the final write. Both schedules move the same number of bytes.'));
+ choices('size',t('阵列规模','Array size'),[[16,'R16'],[32,'R32']],active,v=>{active=v;work()});
+ text('workfoot',t('同时传输会争用端口，核心可能运行更久，但最后一个结果更早到达。流水线各阶段的拍数不能相加。',
+ 'Port contention can lengthen core execution while bringing the last result forward. The pipeline stages overlap in time.'));
+ text('port',t('同一块 SRAM，三种带宽口径','Three ways to measure SRAM traffic'));
+ $('bytes').setAttribute('aria-label',t('数据量','Transfer size'));
+ text('cache',t('缓存替谁腾出了读端口？','Who benefits from a cache hit?'));
+ text('cachenote',t('三个预留核接口各发出 1,024 个请求，同时宽端口连续读取另一块区域。切换工作集大小，比较直接访问与启用两级缓存时的情况。每行 16 字节。',
+ 'Three peer ports each issue 1,024 requests while the tile port reads a separate region. Change the working set to compare bypass against two cache levels. One line holds 16 bytes.'));
+ choices('lines',t('工作集','Working set'),[16,128,512].map(v=>[v,v+t(' 行',' lines')]),lines,v=>{lines=v;cache()});
+ text('resources',t('固定 256 KiB 共享内存，比较整套子系统','Compare subsystems with 256 KiB of shared SRAM'));
+ const head=[t('配置','Build'),t('估算 LC','Est. LC'),'FF','RAMB36','DSP48'];
+ $('area').innerHTML='<thead><tr>'+head.map(s=>'<th scope="col">'+s+'</th>').join('')+'</tr></thead><tbody>'+
+  area.map((r,i)=>'<tr><td>'+[t('兼容版','Legacy'),'M76 R16','M76 R32'][i]+'</td>'+
+   [r.estimated_lc,r.ff,r.ramb36,r.dsp48].map(v=>'<td>'+fmt(v)+'</td>').join('')+'</tr>').join('')+'</tbody>';
+ text('areanote',t('Yosys ABC9 面向 XC7 的综合估算。R16 的逻辑单元估算值增加 22.1%，RAMB36 和 DSP48 数量不变。比较包含 B32、G7、N75 与存储通路，未包含显示及板级外存控制器。',
+ 'Yosys ABC9 estimates for XC7 include B32, G7, N75 and memory paths. R16 uses 22.1% more estimated logic cells with unchanged RAMB36 and DSP48 counts. Display and board-level DRAM controller logic are excluded.'));
+ text('review',t('下载原始表格，复核每个数字','Download the underlying measurements'));
+ text('scope',t('本报告从九份 CSV 读取固定种子的仿真与综合记录。频率比只表示模型中的时钟关系。尚未测量实板带宽、最高频率或功耗。当前含一颗 B32，另三个接口由仿真程序驱动。',
+ 'Nine CSVs contain deterministic simulation and synthesis results. Clock ratios describe the model. Board bandwidth, frequency and power remain unmeasured. One B32 runs code. Traffic generators drive the other three scalar ports.'));
+ text('guide',t('硬件设计与计时说明 ↗','Architecture and methodology ↗'));
+ text('kit',t('独立实验包 ↗','Memory kit ↗'));
+ text('source',t('V7.6.0 源码 ↗','V7.6.0 sources ↗'));
+ scale();work();copy();cache();
+}
+for(const r of rows.transfer){
+ const v=+r.bytes;
+ const option=new Option(v>=1024?(v/1024)+' KiB':v+' B',v,false,v===131072);
+ $('bytes').add(option);
+}
+$('bytes').onchange=copy;
+$('lang').onclick=()=>{english=!english;render()};
+for(const [name,content] of Object.entries(data.csv)){
+ const b=document.createElement('button');
+ b.textContent=name+'.csv';
+ b.onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([content],{type:'text/csv;charset=utf-8'}));
+  a.download='m76-'+name+'.csv';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+ };
+ $('exports').append(b);
+}
+render();
+new ResizeObserver(chart).observe($('curve'));
+</script>
+</html>
