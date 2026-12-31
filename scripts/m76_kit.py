@@ -100,7 +100,15 @@ def main():
     for pattern in patterns:
         paths=sorted(ROOT.glob(pattern))
         assert paths,pattern
-        for path in paths:files[path.relative_to(ROOT).as_posix()]=path.read_bytes()
+        for path in paths:
+            buf=path.read_bytes()
+            # Match the LF text in git archive even on older Windows checkouts.
+            # Never modify bytes in circuit models, training inputs or firmware.
+            if path.suffix in {'.mem','.v','.vh','.sv','.vlt','.cpp','.tcl','.py','.js',
+                               '.mjs','.cjs','.html','.fox2','.fox3','.g7','.json',
+                               '.md','.log','.csv','.txt'}:
+                buf=buf.replace(b'\r\n',b'\n')
+            files[path.relative_to(ROOT).as_posix()]=buf
     files['SHA256SUMS']=''.join(f'{hashlib.sha256(v).hexdigest()}  {k}\n' for k,v in sorted(files.items())).encode()
     with TemporaryDirectory(dir=GEN,prefix='m76-kit-') as tmp:
         archive=Path(tmp)/(NAME+'.zip')
