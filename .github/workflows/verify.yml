@@ -212,6 +212,7 @@ jobs:
       - name: Build the N75 SDK and replay batch boundaries after extraction
         run: |
           set -o pipefail
+          python3 sim/n75-order.py
           python3 scripts/n75_kit.py | tee generated/n75-kit.log
           diff -u reports/n75-kit.log generated/n75-kit.log
   compute:
