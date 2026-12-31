@@ -66,7 +66,7 @@ def prepare(folder):
         'scripts/q8.py','scripts/q8_area.py','scripts/q8_native.py','scripts/q8_pins.py',
         'scripts/q8_proof.py','scripts/q8_reference.py','scripts/q8_page.py',
         'scripts/area.py','scripts/m76_grid.py','scripts/m76_area.py',
-        'sim/q8*.cjs','sim/fox4*.cjs','sim/q8_native.cpp','sim/q8_formal.sv',
+        'sim/q8*.cjs','sim/fox4*.cjs','sim/q8_native.cpp','sim/q8_driver.hpp','sim/q8_formal.sv',
         'sim/q8-probe.tcl','sim/synth.mjs','sim/emit.py','sim/verilator.vlt',
         'site/fox.svg','site/fox4.js','site/q8.html','site/q8.css','site/q8-screen.js',
         'site/q8-view.js','site/q8-worker.js','site/*.fox4','site/lib/*.fox2','site/matrix.fox2'
