@@ -5,7 +5,7 @@
 `include "bf_q8_pins.vh"
 // HARTS controls physical instantiation (1..4). The loader can still
 // start any nonempty prefix of the processors present in this build.
-module bf_q8_cluster #(parameter integer BIG_MASK=15,HAS_CTRL=0,HARTS=4)(
+module bf_q8_cluster #(parameter integer BIG_MASK=15,HAS_CTRL=0,HARTS=4,SYSTEM=0)(
     `BF_Q8_PINS
     input wire [3:0] ready,input wire [127:0] response,input wire [511:0] lines,
     input wire device_idle,device_irq,device_bad,device_ready,input wire [31:0] device_result,
@@ -118,7 +118,7 @@ module bf_q8_cluster #(parameter integer BIG_MASK=15,HAS_CTRL=0,HARTS=4)(
         );
         wire [31:0] instruction=insn[32*i+:32];
         assign tags[16*i+:16]=instruction[15:0];
-        bitfox32 #(.Q8(1),.BIG((BIG_MASK>>i)&1)) cpu(
+        bitfox32 #(.Q8(1),.BIG((BIG_MASK>>i)&1),.SYSTEM(SYSTEM)) cpu(
             .early_word(early_word),.local_line(local_line),
             .clk(clk),.reset(core_reset),.fire(state==START && team[i] && !abort),
             .clear_reg(clear && cursor<16),.clear_index(cursor[3:0]),

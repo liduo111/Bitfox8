@@ -1,7 +1,7 @@
 // Bitfox B32. Synchronous fetch, execute and optional forwarded writeback.
 // A blocking request freezes the instruction and all three logical sources.
 // No store or destination update is allowed on a faulting instruction.
-module bitfox32 #(parameter integer Q8=0,BIG=1)(
+module bitfox32 #(parameter integer Q8=0,BIG=1,SYSTEM=0)(
     input wire clk,reset,fire,clear_reg,
     input wire [3:0] clear_index,
     input wire [15:0] entry,input wire [14:0] words,
@@ -99,6 +99,11 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
     // The interrupt interface can only redirect between instructions. A
     // running AXI request, SRAM read or divide always completes first.
     reg pending,ie,handler,alarm;
+    localparam integer KERNEL=Q8 && SYSTEM ? 1 : 0;
+    reg [7:0] service;
+    reg vector_access;
+    wire idle_wait=KERNEL && op==Q_WFI && insn[23:0]==0 && fall<limit;
+    wire vector_op=(op>=Q_LX && op<=Q_REDUCE) || (op>=Q_ST && op<=Q_QUAD);
     assign waiting=pending;
     assign irq_status={dma_irq,alarm,handler,ie};
     wire clocked=!Q8 || enabled;
@@ -148,13 +153,17 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
                     11:if(Q8)value={29'd0,threads};else exception=7;
                     12:if(Q8)value={28'd0,widths};else exception=7;
                     13:if(Q8)value={31'd0,ipi};else exception=7;
+                    14:if(KERNEL)value={24'd0,service};else exception=7;
+                    15:if(KERNEL)value={31'd0,vector_access};else exception=7;
                     default:exception=7;
                 endcase
             end
             B_CSRW:begin
                 writeback=0;
-                if(insn[19:0]==6)begin
+                if(insn[19:0]==6 || (KERNEL && handler && insn[19:0]==7))begin
                     if(d[1:0]!=0 || d>=limit)exception=3;
+                end else if(KERNEL && handler && insn[19:0]==15)begin
+                    if(|d[31:1])exception=7;
                 end else if(insn[19:0]!=4)exception=7;
             end
             B_ADD:value=a+b;
@@ -213,6 +222,13 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
                 else if(op==Q_WAIT && (ie || handler))exception=7;
             end
             Q_SEND:begin writeback=0;if(insn[19:0]!=0)exception=2;end
+            Q_SVC,Q_WFI:begin
+                writeback=0;
+                if(!KERNEL || |insn[23:8] || (op==Q_WFI && |insn[7:0]))exception=2;
+                else if(!ie || handler)exception=7;
+                else if(fall>=limit)exception=3;
+                else if(op==Q_SVC)begin target=vector_pc;redirect=1;end
+            end
             Q_ADD,Q_SWAP:begin
                 value=rdata;
                 if(insn[11:0]!=0)exception=2;
@@ -241,6 +257,7 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
             default:exception=2;
         endcase
         if(!Q8 && op>=Q_BAR)exception=2;
+        if(KERNEL && !vector_access && vector_op)exception=7;
         if(((op>=B_ADD && op<=B_CLZ) || math || scalar_dot) && insn[11:0]!=0)exception=2;
         if((op==B_CLZ || op==B_SIN || op==B_SEXTB || op==B_SEXTH) && imm!=0)exception=2;
         if(op>=B_SHLI && op<=B_RORI && imm[15:5]!=0)exception=2;
@@ -258,7 +275,7 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
     assign barrier=Q8 && active && op==Q_BAR && !vec_busy;
     assign send=Q8 && commit && op==Q_SEND ? d[3:0] : 4'd0;
     assign consume=Q8 && ((commit && op==Q_WAIT) || (irq_take && !alarm && message));
-    wire hold=Q8 && ((op==Q_BAR && !(barrier && release_bar)) || (op==Q_WAIT && !message) ||
+    wire hold=Q8 && (idle_wait || (op==Q_BAR && !(barrier && release_bar)) || (op==Q_WAIT && !message) ||
         (vdot && !vready) || (scalar_dot && !scalar_done) ||
         ((op==Q_READ || op==Q_QUAD || vstore) && hazard) ||
         ((op==Q_SEED || op==Q_BIAS || op==Q_FENCE || op==B_HLT || op==B_SHOW) && vec_busy));
@@ -330,6 +347,7 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
             running<=0;halted<=0;fault<=0;pc<={16'd0,entry};valid<=0;pending<=0;
             cycles<=0;retired<=0;stalls<=0;redirects<=0;
             ie<=0;handler<=0;alarm<=0;timer<=0;vector_pc<=0;epc<=0;cause<=0;
+            service<=0;vector_access<=1;
         end else if(!running)begin
             if(fire && !halted && fault==0)running<=1;
         end else if(clocked)begin
@@ -338,10 +356,12 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
                 timer<=timer-1'b1;
                 if(timer==1)alarm<=1;
             end
-            pending<=active && !commit && !bus_bad;
+            // A sleeping thread has no pending transaction. An interrupt
+            // arriving before or during WFI returns past that instruction.
+            pending<=active && !commit && !bus_bad && !idle_wait;
             if(!valid)valid<=1;
             else if(irq_take)begin
-                epc<=pc;pc<=vector_pc;ie<=0;handler<=1;
+                epc<=idle_wait ? fall : pc;pc<=vector_pc;ie<=0;handler<=1;
                 cause<=alarm ? 2'd1 : message ? 2'd3 : 2'd2;
                 if(alarm)alarm<=0;
                 valid<=0;redirects<=redirects+1'b1;
@@ -357,9 +377,14 @@ module bitfox32 #(parameter integer Q8=0,BIG=1)(
                 if(op==B_EI)ie<=1;
                 if(op==B_DI)ie<=0;
                 if(op==B_IRET)begin ie<=1;handler<=0;end
+                if(KERNEL && op==Q_SVC)begin
+                    service<=imm[7:0];epc<=fall;ie<=0;handler<=1;cause<=0;
+                end
                 if(op==B_CSRW)begin
                     if(imm==4)begin timer<=d;alarm<=0;end
                     if(imm==6)vector_pc<=d;
+                    if(KERNEL && imm==7)epc<=d;
+                    if(KERNEL && imm==15)vector_access<=d[0];
                 end
             end else stalls<=stalls+1'b1;
         end

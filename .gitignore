@@ -51,6 +51,7 @@ generated/g7-fox3-*.bfg7
 !generated/m76-r32.wasm
 !generated/m76-uncached.wasm
 !generated/q8.wasm
+!generated/os81.wasm
 !generated/q8-?p.wasm
 !generated/q8-h?.wasm
 !generated/fox2-m76.bfx2

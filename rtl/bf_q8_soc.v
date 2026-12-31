@@ -5,7 +5,7 @@
 `include "bf_q8_pins.vh"
 `include "bf_m76_pins.vh"
 `include "bf_map.vh"
-module bf_q8_soc #(parameter integer BIG_MASK=15,CACHE_LEVEL=2,NPU_LG=4,ASYNC_DDR=1,HARTS=4)(
+module bf_q8_soc #(parameter integer BIG_MASK=15,CACHE_LEVEL=2,NPU_LG=4,ASYNC_DDR=1,HARTS=4,SYSTEM=0)(
     `BF_Q8_PINS
     `BF_Q8_IO
     `BF_M76_TILE_PORTS
@@ -24,7 +24,10 @@ module bf_q8_soc #(parameter integer BIG_MASK=15,CACHE_LEVEL=2,NPU_LG=4,ASYNC_DD
     input wire host_valid,host_wr,input wire [31:0] host_addr,host_data,
     output wire host_ready,host_error,output wire [31:0] host_result,
     output wire [3:0] returning,output wire [1:0] xbusy,xirq,
-    output wire npu_busy,npu_irq,g7_busy,g7_irq
+    output wire npu_busy,npu_irq,g7_busy,g7_irq,
+    output wire npu_quant,g7_mac,g7_pack,output wire [127:0] npu_events,g7_events,
+    output wire [255:0] npu_hidden,output wire [511:0] g7_bytes,
+    output wire device_write,output wire [11:0] reg_offset,output wire [31:0] reg_value
 );
     wire [511:0] lines;
     wire device_cs,device_wr,relaunch;
@@ -47,6 +50,9 @@ module bf_q8_soc #(parameter integer BIG_MASK=15,CACHE_LEVEL=2,NPU_LG=4,ASYNC_DD
     assign host_ready=host_access && (!host_ok || ok);
     assign host_error=host_valid && host_ready && (!host_ok || bad);
     assign host_result=result;
+    assign device_write=device_cs && device_wr && ok && !bad;
+    assign reg_offset=device_addr[11:0];
+    assign reg_value=device_data;
     assign io_ready=grants[0];
     assign io_reply=replies[0];
     assign io_value=values[127:0];
@@ -56,7 +62,7 @@ module bf_q8_soc #(parameter integer BIG_MASK=15,CACHE_LEVEL=2,NPU_LG=4,ASYNC_DD
     assign {merged,locked,writing,reading}=m76_events[31:0];
     wire idle=!(|xbusy || |m76_busy || g7_busy || npu_busy);
     wire irq=|xirq || |m76_irq || g7_irq || npu_irq;
-    bf_q8_cluster #(.HARTS(HARTS),.BIG_MASK(BIG_MASK),.HAS_CTRL(1)) cluster(
+    bf_q8_cluster #(.HARTS(HARTS),.BIG_MASK(BIG_MASK),.HAS_CTRL(1),.SYSTEM(SYSTEM)) cluster(
         `BF_Q8_LINK
         .ready(ready),.response(response),.lines(lines),
         .device_idle(idle),.device_irq(irq),.device_bad(bad),.device_ready(ok),
@@ -78,9 +84,10 @@ module bf_q8_soc #(parameter integer BIG_MASK=15,CACHE_LEVEL=2,NPU_LG=4,ASYNC_DD
         .payload(device_cs ? device_data : host_cs ? host_data : payload[31:0]),
         .lanes(device_cs ? device_mask : host_cs ? 4'hf : mask[3:0]),
         .ready(ok),.result(result),.bad(bad),
-        .npu_busy(npu_busy),.npu_irq(npu_irq),.npu_quant(),.npu_events(),.npu_hidden(),
-        .g7_busy(g7_busy),.g7_irq(g7_irq),.g7_mac(),.g7_vwrite(),.g7_pack(),
-        .g7_events(),.g7_lanes(),.g7_bytes(),
+        .npu_busy(npu_busy),.npu_irq(npu_irq),.npu_quant(npu_quant),
+        .npu_events(npu_events),.npu_hidden(npu_hidden),
+        .g7_busy(g7_busy),.g7_irq(g7_irq),.g7_mac(g7_mac),.g7_vwrite(),.g7_pack(g7_pack),
+        .g7_events(g7_events),.g7_lanes(),.g7_bytes(g7_bytes),
         .s_mem_awid(s_mem_awid), .s_mem_awaddr(s_mem_awaddr), .s_mem_awlen(s_mem_awlen),
         .s_mem_awsize(s_mem_awsize), .s_mem_awburst(s_mem_awburst), .s_mem_awlock(s_mem_awlock),
         .s_mem_awvalid(s_mem_awvalid), .s_mem_awready(s_mem_awready), .s_mem_wdata(s_mem_wdata),
